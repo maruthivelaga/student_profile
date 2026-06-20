@@ -1,0 +1,152 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.uploadResume = exports.updateProfile = exports.getProfile = void 0;
+const Student_1 = __importDefault(require("../models/Student"));
+const Profile_1 = __importDefault(require("../models/Profile"));
+const calculateCompletion = (student, profile) => {
+    let score = 30; // base score for registration info (roll, branch, section etc)
+    if (student.contactNumber)
+        score += 5;
+    if (profile.skills) {
+        const hasTechnical = profile.skills.technical && profile.skills.technical.length > 0;
+        const hasSoft = profile.skills.soft && profile.skills.soft.length > 0;
+        if (hasTechnical)
+            score += 10;
+        if (hasSoft)
+            score += 5;
+    }
+    if (profile.profiles) {
+        if (profile.profiles.linkedin)
+            score += 15;
+        if (profile.profiles.github)
+            score += 15;
+        const hasCodingProfile = profile.profiles.leetcode || profile.profiles.hackerrank || profile.profiles.codechef;
+        if (hasCodingProfile)
+            score += 15;
+    }
+    if (profile.resumeUrl)
+        score += 10;
+    return Math.min(score, 100);
+};
+// @desc    Get logged in student profile
+// @route   GET /api/students/profile
+// @access  Private (Student)
+const getProfile = async (req, res) => {
+    try {
+        if (!req.user) {
+            res.status(401).json({ message: 'Unauthorized' });
+            return;
+        }
+        const student = await Student_1.default.findOne({ userId: req.user.id });
+        if (!student) {
+            res.status(404).json({ message: 'Student profile not found.' });
+            return;
+        }
+        let profile = await Profile_1.default.findOne({ studentId: student._id });
+        if (!profile) {
+            profile = await Profile_1.default.create({ studentId: student._id });
+        }
+        res.status(200).json({
+            student,
+            profile,
+        });
+    }
+    catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+exports.getProfile = getProfile;
+// @desc    Update student profile details
+// @route   PUT /api/students/profile
+// @access  Private (Student)
+const updateProfile = async (req, res) => {
+    try {
+        if (!req.user) {
+            res.status(401).json({ message: 'Unauthorized' });
+            return;
+        }
+        const student = await Student_1.default.findOne({ userId: req.user.id });
+        if (!student) {
+            res.status(404).json({ message: 'Student details not found.' });
+            return;
+        }
+        const { contactNumber, skills, profiles } = req.body;
+        // Update student details
+        if (contactNumber) {
+            student.contactNumber = contactNumber;
+            await student.save();
+        }
+        let profile = await Profile_1.default.findOne({ studentId: student._id });
+        if (!profile) {
+            profile = new Profile_1.default({ studentId: student._id });
+        }
+        if (skills) {
+            profile.skills = {
+                technical: skills.technical || profile.skills?.technical || [],
+                soft: skills.soft || profile.skills?.soft || [],
+            };
+        }
+        if (profiles) {
+            profile.profiles = {
+                github: profiles.github !== undefined ? profiles.github : profile.profiles?.github || '',
+                linkedin: profiles.linkedin !== undefined ? profiles.linkedin : profile.profiles?.linkedin || '',
+                leetcode: profiles.leetcode !== undefined ? profiles.leetcode : profile.profiles?.leetcode || '',
+                hackerrank: profiles.hackerrank !== undefined ? profiles.hackerrank : profile.profiles?.hackerrank || '',
+                codechef: profiles.codechef !== undefined ? profiles.codechef : profile.profiles?.codechef || '',
+                portfolio: profiles.portfolio !== undefined ? profiles.portfolio : profile.profiles?.portfolio || '',
+            };
+        }
+        profile.profileCompletion = calculateCompletion(student, profile);
+        await profile.save();
+        res.status(200).json({
+            message: 'Profile updated successfully',
+            student,
+            profile,
+        });
+    }
+    catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+exports.updateProfile = updateProfile;
+// @desc    Upload student resume
+// @route   POST /api/students/upload-resume
+// @access  Private (Student)
+const uploadResume = async (req, res) => {
+    try {
+        if (!req.user) {
+            res.status(401).json({ message: 'Unauthorized' });
+            return;
+        }
+        if (!req.file) {
+            res.status(400).json({ message: 'Please upload a PDF file.' });
+            return;
+        }
+        const student = await Student_1.default.findOne({ userId: req.user.id });
+        if (!student) {
+            res.status(404).json({ message: 'Student profile not found.' });
+            return;
+        }
+        let profile = await Profile_1.default.findOne({ studentId: student._id });
+        if (!profile) {
+            profile = new Profile_1.default({ studentId: student._id });
+        }
+        // Save local URL path
+        const fileUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+        profile.resumeUrl = fileUrl;
+        profile.profileCompletion = calculateCompletion(student, profile);
+        await profile.save();
+        res.status(200).json({
+            message: 'Resume uploaded successfully',
+            resumeUrl: fileUrl,
+            profile,
+        });
+    }
+    catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+exports.uploadResume = uploadResume;

@@ -1,0 +1,10 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const academicController_1 = require("../controllers/academicController");
+const auth_1 = require("../middleware/auth");
+const router = (0, express_1.Router)();
+router.get('/student-records', auth_1.protect, (0, auth_1.restrictTo)('STUDENT'), academicController_1.getStudentRecord);
+router.post('/upload-attendance', auth_1.protect, (0, auth_1.restrictTo)('FACULTY', 'HOD', 'ADMIN'), academicController_1.uploadAttendanceBulk);
+router.post('/upload-marks', auth_1.protect, (0, auth_1.restrictTo)('FACULTY', 'HOD', 'ADMIN'), academicController_1.uploadMarksBulk);
+exports.default = router;

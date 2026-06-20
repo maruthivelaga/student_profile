@@ -1,0 +1,67 @@
+import express, { Request, Response, NextFunction } from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import path from 'path';
+import connectDB from './config/db';
+
+// Import routes
+import authRoutes from './routes/authRoutes';
+import studentRoutes from './routes/studentRoutes';
+import achievementRoutes from './routes/achievementRoutes';
+import academicRoutes from './routes/academicRoutes';
+import analyticsRoutes from './routes/analyticsRoutes';
+import notificationRoutes from './routes/notificationRoutes';
+import searchRoutes from './routes/searchRoutes';
+
+
+// Load environment variables
+dotenv.config();
+
+// Initialize express app
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// Connect to Database
+connectDB();
+
+// Middleware
+app.use(cors({
+  origin: '*', // For development, allow all origins
+  credentials: true,
+}));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Serve Uploads statically
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// Routes mapping
+app.use('/api/auth', authRoutes);
+app.use('/api/students', studentRoutes);
+app.use('/api/achievements', achievementRoutes);
+app.use('/api/academics', academicRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/search', searchRoutes);
+
+
+// Health check endpoint
+app.get('/health', (req: Request, res: Response) => {
+  res.status(200).json({ status: 'OK', message: 'EduPulse API is operational.' });
+});
+
+// Global Error Handler
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  console.error(`❌ Server Error: ${err.message}`);
+  res.status(err.status || 500).json({
+    message: err.message || 'Internal Server Error',
+    error: process.env.NODE_ENV === 'development' ? err.stack : {},
+  });
+});
+
+// Start Server
+app.listen(PORT, () => {
+  console.log(`🚀 EduPulse Backend Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
+});
+
+export default app;

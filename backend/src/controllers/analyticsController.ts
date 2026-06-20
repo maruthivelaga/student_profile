@@ -1,0 +1,462 @@
+import { Response } from 'express';
+import Student from '../models/Student';
+import Academic from '../models/Academic';
+import Attendance from '../models/Attendance';
+import Achievement from '../models/Achievement';
+import Profile from '../models/Profile';
+import Company from '../models/Company';
+import User from '../models/User';
+import { AuthenticatedRequest } from '../middleware/auth';
+
+// Helper to calculate CGPA
+const calculateCGPA = (academics: any[]): number => {
+  if (!academics || academics.length === 0) return 0;
+  const sum = academics.reduce((acc, curr) => acc + curr.sgpa, 0);
+  return Number((sum / academics.length).toFixed(2));
+};
+
+// Helper to calculate overall attendance percentage
+const calculateAttendancePct = (attendance: any[]): number => {
+  if (!attendance || attendance.length === 0) return 0;
+  const totalAttended = attendance.reduce((acc, curr) => acc + curr.attended, 0);
+  const totalClasses = attendance.reduce((acc, curr) => acc + curr.total, 0);
+  if (totalClasses === 0) return 0;
+  return Number(((totalAttended / totalClasses) * 100).toFixed(1));
+};
+
+// @desc    Get dashboard metrics for logged-in student
+// @route   GET /api/analytics/student/dashboard
+// @access  Private (Student)
+export const getStudentDashboard = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ message: 'Unauthorized' });
+      return;
+    }
+
+    const student = await Student.findOne({ userId: req.user.id });
+    if (!student) {
+      res.status(404).json({ message: 'Student profile not found.' });
+      return;
+    }
+
+    const profile = await Profile.findOne({ studentId: student._id });
+    const academics = await Academic.find({ studentId: student._id }).sort({ semester: 1 });
+    const attendance = await Attendance.find({ studentId: student._id });
+    const achievements = await Achievement.find({ studentId: student._id }).sort({ date: -1 });
+
+    const cgpa = calculateCGPA(academics);
+    const attendancePct = calculateAttendancePct(attendance);
+
+    const activeBacklogs = academics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
+
+    // Prepare chart: GPA progression
+    const gpaProgression = academics.map((sem) => ({
+      semester: `Sem ${sem.semester}`,
+      gpa: sem.sgpa,
+    }));
+
+    // Prepare chart: Subject-wise attendance
+    const subjectAttendance = attendance.map((sub) => ({
+      subject: sub.subjectCode,
+      name: sub.subjectName,
+      attended: sub.attended,
+      total: sub.total,
+      percentage: Number(((sub.attended / sub.total) * 100).toFixed(1)),
+    }));
+
+    // Prepare achievement statistics
+    const achievementsByType = achievements.reduce((acc: any, curr) => {
+      acc[curr.type] = (acc[curr.type] || 0) + 1;
+      return acc;
+    }, {});
+
+    res.status(200).json({
+      summary: {
+        cgpa,
+        attendancePct,
+        activeBacklogs,
+        profileCompletion: profile?.profileCompletion || 0,
+        achievementsCount: achievements.length,
+        verifiedAchievementsCount: achievements.filter(a => a.status === 'VERIFIED').length,
+      },
+      charts: {
+        gpaProgression,
+        subjectAttendance,
+        achievementsByType,
+      },
+      recentAchievements: achievements.slice(0, 5),
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Get dashboard metrics for faculty member
+// @route   GET /api/analytics/faculty/dashboard
+// @access  Private (Faculty, HOD, Admin)
+export const getFacultyDashboard = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    // 1. Total Student Count
+    const totalStudents = await Student.countDocuments({});
+
+    // 2. Pending Verification Count
+    const pendingVerificationsCount = await Achievement.countDocuments({ status: 'PENDING' });
+
+    // 3. Find at-risk students: Attendance < 75% or CGPA < 6.0
+    // We will aggregate records to find students who match this
+    const allStudents = await Student.find({}).populate('userId', 'name email');
+    const atRiskStudents = [];
+
+    const gradeDistribution = { excellent: 0, good: 0, average: 0, poor: 0 };
+    const attendanceRisk = { safe: 0, risk: 0 };
+
+    for (const student of allStudents) {
+      const studentAttendance = await Attendance.find({ studentId: student._id });
+      const attendancePct = calculateAttendancePct(studentAttendance);
+
+      const studentAcademics = await Academic.find({ studentId: student._id });
+      const cgpa = calculateCGPA(studentAcademics);
+      const activeBacklogs = studentAcademics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
+
+      const isLowAttendance = studentAttendance.length > 0 && attendancePct < 75;
+      const isLowGPA = studentAcademics.length > 0 && cgpa < 6.0;
+      const hasBacklogs = activeBacklogs > 0;
+
+      if (studentAcademics.length > 0) {
+        if (cgpa >= 8.5) gradeDistribution.excellent++;
+        else if (cgpa >= 7.0) gradeDistribution.good++;
+        else if (cgpa >= 5.0) gradeDistribution.average++;
+        else gradeDistribution.poor++;
+      }
+      if (studentAttendance.length > 0) {
+        if (attendancePct >= 75) attendanceRisk.safe++;
+        else attendanceRisk.risk++;
+      }
+
+      if (isLowAttendance || isLowGPA || hasBacklogs) {
+        atRiskStudents.push({
+          id: student._id,
+          name: (student.userId as any)?.name || 'Unknown',
+          rollNumber: student.rollNumber,
+          branch: student.branch,
+          department: student.department,
+          year: student.year,
+          section: student.section,
+          attendancePct,
+          cgpa,
+          activeBacklogs,
+          riskFactors: [
+            isLowAttendance ? 'Low Attendance' : null,
+            isLowGPA ? 'Low CGPA' : null,
+            hasBacklogs ? 'Active Backlogs' : null,
+          ].filter(Boolean),
+        });
+      }
+    }
+
+    res.status(200).json({
+      summary: {
+        totalStudents,
+        pendingVerificationsCount,
+        atRiskStudentsCount: atRiskStudents.length,
+      },
+      atRiskStudents: atRiskStudents.slice(0, 10), // Limit dashboard display
+      charts: {
+        gradeDistribution,
+        attendanceRisk,
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Get dashboard metrics for HOD (department metrics)
+// @route   GET /api/analytics/hod/dashboard
+// @access  Private (HOD, Admin)
+export const getHODDashboard = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const { department, year, batch } = req.query;
+
+    const filter: any = {};
+    if (department) filter.department = department;
+    if (year) filter.year = Number(year);
+
+    const students = await Student.find(filter).populate('userId', 'name email');
+    const studentIds = students.map(s => s._id);
+
+    let totalAttendancePctSum = 0;
+    let totalCGPASum = 0;
+    let studentWithStatsCount = 0;
+    let totalBacklogsCount = 0;
+    let studentCountByYear: any = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    let studentsOverPerformance = { excellent: 0, good: 0, average: 0, poor: 0 }; // CGPA thresholds
+
+    const cgpaVsAttendance: any[] = [];
+
+    for (const student of students) {
+      studentCountByYear[student.year] = (studentCountByYear[student.year] || 0) + 1;
+
+      const studentAttendance = await Attendance.find({ studentId: student._id });
+      const attendancePct = studentAttendance.length > 0 ? calculateAttendancePct(studentAttendance) : null;
+
+      const studentAcademics = await Academic.find({ studentId: student._id });
+      const cgpa = studentAcademics.length > 0 ? calculateCGPA(studentAcademics) : null;
+      const activeBacklogs = studentAcademics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
+
+      totalBacklogsCount += activeBacklogs;
+
+      if (cgpa !== null || attendancePct !== null) {
+        studentWithStatsCount++;
+        if (cgpa !== null) {
+          totalCGPASum += cgpa;
+          if (cgpa >= 8.5) studentsOverPerformance.excellent++;
+          else if (cgpa >= 7.0) studentsOverPerformance.good++;
+          else if (cgpa >= 5.0) studentsOverPerformance.average++;
+          else studentsOverPerformance.poor++;
+        }
+        if (attendancePct !== null) {
+          totalAttendancePctSum += attendancePct;
+        }
+        if (cgpa !== null && attendancePct !== null) {
+          cgpaVsAttendance.push({
+            rollNumber: student.rollNumber,
+            name: (student.userId as any)?.name || 'Student',
+            cgpa,
+            attendance: attendancePct,
+          });
+        }
+      }
+    }
+
+    const avgCGPA = studentWithStatsCount > 0 ? Number((totalCGPASum / studentWithStatsCount).toFixed(2)) : 0;
+    const avgAttendance = studentWithStatsCount > 0 ? Number((totalAttendancePctSum / studentWithStatsCount).toFixed(1)) : 0;
+
+    // Get achievement count
+    const totalAchievements = await Achievement.countDocuments({ studentId: { $in: studentIds } });
+
+    res.status(200).json({
+      summary: {
+        totalStudents: students.length,
+        avgCGPA,
+        avgAttendance,
+        totalAchievements,
+        totalBacklogs: totalBacklogsCount,
+      },
+      charts: {
+        studentCountByYear,
+        studentsOverPerformance,
+        cgpaVsAttendance,
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Get dashboard metrics for Placement Officer
+// @route   GET /api/analytics/placement/dashboard
+// @access  Private (Placement Officer, Admin)
+export const getPlacementDashboard = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const students = await Student.find({}).populate('userId', 'name email');
+    const eligibleStudentsList = [];
+    let placedCount = 0;
+    let unplacedCount = 0;
+
+    // Fetch all profiles to check resume, coding handles
+    const profiles = await Profile.find({});
+    const profileMap = new Map(profiles.map(p => [p.studentId.toString(), p]));
+
+    // Check companies
+    const companies = await Company.find({});
+    const totalDrives = companies.length;
+
+    for (const student of students) {
+      const studentAcademics = await Academic.find({ studentId: student._id });
+      const cgpa = calculateCGPA(studentAcademics);
+      const activeBacklogs = studentAcademics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
+
+      const studentAttendance = await Attendance.find({ studentId: student._id });
+      const attendancePct = calculateAttendancePct(studentAttendance);
+
+      const profile = profileMap.get(student._id.toString());
+      const hasResume = !!profile?.resumeUrl;
+      const hasCodingHandles = !!(profile?.profiles?.leetcode || profile?.profiles?.hackerrank || profile?.profiles?.codechef);
+
+      // Eligibility Criteria: CGPA >= 7.0, Backlogs = 0, Attendance >= 75%
+      const isEligible = cgpa >= 7.0 && activeBacklogs === 0 && attendancePct >= 75;
+
+      // Mock placement tracking: Let's check company list if they are 'SELECTED'
+      let isPlaced = false;
+      let placedCompany = '';
+      let salaryPackage = 0;
+
+      for (const comp of companies) {
+        const applicant = comp.applicants.find(a => a.studentId.toString() === student._id.toString());
+        if (applicant && applicant.status === 'SELECTED') {
+          isPlaced = true;
+          placedCompany = comp.name;
+          salaryPackage = comp.packageAmount;
+          break;
+        }
+      }
+
+      if (isPlaced) placedCount++;
+      else unplacedCount++;
+
+      eligibleStudentsList.push({
+        id: student._id,
+        name: (student.userId as any)?.name || 'Unknown',
+        rollNumber: student.rollNumber,
+        branch: student.branch,
+        department: student.department,
+        year: student.year,
+        cgpa,
+        attendancePct,
+        activeBacklogs,
+        isEligible,
+        isPlaced,
+        placedCompany,
+        salaryPackage,
+        hasResume,
+        hasCodingHandles,
+      });
+    }
+
+    res.status(200).json({
+      summary: {
+        totalStudents: students.length,
+        eligibleCount: eligibleStudentsList.filter(s => s.isEligible).length,
+        placedCount,
+        unplacedCount,
+        placementRatePct: students.length > 0 ? Number(((placedCount / students.length) * 100).toFixed(1)) : 0,
+        totalRecruitmentDrives: totalDrives,
+      },
+      students: eligibleStudentsList,
+      upcomingDrives: companies.filter(c => c.status === 'UPCOMING'),
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Get dashboard metrics for institutional head (drilldown support)
+// @route   GET /api/analytics/institution/dashboard
+// @access  Private (Admin)
+export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const students = await Student.find({}).populate('userId', 'name email');
+    const companies = await Company.find({});
+    const achievements = await Achievement.find({ status: 'VERIFIED' });
+
+    let totalCGPASum = 0;
+    let totalAttendanceSum = 0;
+    let studentStatsCount = 0;
+    let placedCount = 0;
+
+    // Compute department specific aggregates
+    const deptStats: any = {};
+
+    for (const student of students) {
+      const studentAcademics = await Academic.find({ studentId: student._id });
+      const cgpa = studentAcademics.length > 0 ? calculateCGPA(studentAcademics) : null;
+
+      const studentAttendance = await Attendance.find({ studentId: student._id });
+      const attendancePct = studentAttendance.length > 0 ? calculateAttendancePct(studentAttendance) : null;
+
+      let isPlaced = false;
+      let salaryPackage = 0;
+      for (const comp of companies) {
+        const applicant = comp.applicants.find(a => a.studentId.toString() === student._id.toString());
+        if (applicant && applicant.status === 'SELECTED') {
+          isPlaced = true;
+          salaryPackage = comp.packageAmount;
+          break;
+        }
+      }
+
+      if (isPlaced) placedCount++;
+
+      const dept = student.department;
+      if (!deptStats[dept]) {
+        deptStats[dept] = {
+          name: dept,
+          studentCount: 0,
+          cgpaSum: 0,
+          cgpaCount: 0,
+          attendanceSum: 0,
+          attendanceCount: 0,
+          placedCount: 0,
+          totalSalary: 0,
+        };
+      }
+
+      const dStat = deptStats[dept];
+      dStat.studentCount++;
+      if (cgpa !== null) {
+        dStat.cgpaSum += cgpa;
+        dStat.cgpaCount++;
+        totalCGPASum += cgpa;
+      }
+      if (attendancePct !== null) {
+        dStat.attendanceSum += attendancePct;
+        dStat.attendanceCount++;
+        totalAttendanceSum += attendancePct;
+      }
+      if (cgpa !== null || attendancePct !== null) {
+        studentStatsCount++;
+      }
+      if (isPlaced) {
+        dStat.placedCount++;
+        dStat.totalSalary += salaryPackage;
+      }
+    }
+
+    const overallCGPA = studentStatsCount > 0 ? Number((totalCGPASum / students.filter(s => s._id).length).toFixed(2)) : 0;
+    const overallAttendance = studentStatsCount > 0 ? Number((totalAttendanceSum / students.filter(s => s._id).length).toFixed(1)) : 0;
+
+    // Convert deptStats map to array
+    const departmentComparison = Object.keys(deptStats).map(key => {
+      const d = deptStats[key];
+      return {
+        department: d.name,
+        studentsCount: d.studentCount,
+        avgCGPA: d.cgpaCount > 0 ? Number((d.cgpaSum / d.cgpaCount).toFixed(2)) : 0,
+        avgAttendance: d.attendanceCount > 0 ? Number((d.attendanceSum / d.attendanceCount).toFixed(1)) : 0,
+        placedCount: d.placedCount,
+        placementRatePct: d.studentCount > 0 ? Number(((d.placedCount / d.studentCount) * 100).toFixed(1)) : 0,
+        avgSalaryLPA: d.placedCount > 0 ? Number((d.totalSalary / d.placedCount).toFixed(2)) : 0,
+      };
+    });
+
+    // Student distribution by year
+    const studentDistribution = students.reduce((acc: any, curr) => {
+      acc[curr.year] = (acc[curr.year] || 0) + 1;
+      return acc;
+    }, {});
+
+    // Achievement counts by type
+    const achievementSummary = achievements.reduce((acc: any, curr) => {
+      acc[curr.type] = (acc[curr.type] || 0) + 1;
+      return acc;
+    }, {});
+
+    res.status(200).json({
+      summary: {
+        totalStudents: students.length,
+        overallCGPA,
+        overallAttendance,
+        placementRatePct: students.length > 0 ? Number(((placedCount / students.length) * 100).toFixed(1)) : 0,
+        totalAchievements: achievements.length,
+        totalCompaniesVisiting: companies.length,
+      },
+      departmentComparison,
+      studentDistribution,
+      achievementSummary,
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};

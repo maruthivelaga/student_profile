@@ -1,0 +1,12 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const analyticsController_1 = require("../controllers/analyticsController");
+const auth_1 = require("../middleware/auth");
+const router = (0, express_1.Router)();
+router.get('/student/dashboard', auth_1.protect, (0, auth_1.restrictTo)('STUDENT'), analyticsController_1.getStudentDashboard);
+router.get('/faculty/dashboard', auth_1.protect, (0, auth_1.restrictTo)('FACULTY', 'HOD', 'ADMIN'), analyticsController_1.getFacultyDashboard);
+router.get('/hod/dashboard', auth_1.protect, (0, auth_1.restrictTo)('HOD', 'ADMIN'), analyticsController_1.getHODDashboard);
+router.get('/placement/dashboard', auth_1.protect, (0, auth_1.restrictTo)('PLACEMENT_OFFICER', 'ADMIN'), analyticsController_1.getPlacementDashboard);
+router.get('/institution/dashboard', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionDashboard);
+exports.default = router;
