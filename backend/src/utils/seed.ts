@@ -10,6 +10,8 @@ import Achievement from '../models/Achievement';
 import Company from '../models/Company';
 import Notification from '../models/Notification';
 
+import dns from 'dns';
+
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 const MONGODB_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/edupulse';
@@ -17,6 +19,10 @@ const MONGODB_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/edupulse
 const seedData = async () => {
   try {
     console.log('🔄 Connecting to database for seeding...');
+    if (MONGODB_URI.startsWith('mongodb+srv://')) {
+      console.log('🌐 MongoDB SRV URL detected: Overriding DNS servers with public DNS (8.8.8.8, 1.1.1.1) to avoid queryTxt lookup timeouts...');
+      dns.setServers(['8.8.8.8', '1.1.1.1']);
+    }
     await mongoose.connect(MONGODB_URI);
     console.log('📡 Connected to MongoDB.');
 

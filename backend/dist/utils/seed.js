@@ -14,11 +14,16 @@ const Attendance_1 = __importDefault(require("../models/Attendance"));
 const Achievement_1 = __importDefault(require("../models/Achievement"));
 const Company_1 = __importDefault(require("../models/Company"));
 const Notification_1 = __importDefault(require("../models/Notification"));
+const dns_1 = __importDefault(require("dns"));
 dotenv_1.default.config({ path: path_1.default.join(__dirname, '../../.env') });
 const MONGODB_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/edupulse';
 const seedData = async () => {
     try {
         console.log('🔄 Connecting to database for seeding...');
+        if (MONGODB_URI.startsWith('mongodb+srv://')) {
+            console.log('🌐 MongoDB SRV URL detected: Overriding DNS servers with public DNS (8.8.8.8, 1.1.1.1) to avoid queryTxt lookup timeouts...');
+            dns_1.default.setServers(['8.8.8.8', '1.1.1.1']);
+        }
         await mongoose_1.default.connect(MONGODB_URI);
         console.log('📡 Connected to MongoDB.');
         // Clean existing data
