@@ -36,6 +36,26 @@ const academicSchema = new Schema(
       type: Number,
       default: 0,
     },
+    rGradeCount: {
+      type: Number,
+      default: 0,
+    },
+    iGradeCount: {
+      type: Number,
+      default: 0,
+    },
+    crtAttendance: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 100,
+    },
+    crtPerformance: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 100,
+    },
   },
   {
     timestamps: true,

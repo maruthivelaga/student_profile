@@ -16,6 +16,7 @@ const academicRoutes_1 = __importDefault(require("./routes/academicRoutes"));
 const analyticsRoutes_1 = __importDefault(require("./routes/analyticsRoutes"));
 const notificationRoutes_1 = __importDefault(require("./routes/notificationRoutes"));
 const searchRoutes_1 = __importDefault(require("./routes/searchRoutes"));
+const scoringRoutes_1 = __importDefault(require("./routes/scoringRoutes"));
 // Load environment variables
 dotenv_1.default.config();
 // Initialize express app
@@ -40,9 +41,10 @@ app.use('/api/academics', academicRoutes_1.default);
 app.use('/api/analytics', analyticsRoutes_1.default);
 app.use('/api/notifications', notificationRoutes_1.default);
 app.use('/api/search', searchRoutes_1.default);
+app.use('/api/scoring', scoringRoutes_1.default);
 // Health check endpoint
 app.get('/health', (req, res) => {
-    res.status(200).json({ status: 'OK', message: 'EduPulse API is operational.' });
+    res.status(200).json({ status: 'OK', message: 'VFSTR AEPS SYSTEM API is operational.' });
 });
 // Global Error Handler
 app.use((err, req, res, next) => {
@@ -54,6 +56,6 @@ app.use((err, req, res, next) => {
 });
 // Start Server
 app.listen(PORT, () => {
-    console.log(`🚀 EduPulse Backend Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
+    console.log(`🚀 VFSTR AEPS SYSTEM Backend Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
 });
 exports.default = app;

@@ -8,13 +8,13 @@ import { AuthenticatedRequest } from '../middleware/auth';
 const generateTokens = (userId: string, role: string) => {
   const accessToken = jwt.sign(
     { id: userId, role },
-    process.env.JWT_SECRET || 'supersecretkey_edupulse_2026_go_deepmind_ag_key',
+    process.env.JWT_SECRET || 'supersecretkey_vfstr_aeps_2026_go_deepmind_ag_key',
     { expiresIn: '1d' }
   );
 
   const refreshToken = jwt.sign(
     { id: userId },
-    process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_edupulse_2026_go_deepmind',
+    process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_vfstr_aeps_2026_go_deepmind',
     { expiresIn: '7d' }
   );
 
@@ -158,7 +158,7 @@ export const refreshToken = async (req: AuthenticatedRequest, res: Response): Pr
 
     const decoded = jwt.verify(
       token,
-      process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_edupulse_2026_go_deepmind'
+      process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_vfstr_aeps_2026_go_deepmind'
     ) as any;
 
     const user = await User.findById(decoded.id);

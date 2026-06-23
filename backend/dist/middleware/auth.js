@@ -16,7 +16,7 @@ const protect = async (req, res, next) => {
             res.status(401).json({ message: 'Authentication required. Please login.' });
             return;
         }
-        const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_SECRET || 'supersecretkey_edupulse_2026_go_deepmind_ag_key');
+        const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_SECRET || 'supersecretkey_vfstr_aeps_2026_go_deepmind_ag_key');
         const user = await User_1.default.findById(decoded.id).select('-password');
         if (!user) {
             res.status(401).json({ message: 'User belonging to this token no longer exists.' });

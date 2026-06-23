@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageSkeleton from '../components/PageSkeleton';
 import {
   BarChart,
   Bar,
@@ -86,11 +87,7 @@ export const HODDashboard: React.FC = () => {
   }, [department, year]);
 
   if (loading && !data) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const summary = data?.summary || {};
@@ -419,7 +416,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-emerald-755 uppercase tracking-wider block">I GRADE</span>
-                  <p className="text-xl font-extrabold text-slate-800">12</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalIGrades || 0}</p>
                 </div>
                 <div className="bg-emerald-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Award className="h-4.5 w-4.5" />
@@ -436,7 +433,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-orange-755 uppercase tracking-wider block">R GRADE</span>
-                  <p className="text-xl font-extrabold text-slate-800">5</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalRGrades || 0}</p>
                 </div>
                 <div className="bg-orange-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <FileText className="h-4.5 w-4.5" />

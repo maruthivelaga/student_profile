@@ -62,7 +62,7 @@ export const Login: React.FC = () => {
             <Award className="h-8 w-8 text-primary" />
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-slate-800">
-            EduPulse
+            VFSTR AEPS SYSTEM
           </h1>
           <p className="text-xs text-slate-400 mt-1">Employability & Performance Intelligence</p>
         </div>

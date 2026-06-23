@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageSkeleton from '../components/PageSkeleton';
 import { motion } from 'framer-motion';
 import { CheckSquare, AlertTriangle, FileSpreadsheet, Check, X, FileText, RefreshCw, Users } from 'lucide-react';
 import { apiFetch } from '../utils/api';
@@ -14,6 +15,7 @@ export const FacultyDashboard: React.FC = () => {
   const [remarks, setRemarks] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [actionMsg, setActionMsg] = useState('');
+  const [showRejectRemarks, setShowRejectRemarks] = useState(false);
 
   // Bulk uploads states
   const [attendanceJson, setAttendanceJson] = useState('');
@@ -50,6 +52,7 @@ export const FacultyDashboard: React.FC = () => {
       });
       setActionMsg(`✅ Submission successfully marked as ${status.toLowerCase()}!`);
       setRemarks('');
+      setShowRejectRemarks(false);
       setActiveVerification(null);
       // Refresh
       loadData();
@@ -118,11 +121,7 @@ export const FacultyDashboard: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const summary = dashboardData?.summary || {};
@@ -277,36 +276,62 @@ export const FacultyDashboard: React.FC = () => {
           {actionMsg && <div className="mb-4 text-xs text-primary font-semibold">{actionMsg}</div>}
 
           <div className="space-y-4">
-            <textarea
-              value={remarks}
-              onChange={(e) => setRemarks(e.target.value)}
-              placeholder="Add feedback or remarks (optional)..."
-              className="w-full p-3 bg-slate-50 border border-border rounded-xl text-xs focus:outline-none focus:border-primary text-slate-800"
-              rows={3}
-            />
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => handleVerify('VERIFIED')}
-                disabled={verifying}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-all"
-              >
-                <Check className="h-4 w-4" /> Approve & Verify
-              </button>
-              <button
-                onClick={() => handleVerify('REJECTED')}
-                disabled={verifying}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-all"
-              >
-                <X className="h-4 w-4" /> Reject Submission
-              </button>
-              <button
-                onClick={() => setActiveVerification(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all"
-              >
-                Cancel
-              </button>
-            </div>
+            {!showRejectRemarks ? (
+              <div className="flex gap-3">
+                <button
+                  onClick={() => handleVerify('VERIFIED')}
+                  disabled={verifying}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-all"
+                >
+                  <Check className="h-4 w-4" /> Approve & Verify
+                </button>
+                <button
+                  onClick={() => setShowRejectRemarks(true)}
+                  disabled={verifying}
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-all"
+                >
+                  <X className="h-4 w-4" /> Reject Submission
+                </button>
+                <button
+                  onClick={() => {
+                    setActiveVerification(null);
+                    setShowRejectRemarks(false);
+                  }}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <label className="text-[11px] font-semibold text-rose-600 uppercase tracking-wider block">Rejection Remarks</label>
+                <textarea
+                  value={remarks}
+                  onChange={(e) => setRemarks(e.target.value)}
+                  placeholder="Please specify why this achievement is being rejected (required)..."
+                  className="w-full p-3 bg-slate-50 border border-rose-200 rounded-xl text-xs focus:outline-none focus:border-rose-500 text-slate-800 focus:ring-1 focus:ring-rose-500"
+                  rows={3}
+                />
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => handleVerify('REJECTED')}
+                    disabled={verifying || !remarks.trim()}
+                    className="px-4 py-2 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-all"
+                  >
+                    <X className="h-4 w-4" /> Confirm Rejection
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowRejectRemarks(false);
+                      setRemarks('');
+                    }}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all"
+                  >
+                    Go Back
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </motion.div>
       )}
@@ -365,6 +390,8 @@ export const FacultyDashboard: React.FC = () => {
                           onClick={() => {
                             setActiveVerification(item);
                             setActionMsg('');
+                            setRemarks('');
+                            setShowRejectRemarks(false);
                           }}
                           className="px-2.5 py-1 bg-primary text-white hover:bg-primary/90 rounded-lg font-semibold text-[10px] transition-all"
                         >

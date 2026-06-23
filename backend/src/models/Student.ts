@@ -42,6 +42,24 @@ const studentSchema = new Schema(
       required: true,
       trim: true,
     },
+    counselorName: {
+      type: String,
+      default: '',
+    },
+    intermediatePercentage: {
+      type: Number,
+      default: 0,
+    },
+    hostelerStatus: {
+      type: String,
+      enum: ['H', 'D', ''],
+      default: '',
+    },
+    gender: {
+      type: String,
+      enum: ['M', 'F', ''],
+      default: '',
+    },
   },
   {
     timestamps: true,

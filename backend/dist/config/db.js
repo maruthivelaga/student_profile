@@ -8,7 +8,7 @@ const mongoose_1 = __importDefault(require("mongoose"));
 const dns_1 = __importDefault(require("dns"));
 const connectDB = async () => {
     try {
-        const connString = process.env.MONGO_URI || 'mongodb://localhost:27017/edupulse';
+        const connString = process.env.MONGO_URI || 'mongodb://localhost:27017/vfstr_aeps';
         if (connString.startsWith('mongodb+srv://')) {
             console.log('🌐 MongoDB SRV URL detected: Overriding DNS servers with public DNS (8.8.8.8, 1.1.1.1) to avoid queryTxt lookup timeouts...');
             dns_1.default.setServers(['8.8.8.8', '1.1.1.1']);

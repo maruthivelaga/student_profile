@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import PageSkeleton from '../components/PageSkeleton';
 import { motion } from 'framer-motion';
 import {
-  LineChart,
-  Line,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -29,6 +30,7 @@ import { apiFetch } from '../utils/api';
 export const StudentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
+  const [scoreData, setScoreData] = useState<any>(null);
 
   // Achievement Submission states
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -45,6 +47,12 @@ export const StudentDashboard: React.FC = () => {
     try {
       const res = await apiFetch('/analytics/student/dashboard');
       setData(res);
+      try {
+        const scoreRes = await apiFetch('/scoring/my-score');
+        setScoreData(scoreRes);
+      } catch (scoreErr) {
+        console.error('Failed to fetch profile scoring:', scoreErr);
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -101,11 +109,7 @@ export const StudentDashboard: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const summary = data?.summary || {};
@@ -163,6 +167,76 @@ export const StudentDashboard: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* SECTION: Profile Quantified Score */}
+      {scoreData && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-gradient-to-r from-slate-900 to-[#1e1b4b] text-white p-5 rounded-xl border border-indigo-900/50 shadow-md"
+        >
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-5">
+            <div>
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-indigo-400 animate-pulse animate-duration-1000" />
+                <h2 className="text-xs font-bold uppercase tracking-wider text-white">Quantified Profile Score</h2>
+              </div>
+              <p className="text-[10px] text-indigo-200 mt-1">Rule-based scoring calculation out of 100 based on CGPA, attendance, and verified achievements.</p>
+            </div>
+            <div className="bg-indigo-950/80 px-4 py-1.5 rounded-lg border border-indigo-500/30 flex items-center gap-3 shrink-0">
+              <span className="text-[9px] text-indigo-300 font-bold uppercase tracking-wider">Overall Profile Score</span>
+              <span className="text-xl font-black text-white">{scoreData.overallScore} <span className="text-[10px] text-indigo-400 font-normal">/100</span></span>
+            </div>
+          </div>
+
+          {/* Year-Wise Cards Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map(yr => {
+              const yrScoreObj = scoreData.yearScores?.find((y: any) => y.year === yr);
+              const scoreVal = yrScoreObj ? yrScoreObj.score : null;
+              
+              return (
+                <div 
+                  key={yr} 
+                  className={`p-3 rounded-lg border transition-all ${
+                    scoreVal !== null 
+                      ? 'bg-indigo-950/30 border-indigo-500/20 hover:border-indigo-400/40 shadow-sm' 
+                      : 'bg-slate-900/30 border-slate-800 opacity-60'
+                  }`}
+                >
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-[9px] font-extrabold uppercase tracking-widest text-indigo-400">Year {yr}</span>
+                    {scoreVal !== null && (
+                      <span className="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded font-bold">{scoreVal} / 100</span>
+                    )}
+                  </div>
+
+                  {scoreVal !== null ? (
+                    <div className="space-y-1 mt-2.5">
+                      {Object.keys(yrScoreObj.breakdown || {}).map(cat => {
+                        const val = yrScoreObj.breakdown[cat];
+                        if (val > 0) {
+                          return (
+                            <div key={cat} className="flex justify-between text-[9px] text-slate-300">
+                              <span className="capitalize">{cat.replace(/([A-Z])/g, ' $1')}</span>
+                              <span className="font-semibold text-white">+{val}</span>
+                            </div>
+                          );
+                        }
+                        return null;
+                      })}
+                    </div>
+                  ) : (
+                    <div className="text-[9px] text-slate-500 italic mt-3 text-center">
+                      Academic Year Pending
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </motion.div>
+      )}
 
       {/* Upload Achievement Drawer / Form */}
       {uploadOpen && (
@@ -367,23 +441,31 @@ export const StudentDashboard: React.FC = () => {
           <div className="h-64 w-full">
             {data?.charts?.gpaProgression?.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={data.charts.gpaProgression} margin={{ top: 5, right: 10, left: -25, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
+                <AreaChart data={data.charts.gpaProgression} margin={{ top: 5, right: 10, left: -25, bottom: 5 }}>
+                  <defs>
+                    <linearGradient id="colorSgpa" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4}/>
+                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                   <XAxis dataKey="semester" stroke="#64748b" fontSize={10} tickFormatter={(v) => `Sem ${v}`} />
                   <YAxis domain={[0, 10]} stroke="#64748b" fontSize={10} />
-                  <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px' }} />
-                  <Line
+                  <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '12px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+                  <Area
                     type="monotone"
                     dataKey="sgpa"
                     name="SGPA"
-                    stroke="#3b82f6"
+                    stroke="#6366f1"
                     strokeWidth={3}
-                    dot={{ r: 5, fill: '#1d4ed8', strokeWidth: 2, stroke: '#ffffff' }}
+                    fillOpacity={1}
+                    fill="url(#colorSgpa)"
+                    dot={{ r: 5, fill: '#4f46e5', strokeWidth: 2, stroke: '#ffffff' }}
                     activeDot={{ r: 7 }}
                     isAnimationActive={true}
-                    animationDuration={2000}
+                    animationDuration={1500}
                   />
-                </LineChart>
+                </AreaChart>
               </ResponsiveContainer>
             ) : (
               <div className="flex h-full items-center justify-center text-xs text-slate-450 italic">No semester records uploaded.</div>
@@ -400,17 +482,23 @@ export const StudentDashboard: React.FC = () => {
             {data?.charts?.subjectAttendance?.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.charts.subjectAttendance} margin={{ top: 5, right: 10, left: -25, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
+                  <defs>
+                    <linearGradient id="colorAttd" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.9}/>
+                      <stop offset="95%" stopColor="#059669" stopOpacity={0.6}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                   <XAxis dataKey="subjectCode" stroke="#64748b" fontSize={10} />
                   <YAxis domain={[0, 100]} stroke="#64748b" fontSize={10} />
-                  <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px' }} />
+                  <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '12px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
                   <Bar
                     dataKey="attendancePct"
                     name="Attendance %"
-                    fill="#10b981"
-                    radius={[4, 4, 0, 0]}
+                    fill="url(#colorAttd)"
+                    radius={[6, 6, 0, 0]}
                     isAnimationActive={true}
-                    animationDuration={2000}
+                    animationDuration={1500}
                   />
                 </BarChart>
               </ResponsiveContainer>

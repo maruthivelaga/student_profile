@@ -9,8 +9,8 @@ const User_1 = __importDefault(require("../models/User"));
 const Student_1 = __importDefault(require("../models/Student"));
 const Profile_1 = __importDefault(require("../models/Profile"));
 const generateTokens = (userId, role) => {
-    const accessToken = jsonwebtoken_1.default.sign({ id: userId, role }, process.env.JWT_SECRET || 'supersecretkey_edupulse_2026_go_deepmind_ag_key', { expiresIn: '1d' });
-    const refreshToken = jsonwebtoken_1.default.sign({ id: userId }, process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_edupulse_2026_go_deepmind', { expiresIn: '7d' });
+    const accessToken = jsonwebtoken_1.default.sign({ id: userId, role }, process.env.JWT_SECRET || 'supersecretkey_vfstr_aeps_2026_go_deepmind_ag_key', { expiresIn: '1d' });
+    const refreshToken = jsonwebtoken_1.default.sign({ id: userId }, process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_vfstr_aeps_2026_go_deepmind', { expiresIn: '7d' });
     return { accessToken, refreshToken };
 };
 // @desc    Register a new student
@@ -137,7 +137,7 @@ const refreshToken = async (req, res) => {
             res.status(400).json({ message: 'Refresh token is required.' });
             return;
         }
-        const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_edupulse_2026_go_deepmind');
+        const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_vfstr_aeps_2026_go_deepmind');
         const user = await User_1.default.findById(decoded.id);
         if (!user) {
             res.status(401).json({ message: 'User does not exist.' });

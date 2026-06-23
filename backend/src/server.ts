@@ -12,7 +12,7 @@ import academicRoutes from './routes/academicRoutes';
 import analyticsRoutes from './routes/analyticsRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import searchRoutes from './routes/searchRoutes';
-
+import scoringRoutes from './routes/scoringRoutes';
 
 // Load environment variables
 dotenv.config();
@@ -43,11 +43,12 @@ app.use('/api/academics', academicRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/search', searchRoutes);
+app.use('/api/scoring', scoringRoutes);
 
 
 // Health check endpoint
 app.get('/health', (req: Request, res: Response) => {
-  res.status(200).json({ status: 'OK', message: 'EduPulse API is operational.' });
+  res.status(200).json({ status: 'OK', message: 'VFSTR AEPS SYSTEM API is operational.' });
 });
 
 // Global Error Handler
@@ -61,7 +62,7 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 
 // Start Server
 app.listen(PORT, () => {
-  console.log(`🚀 EduPulse Backend Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
+  console.log(`🚀 VFSTR AEPS SYSTEM Backend Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
 });
 
 export default app;

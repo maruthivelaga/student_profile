@@ -52,17 +52,20 @@ export const getStudentDashboard = async (req: AuthenticatedRequest, res: Respon
 
     // Prepare chart: GPA progression
     const gpaProgression = academics.map((sem) => ({
-      semester: `Sem ${sem.semester}`,
+      semester: sem.semester, // Raw number so frontend tickFormatter works correctly
+      sgpa: sem.sgpa,
       gpa: sem.sgpa,
     }));
 
     // Prepare chart: Subject-wise attendance
     const subjectAttendance = attendance.map((sub) => ({
       subject: sub.subjectCode,
+      subjectCode: sub.subjectCode,
       name: sub.subjectName,
       attended: sub.attended,
       total: sub.total,
       percentage: Number(((sub.attended / sub.total) * 100).toFixed(1)),
+      attendancePct: Number(((sub.attended / sub.total) * 100).toFixed(1)),
     }));
 
     // Prepare achievement statistics
@@ -177,7 +180,7 @@ export const getFacultyDashboard = async (req: AuthenticatedRequest, res: Respon
 // @access  Private (HOD, Admin)
 export const getHODDashboard = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const { department, year, batch } = req.query;
+    const { department, year } = req.query;
 
     const filter: any = {};
     if (department) filter.department = department;
@@ -186,22 +189,41 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
     const students = await Student.find(filter).populate('userId', 'name email');
     const studentIds = students.map(s => s._id);
 
+    // Bulk fetch all academics and attendance
+    const allAcademics = await Academic.find({ studentId: { $in: studentIds } });
+    const allAttendance = await Attendance.find({ studentId: { $in: studentIds } });
+
+    const academicsMap = new Map<string, any[]>();
+    for (const ac of allAcademics) {
+      const sid = ac.studentId.toString();
+      if (!academicsMap.has(sid)) academicsMap.set(sid, []);
+      academicsMap.get(sid)!.push(ac);
+    }
+
+    const attendanceMap = new Map<string, any[]>();
+    for (const att of allAttendance) {
+      const sid = att.studentId.toString();
+      if (!attendanceMap.has(sid)) attendanceMap.set(sid, []);
+      attendanceMap.get(sid)!.push(att);
+    }
+
     let totalAttendancePctSum = 0;
     let totalCGPASum = 0;
     let studentWithStatsCount = 0;
     let totalBacklogsCount = 0;
     let studentCountByYear: any = { 1: 0, 2: 0, 3: 0, 4: 0 };
-    let studentsOverPerformance = { excellent: 0, good: 0, average: 0, poor: 0 }; // CGPA thresholds
+    let studentsOverPerformance = { excellent: 0, good: 0, average: 0, poor: 0 };
 
     const cgpaVsAttendance: any[] = [];
 
     for (const student of students) {
       studentCountByYear[student.year] = (studentCountByYear[student.year] || 0) + 1;
 
-      const studentAttendance = await Attendance.find({ studentId: student._id });
+      const sidStr = student._id.toString();
+      const studentAttendance = attendanceMap.get(sidStr) || [];
       const attendancePct = studentAttendance.length > 0 ? calculateAttendancePct(studentAttendance) : null;
 
-      const studentAcademics = await Academic.find({ studentId: student._id });
+      const studentAcademics = academicsMap.get(sidStr) || [];
       const cgpa = studentAcademics.length > 0 ? calculateCGPA(studentAcademics) : null;
       const activeBacklogs = studentAcademics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
 
@@ -233,7 +255,13 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
     const avgCGPA = studentWithStatsCount > 0 ? Number((totalCGPASum / studentWithStatsCount).toFixed(2)) : 0;
     const avgAttendance = studentWithStatsCount > 0 ? Number((totalAttendancePctSum / studentWithStatsCount).toFixed(1)) : 0;
 
-    // Get achievement count
+    let totalRGrades = 0;
+    let totalIGrades = 0;
+    for (const ac of allAcademics) {
+      totalRGrades += ac.rGradeCount || 0;
+      totalIGrades += ac.iGradeCount || 0;
+    }
+
     const totalAchievements = await Achievement.countDocuments({ studentId: { $in: studentIds } });
 
     res.status(200).json({
@@ -243,6 +271,8 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
         avgAttendance,
         totalAchievements,
         totalBacklogs: totalBacklogsCount,
+        totalRGrades,
+        totalIGrades,
       },
       charts: {
         studentCountByYear,
@@ -273,28 +303,45 @@ export const getPlacementDashboard = async (req: AuthenticatedRequest, res: Resp
     const companies = await Company.find({});
     const totalDrives = companies.length;
 
+    // Bulk fetch all academics and attendance
+    const allAcademics = await Academic.find({});
+    const allAttendance = await Attendance.find({});
+
+    const academicsMap = new Map<string, any[]>();
+    for (const ac of allAcademics) {
+      const sid = ac.studentId.toString();
+      if (!academicsMap.has(sid)) academicsMap.set(sid, []);
+      academicsMap.get(sid)!.push(ac);
+    }
+
+    const attendanceMap = new Map<string, any[]>();
+    for (const att of allAttendance) {
+      const sid = att.studentId.toString();
+      if (!attendanceMap.has(sid)) attendanceMap.set(sid, []);
+      attendanceMap.get(sid)!.push(att);
+    }
+
     for (const student of students) {
-      const studentAcademics = await Academic.find({ studentId: student._id });
+      const sidStr = student._id.toString();
+      const studentAcademics = academicsMap.get(sidStr) || [];
       const cgpa = calculateCGPA(studentAcademics);
       const activeBacklogs = studentAcademics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
 
-      const studentAttendance = await Attendance.find({ studentId: student._id });
+      const studentAttendance = attendanceMap.get(sidStr) || [];
       const attendancePct = calculateAttendancePct(studentAttendance);
 
-      const profile = profileMap.get(student._id.toString());
+      const profile = profileMap.get(sidStr);
       const hasResume = !!profile?.resumeUrl;
       const hasCodingHandles = !!(profile?.profiles?.leetcode || profile?.profiles?.hackerrank || profile?.profiles?.codechef);
 
-      // Eligibility Criteria: CGPA >= 7.0, Backlogs = 0, Attendance >= 75%
       const isEligible = cgpa >= 7.0 && activeBacklogs === 0 && attendancePct >= 75;
 
-      // Mock placement tracking: Let's check company list if they are 'SELECTED'
       let isPlaced = false;
       let placedCompany = '';
       let salaryPackage = 0;
 
       for (const comp of companies) {
-        const applicant = comp.applicants.find(a => a.studentId.toString() === student._id.toString());
+        const applicant = comp.applicants.find(a => a.studentId.toString() === sidStr);
         if (applicant && applicant.status === 'SELECTED') {
           isPlaced = true;
           placedCompany = comp.name;
@@ -356,20 +403,38 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
     let studentStatsCount = 0;
     let placedCount = 0;
 
-    // Compute department specific aggregates
     const deptStats: any = {};
 
+    // Bulk fetch all academics and attendance
+    const allAcademics = await Academic.find({});
+    const allAttendance = await Attendance.find({});
+
+    const academicsMap = new Map<string, any[]>();
+    for (const ac of allAcademics) {
+      const sid = ac.studentId.toString();
+      if (!academicsMap.has(sid)) academicsMap.set(sid, []);
+      academicsMap.get(sid)!.push(ac);
+    }
+
+    const attendanceMap = new Map<string, any[]>();
+    for (const att of allAttendance) {
+      const sid = att.studentId.toString();
+      if (!attendanceMap.has(sid)) attendanceMap.set(sid, []);
+      attendanceMap.get(sid)!.push(att);
+    }
+
     for (const student of students) {
-      const studentAcademics = await Academic.find({ studentId: student._id });
+      const sidStr = student._id.toString();
+      const studentAcademics = academicsMap.get(sidStr) || [];
       const cgpa = studentAcademics.length > 0 ? calculateCGPA(studentAcademics) : null;
 
-      const studentAttendance = await Attendance.find({ studentId: student._id });
+      const studentAttendance = attendanceMap.get(sidStr) || [];
       const attendancePct = studentAttendance.length > 0 ? calculateAttendancePct(studentAttendance) : null;
 
       let isPlaced = false;
       let salaryPackage = 0;
       for (const comp of companies) {
-        const applicant = comp.applicants.find(a => a.studentId.toString() === student._id.toString());
+        const applicant = comp.applicants.find(a => a.studentId.toString() === sidStr);
         if (applicant && applicant.status === 'SELECTED') {
           isPlaced = true;
           salaryPackage = comp.packageAmount;
@@ -417,7 +482,6 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
     const overallCGPA = studentStatsCount > 0 ? Number((totalCGPASum / students.filter(s => s._id).length).toFixed(2)) : 0;
     const overallAttendance = studentStatsCount > 0 ? Number((totalAttendanceSum / students.filter(s => s._id).length).toFixed(1)) : 0;
 
-    // Convert deptStats map to array
     const departmentComparison = Object.keys(deptStats).map(key => {
       const d = deptStats[key];
       return {
@@ -431,17 +495,22 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       };
     });
 
-    // Student distribution by year
     const studentDistribution = students.reduce((acc: any, curr) => {
       acc[curr.year] = (acc[curr.year] || 0) + 1;
       return acc;
     }, {});
 
-    // Achievement counts by type
     const achievementSummary = achievements.reduce((acc: any, curr) => {
       acc[curr.type] = (acc[curr.type] || 0) + 1;
       return acc;
     }, {});
+
+    let totalRGrades = 0;
+    let totalIGrades = 0;
+    for (const ac of allAcademics) {
+      totalRGrades += ac.rGradeCount || 0;
+      totalIGrades += ac.iGradeCount || 0;
+    }
 
     res.status(200).json({
       summary: {
@@ -451,6 +520,8 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
         placementRatePct: students.length > 0 ? Number(((placedCount / students.length) * 100).toFixed(1)) : 0,
         totalAchievements: achievements.length,
         totalCompaniesVisiting: companies.length,
+        totalRGrades,
+        totalIGrades,
       },
       departmentComparison,
       studentDistribution,

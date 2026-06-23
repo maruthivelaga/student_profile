@@ -70,7 +70,7 @@ export const Register: React.FC = () => {
           </Link>
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-800">Student Registration</h1>
-            <p className="text-xs text-slate-400">Create your student account to access EduPulse</p>
+            <p className="text-xs text-slate-400">Create your student account to access VFSTR AEPS SYSTEM</p>
           </div>
         </div>
 

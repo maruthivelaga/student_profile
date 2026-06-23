@@ -6,7 +6,7 @@ dns.setDefaultResultOrder('ipv4first');
 const BASE_URL = 'http://localhost:5000/api';
 
 async function runTests() {
-  console.log('🏁 Starting EduPulse Integration API Verification Tests...\n');
+  console.log('🏁 Starting VFSTR AEPS SYSTEM Integration API Verification Tests...\n');
 
   try {
     // 1. Test Login as Student

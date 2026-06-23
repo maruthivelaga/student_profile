@@ -3,7 +3,7 @@ import dns from 'dns';
 
 export const connectDB = async (): Promise<void> => {
   try {
-    const connString = process.env.MONGO_URI || 'mongodb://localhost:27017/edupulse';
+    const connString = process.env.MONGO_URI || 'mongodb://localhost:27017/vfstr_aeps';
     
     if (connString.startsWith('mongodb+srv://')) {
       console.log('🌐 MongoDB SRV URL detected: Overriding DNS servers with public DNS (8.8.8.8, 1.1.1.1) to avoid queryTxt lookup timeouts...');

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PageSkeleton from '../components/PageSkeleton';
 import { Building, Download, Search, CheckCircle, XCircle, FileSpreadsheet, GraduationCap, TrendingUp } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import * as XLSX from 'xlsx';
@@ -84,11 +85,7 @@ export const PlacementDashboard: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
   const summary = data?.summary || {};

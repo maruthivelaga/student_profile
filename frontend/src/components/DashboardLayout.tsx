@@ -129,7 +129,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
       <div className="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-border/80 sticky top-0 z-40 shadow-sm">
         <div className="flex items-center gap-2">
           <Award className="h-6 w-6 text-primary" />
-          <span className="font-bold tracking-tight text-slate-800">EduPulse</span>
+          <span className="font-bold tracking-tight text-slate-800">VFSTR AEPS SYSTEM</span>
         </div>
         <div className="flex items-center gap-3">
           {/* Notification Icon */}
@@ -169,7 +169,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
                 <Award className="h-6 w-6 text-primary" />
               </div>
               <span className="font-extrabold tracking-tight text-lg text-slate-800">
-                EduPulse
+                VFSTR AEPS SYSTEM
               </span>
             </div>
             <button className="md:hidden p-1.5 text-slate-400 hover:text-slate-800" onClick={() => setIsSidebarOpen(false)}>
@@ -233,7 +233,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
         <header className="hidden md:flex items-center justify-between px-8 py-4 bg-white border-b border-border sticky top-0 z-30 shadow-sm">
           <div>
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Portal Section</span>
-            <h2 className="text-lg font-bold text-slate-800 tracking-tight mt-0.5">EduPulse Platform</h2>
+            <h2 className="text-lg font-bold text-slate-800 tracking-tight mt-0.5">VFSTR AEPS System</h2>
           </div>
           <div className="flex items-center gap-4 relative">
             {/* Notifications Menu Trigger */}
