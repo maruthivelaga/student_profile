@@ -21,6 +21,9 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Enable trust proxy to parse X-Forwarded-For headers when behind college gateway/NAT
+app.set('trust proxy', 1);
+
 // Connect to Database
 connectDB();
 

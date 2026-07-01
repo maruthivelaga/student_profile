@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
-import { motion } from 'framer-motion';
 import {
   Search as SearchIcon,
   Filter,
@@ -32,25 +31,6 @@ export const Search: React.FC = () => {
   const [placementStatus, setPlacementStatus] = useState('ALL');
   const [verificationStatus, setVerificationStatus] = useState('ALL');
   const [achievementType, setAchievementType] = useState('ALL');
-
-  // Modal Scoring states
-  const [selectedStudent, setSelectedStudent] = useState<any>(null);
-  const [selectedStudentScore, setSelectedStudentScore] = useState<any>(null);
-  const [loadingScore, setLoadingScore] = useState(false);
-
-  const handleStudentClick = async (stud: any) => {
-    setSelectedStudent(stud);
-    setLoadingScore(true);
-    setSelectedStudentScore(null);
-    try {
-      const score = await apiFetch(`/scoring/student/${stud.id}`);
-      setSelectedStudentScore(score);
-    } catch (err) {
-      console.error('Failed to fetch student profile score:', err);
-    } finally {
-      setLoadingScore(false);
-    }
-  };
 
   const executeSearch = async () => {
     try {
@@ -133,7 +113,7 @@ export const Search: React.FC = () => {
     const worksheet = XLSX.utils.json_to_sheet(excelData);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Search Results');
-    XLSX.writeFile(workbook, `VFSTR_AEPS_Search_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
+    XLSX.writeFile(workbook, `EduPulse_Search_Export_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
   const handleExportCSV = () => {
@@ -180,7 +160,7 @@ export const Search: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `VFSTR_AEPS_Search_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `EduPulse_Search_Export_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -364,21 +344,19 @@ export const Search: React.FC = () => {
               <div className="flex p-1 bg-slate-100 rounded-xl w-full md:w-auto">
                 <button
                   onClick={() => setSearchType('students')}
-                  className={`flex-1 md:flex-initial px-4 py-2 text-xs font-bold rounded-lg transition-all ${
-                    searchType === 'students'
+                  className={`flex-1 md:flex-initial px-4 py-2 text-xs font-bold rounded-lg transition-all ${searchType === 'students'
                       ? 'bg-white text-primary shadow-sm'
                       : 'text-slate-500 hover:text-slate-800'
-                  }`}
+                    }`}
                 >
                   Students Registry
                 </button>
                 <button
                   onClick={() => setSearchType('achievements')}
-                  className={`flex-1 md:flex-initial px-4 py-2 text-xs font-bold rounded-lg transition-all ${
-                    searchType === 'achievements'
+                  className={`flex-1 md:flex-initial px-4 py-2 text-xs font-bold rounded-lg transition-all ${searchType === 'achievements'
                       ? 'bg-white text-primary shadow-sm'
                       : 'text-slate-500 hover:text-slate-800'
-                  }`}
+                    }`}
                 >
                   Achievements Repository
                 </button>
@@ -419,12 +397,8 @@ export const Search: React.FC = () => {
           {/* Results Table */}
           <div className="overflow-x-auto min-h-[300px]">
             {loading ? (
-              <div className="space-y-3 p-4">
-                <div className="h-8 bg-slate-100 rounded-lg animate-pulse w-full"></div>
-                <div className="h-10 bg-slate-50/50 rounded-lg animate-pulse w-full"></div>
-                <div className="h-10 bg-slate-50/50 rounded-lg animate-pulse w-full"></div>
-                <div className="h-10 bg-slate-50/50 rounded-lg animate-pulse w-full"></div>
-                <div className="h-10 bg-slate-50/50 rounded-lg animate-pulse w-full"></div>
+              <div className="flex h-[300px] items-center justify-center">
+                <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
               </div>
             ) : results.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-[300px] text-slate-400 space-y-2">
@@ -445,7 +419,7 @@ export const Search: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
                   {results.map((stud: any) => (
-                    <tr key={stud.id} onClick={() => handleStudentClick(stud)} className="hover:bg-slate-50/85 transition-colors cursor-pointer">
+                    <tr key={stud.id} className="hover:bg-slate-50/85 transition-colors">
                       <td className="py-3 px-3">
                         <p className="font-bold text-slate-800">{stud.name}</p>
                         <span className="text-[10px] text-slate-400">{stud.rollNumber}</span>
@@ -506,13 +480,12 @@ export const Search: React.FC = () => {
                           {ach.type}
                         </span>
                         <span
-                          className={`px-2 py-0.5 text-[9px] font-bold rounded-full flex items-center gap-1 ${
-                            ach.status === 'VERIFIED'
+                          className={`px-2 py-0.5 text-[9px] font-bold rounded-full flex items-center gap-1 ${ach.status === 'VERIFIED'
                               ? 'text-emerald-700 bg-emerald-50 border border-emerald-250'
                               : ach.status === 'REJECTED'
-                              ? 'text-rose-700 bg-rose-50 border border-rose-250'
-                              : 'text-amber-700 bg-amber-50 border border-amber-250'
-                          }`}
+                                ? 'text-rose-700 bg-rose-50 border border-rose-250'
+                                : 'text-amber-700 bg-amber-50 border border-amber-250'
+                            }`}
                         >
                           {ach.status === 'VERIFIED' && <CheckCircle className="h-3 w-3" />}
                           {ach.status === 'REJECTED' && <XCircle className="h-3 w-3" />}
@@ -548,124 +521,6 @@ export const Search: React.FC = () => {
               </div>
             )}
           </div>
-      {/* Student Details Inspector Modal */}
-      {selectedStudent && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <motion.div 
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
-          >
-            {/* Header */}
-            <div className="bg-[#0b1a50] text-white p-5 rounded-t-2xl flex justify-between items-center">
-              <div>
-                <h3 className="text-sm font-bold uppercase tracking-wider text-white">Student Academic Dossier</h3>
-                <p className="text-[10px] text-white/80 mt-0.5">Comprehensive profile analytics and rule-based score calculation.</p>
-              </div>
-              <button 
-                onClick={() => setSelectedStudent(null)}
-                className="p-1 hover:bg-white/10 rounded-lg text-white/85 hover:text-white transition-colors"
-              >
-                <XCircle className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <div className="p-6 space-y-6">
-              {/* Student Demographics Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                <div>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Full Name</span>
-                  <p className="text-xs font-bold text-slate-800">{selectedStudent.name}</p>
-                </div>
-                <div>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Roll Number</span>
-                  <p className="text-xs font-bold text-slate-800">{selectedStudent.rollNumber}</p>
-                </div>
-                <div>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Branch & Dept</span>
-                  <p className="text-xs font-bold text-slate-800">{selectedStudent.branch} ({selectedStudent.department})</p>
-                </div>
-                <div>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Year / Section</span>
-                  <p className="text-xs font-bold text-slate-800">{selectedStudent.year} Year - Sec {selectedStudent.section}</p>
-                </div>
-              </div>
-
-              {/* Basic Metrics Row */}
-              <div className="grid grid-cols-3 gap-4 text-center">
-                <div className="border border-slate-100 p-3 rounded-xl bg-white shadow-sm">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase block">Academic CGPA</span>
-                  <p className="text-lg font-black text-slate-800 mt-1">{selectedStudent.cgpa}</p>
-                </div>
-                <div className="border border-slate-100 p-3 rounded-xl bg-white shadow-sm">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase block">Attendance %</span>
-                  <p className="text-lg font-black text-slate-800 mt-1">{selectedStudent.attendancePct}%</p>
-                </div>
-                <div className="border border-slate-100 p-3 rounded-xl bg-white shadow-sm">
-                  <span className="text-[9px] font-bold text-slate-400 uppercase block">Active Backlogs</span>
-                  <p className="text-lg font-black text-rose-600 mt-1">{selectedStudent.activeBacklogs}</p>
-                </div>
-              </div>
-
-              {/* Quantified Scoring Section */}
-              <div className="border-t border-slate-100 pt-5 space-y-4">
-                <div className="flex justify-between items-center">
-                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Quantified Profile Score</h4>
-                  {selectedStudentScore && (
-                    <span className="text-xs bg-indigo-50 border border-indigo-100 text-indigo-700 px-3 py-1 rounded-lg font-black">
-                      Overall Score: {selectedStudentScore.overallScore} / 100
-                    </span>
-                  )}
-                </div>
-
-                {loadingScore ? (
-                  <div className="flex justify-center py-8">
-                    <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
-                  </div>
-                ) : selectedStudentScore ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {selectedStudentScore.yearScores?.map((ys: any) => (
-                      <div key={ys.year} className="bg-indigo-50/20 border border-indigo-500/10 p-3.5 rounded-xl space-y-2.5">
-                        <div className="flex justify-between items-center border-b border-indigo-500/10 pb-1.5">
-                          <span className="text-[9px] font-extrabold text-indigo-600 uppercase tracking-widest">Year {ys.year}</span>
-                          <span className="text-xs font-bold text-indigo-700">{ys.score} / 100</span>
-                        </div>
-                        <div className="space-y-1">
-                          {Object.keys(ys.breakdown || {}).map(cat => {
-                            const val = ys.breakdown[cat];
-                            if (val > 0) {
-                              return (
-                                <div key={cat} className="flex justify-between text-[9px] text-slate-600">
-                                  <span className="capitalize">{cat.replace(/([A-Z])/g, ' $1')}</span>
-                                  <span className="font-semibold text-slate-800">+{val}</span>
-                                </div>
-                              );
-                            }
-                            return null;
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-400 italic text-center py-4">Failed to load scoring metrics.</p>
-                )}
-              </div>
-            </div>
-
-            {/* Modal Footer */}
-            <div className="bg-slate-50 p-4 border-t border-slate-100 flex justify-end">
-              <button 
-                onClick={() => setSelectedStudent(null)}
-                className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-xs rounded-xl transition-all"
-              >
-                Close Dossier
-              </button>
-            </div>
-          </motion.div>
-        </div>
-      )}
         </div>
       </div>
     </div>

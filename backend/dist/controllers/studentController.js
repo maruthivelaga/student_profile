@@ -8,8 +8,6 @@ const Student_1 = __importDefault(require("../models/Student"));
 const Profile_1 = __importDefault(require("../models/Profile"));
 const calculateCompletion = (student, profile) => {
     let score = 30; // base score for registration info (roll, branch, section etc)
-    if (student.contactNumber)
-        score += 5;
     if (profile.skills) {
         const hasTechnical = profile.skills.technical && profile.skills.technical.length > 0;
         const hasSoft = profile.skills.soft && profile.skills.soft.length > 0;

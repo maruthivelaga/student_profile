@@ -22,6 +22,8 @@ dotenv_1.default.config();
 // Initialize express app
 const app = (0, express_1.default)();
 const PORT = process.env.PORT || 5000;
+// Enable trust proxy to parse X-Forwarded-For headers when behind college gateway/NAT
+app.set('trust proxy', 1);
 // Connect to Database
 (0, db_1.default)();
 // Middleware
