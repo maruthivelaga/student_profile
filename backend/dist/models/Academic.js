@@ -59,5 +59,6 @@ const academicSchema = new mongoose_1.Schema({
 }, {
     timestamps: true,
 });
+academicSchema.index({ studentId: 1 });
 exports.Academic = (0, mongoose_1.model)('Academic', academicSchema);
 exports.default = exports.Academic;

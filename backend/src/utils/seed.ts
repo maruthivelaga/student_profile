@@ -13,11 +13,13 @@ import Attendance from '../models/Attendance';
 import Achievement from '../models/Achievement';
 import Company from '../models/Company';
 import Notification from '../models/Notification';
+import CambridgeScoreMap from '../models/CambridgeScoreMap';
+import ActivityScoreMap from '../models/ActivityScoreMap';
 
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 const MONGODB_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/vfstr_aeps';
-const EXCEL_PATH = '/home/maruthi-velaga/Documents/student/CGPA  & Grades.xlsx';
+const EXCEL_PATH = path.join(__dirname, '../../../CGPA  & Grades.xlsx');
 
 const seedData = async () => {
   try {
@@ -136,16 +138,16 @@ const seedData = async () => {
       const year = Number(row[3]) || 3;
       const section = String(row[4] || '1').trim().toUpperCase();
       const counselorName = String(row[53] || 'Not Assigned').trim();
-      
+
       let intermediatePercentage = parseFloat(row[55]);
       if (isNaN(intermediatePercentage)) intermediatePercentage = 0;
 
-      const hostelerStatus = ['H', 'D'].includes(String(row[56]).trim().toUpperCase()) 
-        ? String(row[56]).trim().toUpperCase() 
+      const hostelerStatus = ['H', 'D'].includes(String(row[56]).trim().toUpperCase())
+        ? String(row[56]).trim().toUpperCase()
         : 'D';
-      
-      const gender = ['M', 'F'].includes(String(row[57]).trim().toUpperCase()) 
-        ? String(row[57]).trim().toUpperCase() 
+
+      const gender = ['M', 'F'].includes(String(row[57]).trim().toUpperCase())
+        ? String(row[57]).trim().toUpperCase()
         : 'M';
 
       // Generate IDs to link records
@@ -286,7 +288,7 @@ const seedData = async () => {
       const student = studentsToInsert[idx];
       const studentId = student._id;
       const rollNumber = student.rollNumber;
-      
+
       // Get admission year
       const match = rollNumber.match(/^(\d{2})/);
       const admissionYear = match ? 2000 + parseInt(match[1]) : 2023;
@@ -437,6 +439,28 @@ const seedData = async () => {
         isRead: false,
       });
     }
+
+    console.log('🌱 Seeding Cambridge certification score mappings...');
+    const defaultCambridgeScores = [
+      { level: 'A2 Key', score: 2 },
+      { level: 'B1 Preliminary', score: 4 },
+      { level: 'B2 First', score: 6 },
+      { level: 'C1 Advanced', score: 8 },
+      { level: 'C2 Proficiency', score: 10 }
+    ];
+    await CambridgeScoreMap.deleteMany({});
+    await CambridgeScoreMap.insertMany(defaultCambridgeScores);
+
+    console.log('🌱 Seeding Extra-Curricular activity level score mappings...');
+    const defaultActivityScores = [
+      { level: 'Department Level', score: 1 },
+      { level: 'Institute Level', score: 2 },
+      { level: 'Inter-University Level', score: 3 },
+      { level: 'Zonal Level', score: 4 },
+      { level: 'National / International Level', score: 5 }
+    ];
+    await ActivityScoreMap.deleteMany({});
+    await ActivityScoreMap.insertMany(defaultActivityScores);
 
     console.log('✅ Seeding completed successfully! 1300+ students loaded.');
     mongoose.connection.close();

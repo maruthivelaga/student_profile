@@ -17,6 +17,11 @@ const analyticsRoutes_1 = __importDefault(require("./routes/analyticsRoutes"));
 const notificationRoutes_1 = __importDefault(require("./routes/notificationRoutes"));
 const searchRoutes_1 = __importDefault(require("./routes/searchRoutes"));
 const scoringRoutes_1 = __importDefault(require("./routes/scoringRoutes"));
+const certificationRoutes_1 = __importDefault(require("./routes/certificationRoutes"));
+const cambridgeRoutes_1 = __importDefault(require("./routes/cambridgeRoutes"));
+const activityRoutes_1 = __importDefault(require("./routes/activityRoutes"));
+const projectRoutes_1 = __importDefault(require("./routes/projectRoutes"));
+const codingChallengeRoutes_1 = __importDefault(require("./routes/codingChallengeRoutes"));
 // Load environment variables
 dotenv_1.default.config();
 // Initialize express app
@@ -44,6 +49,11 @@ app.use('/api/analytics', analyticsRoutes_1.default);
 app.use('/api/notifications', notificationRoutes_1.default);
 app.use('/api/search', searchRoutes_1.default);
 app.use('/api/scoring', scoringRoutes_1.default);
+app.use('/api/certifications', certificationRoutes_1.default);
+app.use('/api/cambridge', cambridgeRoutes_1.default);
+app.use('/api/activities', activityRoutes_1.default);
+app.use('/api/projects', projectRoutes_1.default);
+app.use('/api/coding-challenges', codingChallengeRoutes_1.default);
 // Health check endpoint
 app.get('/health', (req, res) => {
     res.status(200).json({ status: 'OK', message: 'VFSTR AEPS SYSTEM API is operational.' });

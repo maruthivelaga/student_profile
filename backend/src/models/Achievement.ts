@@ -64,5 +64,7 @@ const achievementSchema = new Schema(
   }
 );
 
+achievementSchema.index({ studentId: 1 });
+
 export const Achievement = model('Achievement', achievementSchema);
 export default Achievement;

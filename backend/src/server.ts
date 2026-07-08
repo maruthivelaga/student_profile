@@ -13,6 +13,15 @@ import analyticsRoutes from './routes/analyticsRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import searchRoutes from './routes/searchRoutes';
 import scoringRoutes from './routes/scoringRoutes';
+import certificationRoutes from './routes/certificationRoutes';
+import cambridgeRoutes from './routes/cambridgeRoutes';
+import activityRoutes from './routes/activityRoutes';
+import projectRoutes from './routes/projectRoutes';
+import codingChallengeRoutes from './routes/codingChallengeRoutes';
+import leadershipActivityRoutes from './routes/leadershipActivityRoutes';
+import coCurricularRoutes from './routes/coCurricularRoutes';
+import extraCurricularRoutes from './routes/extraCurricularRoutes';
+import physicalFitnessRoutes from './routes/physicalFitnessRoutes';
 
 // Load environment variables
 dotenv.config();
@@ -47,6 +56,15 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/scoring', scoringRoutes);
+app.use('/api/certifications', certificationRoutes);
+app.use('/api/cambridge', cambridgeRoutes);
+app.use('/api/activities', activityRoutes);
+app.use('/api/projects', projectRoutes);
+app.use('/api/coding-challenges', codingChallengeRoutes);
+app.use('/api/leadership-activities', leadershipActivityRoutes);
+app.use('/api/co-curricular', coCurricularRoutes);
+app.use('/api/extra-curricular', extraCurricularRoutes);
+app.use('/api/physical-fitness', physicalFitnessRoutes);
 
 
 // Health check endpoint

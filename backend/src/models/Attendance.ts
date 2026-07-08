@@ -38,5 +38,7 @@ const attendanceSchema = new Schema(
   }
 );
 
+attendanceSchema.index({ studentId: 1 });
+
 export const Attendance = model('Attendance', attendanceSchema);
 export default Attendance;

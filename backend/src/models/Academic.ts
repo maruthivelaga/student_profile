@@ -62,5 +62,8 @@ const academicSchema = new Schema(
   }
 );
 
+academicSchema.index({ studentId: 1 });
+
 export const Academic = model('Academic', academicSchema);
 export default Academic;
+

@@ -26,22 +26,13 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
+import StudentAchievementCenter from '../components/StudentAchievementCenter';
 
 export const StudentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
   const [scoreData, setScoreData] = useState<any>(null);
-
-  // Achievement Submission states
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [type, setType] = useState('CERTIFICATION');
-  const [title, setTitle] = useState('');
-  const [issuer, setIssuer] = useState('');
-  const [description, setDescription] = useState('');
-  const [date, setDate] = useState('');
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [uploadMsg, setUploadMsg] = useState('');
+  const [showAchievementCenter, setShowAchievementCenter] = useState(false);
 
   const fetchDashboardData = async () => {
     try {
@@ -63,50 +54,6 @@ export const StudentDashboard: React.FC = () => {
   useEffect(() => {
     fetchDashboardData();
   }, []);
-
-  const handleAchievementSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title || !issuer || !date) return;
-
-    setSubmitting(true);
-    setUploadMsg('');
-
-    const formData = new FormData();
-    formData.append('type', type);
-    formData.append('title', title);
-    formData.append('issuer', issuer);
-    formData.append('description', description);
-    formData.append('date', date);
-    if (selectedFile) {
-      formData.append('document', selectedFile);
-    }
-
-    try {
-      await apiFetch('/achievements', {
-        method: 'POST',
-        bodyData: formData,
-        isMultipart: true,
-      });
-      setUploadMsg('✅ Submission successful! Under faculty review.');
-      setTitle('');
-      setIssuer('');
-      setDescription('');
-      setDate('');
-      setSelectedFile(null);
-
-      // Reload dashboard data
-      fetchDashboardData();
-
-      setTimeout(() => {
-        setUploadOpen(false);
-        setUploadMsg('');
-      }, 2000);
-    } catch (err: any) {
-      setUploadMsg(`❌ Failed: ${err.message}`);
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   if (loading) {
     return <PageSkeleton />;
@@ -154,13 +101,13 @@ export const StudentDashboard: React.FC = () => {
           <div className="flex items-center gap-2">
             <Calendar className="h-4 w-4 text-white/80" />
             <span className="text-xs text-white/80 font-medium">Academic Year</span>
-            <select className="bg-[#122b7d] border border-white/20 text-xs rounded px-2.5 py-1 text-white focus:outline-none cursor-pointer">
+            <select aria-label="Academic year" className="bg-[#122b7d] border border-white/20 text-xs rounded px-2.5 py-1 text-white focus:outline-none cursor-pointer">
               <option>2023-24</option>
               <option>2024-25</option>
             </select>
           </div>
           <button
-            onClick={() => setUploadOpen(!uploadOpen)}
+            onClick={() => setShowAchievementCenter((value) => !value)}
             className="flex items-center gap-2 px-3 py-1.5 bg-primary hover:bg-primary/95 text-white font-semibold text-xs rounded-lg transition-all active:scale-[0.98]"
           >
             <Plus className="h-3.5 w-3.5" /> Submit Achievement
@@ -194,15 +141,14 @@ export const StudentDashboard: React.FC = () => {
             {[1, 2, 3, 4].map(yr => {
               const yrScoreObj = scoreData.yearScores?.find((y: any) => y.year === yr);
               const scoreVal = yrScoreObj ? yrScoreObj.score : null;
-              
+
               return (
-                <div 
-                  key={yr} 
-                  className={`p-3 rounded-lg border transition-all ${
-                    scoreVal !== null 
-                      ? 'bg-indigo-950/30 border-indigo-500/20 hover:border-indigo-400/40 shadow-sm' 
+                <div
+                  key={yr}
+                  className={`p-3 rounded-lg border transition-all ${scoreVal !== null
+                      ? 'bg-indigo-950/30 border-indigo-500/20 hover:border-indigo-400/40 shadow-sm'
                       : 'bg-slate-900/30 border-slate-800 opacity-60'
-                  }`}
+                    }`}
                 >
                   <div className="flex justify-between items-center mb-1">
                     <span className="text-[9px] font-extrabold uppercase tracking-widest text-indigo-400">Year {yr}</span>
@@ -238,104 +184,10 @@ export const StudentDashboard: React.FC = () => {
         </motion.div>
       )}
 
-      {/* Upload Achievement Drawer / Form */}
-      {uploadOpen && (
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="glass-card p-6 rounded-2xl border border-border shadow-sm"
-        >
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-sm font-bold text-slate-800">New Extracurricular / Academic Submission</h3>
-            <button className="text-xs text-slate-400 hover:text-slate-700" onClick={() => setUploadOpen(false)}>
-              Close
-            </button>
-          </div>
-          {uploadMsg && (
-            <div className="mb-4 p-3 bg-slate-50 border border-border rounded-xl text-xs font-semibold text-slate-700">
-              {uploadMsg}
-            </div>
-          )}
-          <form onSubmit={handleAchievementSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-500">Type</label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-border rounded-xl text-xs text-slate-800 focus:outline-none"
-              >
-                <option value="CERTIFICATION">Certification</option>
-                <option value="PROJECT">Project</option>
-                <option value="INTERNSHIP">Internship</option>
-                <option value="RESEARCH_PAPER">Research Paper</option>
-                <option value="SPORTS">Sports</option>
-                <option value="CLUB">Club Activity</option>
-                <option value="HACKATHON">Hackathon</option>
-                <option value="WORKSHOP">Workshop</option>
-                <option value="COMPETITION">Competition</option>
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-500">Title</label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-                placeholder="AWS Architect Associate, etc."
-                className="w-full px-3 py-2 bg-slate-50 border border-border rounded-xl text-xs text-slate-800 focus:outline-none"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-500">Issuer / Organization</label>
-              <input
-                type="text"
-                value={issuer}
-                onChange={(e) => setIssuer(e.target.value)}
-                required
-                placeholder="Amazon, Oracle, IEEE..."
-                className="w-full px-3 py-2 bg-slate-50 border border-border rounded-xl text-xs text-slate-800 focus:outline-none"
-              />
-            </div>
-            <div className="space-y-1 md:col-span-2">
-              <label className="text-[10px] font-bold text-slate-500">Description</label>
-              <input
-                type="text"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Details about what you achieved..."
-                className="w-full px-3 py-2 bg-slate-50 border border-border rounded-xl text-xs text-slate-800 focus:outline-none"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold text-slate-500">Date Achieved</label>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-                className="w-full px-3 py-2 bg-slate-50 border border-border rounded-xl text-xs text-slate-800 focus:outline-none"
-              />
-            </div>
-            <div className="space-y-1 md:col-span-2">
-              <label className="text-[10px] font-bold text-slate-500">Certificate File (PDF or Image)</label>
-              <input
-                type="file"
-                onChange={(e) => setSelectedFile(e.target.files ? e.target.files[0] : null)}
-                className="w-full text-xs text-slate-500 bg-slate-100 p-1 border border-border rounded-xl"
-              />
-            </div>
-            <div className="flex items-end">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full py-2 bg-primary hover:bg-primary/95 text-white font-semibold text-xs rounded-xl"
-              >
-                {submitting ? 'Uploading...' : 'Submit to Faculty'}
-              </button>
-            </div>
-          </form>
-        </motion.div>
+      {showAchievementCenter && (
+        <div id="submit-achievement">
+          <StudentAchievementCenter />
+        </div>
       )}
 
       {/* SECTION 1: Personal Academic & Extracurricular Profile */}
@@ -426,7 +278,7 @@ export const StudentDashboard: React.FC = () => {
             </div>
           </div>
           <div className="w-full bg-slate-100 rounded-full h-1.5 mt-2">
-            <div className="bg-amber-500 h-1.5 rounded-full" style={{ width: `${summary.profileCompletion || 0}%` }}></div>
+            <progress value={summary.profileCompletion || 0} max={100} className="w-full h-1.5 rounded-full overflow-hidden bg-slate-100 [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:bg-amber-500 [&::-moz-progress-bar]:bg-amber-500" />
           </div>
         </div>
       </div>
@@ -444,8 +296,8 @@ export const StudentDashboard: React.FC = () => {
                 <AreaChart data={data.charts.gpaProgression} margin={{ top: 5, right: 10, left: -25, bottom: 5 }}>
                   <defs>
                     <linearGradient id="colorSgpa" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4}/>
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0}/>
+                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
+                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
@@ -484,8 +336,8 @@ export const StudentDashboard: React.FC = () => {
                 <BarChart data={data.charts.subjectAttendance} margin={{ top: 5, right: 10, left: -25, bottom: 5 }}>
                   <defs>
                     <linearGradient id="colorAttd" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.9}/>
-                      <stop offset="95%" stopColor="#059669" stopOpacity={0.6}/>
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.9} />
+                      <stop offset="95%" stopColor="#059669" stopOpacity={0.6} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
@@ -553,10 +405,7 @@ export const StudentDashboard: React.FC = () => {
               <span className="text-xs font-bold text-primary">{summary.profileCompletion}%</span>
             </div>
             <div className="w-full bg-slate-100 rounded-full h-1.5">
-              <div
-                className="bg-primary h-1.5 rounded-full transition-all duration-500"
-                style={{ width: `${summary.profileCompletion}%` }}
-              ></div>
+              <progress value={summary.profileCompletion || 0} max={100} className="w-full h-1.5 rounded-full overflow-hidden bg-slate-100 [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary" />
             </div>
 
             <div className="pt-2 space-y-2.5">

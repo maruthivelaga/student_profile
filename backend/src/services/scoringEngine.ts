@@ -3,6 +3,14 @@ import Student from '../models/Student';
 import Academic from '../models/Academic';
 import Attendance from '../models/Attendance';
 import Achievement from '../models/Achievement';
+import CommunicationScore from '../models/CommunicationScore';
+import ActivityScore from '../models/ActivityScore';
+import ProjectScore from '../models/ProjectScore';
+import CodingChallengeScore from '../models/CodingChallengeScore';
+import LeadershipScore from '../models/LeadershipScore';
+import CoCurricularScore from '../models/CoCurricularScore';
+import ExtraCurricularScore from '../models/ExtraCurricularScore';
+import PhysicalFitnessScore from '../models/PhysicalFitnessScore';
 
 // Exact weights from main table
 const weights: Record<number, Record<string, number>> = {
@@ -190,14 +198,14 @@ export const calculateYearScore = async (
   }
 
   // ----------------------------------------------------
-  // Category 3: Communication Skills (Existence-Based)
+  // Category 3: Communication Skills (Cambridge Certification, Capped)
   // ----------------------------------------------------
   if (yearWeights.communication > 0) {
-    const hasCommCert = achievements.some(ach => {
-      const text = `${ach.title} ${ach.description}`.toLowerCase();
-      return text.match(/communication|english|ielts|toefl|soft skill|public speaking|verbal|presentation/i);
-    });
-    breakdown.communication = hasCommCert ? yearWeights.communication : 0;
+    const commScoreRecord = await CommunicationScore.findOne({
+      studentId,
+      academicYear: year,
+    } as any);
+    breakdown.communication = commScoreRecord ? commScoreRecord.score : 0;
   } else {
     breakdown.communication = 0;
   }
@@ -206,41 +214,24 @@ export const calculateYearScore = async (
   // Category 4: Coding / Hackathons (Point-Based, Capped)
   // ----------------------------------------------------
   if (yearWeights.coding > 0) {
-    let codingPoints = 0;
-    achievements.forEach(ach => {
-      const text = `${ach.title} ${ach.description}`.toLowerCase();
-      
-      // Hackathons
-      if (ach.type === 'HACKATHON') {
-        const isMerit = text.match(/merit|winner|first|second|third|1st|2nd|3rd|rank|position|gold|silver|bronze/i);
-        codingPoints += isMerit ? 4 : 2;
-      }
-      // Coding Competitions/Certifications
-      else if (
-        text.match(/coding|programming|leetcode|hackerrank|codechef|hacker earth|geeksforgeeks/i) ||
-        (ach.type === 'CERTIFICATION' && text.match(/java|python|c\+\+|javascript|typescript|rust|golang/i))
-      ) {
-        const isMerit = text.match(/merit|winner|badge|rank|position|gold|star|elite/i);
-        codingPoints += isMerit ? 3 : 2;
-      }
-    });
-    breakdown.coding = Math.min(codingPoints, yearWeights.coding);
+    const codingScoreRecord = await CodingChallengeScore.findOne({
+      studentId,
+      academicYear: year,
+    } as any);
+    breakdown.coding = codingScoreRecord ? codingScoreRecord.score : 0;
   } else {
     breakdown.coding = 0;
   }
 
   // ----------------------------------------------------
-  // Category 5: Extra-Curricular / NSS / NCC (Point-Based, Capped)
+  // Category 5: Extra-Curricular / NSS / NCC / Activities (Point-Based, Capped)
   // ----------------------------------------------------
   if (yearWeights.extracurricular > 0) {
-    let extraPoints = 0;
-    achievements.forEach(ach => {
-      const text = `${ach.title} ${ach.description}`.toLowerCase();
-      if (ach.type === 'CLUB' || text.match(/nss|ncc|cultural|dance|music|drama|social service|ngo|volunteer|camp/i)) {
-        extraPoints += getLevelPoints(ach.title, ach.description);
-      }
-    });
-    breakdown.extracurricular = Math.min(extraPoints, yearWeights.extracurricular);
+    const actScoreRecord = await ExtraCurricularScore.findOne({
+      studentId,
+      academicYear: year,
+    } as any);
+    breakdown.extracurricular = actScoreRecord ? actScoreRecord.score : 0;
   } else {
     breakdown.extracurricular = 0;
   }
@@ -275,8 +266,11 @@ export const calculateYearScore = async (
   // Category 7: Projects (Existence-Based)
   // ----------------------------------------------------
   if (yearWeights.projects > 0) {
-    const hasProject = achievements.some(ach => ach.type === 'PROJECT');
-    breakdown.projects = hasProject ? yearWeights.projects : 0;
+    const projectScoreRecord = await ProjectScore.findOne({
+      studentId,
+      academicYear: year,
+    } as any);
+    breakdown.projects = projectScoreRecord ? Math.min(projectScoreRecord.score, yearWeights.projects) : 0;
   } else {
     breakdown.projects = 0;
   }
@@ -285,21 +279,11 @@ export const calculateYearScore = async (
   // Category 8: Co-Curricular (Point-Based, Capped)
   // ----------------------------------------------------
   if (yearWeights.cocurricular > 0) {
-    let coPoints = 0;
-    achievements.forEach(ach => {
-      const text = `${ach.title} ${ach.description}`.toLowerCase();
-      if (
-        ach.type === 'WORKSHOP' ||
-        ach.type === 'COMPETITION' ||
-        text.match(/workshop|seminar|conference|symposium|technical paper|presentation/i)
-      ) {
-        // Exclude coding / sports / extracurricular matches if they are already mapped
-        if (!text.match(/coding|programming|nss|ncc|dance|sports|football|cricket/i)) {
-          coPoints += getLevelPoints(ach.title, ach.description);
-        }
-      }
-    });
-    breakdown.cocurricular = Math.min(coPoints, yearWeights.cocurricular);
+    const coScoreRecord = await CoCurricularScore.findOne({
+      studentId,
+      academicYear: year,
+    } as any);
+    breakdown.cocurricular = coScoreRecord ? coScoreRecord.score : 0;
   } else {
     breakdown.cocurricular = 0;
   }
@@ -308,26 +292,24 @@ export const calculateYearScore = async (
   // Category 9: Leadership (Point-Based, Capped)
   // ----------------------------------------------------
   if (yearWeights.leadership > 0) {
-    let leadPoints = 0;
-    achievements.forEach(ach => {
-      const text = `${ach.title} ${ach.description}`.toLowerCase();
-      if (text.match(/coordinator|lead|president|secretary|captain|head|organizer|management committee/i)) {
-        leadPoints += 5;
-      } else if (text.match(/member|participant|volunteer/i)) {
-        leadPoints += 3;
-      }
-    });
-    breakdown.leadership = Math.min(leadPoints, yearWeights.leadership);
+    const leadershipScoreRecord = await LeadershipScore.findOne({
+      studentId,
+      academicYear: year,
+    } as any);
+    breakdown.leadership = leadershipScoreRecord ? leadershipScoreRecord.score : 0;
   } else {
     breakdown.leadership = 0;
   }
 
   // ----------------------------------------------------
-  // Category 10: Sports (Existence-Based)
+  // Category 10: Sports (Physical Fitness / Sports Score)
   // ----------------------------------------------------
   if (yearWeights.sports > 0) {
-    const hasSports = achievements.some(ach => ach.type === 'SPORTS');
-    breakdown.sports = hasSports ? yearWeights.sports : 0;
+    const sportsScoreRecord = await PhysicalFitnessScore.findOne({
+      studentId,
+      academicYear: year,
+    } as any);
+    breakdown.sports = sportsScoreRecord ? sportsScoreRecord.score : 0;
   } else {
     breakdown.sports = 0;
   }

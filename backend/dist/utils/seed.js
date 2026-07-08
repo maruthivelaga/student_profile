@@ -17,9 +17,11 @@ const Attendance_1 = __importDefault(require("../models/Attendance"));
 const Achievement_1 = __importDefault(require("../models/Achievement"));
 const Company_1 = __importDefault(require("../models/Company"));
 const Notification_1 = __importDefault(require("../models/Notification"));
+const CambridgeScoreMap_1 = __importDefault(require("../models/CambridgeScoreMap"));
+const ActivityScoreMap_1 = __importDefault(require("../models/ActivityScoreMap"));
 dotenv_1.default.config({ path: path_1.default.join(__dirname, '../../.env') });
 const MONGODB_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/vfstr_aeps';
-const EXCEL_PATH = '/home/maruthi-velaga/Documents/student/CGPA  & Grades.xlsx';
+const EXCEL_PATH = path_1.default.join(__dirname, '../../../CGPA  & Grades.xlsx');
 const seedData = async () => {
     try {
         console.log('🔄 Connecting to database for seeding...');
@@ -403,6 +405,26 @@ const seedData = async () => {
                 isRead: false,
             });
         }
+        console.log('🌱 Seeding Cambridge certification score mappings...');
+        const defaultCambridgeScores = [
+            { level: 'A2 Key', score: 2 },
+            { level: 'B1 Preliminary', score: 4 },
+            { level: 'B2 First', score: 6 },
+            { level: 'C1 Advanced', score: 8 },
+            { level: 'C2 Proficiency', score: 10 }
+        ];
+        await CambridgeScoreMap_1.default.deleteMany({});
+        await CambridgeScoreMap_1.default.insertMany(defaultCambridgeScores);
+        console.log('🌱 Seeding Extra-Curricular activity level score mappings...');
+        const defaultActivityScores = [
+            { level: 'Department Level', score: 1 },
+            { level: 'Institute Level', score: 2 },
+            { level: 'Inter-University Level', score: 3 },
+            { level: 'Zonal Level', score: 4 },
+            { level: 'National / International Level', score: 5 }
+        ];
+        await ActivityScoreMap_1.default.deleteMany({});
+        await ActivityScoreMap_1.default.insertMany(defaultActivityScores);
         console.log('✅ Seeding completed successfully! 1300+ students loaded.');
         mongoose_1.default.connection.close();
     }

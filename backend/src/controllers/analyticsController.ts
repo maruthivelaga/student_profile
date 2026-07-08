@@ -6,6 +6,12 @@ import Achievement from '../models/Achievement';
 import Profile from '../models/Profile';
 import Company from '../models/Company';
 import User from '../models/User';
+import Project from '../models/Project';
+import CodingChallenge from '../models/CodingChallenge';
+import LeadershipActivity from '../models/LeadershipActivity';
+import CoCurricularActivity from '../models/CoCurricularActivity';
+import ExtraCurricularActivity from '../models/ExtraCurricularActivity';
+import PhysicalFitnessActivity from '../models/PhysicalFitnessActivity';
 import { AuthenticatedRequest } from '../middleware/auth';
 
 // Helper to calculate CGPA
@@ -104,21 +110,66 @@ export const getFacultyDashboard = async (req: AuthenticatedRequest, res: Respon
     const totalStudents = await Student.countDocuments({});
 
     // 2. Pending Verification Count
-    const pendingVerificationsCount = await Achievement.countDocuments({ status: 'PENDING' });
+    const [
+      pendingAchievementsCount,
+      pendingProjectsCount,
+      pendingCodingChallengesCount,
+      pendingLeadershipCount,
+      pendingCoCurricularCount,
+      pendingExtraCurricularCount,
+      pendingPhysicalFitnessCount,
+    ] = await Promise.all([
+      Achievement.countDocuments({ status: 'PENDING' }),
+      Project.countDocuments({ status: 'PENDING' }),
+      CodingChallenge.countDocuments({ status: 'PENDING' }),
+      LeadershipActivity.countDocuments({ status: 'PENDING' }),
+      CoCurricularActivity.countDocuments({ status: 'PENDING' }),
+      ExtraCurricularActivity.countDocuments({ status: 'PENDING' }),
+      PhysicalFitnessActivity.countDocuments({ status: 'PENDING' }),
+    ]);
+    const pendingVerificationsCount =
+      pendingAchievementsCount +
+      pendingProjectsCount +
+      pendingCodingChallengesCount +
+      pendingLeadershipCount +
+      pendingCoCurricularCount +
+      pendingExtraCurricularCount +
+      pendingPhysicalFitnessCount;
 
     // 3. Find at-risk students: Attendance < 75% or CGPA < 6.0
     // We will aggregate records to find students who match this
-    const allStudents = await Student.find({}).populate('userId', 'name email');
+    const allStudents = await Student.find({}).populate('userId', 'name email').lean();
+    const studentIds = allStudents.map(s => s._id);
+
+    // Bulk fetch all academics and attendance
+    const allAcademics = await Academic.find({ studentId: { $in: studentIds } }).select('studentId sgpa activeBacklogs rGradeCount iGradeCount').lean();
+    const allAttendance = await Attendance.find({ studentId: { $in: studentIds } }).select('studentId attended total').lean();
+
+    const academicsMap = new Map<string, any[]>();
+    for (const ac of allAcademics) {
+      const sid = ac.studentId.toString();
+      if (!academicsMap.has(sid)) academicsMap.set(sid, []);
+      academicsMap.get(sid)!.push(ac);
+    }
+
+    const attendanceMap = new Map<string, any[]>();
+    for (const att of allAttendance) {
+      const sid = att.studentId.toString();
+      if (!attendanceMap.has(sid)) attendanceMap.set(sid, []);
+      attendanceMap.get(sid)!.push(att);
+    }
+
     const atRiskStudents = [];
 
     const gradeDistribution = { excellent: 0, good: 0, average: 0, poor: 0 };
     const attendanceRisk = { safe: 0, risk: 0 };
 
     for (const student of allStudents) {
-      const studentAttendance = await Attendance.find({ studentId: student._id });
+      const sidStr = student._id.toString();
+      const studentAttendance = attendanceMap.get(sidStr) || [];
       const attendancePct = calculateAttendancePct(studentAttendance);
 
-      const studentAcademics = await Academic.find({ studentId: student._id });
+      const studentAcademics = academicsMap.get(sidStr) || [];
       const cgpa = calculateCGPA(studentAcademics);
       const activeBacklogs = studentAcademics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
 
@@ -186,12 +237,12 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
     if (department) filter.department = department;
     if (year) filter.year = Number(year);
 
-    const students = await Student.find(filter).populate('userId', 'name email');
+    const students = await Student.find(filter).populate('userId', 'name email').lean();
     const studentIds = students.map(s => s._id);
 
     // Bulk fetch all academics and attendance
-    const allAcademics = await Academic.find({ studentId: { $in: studentIds } });
-    const allAttendance = await Attendance.find({ studentId: { $in: studentIds } });
+    const allAcademics = await Academic.find({ studentId: { $in: studentIds } }).select('studentId sgpa activeBacklogs rGradeCount iGradeCount').lean();
+    const allAttendance = await Attendance.find({ studentId: { $in: studentIds } }).select('studentId attended total').lean();
 
     const academicsMap = new Map<string, any[]>();
     for (const ac of allAcademics) {

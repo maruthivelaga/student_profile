@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import React, { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { User, Mail, Phone, Globe, Award, Upload, Plus, X, FileText } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { updateStudentDetails } from '../store/authSlice';
@@ -13,8 +13,6 @@ export const StudentProfile: React.FC = () => {
   const [msg, setMsg] = useState('');
   const [profile, setProfile] = useState<any>(null);
   const [student, setStudent] = useState<any>(null);
-
-  // Form states
   const [contactNumber, setContactNumber] = useState('');
   const [technicalSkills, setTechnicalSkills] = useState<string[]>([]);
   const [softSkills, setSoftSkills] = useState<string[]>([]);
@@ -28,7 +26,6 @@ export const StudentProfile: React.FC = () => {
     codechef: '',
     portfolio: '',
   });
-
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const fetchProfile = async () => {
@@ -36,7 +33,6 @@ export const StudentProfile: React.FC = () => {
       const data = await apiFetch('/students/profile');
       setProfile(data.profile);
       setStudent(data.student);
-
       setContactNumber(data.student.contactNumber || '');
       setTechnicalSkills(data.profile.skills?.technical || []);
       setSoftSkills(data.profile.skills?.soft || []);
@@ -49,7 +45,7 @@ export const StudentProfile: React.FC = () => {
         portfolio: data.profile.profiles?.portfolio || '',
       });
     } catch (err) {
-      console.error(err);
+      console.error('Failed to load profile', err);
     }
   };
 
@@ -61,6 +57,7 @@ export const StudentProfile: React.FC = () => {
     e.preventDefault();
     setLoading(true);
     setMsg('');
+
     try {
       const data = await apiFetch('/students/profile', {
         method: 'PUT',
@@ -73,11 +70,11 @@ export const StudentProfile: React.FC = () => {
           profiles,
         },
       });
+
       setProfile(data.profile);
       setStudent(data.student);
       setMsg('✅ Profile updated successfully!');
 
-      // Update store details
       dispatch(updateStudentDetails({
         id: data.student._id,
         rollNumber: data.student.rollNumber,
@@ -99,6 +96,7 @@ export const StudentProfile: React.FC = () => {
 
     setLoading(true);
     setMsg('');
+
     const formData = new FormData();
     formData.append('resume', selectedFile);
 
@@ -126,7 +124,7 @@ export const StudentProfile: React.FC = () => {
   };
 
   const removeTechSkill = (skill: string) => {
-    setTechnicalSkills(technicalSkills.filter(s => s !== skill));
+    setTechnicalSkills(technicalSkills.filter((item) => item !== skill));
   };
 
   const addSoftSkill = () => {
@@ -137,12 +135,11 @@ export const StudentProfile: React.FC = () => {
   };
 
   const removeSoftSkill = (skill: string) => {
-    setSoftSkills(softSkills.filter(s => s !== skill));
+    setSoftSkills(softSkills.filter((item) => item !== skill));
   };
 
   return (
     <div className="space-y-6 max-w-5xl">
-      {/* Header Profile Completion Card */}
       <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-5">
           <div className="h-16 w-16 bg-primary/10 text-primary font-bold rounded-2xl border border-primary/20 flex items-center justify-center text-3xl">
@@ -157,7 +154,6 @@ export const StudentProfile: React.FC = () => {
           </div>
         </div>
 
-        {/* Profile completion gauge */}
         <div className="flex items-center gap-4 bg-slate-50 px-5 py-3 rounded-xl border border-slate-200">
           <div className="relative h-14 w-14 flex items-center justify-center">
             <svg className="absolute w-full h-full transform -rotate-90">
@@ -188,10 +184,8 @@ export const StudentProfile: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Left Side: Skills & Resume */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-fadeIn">
         <div className="md:col-span-1 space-y-6">
-          {/* Resume Upload Panel */}
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
             <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
               <FileText className="h-4.5 w-4.5 text-primary" /> Resume Repository
@@ -203,16 +197,16 @@ export const StudentProfile: React.FC = () => {
                 rel="noreferrer"
                 className="flex items-center gap-2 px-4 py-2 bg-indigo-50 border border-indigo-250 hover:bg-indigo-100/50 rounded-xl text-xs text-indigo-700 transition-all font-semibold"
               >
-                <Award className="h-4 w-4" /> View Current Resume
+                <Upload className="h-4 w-4" /> View Current Resume
               </a>
             ) : (
-              <p className="text-xs text-slate-450 italic">No resume uploaded yet.</p>
+              <p className="text-xs text-slate-400 italic">No resume uploaded yet.</p>
             )}
 
             <form onSubmit={handleFileUpload} className="space-y-3 pt-2">
-              <label className="flex flex-col items-center justify-center border border-dashed border-slate-305 hover:border-primary/50 cursor-pointer rounded-xl p-4 transition-all bg-slate-50">
+              <label className="flex flex-col items-center justify-center border border-dashed border-slate-300 hover:border-primary/50 cursor-pointer rounded-xl p-4 transition-all bg-slate-50">
                 <Upload className="h-5 w-5 text-slate-400 mb-1" />
-                <span className="text-[10px] text-slate-650 font-bold">
+                <span className="text-[10px] text-slate-600 font-bold">
                   {selectedFile ? selectedFile.name : 'Upload PDF Resume'}
                 </span>
                 <input
@@ -234,14 +228,12 @@ export const StudentProfile: React.FC = () => {
             </form>
           </div>
 
-          {/* Skill Tag Configurator */}
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-6">
             <div>
               <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4 uppercase tracking-wider">
                 <Award className="h-4.5 w-4.5 text-primary" /> Skills Mapping
               </h3>
 
-              {/* Technical */}
               <div className="space-y-3">
                 <span className="text-[10px] font-bold text-slate-450 uppercase tracking-wider">Technical Skills</span>
                 <div className="flex gap-2">
@@ -252,30 +244,25 @@ export const StudentProfile: React.FC = () => {
                     placeholder="React, Java..."
                     className="flex-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-800"
                   />
-                  <button
-                    type="button"
-                    onClick={addTechSkill}
-                    className="p-2 bg-primary hover:bg-primary/90 rounded-lg text-white"
-                  >
+                  <button type="button" onClick={addTechSkill} aria-label="Add technical skill" title="Add technical skill" className="p-2 bg-primary hover:bg-primary/90 rounded-lg text-white">
                     <Plus className="h-3.5 w-3.5" />
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  {technicalSkills.map((s) => (
+                  {technicalSkills.map((skill) => (
                     <span
-                      key={s}
+                      key={skill}
                       className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-full text-[10px] font-medium"
                     >
-                      {s}
-                      <X className="h-3 w-3 cursor-pointer text-indigo-500 hover:text-indigo-800" onClick={() => removeTechSkill(s)} />
+                      {skill}
+                      <X className="h-3 w-3 cursor-pointer text-indigo-500 hover:text-indigo-800" onClick={() => removeTechSkill(skill)} />
                     </span>
                   ))}
                 </div>
               </div>
 
-              {/* Soft Skills */}
               <div className="space-y-3 mt-6">
-                <span className="text-[10px] font-bold text-slate-455 uppercase tracking-wider">Soft Skills</span>
+                <span className="text-[10px] font-bold text-slate-450 uppercase tracking-wider">Soft Skills</span>
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -284,22 +271,18 @@ export const StudentProfile: React.FC = () => {
                     placeholder="Communication..."
                     className="flex-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-800"
                   />
-                  <button
-                    type="button"
-                    onClick={addSoftSkill}
-                    className="p-2 bg-primary hover:bg-primary/90 rounded-lg text-white"
-                  >
+                  <button type="button" onClick={addSoftSkill} aria-label="Add soft skill" title="Add soft skill" className="p-2 bg-primary hover:bg-primary/90 rounded-lg text-white">
                     <Plus className="h-3.5 w-3.5" />
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  {softSkills.map((s) => (
+                  {softSkills.map((skill) => (
                     <span
-                      key={s}
+                      key={skill}
                       className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-full text-[10px] font-medium"
                     >
-                      {s}
-                      <X className="h-3 w-3 cursor-pointer text-emerald-500 hover:text-emerald-800" onClick={() => removeSoftSkill(s)} />
+                      {skill}
+                      <X className="h-3 w-3 cursor-pointer text-emerald-500 hover:text-emerald-800" onClick={() => removeSoftSkill(skill)} />
                     </span>
                   ))}
                 </div>
@@ -308,7 +291,6 @@ export const StudentProfile: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Side: Personal details and Social Platform Inputs */}
         <div className="md:col-span-2">
           <form onSubmit={handleUpdateProfile} className="bg-white p-5 md:p-6 rounded-xl border border-slate-100 shadow-sm space-y-6">
             <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
@@ -338,7 +320,6 @@ export const StudentProfile: React.FC = () => {
                 </div>
               </div>
 
-              {/* Social URLs */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-650">LinkedIn URL</label>
                 <div className="relative">

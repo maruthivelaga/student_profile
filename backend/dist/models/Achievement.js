@@ -62,5 +62,6 @@ const achievementSchema = new mongoose_1.Schema({
 }, {
     timestamps: true,
 });
+achievementSchema.index({ studentId: 1 });
 exports.Achievement = (0, mongoose_1.model)('Achievement', achievementSchema);
 exports.default = exports.Achievement;

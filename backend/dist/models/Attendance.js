@@ -36,5 +36,6 @@ const attendanceSchema = new mongoose_1.Schema({
 }, {
     timestamps: true,
 });
+attendanceSchema.index({ studentId: 1 });
 exports.Attendance = (0, mongoose_1.model)('Attendance', attendanceSchema);
 exports.default = exports.Attendance;
