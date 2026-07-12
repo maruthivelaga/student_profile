@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link, Outlet } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { logout } from '../store/authSlice';
 import { apiFetch } from '../utils/api';
@@ -302,7 +302,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
 
         {/* Dashboard Pages Mount */}
         <main className="flex-1 p-6 md:p-8 overflow-y-auto">
-          {children}
+          {children || <Outlet />}
         </main>
       </div>
     </div>

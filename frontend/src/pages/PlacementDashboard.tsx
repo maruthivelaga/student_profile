@@ -17,7 +17,9 @@ export const PlacementDashboard: React.FC = () => {
 
   const fetchPlacementData = async () => {
     try {
-      setLoading(true);
+      if (!data) {
+        setLoading(true);
+      }
       const res = await apiFetch('/analytics/placement/dashboard');
       setData(res);
     } catch (err) {
@@ -84,7 +86,7 @@ export const PlacementDashboard: React.FC = () => {
     document.body.removeChild(link);
   };
 
-  if (loading) {
+  if (loading && !data) {
     return <PageSkeleton />;
   }
 

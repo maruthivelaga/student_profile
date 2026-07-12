@@ -57,6 +57,7 @@ const seedData = async () => {
       email: 'hod.cse@institution.edu',
       password: 'password123',
       role: 'HOD',
+      department: 'Computer Science & Engineering',
       isProfileSetup: true,
     });
 

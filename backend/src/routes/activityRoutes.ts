@@ -70,14 +70,14 @@ router.get(
 router.put(
   '/:id/approve',
   protect,
-  restrictTo('FACULTY', 'HOD', 'ADMIN'),
+  restrictTo('FACULTY', 'ADMIN'),
   approveActivityCert
 );
 
 router.put(
   '/:id/reject',
   protect,
-  restrictTo('FACULTY', 'HOD', 'ADMIN'),
+  restrictTo('FACULTY', 'ADMIN'),
   rejectActivityCert
 );
 

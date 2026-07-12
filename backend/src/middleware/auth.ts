@@ -8,6 +8,7 @@ export interface AuthenticatedRequest extends Request {
     email: string;
     role: 'STUDENT' | 'FACULTY' | 'HOD' | 'PLACEMENT_OFFICER' | 'ADMIN';
     name: string;
+    department?: string;
   };
 }
 
@@ -41,6 +42,7 @@ export const protect = async (
       email: user.email,
       role: user.role as any,
       name: user.name,
+      department: user.department,
     };
 
     next();

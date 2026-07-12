@@ -53,6 +53,7 @@ const seedData = async () => {
             email: 'hod.cse@institution.edu',
             password: 'password123',
             role: 'HOD',
+            department: 'Computer Science & Engineering',
             isProfileSetup: true,
         });
         const faculty = await User_1.default.create({

@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store';
 import PageSkeleton from '../components/PageSkeleton';
 import {
   BarChart,
@@ -34,7 +36,7 @@ import {
   Target,
   TrendingUp
 } from 'lucide-react';
-import { apiFetch } from '../utils/api';
+import { apiFetch, getCachedData } from '../utils/api';
 
 // Sparkline SVG generator with gradient area fills
 const Sparkline: React.FC<{ color: string; id: string }> = ({ color, id }) => (
@@ -59,19 +61,250 @@ const Sparkline: React.FC<{ color: string; id: string }> = ({ color, id }) => (
   </svg>
 );
 
+const HODBatchDistributionChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
+  <ResponsiveContainer width="100%" height="100%">
+    <BarChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
+      <XAxis dataKey="name" stroke="#64748b" fontSize={11} />
+      <YAxis stroke="#64748b" fontSize={11} />
+      <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px' }} />
+      <Bar
+        dataKey="students"
+        fill="#3b82f6"
+        radius={[6, 6, 0, 0]}
+        isAnimationActive={true}
+        animationDuration={2000}
+        animationEasing="ease-in-out"
+      />
+    </BarChart>
+  </ResponsiveContainer>
+));
+
+const HODAcademicGradeDistributionChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
+  <ResponsiveContainer width="100%" height="100%">
+    <BarChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
+      <XAxis dataKey="name" stroke="#64748b" fontSize={10} />
+      <YAxis stroke="#64748b" fontSize={11} />
+      <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px' }} />
+      <Bar
+        dataKey="count"
+        fill="#10b981"
+        radius={[6, 6, 0, 0]}
+        isAnimationActive={true}
+        animationDuration={2000}
+        animationEasing="ease-in-out"
+      />
+    </BarChart>
+  </ResponsiveContainer>
+));
+
+const HODCorrelationScatterChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
+  <ResponsiveContainer width="100%" height="100%">
+    <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: -20 }}>
+      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
+      <XAxis type="number" dataKey="x" name="Attendance" unit="%" stroke="#64748b" fontSize={11} domain={[50, 100]} />
+      <YAxis type="number" dataKey="y" name="CGPA" stroke="#64748b" fontSize={11} domain={[0, 10]} />
+      <ZAxis type="number" dataKey="z" range={[60, 60]} />
+      <Tooltip 
+        cursor={{ strokeDasharray: '3 3' }} 
+        contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '11px' }}
+        formatter={(value, name) => {
+          if (name === "CGPA") return [`${value}`, "CGPA"];
+          if (name === "Attendance") return [`${value}%`, "Attendance"];
+          return [value, name];
+        }}
+        labelFormatter={() => ''}
+      />
+      <Scatter 
+        name="Students" 
+        data={data} 
+        fill="#ec4899"
+        isAnimationActive={true}
+        animationDuration={2000}
+      />
+    </ScatterChart>
+  </ResponsiveContainer>
+));
+
+const HODCgpaDistributionChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
+  <ResponsiveContainer width="100%" height="100%">
+    <BarChart data={data} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
+      <XAxis dataKey="name" stroke="#64748b" fontSize={9} />
+      <YAxis stroke="#64748b" fontSize={9} />
+      <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
+      <Bar
+        dataKey="count"
+        fill="#8b5cf6"
+        radius={[6, 6, 0, 0]}
+        isAnimationActive={true}
+        animationDuration={2000}
+        animationEasing="ease-in-out"
+      >
+        {data.map((_: any, index: number) => (
+          <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#8b5cf6' : '#a78bfa'} />
+        ))}
+      </Bar>
+    </BarChart>
+  </ResponsiveContainer>
+));
+
+const HODAttendanceTrendChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
+  <ResponsiveContainer width="100%" height="100%">
+    <LineChart data={data} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
+      <XAxis dataKey="sem" stroke="#64748b" fontSize={9} />
+      <YAxis domain={[50, 100]} stroke="#64748b" fontSize={9} />
+      <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
+      <Line
+        type="monotone"
+        dataKey="pct"
+        stroke="#3b82f6"
+        strokeWidth={3}
+        dot={{ r: 4, fill: '#1d4ed8', strokeWidth: 2, stroke: '#ffffff' }}
+        activeDot={{ r: 6 }}
+        isAnimationActive={true}
+        animationDuration={2000}
+        animationEasing="ease-in-out"
+      />
+    </LineChart>
+  </ResponsiveContainer>
+));
+
+const HODEmployabilityPieChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
+  <ResponsiveContainer width="100%" height="100%">
+    <PieChart>
+      <Pie
+        data={data}
+        innerRadius={38}
+        outerRadius={52}
+        paddingAngle={4}
+        dataKey="value"
+        isAnimationActive={true}
+        animationDuration={2000}
+        animationEasing="ease-in-out"
+      >
+        {data.map((entry: any, index: number) => (
+          <Cell key={`cell-${index}`} fill={entry.color} />
+        ))}
+      </Pie>
+    </PieChart>
+  </ResponsiveContainer>
+));
+
+const HODParticipationChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
+  <ResponsiveContainer width="100%" height="100%">
+    <BarChart data={data} layout="vertical" margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
+      <XAxis type="number" stroke="#64748b" fontSize={9} />
+      <YAxis dataKey="name" type="category" stroke="#64748b" fontSize={8} width={65} />
+      <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
+      <Bar
+        dataKey="count"
+        fill="#8b5cf6"
+        radius={[0, 6, 6, 0]}
+        isAnimationActive={true}
+        animationDuration={2000}
+        animationEasing="ease-in-out"
+      >
+        {data.map((_: any, index: number) => (
+          <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#a78bfa' : '#c084fc'} />
+        ))}
+      </Bar>
+    </BarChart>
+  </ResponsiveContainer>
+));
+
+const HODActivityPieChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
+  <ResponsiveContainer width="100%" height="100%">
+    <PieChart>
+      <Pie
+        data={data}
+        outerRadius={55}
+        dataKey="value"
+        isAnimationActive={true}
+        animationDuration={2000}
+        animationEasing="ease-in-out"
+      >
+        {data.map((entry: any, index: number) => (
+          <Cell key={`cell-${index}`} fill={entry.color} />
+        ))}
+      </Pie>
+    </PieChart>
+  </ResponsiveContainer>
+));
+
+const HODAcademicPerformancePieChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
+  <ResponsiveContainer width="100%" height="100%">
+    <PieChart>
+      <Pie
+        data={data}
+        outerRadius={55}
+        dataKey="value"
+        isAnimationActive={true}
+        animationDuration={2000}
+        animationEasing="ease-in-out"
+      >
+        {data.map((entry: any, index: number) => (
+          <Cell key={`cell-${index}`} fill={entry.color} />
+        ))}
+      </Pie>
+    </PieChart>
+  </ResponsiveContainer>
+));
+
+const HODCrtPerformanceChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
+  <ResponsiveContainer width="100%" height="100%">
+    <BarChart data={data} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
+      <XAxis dataKey="range" stroke="#64748b" fontSize={9} />
+      <YAxis stroke="#64748b" fontSize={9} />
+      <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
+      <Bar
+        dataKey="count"
+        fill="#f97316"
+        radius={[6, 6, 0, 0]}
+        isAnimationActive={true}
+        animationDuration={2000}
+        animationEasing="ease-in-out"
+      >
+        {data.map((_: any, index: number) => (
+          <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#f97316' : '#fdba74'} />
+        ))}
+      </Bar>
+    </BarChart>
+  </ResponsiveContainer>
+));
+
 export const HODDashboard: React.FC = () => {
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<any>(null);
+  const { user } = useSelector((state: RootState) => state.auth);
 
   // Filters
-  const [department, setDepartment] = useState('Computer Science & Engineering');
+  const [department, setDepartment] = useState(user?.department || 'Computer Science & Engineering');
   const [year, setYear] = useState('');
 
-  const loadHODData = async () => {
+  // Initial cache resolve based on defaults
+  const initialQuery = `?department=${encodeURIComponent(user?.department || 'Computer Science & Engineering')}`;
+  const cachedData = getCachedData(`/analytics/hod/dashboard${initialQuery}`);
+
+  const [loading, setLoading] = useState(!cachedData);
+  const [data, setData] = useState<any>(cachedData || null);
+
+  // Sync state when user loads or updates
+  useEffect(() => {
+    if (user?.department) {
+      setDepartment(user.department);
+    }
+  }, [user]);
+
+  const loadHODData = async (isInitial = false) => {
     try {
-      setLoading(true);
-      let query = `?department=${encodeURIComponent(department)}`;
-      if (year) query += `&year=${year}`;
+      const query = `?department=${encodeURIComponent(department)}${year ? `&year=${year}` : ''}`;
+      const cached = getCachedData(`/analytics/hod/dashboard${query}`);
+      if (isInitial && !cached && !data) {
+        setLoading(true);
+      }
 
       const res = await apiFetch(`/analytics/hod/dashboard${query}`);
       setData(res);
@@ -83,7 +316,20 @@ export const HODDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    loadHODData();
+    const query = `?department=${encodeURIComponent(department)}${year ? `&year=${year}` : ''}`;
+    const cached = getCachedData(`/analytics/hod/dashboard${query}`);
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+      loadHODData(false); // background sync
+    } else {
+      if (!data) {
+        setLoading(true);
+      }
+      loadHODData(true);
+    }
+    const interval = setInterval(() => loadHODData(false), 5000);
+    return () => clearInterval(interval);
   }, [department, year]);
 
   if (loading && !data) {
@@ -116,64 +362,13 @@ export const HODDashboard: React.FC = () => {
     name: item.name
   }));
 
-  // Mocked data matching exactly the visual distributions in the user mockup
-  const cgpaDistribution = [
-    { name: '9-10', count: 120 },
-    { name: '8-9', count: 250 },
-    { name: '7-8', count: 180 },
-    { name: '6-7', count: 90 },
-    { name: '<6', count: 30 }
-  ];
-
-  const attendanceTrend = [
-    { sem: 'Sem 1', pct: 87 },
-    { sem: 'Sem 2', pct: 90 },
-    { sem: 'Sem 3', pct: 91 },
-    { sem: 'Sem 4', pct: 93 },
-    { sem: 'Sem 5', pct: 92 },
-    { sem: 'Sem 6', pct: 92 }
-  ];
-
-  const employabilityBreakdown = [
-    { name: 'CRT Performance', value: 30, color: '#3b82f6' },
-    { name: 'Projects', value: 25, color: '#10b981' },
-    { name: 'Certifications', value: 20, color: '#f59e0b' },
-    { name: 'Star Coder', value: 10, color: '#8b5cf6' },
-    { name: 'GRE / IELTS', value: 15, color: '#ec4899' }
-  ];
-
-  const participationOverview = [
-    { name: 'Co-Curricular', count: 320 },
-    { name: 'Extra-Curricular', count: 240 },
-    { name: 'Sports', count: 180 },
-    { name: 'NSS / NCC', count: 120 },
-    { name: 'Managerial', count: 95 }
-  ];
-
-  const activityPercentage = [
-    { name: 'Co-Curricular', value: 28.6, color: '#3b82f6' },
-    { name: 'Extra-Curricular', value: 21.4, color: '#ec4899' },
-    { name: 'Sports', value: 16.1, color: '#10b981' },
-    { name: 'NSS / NCC', value: 10.7, color: '#06b6d4' },
-    { name: 'Managerial', value: 8.5, color: '#f59e0b' },
-    { name: 'Others', value: 14.7, color: '#8b5cf6' }
-  ];
-
-  const academicPerformanceMix = [
-    { name: 'I Grades', value: 21.4, color: '#3b82f6' },
-    { name: 'R Grades', value: 8.9, color: '#ef4444' },
-    { name: 'Good (7-8)', value: 35.7, color: '#f59e0b' },
-    { name: 'Average (6-7)', value: 23.2, color: '#10b981' },
-    { name: 'Needs Improvement (<6)', value: 10.7, color: '#8b5cf6' }
-  ];
-
-  const crtPerformanceDistribution = [
-    { range: '90-100', count: 160 },
-    { range: '80-90', count: 200 },
-    { range: '70-80', count: 150 },
-    { range: '60-70', count: 70 },
-    { range: '<60', count: 30 }
-  ];
+  const cgpaDistribution = charts.cgpaDistribution || [];
+  const attendanceTrend = charts.attendanceTrend || [];
+  const employabilityBreakdown = charts.employabilityBreakdown || [];
+  const participationOverview = charts.participationOverview || [];
+  const activityPercentage = charts.activityPercentage || [];
+  const academicPerformanceMix = charts.academicPerformanceMix || [];
+  const crtPerformanceDistribution = charts.crtPerformanceDistribution || [];
 
   return (
     <div className="space-y-6">
@@ -197,7 +392,8 @@ export const HODDashboard: React.FC = () => {
           <select
             value={department}
             onChange={(e) => setDepartment(e.target.value)}
-            className="px-3 py-1.5 bg-slate-50 border border-border rounded-lg text-xs text-slate-800 cursor-pointer focus:outline-none"
+            disabled={user?.role === 'HOD'}
+            className="px-3 py-1.5 bg-slate-50 border border-border rounded-lg text-xs text-slate-800 disabled:opacity-75 disabled:cursor-not-allowed cursor-pointer focus:outline-none"
           >
             <option value="Computer Science & Engineering">Computer Science & Eng</option>
             <option value="Electronics & Communication Engineering">Electronics & Comm Eng</option>
@@ -225,7 +421,7 @@ export const HODDashboard: React.FC = () => {
       ) : (
         <>
           {/* KPI Cards Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
             <div className="bg-white p-4 rounded-xl border border-blue-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow">
               <div className="space-y-1">
                 <span className="text-[10px] font-bold text-blue-755 uppercase tracking-wider block">Dept Students</span>
@@ -256,6 +452,16 @@ export const HODDashboard: React.FC = () => {
               </div>
             </div>
 
+            <div className="bg-white p-4 rounded-xl border border-indigo-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow">
+              <div className="space-y-1">
+                <span className="text-[10px] font-bold text-indigo-755 uppercase tracking-wider block">Average Profile Score</span>
+                <p className="text-xl font-extrabold text-slate-800 mt-2">{summary.avgProfileScore || '0.00'}</p>
+              </div>
+              <div className="bg-indigo-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                <Star className="h-4.5 w-4.5" />
+              </div>
+            </div>
+
             <div className="bg-white p-4 rounded-xl border border-amber-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow">
               <div className="space-y-1">
                 <span className="text-[10px] font-bold text-amber-755 uppercase tracking-wider block">Achievements Logged</span>
@@ -266,7 +472,7 @@ export const HODDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-rose-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow col-span-2 md:col-span-1">
+            <div className="bg-white p-4 rounded-xl border border-rose-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow col-span-2 sm:col-span-1 md:col-span-1">
               <div className="space-y-1">
                 <span className="text-[10px] font-bold text-rose-755 uppercase tracking-wider block">Active Backlogs</span>
                 <p className="text-xl font-extrabold text-slate-800 mt-2">{summary.totalBacklogs || 0}</p>
@@ -285,22 +491,7 @@ export const HODDashboard: React.FC = () => {
                 <Users className="h-4.5 w-4.5 text-primary" /> Student Batch Distribution
               </h3>
               <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={yearDistData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-                    <XAxis dataKey="name" stroke="#64748b" fontSize={11} />
-                    <YAxis stroke="#64748b" fontSize={11} />
-                    <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px' }} />
-                    <Bar
-                      dataKey="students"
-                      fill="#3b82f6"
-                      radius={[6, 6, 0, 0]}
-                      isAnimationActive={true}
-                      animationDuration={2000}
-                      animationEasing="ease-in-out"
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+                <HODBatchDistributionChart data={yearDistData} />
               </div>
             </div>
 
@@ -310,22 +501,7 @@ export const HODDashboard: React.FC = () => {
                 <Award className="h-4.5 w-4.5 text-primary" /> Academic Grade Distribution
               </h3>
               <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={perfData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-                    <XAxis dataKey="name" stroke="#64748b" fontSize={10} />
-                    <YAxis stroke="#64748b" fontSize={11} />
-                    <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px' }} />
-                    <Bar
-                      dataKey="count"
-                      fill="#10b981"
-                      radius={[6, 6, 0, 0]}
-                      isAnimationActive={true}
-                      animationDuration={2000}
-                      animationEasing="ease-in-out"
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
+                <HODAcademicGradeDistributionChart data={perfData} />
               </div>
             </div>
           </div>
@@ -338,31 +514,7 @@ export const HODDashboard: React.FC = () => {
             <p className="text-[11px] text-slate-500 mb-4">This scatter plot visualizes the correlation between student Attendance (X-axis) and CGPA (Y-axis). The ideal quadrant is top-right (high attendance, high grades).</p>
             <div className="h-72 w-full">
               {correlationData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: -20 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-                    <XAxis type="number" dataKey="x" name="Attendance" unit="%" stroke="#64748b" fontSize={11} domain={[50, 100]} />
-                    <YAxis type="number" dataKey="y" name="CGPA" stroke="#64748b" fontSize={11} domain={[0, 10]} />
-                    <ZAxis type="number" dataKey="z" range={[60, 60]} />
-                    <Tooltip 
-                      cursor={{ strokeDasharray: '3 3' }} 
-                      contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '11px' }}
-                      formatter={(value, name) => {
-                        if (name === "CGPA") return [`${value}`, "CGPA"];
-                        if (name === "Attendance") return [`${value}%`, "Attendance"];
-                        return [value, name];
-                      }}
-                      labelFormatter={() => ''}
-                    />
-                    <Scatter 
-                      name="Students" 
-                      data={correlationData} 
-                      fill="#ec4899"
-                      isAnimationActive={true}
-                      animationDuration={2000}
-                    />
-                  </ScatterChart>
-                </ResponsiveContainer>
+                <HODCorrelationScatterChart data={correlationData} />
               ) : (
                 <div className="flex h-full items-center justify-center text-xs text-slate-450 italic">No correlation data available for the selected filters.</div>
               )}
@@ -382,7 +534,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-purple-755 uppercase tracking-wider block">CGPA (Average)</span>
-                  <p className="text-xl font-extrabold text-slate-800">{summary.avgCGPA || 8.45}</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.avgCGPA || '0.00'}</p>
                 </div>
                 <div className="bg-purple-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <GraduationCap className="h-4.5 w-4.5" />
@@ -399,7 +551,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-blue-755 uppercase tracking-wider block">ATTENDANCE (Avg)</span>
-                  <p className="text-xl font-extrabold text-slate-800">{summary.avgAttendance || 92.3}%</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.avgAttendance || 0}%</p>
                 </div>
                 <div className="bg-blue-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Users className="h-4.5 w-4.5" />
@@ -450,7 +602,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-pink-755 uppercase tracking-wider block">EXTRA-CURRICULAR</span>
-                  <p className="text-xl font-extrabold text-slate-800">240</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalExtraCurricular || 0}</p>
                 </div>
                 <div className="bg-pink-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Star className="h-4.5 w-4.5" />
@@ -470,7 +622,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-teal-755 uppercase tracking-wider block">CO-CURRICULAR</span>
-                  <p className="text-xl font-extrabold text-slate-800">320</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalCoCurricular || 0}</p>
                 </div>
                 <div className="bg-teal-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Activity className="h-4.5 w-4.5" />
@@ -486,8 +638,8 @@ export const HODDashboard: React.FC = () => {
             <div className="bg-white p-4 rounded-xl border border-purple-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-purple-750 uppercase tracking-wider block">SPORTS PARTICIPANTS</span>
-                  <p className="text-xl font-extrabold text-slate-800">180</p>
+                  <span className="text-[9px] font-bold text-purple-755 uppercase tracking-wider block">SPORTS PARTICIPANTS</span>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalSports || 0}</p>
                 </div>
                 <div className="bg-purple-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Star className="h-4.5 w-4.5" />
@@ -513,12 +665,12 @@ export const HODDashboard: React.FC = () => {
                     
                     {/* Needle */}
                     <g transform="translate(50, 50)">
-                      <line x1="0" y1="0" x2="32" y2="0" stroke="#1e293b" strokeWidth="4" strokeLinecap="round" transform="rotate(-32.4)" />
+                      <line x1="0" y1="0" x2="32" y2="0" stroke="#1e293b" strokeWidth="4" strokeLinecap="round" transform={`rotate(${-180 + (summary.placementReadiness || 0) * 1.8})`} />
                       <circle cx="0" cy="0" r="5" fill="#0f172a" />
                     </g>
                   </svg>
                   <div className="absolute bottom-1 text-center">
-                    <span className="text-base font-black text-slate-800">82%</span>
+                    <span className="text-base font-black text-slate-800">{summary.placementReadiness || 0}%</span>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[7.5px] text-slate-500 font-bold px-1 mt-2 leading-tight">
@@ -535,7 +687,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-blue-755 uppercase tracking-wider block">MANAGERIAL</span>
-                  <p className="text-xl font-extrabold text-slate-800">95</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalManagerial || 0}</p>
                 </div>
                 <div className="bg-blue-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Briefcase className="h-4.5 w-4.5" />
@@ -552,7 +704,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-emerald-755 uppercase tracking-wider block">NSS / NCC</span>
-                  <p className="text-xl font-extrabold text-slate-800">120</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalNssNcc || 0}</p>
                 </div>
                 <div className="bg-emerald-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Shield className="h-4.5 w-4.5" />
@@ -572,7 +724,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-rose-755 uppercase tracking-wider block">STAR CODER</span>
-                  <p className="text-xl font-extrabold text-slate-800">48</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalStarCoders || 0}</p>
                 </div>
                 <div className="bg-rose-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Code className="h-4.5 w-4.5" />
@@ -589,7 +741,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-purple-755 uppercase tracking-wider block">GRE / IELTS</span>
-                  <p className="text-xl font-extrabold text-slate-800">35</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalGreIelts || 0}</p>
                 </div>
                 <div className="bg-purple-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <BookOpen className="h-4.5 w-4.5" />
@@ -606,7 +758,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-orange-755 uppercase tracking-wider block">CERTIFICATIONS</span>
-                  <p className="text-xl font-extrabold text-slate-800">320</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalCertifications || 0}</p>
                 </div>
                 <div className="bg-orange-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Award className="h-4.5 w-4.5" />
@@ -623,7 +775,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-blue-755 uppercase tracking-wider block">CRT PERFORMANCE (Avg)</span>
-                  <p className="text-xl font-extrabold text-slate-800">85%</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.avgCrtPerformance || 0}%</p>
                 </div>
                 <div className="bg-blue-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <TrendingUp className="h-4.5 w-4.5" />
@@ -640,7 +792,7 @@ export const HODDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-emerald-755 uppercase tracking-wider block">PROJECTS</span>
-                  <p className="text-xl font-extrabold text-slate-800">145</p>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalProjects || 0}</p>
                 </div>
                 <div className="bg-emerald-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <FolderClosed className="h-4.5 w-4.5" />
@@ -659,26 +811,7 @@ export const HODDashboard: React.FC = () => {
             <div className="bg-white p-5 rounded-xl border border-purple-100 shadow-sm hover:shadow-md transition-shadow">
               <h3 className="text-xs font-bold text-[#8b5cf6] uppercase tracking-wider mb-4 text-center">CGPA Distribution</h3>
               <div className="h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={cgpaDistribution} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-                    <XAxis dataKey="name" stroke="#64748b" fontSize={9} />
-                    <YAxis stroke="#64748b" fontSize={9} />
-                    <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
-                    <Bar
-                      dataKey="count"
-                      fill="#8b5cf6"
-                      radius={[6, 6, 0, 0]}
-                      isAnimationActive={true}
-                      animationDuration={2000}
-                      animationEasing="ease-in-out"
-                    >
-                      {cgpaDistribution.map((_, index) => (
-                        <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#8b5cf6' : '#a78bfa'} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                <HODCgpaDistributionChart data={cgpaDistribution} />
               </div>
             </div>
 
@@ -686,25 +819,7 @@ export const HODDashboard: React.FC = () => {
             <div className="bg-white p-5 rounded-xl border border-blue-100 shadow-sm hover:shadow-md transition-shadow">
               <h3 className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-4 text-center">Attendance Trend</h3>
               <div className="h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={attendanceTrend} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-                    <XAxis dataKey="sem" stroke="#64748b" fontSize={9} />
-                    <YAxis domain={[50, 100]} stroke="#64748b" fontSize={9} />
-                    <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
-                    <Line
-                      type="monotone"
-                      dataKey="pct"
-                      stroke="#3b82f6"
-                      strokeWidth={3}
-                      dot={{ r: 4, fill: '#1d4ed8', strokeWidth: 2, stroke: '#ffffff' }}
-                      activeDot={{ r: 6 }}
-                      isAnimationActive={true}
-                      animationDuration={2000}
-                      animationEasing="ease-in-out"
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                <HODAttendanceTrendChart data={attendanceTrend} />
               </div>
             </div>
 
@@ -713,31 +828,14 @@ export const HODDashboard: React.FC = () => {
               <h3 className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-2 text-center">Employability Index Breakdown</h3>
               <div className="flex items-center justify-between gap-2 h-40">
                 <div className="w-[55%] h-full relative flex items-center justify-center">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={employabilityBreakdown}
-                        innerRadius={38}
-                        outerRadius={52}
-                        paddingAngle={4}
-                        dataKey="value"
-                        isAnimationActive={true}
-                        animationDuration={2000}
-                        animationEasing="ease-in-out"
-                      >
-                        {employabilityBreakdown.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <HODEmployabilityPieChart data={employabilityBreakdown} />
                   <div className="absolute text-center">
                     <span className="text-[15px] font-black text-slate-800">82%</span>
                     <p className="text-[8px] text-slate-400 font-bold uppercase">Index</p>
                   </div>
                 </div>
                 <div className="w-[45%] space-y-1.5 text-[9px]">
-                  {employabilityBreakdown.map((item, idx) => (
+                  {employabilityBreakdown.map((item: any, idx: number) => (
                     <div key={idx} className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
                       <span className="text-slate-600 truncate font-semibold" title={item.name}>{item.name}</span>
@@ -755,26 +853,7 @@ export const HODDashboard: React.FC = () => {
             <div className="bg-white p-5 rounded-xl border border-purple-100 shadow-sm hover:shadow-md transition-shadow">
               <h3 className="text-xs font-bold text-purple-600 uppercase tracking-wider mb-4 text-center">Participation Overview</h3>
               <div className="h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={participationOverview} layout="vertical" margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-                    <XAxis type="number" stroke="#64748b" fontSize={9} />
-                    <YAxis dataKey="name" type="category" stroke="#64748b" fontSize={8} width={65} />
-                    <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
-                    <Bar
-                      dataKey="count"
-                      fill="#8b5cf6"
-                      radius={[0, 6, 6, 0]}
-                      isAnimationActive={true}
-                      animationDuration={2000}
-                      animationEasing="ease-in-out"
-                    >
-                      {participationOverview.map((_, index) => (
-                        <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#a78bfa' : '#c084fc'} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                <HODParticipationChart data={participationOverview} />
               </div>
             </div>
 
@@ -783,25 +862,10 @@ export const HODDashboard: React.FC = () => {
               <h3 className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-2 text-center">Activity Percentage</h3>
               <div className="flex items-center justify-between gap-2 h-40">
                 <div className="w-[50%] h-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={activityPercentage}
-                        outerRadius={55}
-                        dataKey="value"
-                        isAnimationActive={true}
-                        animationDuration={2000}
-                        animationEasing="ease-in-out"
-                      >
-                        {activityPercentage.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <HODActivityPieChart data={activityPercentage} />
                 </div>
                 <div className="w-[50%] space-y-1.5 text-[9px]">
-                  {activityPercentage.map((item, idx) => (
+                  {activityPercentage.map((item: any, idx: number) => (
                     <div key={idx} className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
                       <span className="text-slate-600 truncate font-semibold">{item.name}</span>
@@ -817,25 +881,10 @@ export const HODDashboard: React.FC = () => {
               <h3 className="text-xs font-bold text-[#ec4899] uppercase tracking-wider mb-2 text-center">Academic Performance Mix</h3>
               <div className="flex items-center justify-between gap-2 h-40">
                 <div className="w-[50%] h-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={academicPerformanceMix}
-                        outerRadius={55}
-                        dataKey="value"
-                        isAnimationActive={true}
-                        animationDuration={2000}
-                        animationEasing="ease-in-out"
-                      >
-                        {academicPerformanceMix.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <HODAcademicPerformancePieChart data={academicPerformanceMix} />
                 </div>
                 <div className="w-[50%] space-y-1.5 text-[9px]">
-                  {academicPerformanceMix.map((item, idx) => (
+                  {academicPerformanceMix.map((item: any, idx: number) => (
                     <div key={idx} className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
                       <span className="text-slate-600 truncate font-semibold">{item.name}</span>
@@ -850,26 +899,7 @@ export const HODDashboard: React.FC = () => {
             <div className="bg-white p-5 rounded-xl border border-orange-100 shadow-sm hover:shadow-md transition-shadow">
               <h3 className="text-xs font-bold text-orange-500 uppercase tracking-wider mb-4 text-center">CRT Performance Distribution</h3>
               <div className="h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={crtPerformanceDistribution} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-                    <XAxis dataKey="range" stroke="#64748b" fontSize={9} />
-                    <YAxis stroke="#64748b" fontSize={9} />
-                    <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
-                    <Bar
-                      dataKey="count"
-                      fill="#f97316"
-                      radius={[6, 6, 0, 0]}
-                      isAnimationActive={true}
-                      animationDuration={2000}
-                      animationEasing="ease-in-out"
-                    >
-                      {crtPerformanceDistribution.map((_, index) => (
-                        <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#f97316' : '#fdba74'} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                <HODCrtPerformanceChart data={crtPerformanceDistribution} />
               </div>
             </div>
           </div>
@@ -896,37 +926,37 @@ export const HODDashboard: React.FC = () => {
                     <tr>
                       <td className="py-2.5 px-3 font-semibold">Attendance</td>
                       <td className="py-2.5 px-3 font-medium text-slate-500">&lt; 75%</td>
-                      <td className="py-2.5 px-3 text-red-600 font-bold">620 (12.3%)</td>
-                      <td className="py-2.5 px-3 text-yellow-600 font-semibold">1,250 (24.8%)</td>
-                      <td className="py-2.5 px-3 text-green-600 font-semibold">3,173 (62.9%)</td>
+                      <td className="py-2.5 px-3 text-red-600 font-bold">{data.riskAnalysis?.attendance?.highCount ?? 0} ({data.riskAnalysis?.attendance?.highPct ?? '0.0'}%)</td>
+                      <td className="py-2.5 px-3 text-yellow-600 font-semibold">{data.riskAnalysis?.attendance?.modCount ?? 0} ({data.riskAnalysis?.attendance?.modPct ?? '0.0'}%)</td>
+                      <td className="py-2.5 px-3 text-green-600 font-semibold">{data.riskAnalysis?.attendance?.goodCount ?? 0} ({data.riskAnalysis?.attendance?.goodPct ?? '0.0'}%)</td>
                     </tr>
                     <tr>
                       <td className="py-2.5 px-3 font-semibold">CGPA</td>
                       <td className="py-2.5 px-3 font-medium text-slate-500">&lt; 6.5</td>
-                      <td className="py-2.5 px-3 text-red-600 font-bold">450 (9.0%)</td>
-                      <td className="py-2.5 px-3 text-yellow-600 font-semibold">980 (19.4%)</td>
-                      <td className="py-2.5 px-3 text-green-600 font-semibold">3,613 (71.6%)</td>
+                      <td className="py-2.5 px-3 text-red-600 font-bold">{data.riskAnalysis?.cgpa?.highCount ?? 0} ({data.riskAnalysis?.cgpa?.highPct ?? '0.0'}%)</td>
+                      <td className="py-2.5 px-3 text-yellow-600 font-semibold">{data.riskAnalysis?.cgpa?.modCount ?? 0} ({data.riskAnalysis?.cgpa?.modPct ?? '0.0'}%)</td>
+                      <td className="py-2.5 px-3 text-green-600 font-semibold">{data.riskAnalysis?.cgpa?.goodCount ?? 0} ({data.riskAnalysis?.cgpa?.goodPct ?? '0.0'}%)</td>
                     </tr>
                     <tr>
-                      <td className="py-2.5 px-3 font-semibold font-semibold">I Grades</td>
+                      <td className="py-2.5 px-3 font-semibold">I Grades</td>
                       <td className="py-2.5 px-3 font-medium text-slate-500">&gt; 2</td>
-                      <td className="py-2.5 px-3 text-red-600 font-bold">310 (6.2%)</td>
-                      <td className="py-2.5 px-3 text-yellow-600 font-semibold">770 (15.3%)</td>
-                      <td className="py-2.5 px-3 text-green-600 font-semibold">3,963 (78.5%)</td>
+                      <td className="py-2.5 px-3 text-red-600 font-bold">{data.riskAnalysis?.igrades?.highCount ?? 0} ({data.riskAnalysis?.igrades?.highPct ?? '0.0'}%)</td>
+                      <td className="py-2.5 px-3 text-yellow-600 font-semibold">{data.riskAnalysis?.igrades?.modCount ?? 0} ({data.riskAnalysis?.igrades?.modPct ?? '0.0'}%)</td>
+                      <td className="py-2.5 px-3 text-green-600 font-semibold">{data.riskAnalysis?.igrades?.goodCount ?? 0} ({data.riskAnalysis?.igrades?.goodPct ?? '0.0'}%)</td>
                     </tr>
                     <tr>
-                      <td className="py-2.5 px-3 font-semibold font-semibold">R Grades</td>
+                      <td className="py-2.5 px-3 font-semibold">R Grades</td>
                       <td className="py-2.5 px-3 font-medium text-slate-500">&gt; 1</td>
-                      <td className="py-2.5 px-3 text-red-600 font-bold">280 (5.6%)</td>
-                      <td className="py-2.5 px-3 text-yellow-600 font-semibold">690 (13.7%)</td>
-                      <td className="py-2.5 px-3 text-green-600 font-semibold">4,073 (80.7%)</td>
+                      <td className="py-2.5 px-3 text-red-600 font-bold">{data.riskAnalysis?.rgrades?.highCount ?? 0} ({data.riskAnalysis?.rgrades?.highPct ?? '0.0'}%)</td>
+                      <td className="py-2.5 px-3 text-yellow-600 font-semibold">{data.riskAnalysis?.rgrades?.modCount ?? 0} ({data.riskAnalysis?.rgrades?.modPct ?? '0.0'}%)</td>
+                      <td className="py-2.5 px-3 text-green-600 font-semibold">{data.riskAnalysis?.rgrades?.goodCount ?? 0} ({data.riskAnalysis?.rgrades?.goodPct ?? '0.0'}%)</td>
                     </tr>
                     <tr>
-                      <td className="py-2.5 px-3 font-semibold font-semibold">CRT Performance</td>
+                      <td className="py-2.5 px-3 font-semibold">CRT Performance</td>
                       <td className="py-2.5 px-3 font-medium text-slate-500">&lt; 50%</td>
-                      <td className="py-2.5 px-3 text-red-600 font-bold">540 (10.7%)</td>
-                      <td className="py-2.5 px-3 text-yellow-600 font-semibold">1,130 (22.4%)</td>
-                      <td className="py-2.5 px-3 text-green-600 font-semibold">3,373 (66.9%)</td>
+                      <td className="py-2.5 px-3 text-red-600 font-bold">{data.riskAnalysis?.crt?.highCount ?? 0} ({data.riskAnalysis?.crt?.highPct ?? '0.0'}%)</td>
+                      <td className="py-2.5 px-3 text-yellow-600 font-semibold">{data.riskAnalysis?.crt?.modCount ?? 0} ({data.riskAnalysis?.crt?.modPct ?? '0.0'}%)</td>
+                      <td className="py-2.5 px-3 text-green-600 font-semibold">{data.riskAnalysis?.crt?.goodCount ?? 0} ({data.riskAnalysis?.crt?.goodPct ?? '0.0'}%)</td>
                     </tr>
                   </tbody>
                 </table>
@@ -945,37 +975,37 @@ export const HODDashboard: React.FC = () => {
                     <Users className="h-5 w-5 text-blue-500" />
                     <div>
                       <span className="text-[9px] text-slate-400 font-bold uppercase block">TOTAL STUDENTS</span>
-                      <p className="text-sm font-extrabold text-slate-800">5,043</p>
+                      <p className="text-sm font-extrabold text-slate-800">{summary.totalStudents || 0}</p>
                     </div>
                   </div>
                   <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 flex items-center gap-2.5">
                     <Target className="h-5 w-5 text-emerald-500" />
                     <div>
                       <span className="text-[9px] text-slate-400 font-bold uppercase block">PLACEMENT READY</span>
-                      <p className="text-sm font-extrabold text-slate-800">78%</p>
-                      <span className="text-[8px] text-slate-400 font-semibold">3,937 Students</span>
+                      <p className="text-sm font-extrabold text-slate-800">{summary.placementReadiness || 0}%</p>
+                      <span className="text-[8px] text-slate-400 font-semibold">{summary.placementReadyCount || 0} Students</span>
                     </div>
                   </div>
                   <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 flex items-center gap-2.5">
                     <GraduationCap className="h-5 w-5 text-purple-500" />
                     <div>
                       <span className="text-[9px] text-slate-400 font-bold uppercase block">HIGHER STUDIES</span>
-                      <p className="text-sm font-extrabold text-slate-800">65%</p>
-                      <span className="text-[8px] text-slate-400 font-semibold">3,275 Students</span>
+                      <p className="text-sm font-extrabold text-slate-800">{summary.higherStudiesPct || 0}%</p>
+                      <span className="text-[8px] text-slate-400 font-semibold">{summary.totalGreIelts || 0} Students</span>
                     </div>
                   </div>
                   <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 flex items-center gap-2.5">
                     <TrendingUp className="h-5 w-5 text-cyan-500" />
                     <div>
                       <span className="text-[9px] text-slate-400 font-bold uppercase block">EMPLOYABILITY INDEX</span>
-                      <p className="text-sm font-extrabold text-slate-800">82%</p>
-                      <span className="text-[8px] text-green-500 font-bold">Excellent</span>
+                      <p className="text-sm font-extrabold text-slate-800">{summary.employabilityIndex || 0}%</p>
+                      <span className={`text-[8px] font-bold ${summary.employabilityLabel === 'Excellent' ? 'text-green-500' : summary.employabilityLabel === 'Good' ? 'text-yellow-600' : 'text-red-500'}`}>{summary.employabilityLabel || 'Poor'}</span>
                     </div>
                   </div>
                 </div>
               </div>
               <div className="text-right text-[10px] text-slate-400 mt-4 font-medium">
-                Last Updated: 25 May 2024 10:30 AM
+                Last Updated: {data.lastUpdated || new Date().toLocaleString()}
               </div>
             </div>
           </div>

@@ -28,6 +28,11 @@ const userSchema = new mongoose_1.Schema({
         enum: ['STUDENT', 'FACULTY', 'HOD', 'PLACEMENT_OFFICER', 'ADMIN'],
         required: true,
     },
+    department: {
+        type: String,
+        trim: true,
+        default: '',
+    },
     isProfileSetup: {
         type: Boolean,
         default: false,

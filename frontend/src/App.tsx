@@ -34,87 +34,67 @@ export const App: React.FC = () => {
           }
         />
 
-        {/* Student Protected Section */}
+        {/* Shared Layout Protected Section */}
         <Route
-          path="/student/dashboard"
-          element={
-            <ProtectedRoute allowedRoles={['STUDENT']}>
-              <DashboardLayout>
-                <StudentDashboard />
-              </DashboardLayout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/student/profile"
-          element={
-            <ProtectedRoute allowedRoles={['STUDENT']}>
-              <DashboardLayout>
-                <StudentProfile />
-              </DashboardLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Faculty Protected Section */}
-        <Route
-          path="/faculty/dashboard"
-          element={
-            <ProtectedRoute allowedRoles={['FACULTY', 'HOD', 'ADMIN']}>
-              <DashboardLayout>
-                <FacultyDashboard />
-              </DashboardLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        {/* HOD Protected Section */}
-        <Route
-          path="/hod/dashboard"
-          element={
-            <ProtectedRoute allowedRoles={['HOD', 'ADMIN']}>
-              <DashboardLayout>
-                <HODDashboard />
-              </DashboardLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Placement Officer Protected Section */}
-        <Route
-          path="/placement/dashboard"
-          element={
-            <ProtectedRoute allowedRoles={['PLACEMENT_OFFICER', 'ADMIN']}>
-              <DashboardLayout>
-                <PlacementDashboard />
-              </DashboardLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Admin Executive Section */}
-        <Route
-          path="/institution/dashboard"
-          element={
-            <ProtectedRoute allowedRoles={['ADMIN']}>
-              <DashboardLayout>
-                <InstitutionDashboard />
-              </DashboardLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Global Search Section */}
-        <Route
-          path="/search"
           element={
             <ProtectedRoute>
-              <DashboardLayout>
-                <Search />
-              </DashboardLayout>
+              <DashboardLayout />
             </ProtectedRoute>
           }
-        />
+        >
+          <Route
+            path="/student/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['STUDENT']}>
+                <StudentDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/student/profile"
+            element={
+              <ProtectedRoute allowedRoles={['STUDENT']}>
+                <StudentProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/faculty/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['FACULTY', 'HOD', 'ADMIN']}>
+                <FacultyDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/hod/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['HOD', 'ADMIN']}>
+                <HODDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/placement/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['PLACEMENT_OFFICER', 'ADMIN']}>
+                <PlacementDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/institution/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <InstitutionDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/search"
+            element={<Search />}
+          />
+        </Route>
 
         {/* Default Catchall Redirect */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

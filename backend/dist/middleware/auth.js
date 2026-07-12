@@ -27,6 +27,7 @@ const protect = async (req, res, next) => {
             email: user.email,
             role: user.role,
             name: user.name,
+            department: user.department,
         };
         next();
     }

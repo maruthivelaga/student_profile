@@ -25,7 +25,10 @@ export const submitCertification = async (req: AuthenticatedRequest, res: Respon
       return;
     }
 
-    const { certificateName, provider, certificateCategory, academicYear, completionDate } = req.body;
+    const rawYear = req.headers['x-academic-year'];
+    const academicYear = rawYear ? Number(rawYear) : (req.body.academicYear ? Number(req.body.academicYear) : undefined);
+
+    const { certificateName, provider, certificateCategory, completionDate } = req.body;
 
     if (!certificateName || !provider || !certificateCategory || !academicYear) {
       res.status(400).json({ message: 'Missing required fields: certificateName, provider, certificateCategory, academicYear.' });
@@ -283,6 +286,11 @@ export const updateCertification = async (req: AuthenticatedRequest, res: Respon
 
     const previousAcademicYear = certification.academicYear;
 
+    if (academicYear && Number(academicYear) !== previousAcademicYear) {
+      res.status(400).json({ message: 'Academic Year is immutable and cannot be changed.' });
+      return;
+    }
+
     certification.certificateName = certificateName || certification.certificateName;
     certification.provider = provider || certification.provider;
     if (certificateCategory) {
@@ -290,8 +298,6 @@ export const updateCertification = async (req: AuthenticatedRequest, res: Respon
       certification.studentSelectedCategory = certificateCategory;
       certification.calculatedScore = categoryScoreMap[certificateCategory] || 2;
     }
-
-    certification.academicYear = academicYear ? Number(academicYear) : certification.academicYear;
     if (completionDate) {
       certification.completionDate = new Date(completionDate);
     }

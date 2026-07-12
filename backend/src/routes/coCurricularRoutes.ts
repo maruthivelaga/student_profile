@@ -60,14 +60,14 @@ router.get(
 router.put(
   '/:id/approve',
   protect,
-  restrictTo('FACULTY', 'HOD', 'ADMIN'),
+  restrictTo('FACULTY', 'ADMIN'),
   approveCoCurricular
 );
 
 router.put(
   '/:id/reject',
   protect,
-  restrictTo('FACULTY', 'HOD', 'ADMIN'),
+  restrictTo('FACULTY', 'ADMIN'),
   rejectCoCurricular
 );
 

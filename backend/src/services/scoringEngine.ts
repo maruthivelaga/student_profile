@@ -11,6 +11,7 @@ import LeadershipScore from '../models/LeadershipScore';
 import CoCurricularScore from '../models/CoCurricularScore';
 import ExtraCurricularScore from '../models/ExtraCurricularScore';
 import PhysicalFitnessScore from '../models/PhysicalFitnessScore';
+import CertificationScore from '../models/CertificationScore';
 
 // Exact weights from main table
 const weights: Record<number, Record<string, number>> = {
@@ -240,24 +241,11 @@ export const calculateYearScore = async (
   // Category 6: Certifications (Point-Based, Capped)
   // ----------------------------------------------------
   if (yearWeights.certifications > 0) {
-    let certPoints = 0;
-    achievements.forEach(ach => {
-      const text = `${ach.title} ${ach.description} ${ach.issuer}`.toLowerCase();
-      if (ach.type === 'CERTIFICATION') {
-        if (text.match(/global|aws|amazon|microsoft|oracle|google cloud|azure|red hat|cisco certified/i)) {
-          certPoints += 10;
-        } else if (text.includes('nptel') && (text.includes('gold') || text.includes('silver') || text.includes('topper'))) {
-          certPoints += 5;
-        } else if (text.includes('nptel') && text.includes('elite')) {
-          certPoints += 3;
-        } else if (text.includes('intel') || text.includes('cisco')) {
-          certPoints += 2;
-        } else {
-          certPoints += 2; // Default certification points
-        }
-      }
-    });
-    breakdown.certifications = Math.min(certPoints, yearWeights.certifications);
+    const certScoreRecord = await CertificationScore.findOne({
+      studentId,
+      academicYear: year,
+    } as any);
+    breakdown.certifications = certScoreRecord ? Math.min(certScoreRecord.score, yearWeights.certifications) : 0;
   } else {
     breakdown.certifications = 0;
   }

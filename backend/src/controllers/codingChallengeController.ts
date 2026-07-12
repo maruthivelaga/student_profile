@@ -23,6 +23,9 @@ export const submitCodingChallenge = async (req: AuthenticatedRequest, res: Resp
       return;
     }
 
+    const rawYear = req.headers['x-academic-year'];
+    const academicYear = rawYear ? Number(rawYear) : (req.body.academicYear ? Number(req.body.academicYear) : undefined);
+
     const {
       eventName,
       eventType,
@@ -35,7 +38,6 @@ export const submitCodingChallenge = async (req: AuthenticatedRequest, res: Resp
       teamMembers,
       description,
       certificateNumber,
-      academicYear,
     } = req.body;
 
     if (!eventName || !eventType || !organizer || !eventDate || !platform || !achievementCategory || !academicYear) {
@@ -316,6 +318,11 @@ export const updateCodingChallenge = async (req: AuthenticatedRequest, res: Resp
 
     const previousAcademicYear = challenge.academicYear;
 
+    if (academicYear && Number(academicYear) !== previousAcademicYear) {
+      res.status(400).json({ message: 'Academic Year is immutable and cannot be changed.' });
+      return;
+    }
+
     challenge.eventName = eventName || challenge.eventName;
     challenge.eventType = eventType || challenge.eventType;
     challenge.organizer = organizer || challenge.organizer;
@@ -333,7 +340,6 @@ export const updateCodingChallenge = async (req: AuthenticatedRequest, res: Resp
     challenge.teamMembers = teamMembers !== undefined ? teamMembers : challenge.teamMembers;
     challenge.description = description !== undefined ? description : challenge.description;
     challenge.certificateNumber = certificateNumber !== undefined ? certificateNumber : challenge.certificateNumber;
-    challenge.academicYear = academicYear ? Number(academicYear) : challenge.academicYear;
 
     if (req.file) {
       challenge.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;

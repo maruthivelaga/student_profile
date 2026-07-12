@@ -21,8 +21,10 @@ export const submitLeadershipActivity = async (req: AuthenticatedRequest, res: R
       return;
     }
 
+    const rawYear = req.headers['x-academic-year'];
+    const academicYear = rawYear ? Number(rawYear) : (req.body.academicYear ? Number(req.body.academicYear) : undefined);
+
     const {
-      academicYear,
       organizationName,
       leadershipRole,
       leadershipPosition,
@@ -299,7 +301,11 @@ export const updateLeadershipActivity = async (req: AuthenticatedRequest, res: R
 
     const previousAcademicYear = activity.academicYear;
 
-    activity.academicYear = academicYear ? Number(academicYear) : activity.academicYear;
+    if (academicYear && Number(academicYear) !== previousAcademicYear) {
+      res.status(400).json({ message: 'Academic Year is immutable and cannot be changed.' });
+      return;
+    }
+
     activity.organizationName = organizationName || activity.organizationName;
     if (leadershipRole) {
       activity.leadershipRole = leadershipRole;

@@ -7,6 +7,9 @@ export interface IExtraCurricularActivity extends Document {
   category: 'NSS' | 'NCC' | 'Cultural Activities' | 'Dance' | 'Music' | 'Fine Arts' | 'Drama' | 'Social Service' | 'Community Service' | 'Volunteering' | 'Clubs' | 'Literary Activities' | 'Student Welfare Activities';
   studentSelectedCategory: string;
   facultyApprovedCategory?: string;
+  activityLevel?: 'Department Level' | 'Institute Level' | 'Inter-University Level' | 'Zonal Level' | 'National / International Level';
+  studentSelectedLevel?: string;
+  facultyApprovedLevel?: string;
   calculatedScore: number;
   facultyApprovedScore?: number;
   provider: string;
@@ -49,6 +52,18 @@ const extraCurricularActivitySchema = new Schema<IExtraCurricularActivity>(
       required: true,
     },
     facultyApprovedCategory: {
+      type: String,
+    },
+    activityLevel: {
+      type: String,
+      enum: ['Department Level', 'Institute Level', 'Inter-University Level', 'Zonal Level', 'National / International Level'],
+      default: 'Institute Level',
+    },
+    studentSelectedLevel: {
+      type: String,
+      default: 'Institute Level',
+    },
+    facultyApprovedLevel: {
       type: String,
     },
     calculatedScore: {

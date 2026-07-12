@@ -10,6 +10,10 @@ const Attendance_1 = __importDefault(require("../models/Attendance"));
 const Achievement_1 = __importDefault(require("../models/Achievement"));
 const Company_1 = __importDefault(require("../models/Company"));
 const User_1 = __importDefault(require("../models/User"));
+// Additional imports for search detail enrichment
+const Profile_1 = __importDefault(require("../models/Profile"));
+const scoringEngine_1 = require("../services/scoringEngine");
+const summaryService_1 = require("../services/summaryService");
 // Helper to calculate CGPA
 const calculateCGPA = (academics) => {
     if (!academics || academics.length === 0)
@@ -43,6 +47,15 @@ const globalSearch = async (req, res) => {
          } = req.query;
         const userRole = req.user.role;
         const queryStr = String(q).trim();
+        let deptFilter = department ? String(department) : undefined;
+        if (userRole === 'HOD') {
+            const userDept = req.user.department;
+            if (!userDept) {
+                res.status(403).json({ message: 'HOD has no department assigned.' });
+                return;
+            }
+            deptFilter = userDept;
+        }
         // 1. SEARCH STUDENTS
         if (type === 'students') {
             // Find matching users if there is a text query
@@ -61,8 +74,8 @@ const globalSearch = async (req, res) => {
                 studentFilter.userId = req.user.id;
             }
             else {
-                if (department)
-                    studentFilter.department = department;
+                if (deptFilter)
+                    studentFilter.department = deptFilter;
                 if (branch)
                     studentFilter.branch = branch;
                 if (year)
@@ -121,6 +134,12 @@ const globalSearch = async (req, res) => {
                     if (placementStatus === 'UNPLACED' && isPlaced)
                         continue;
                 }
+                // Fetch profile completion, overall profile score, and achievements count
+                const [profile, scores, achievementCounts] = await Promise.all([
+                    Profile_1.default.findOne({ studentId: student._id }).select('profileCompletion').lean(),
+                    (0, scoringEngine_1.calculateOverallScore)(student._id.toString()),
+                    (0, summaryService_1.countPendingAndTotalAchievements)([student._id])
+                ]);
                 results.push({
                     id: student._id,
                     name: student.userId?.name || 'Unknown',
@@ -130,9 +149,16 @@ const globalSearch = async (req, res) => {
                     department: student.department,
                     year: student.year,
                     section: student.section,
+                    counselorName: student.counselorName || 'Not Assigned',
                     cgpa,
                     attendancePct,
                     activeBacklogs,
+                    overallScore: scores.overallScore,
+                    profileCompletion: profile?.profileCompletion || 0,
+                    totalAchievements: achievementCounts.total,
+                    pendingAchievements: achievementCounts.pending,
+                    approvedAchievements: achievementCounts.approved,
+                    rejectedAchievements: achievementCounts.rejected,
                     isEligible,
                     isPlaced,
                     placedCompany,
@@ -175,12 +201,12 @@ const globalSearch = async (req, res) => {
             })
                 .sort({ date: -1 });
             // If HOD/ADMIN/PLACEMENT/FACULTY filters achievements by student department/branch/year
-            if (userRole !== 'STUDENT' && (department || branch || year)) {
+            if (userRole !== 'STUDENT' && (deptFilter || branch || year)) {
                 achievements = achievements.filter((ach) => {
                     const student = ach.studentId;
                     if (!student)
                         return false;
-                    if (department && student.department !== department)
+                    if (deptFilter && student.department !== deptFilter)
                         return false;
                     if (branch && student.branch !== branch)
                         return false;

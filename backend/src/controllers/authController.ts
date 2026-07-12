@@ -77,6 +77,7 @@ export const register = async (req: AuthenticatedRequest, res: Response): Promis
         name: user.name,
         email: user.email,
         role: user.role,
+        department: user.department,
         isProfileSetup: user.isProfileSetup,
       },
       studentInfo: {
@@ -127,6 +128,7 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
         name: user.name,
         email: user.email,
         role: user.role,
+        department: user.department,
         isProfileSetup: user.isProfileSetup,
       },
       studentInfo: studentInfo ? {

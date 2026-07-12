@@ -3,27 +3,38 @@ import ExtraCurricularActivity from '../models/ExtraCurricularActivity';
 import Student from '../models/Student';
 import Notification from '../models/Notification';
 import ExtraCurricularScore from '../models/ExtraCurricularScore';
+import ActivityScoreMap from '../models/ActivityScoreMap';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreExtraCurricularScore } from '../services/extraCurricularScoringService';
 
-const fallbackScoreMap: Record<string, number> = {
-  'NSS': 5,
-  'NCC': 5,
-  'Social Service': 4,
-  'Community Service': 4,
-  'Student Welfare Activities': 4,
-  'Cultural Activities': 3,
-  'Dance': 3,
-  'Music': 3,
-  'Fine Arts': 3,
-  'Drama': 3,
-  'Clubs': 3,
-  'Volunteering': 3,
-  'Literary Activities': 3,
+const fallbackActivityLevelScoreMap: Record<string, number> = {
+  'Department Level': 1,
+  'Institute Level': 2,
+  'Inter-University Level': 3,
+  'Zonal Level': 4,
+  'National / International Level': 5,
 };
 
-const lookupScore = (category: string): number => {
-  return fallbackScoreMap[category] || 2;
+const lookupActivityScore = async (level: string): Promise<number> => {
+  try {
+    const mapRecord = await ActivityScoreMap.findOne({ level });
+    if (mapRecord) return mapRecord.score;
+  } catch (err) {
+    console.error('Failed to look up Activity score mappings from DB:', err);
+  }
+  return fallbackActivityLevelScoreMap[level] || 1;
+};
+
+const getLevelFromCategory = (category: string): 'Department Level' | 'Institute Level' | 'Inter-University Level' | 'Zonal Level' | 'National / International Level' => {
+  if (category === 'NSS' || category === 'NCC') {
+    return 'National / International Level';
+  } else if (['Social Service', 'Community Service', 'Student Welfare Activities'].includes(category)) {
+    return 'Zonal Level';
+  } else if (['Cultural Activities', 'Dance', 'Music', 'Fine Arts', 'Drama', 'Clubs', 'Volunteering', 'Literary Activities'].includes(category)) {
+    return 'Inter-University Level';
+  } else {
+    return 'Institute Level';
+  }
 };
 
 export const submitExtraCurricular = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -33,7 +44,10 @@ export const submitExtraCurricular = async (req: AuthenticatedRequest, res: Resp
       return;
     }
 
-    const { activityName, category, provider, certificateNumber, issueDate, academicYear } = req.body;
+    const rawYear = req.headers['x-academic-year'];
+    const academicYear = rawYear ? Number(rawYear) : (req.body.academicYear ? Number(req.body.academicYear) : undefined);
+
+    let { activityName, category, activityLevel, provider, certificateNumber, issueDate } = req.body;
 
     if (!activityName || !category || !provider || !issueDate || !academicYear) {
       res.status(400).json({ message: 'Missing required fields.' });
@@ -54,13 +68,19 @@ export const submitExtraCurricular = async (req: AuthenticatedRequest, res: Resp
       return;
     }
 
-    const calculatedScore = lookupScore(category);
+    if (!activityLevel) {
+      activityLevel = getLevelFromCategory(category);
+    }
+
+    const calculatedScore = await lookupActivityScore(activityLevel);
 
     const activity = await ExtraCurricularActivity.create({
       studentId: student._id as any,
       activityName,
       category,
       studentSelectedCategory: category,
+      activityLevel,
+      studentSelectedLevel: activityLevel,
       calculatedScore,
       academicYear: Number(academicYear),
       provider,
@@ -129,7 +149,7 @@ export const approveExtraCurricular = async (req: AuthenticatedRequest, res: Res
     }
 
     const { id } = req.params;
-    const { category, facultyApprovedScore, remarks } = req.body;
+    const { activityLevel, category, facultyApprovedScore, remarks } = req.body;
 
     const activity = await ExtraCurricularActivity.findById(id);
     if (!activity) {
@@ -138,9 +158,17 @@ export const approveExtraCurricular = async (req: AuthenticatedRequest, res: Res
     }
 
     activity.facultyApprovedCategory = category || activity.studentSelectedCategory;
+    
+    // Map activityLevel from input, or fallback from category if present, or fallback to student selected levels
+    let approvedLevel = activityLevel;
+    if (!approvedLevel && category) {
+      approvedLevel = getLevelFromCategory(category);
+    }
+    activity.facultyApprovedLevel = approvedLevel || activity.studentSelectedLevel || activity.activityLevel;
+
     activity.facultyApprovedScore = facultyApprovedScore !== undefined && facultyApprovedScore !== null
       ? Number(facultyApprovedScore)
-      : lookupScore(activity.facultyApprovedCategory || activity.studentSelectedCategory);
+      : await lookupActivityScore(activity.facultyApprovedLevel || 'Institute Level');
 
     activity.status = 'APPROVED';
     activity.remarks = remarks || '';
@@ -192,6 +220,7 @@ export const rejectExtraCurricular = async (req: AuthenticatedRequest, res: Resp
     activity.status = 'REJECTED';
     activity.remarks = remarks;
     activity.facultyApprovedCategory = undefined;
+    activity.facultyApprovedLevel = undefined;
     activity.facultyApprovedScore = undefined;
     activity.approvedBy = req.user.id as any;
     activity.approvedAt = new Date();
@@ -225,7 +254,7 @@ export const updateExtraCurricular = async (req: AuthenticatedRequest, res: Resp
     }
 
     const { id } = req.params;
-    const { activityName, category, provider, certificateNumber, issueDate, academicYear } = req.body;
+    const { activityName, category, activityLevel, provider, certificateNumber, issueDate, academicYear } = req.body;
 
     const activity = await ExtraCurricularActivity.findById(id);
     if (!activity) {
@@ -241,6 +270,11 @@ export const updateExtraCurricular = async (req: AuthenticatedRequest, res: Resp
 
     const previousAcademicYear = activity.academicYear;
 
+    if (academicYear && Number(academicYear) !== previousAcademicYear) {
+      res.status(400).json({ message: 'Academic Year is immutable and cannot be changed.' });
+      return;
+    }
+
     activity.activityName = activityName || activity.activityName;
     activity.category = category || activity.category;
     activity.provider = provider || activity.provider;
@@ -248,11 +282,20 @@ export const updateExtraCurricular = async (req: AuthenticatedRequest, res: Resp
     if (issueDate) {
       activity.issueDate = new Date(issueDate);
     }
+    
     if (category) {
       activity.studentSelectedCategory = category;
-      activity.calculatedScore = lookupScore(category);
     }
-    activity.academicYear = academicYear ? Number(academicYear) : activity.academicYear;
+
+    if (activityLevel) {
+      activity.activityLevel = activityLevel;
+      activity.studentSelectedLevel = activityLevel;
+      activity.calculatedScore = await lookupActivityScore(activityLevel);
+    } else if (category) {
+      activity.activityLevel = getLevelFromCategory(category);
+      activity.studentSelectedLevel = activity.activityLevel;
+      activity.calculatedScore = await lookupActivityScore(activity.activityLevel || 'Institute Level');
+    }
 
     if (req.file) {
       activity.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
@@ -261,6 +304,7 @@ export const updateExtraCurricular = async (req: AuthenticatedRequest, res: Resp
     activity.status = 'PENDING';
     activity.remarks = '';
     activity.facultyApprovedCategory = undefined;
+    activity.facultyApprovedLevel = undefined;
     activity.facultyApprovedScore = undefined;
     activity.approvedBy = undefined;
     activity.approvedAt = undefined;

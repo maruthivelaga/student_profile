@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store';
 import PageSkeleton from '../components/PageSkeleton';
 import { motion } from 'framer-motion';
 import {
@@ -16,7 +18,7 @@ import {
   Code,
   Trophy
 } from 'lucide-react';
-import { apiFetch } from '../utils/api';
+import { apiFetch, getCachedData } from '../utils/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 const categoryPointsMap: Record<string, number> = {
@@ -45,20 +47,11 @@ const coPointsMap: Record<string, number> = {
 };
 
 const extraPointsMap: Record<string, number> = {
-  'NSS': 5,
-  'NCC': 5,
-  'Social Service': 4,
-  'Community Service': 4,
-  'Student Welfare Activities': 4,
-  'Cultural Activities': 3,
-  'Dance': 3,
-  'Music': 3,
-  'Fine Arts': 3,
-  'Drama': 3,
-  'Clubs': 3,
-  'Volunteering': 3,
-  'Literary Activities': 3,
-  'Other': 2,
+  'Department Level': 1,
+  'Institute Level': 2,
+  'Inter-University Level': 3,
+  'Zonal Level': 4,
+  'National / International Level': 5,
 };
 
 const projectPointsMap: Record<string, number> = {
@@ -80,19 +73,130 @@ const roleScoreMap: Record<string, number> = {
   'Coordinators': 5,
 };
 
+const getCachedFacultyData = () => {
+  const stats = getCachedData('/analytics/faculty/dashboard');
+  const pending = getCachedData('/achievements/pending');
+  const pendingCerts = getCachedData('/certifications/pending');
+  const pendingProjects = getCachedData('/projects/pending');
+  const pendingCamb = getCachedData('/cambridge/pending');
+  const mappings = getCachedData('/cambridge/score-mappings');
+  const pendingCo = getCachedData('/co-curricular/pending');
+  const pendingExtra = getCachedData('/extra-curricular/pending');
+  const pendingCoding = getCachedData('/coding-challenges/pending');
+  const pendingLeadership = getCachedData('/leadership-activities/pending');
+  const pendingSports = getCachedData('/physical-fitness/pending');
+
+  return {
+    stats: stats || null,
+    pending: pending?.achievements || [],
+    pendingCerts: pendingCerts?.certifications || [],
+    pendingProjects: pendingProjects?.projects || [],
+    pendingCamb: pendingCamb?.certifications || [],
+    mappings: mappings?.mappings || [],
+    pendingCo: pendingCo?.activities || [],
+    pendingExtra: pendingExtra?.activities || [],
+    pendingCoding: pendingCoding?.challenges || [],
+    pendingLeadership: pendingLeadership?.activities || [],
+    pendingSports: pendingSports?.activities || [],
+  };
+};
+
+const GradeDistributionChart: React.FC<{ charts: any }> = React.memo(({ charts }) => {
+  const gradeDistributionData = [
+    { name: 'Excellent (>=8.5)', count: charts?.gradeDistribution?.excellent || 0 },
+    { name: 'Good (7.0-8.5)', count: charts?.gradeDistribution?.good || 0 },
+    { name: 'Average (5.0-7.0)', count: charts?.gradeDistribution?.average || 0 },
+    { name: 'Poor (<5.0)', count: charts?.gradeDistribution?.poor || 0 },
+  ];
+
+  return (
+    <div className="h-64 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={gradeDistributionData} margin={{ top: 5, right: 10, left: -25, bottom: 5 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
+          <XAxis dataKey="name" stroke="#64748b" fontSize={9} />
+          <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
+          <Tooltip />
+          <Bar
+            dataKey="count"
+            name="Students"
+            fill="#3b82f6"
+            radius={[6, 6, 0, 0]}
+            isAnimationActive={true}
+            animationDuration={2000}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+});
+
+const AttendanceRiskChart: React.FC<{ charts: any }> = React.memo(({ charts }) => {
+  const attendanceRiskData = [
+    { name: 'Safe (>=75%)', value: charts?.attendanceRisk?.safe || 0, color: '#10b981' },
+    { name: 'At Risk (<75%)', value: charts?.attendanceRisk?.risk || 0, color: '#f43f5e' },
+  ];
+
+  return (
+    <div className="flex items-center justify-between gap-4 h-56">
+      <div className="w-[50%] h-full relative flex items-center justify-center">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={attendanceRiskData}
+              innerRadius={45}
+              outerRadius={65}
+              paddingAngle={4}
+              dataKey="value"
+              isAnimationActive={true}
+              animationDuration={2000}
+            >
+              {attendanceRiskData.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={entry.color} />
+              ))}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="absolute text-center">
+          <span className="text-xl font-black text-slate-808">
+            {charts?.attendanceRisk?.risk || 0}
+          </span>
+          <p className="text-[8px] text-slate-400 font-bold uppercase">At Risk</p>
+        </div>
+      </div>
+      <div className="w-[50%] space-y-2.5 text-[10px]">
+        {attendanceRiskData.map((item, idx) => {
+          const total = (charts?.attendanceRisk?.safe || 0) + (charts?.attendanceRisk?.risk || 0);
+          const pct = total > 0 ? ((item.value / total) * 105).toFixed(1) : 0;
+          return (
+            <div key={idx} className="flex items-center gap-2">
+              <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${item.name.includes('Safe') ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
+              <span className="text-slate-600 font-semibold">{item.name}</span>
+              <span className="font-extrabold text-slate-808 ml-auto">{item.value} ({pct}%)</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+});
+
 export const FacultyDashboard: React.FC = () => {
-  const [loading, setLoading] = useState(true);
-  const [dashboardData, setDashboardData] = useState<any>(null);
-  const [pendingQueue, setPendingQueue] = useState<any[]>([]);
-  const [pendingCertsQueue, setPendingCertsQueue] = useState<any[]>([]);
-  const [pendingProjectsQueue, setPendingProjectsQueue] = useState<any[]>([]);
-  const [pendingCambQueue, setPendingCambQueue] = useState<any[]>([]);
-  const [cambMappings, setCambMappings] = useState<any[]>([]);
-  const [pendingCoQueue, setPendingCoQueue] = useState<any[]>([]);
-  const [pendingExtraQueue, setPendingExtraQueue] = useState<any[]>([]);
-  const [pendingCodingQueue, setPendingCodingQueue] = useState<any[]>([]);
-  const [pendingLeadershipQueue, setPendingLeadershipQueue] = useState<any[]>([]);
-  const [pendingSportsQueue, setPendingSportsQueue] = useState<any[]>([]);
+  const { user } = useSelector((state: RootState) => state.auth);
+  const cached = getCachedFacultyData();
+
+  const [loading, setLoading] = useState(!cached.stats);
+  const [dashboardData, setDashboardData] = useState<any>(cached.stats);
+  const [pendingQueue, setPendingQueue] = useState<any[]>(cached.pending);
+  const [pendingCertsQueue, setPendingCertsQueue] = useState<any[]>(cached.pendingCerts);
+  const [pendingProjectsQueue, setPendingProjectsQueue] = useState<any[]>(cached.pendingProjects);
+  const [pendingCambQueue, setPendingCambQueue] = useState<any[]>(cached.pendingCamb);
+  const [cambMappings, setCambMappings] = useState<any[]>(cached.mappings);
+  const [pendingCoQueue, setPendingCoQueue] = useState<any[]>(cached.pendingCo);
+  const [pendingExtraQueue, setPendingExtraQueue] = useState<any[]>(cached.pendingExtra);
+  const [pendingCodingQueue, setPendingCodingQueue] = useState<any[]>(cached.pendingCoding);
+  const [pendingLeadershipQueue, setPendingLeadershipQueue] = useState<any[]>(cached.pendingLeadership);
+  const [pendingSportsQueue, setPendingSportsQueue] = useState<any[]>(cached.pendingSports);
 
   // Tab State
   const [activeTab, setActiveTab] = useState<'analytics' | 'achievements' | 'certifications' | 'projects' | 'cambridge' | 'cocurricular' | 'extracurricular' | 'sports' | 'coding' | 'leadership'>('analytics');
@@ -142,7 +246,7 @@ export const FacultyDashboard: React.FC = () => {
 
   // Verification form states (Extra-Curricular)
   const [activeExtraVerification, setActiveExtraVerification] = useState<any | null>(null);
-  const [extraCategoryOverride, setExtraCategoryOverride] = useState('NSS');
+  const [extraLevelOverride, setExtraLevelOverride] = useState('Institute Level');
   const [extraScoreOverride, setExtraScoreOverride] = useState<number>(5);
   const [extraRemarks, setExtraRemarks] = useState('');
   const [extraVerifying, setExtraVerifying] = useState(false);
@@ -179,40 +283,47 @@ export const FacultyDashboard: React.FC = () => {
   const [marksJson, setMarksJson] = useState('');
   const [bulkMsg, setBulkMsg] = useState('');
 
-  const loadData = async () => {
+  const loadData = async (isInitial = false) => {
     try {
-      setLoading(true);
-      const stats = await apiFetch('/analytics/faculty/dashboard');
+      if (isInitial && !cached.stats) {
+        setLoading(true);
+      }
+      const [
+        stats,
+        pending,
+        pendingCerts,
+        pendingProjects,
+        pendingCamb,
+        mappings,
+        pendingCo,
+        pendingExtra,
+        pendingCoding,
+        pendingLeadership,
+        pendingSports
+      ] = await Promise.all([
+        apiFetch('/analytics/faculty/dashboard'),
+        apiFetch('/achievements/pending'),
+        apiFetch('/certifications/pending'),
+        apiFetch('/projects/pending'),
+        apiFetch('/cambridge/pending'),
+        apiFetch('/cambridge/score-mappings'),
+        apiFetch('/co-curricular/pending'),
+        apiFetch('/extra-curricular/pending'),
+        apiFetch('/coding-challenges/pending'),
+        apiFetch('/leadership-activities/pending'),
+        apiFetch('/physical-fitness/pending')
+      ]);
+
       setDashboardData(stats);
-
-      const pending = await apiFetch('/achievements/pending');
       setPendingQueue(pending.achievements || []);
-
-      const pendingCerts = await apiFetch('/certifications/pending');
       setPendingCertsQueue(pendingCerts.certifications || []);
-
-      const pendingProjects = await apiFetch('/projects/pending');
       setPendingProjectsQueue(pendingProjects.projects || []);
-
-      const pendingCamb = await apiFetch('/cambridge/pending');
       setPendingCambQueue(pendingCamb.certifications || []);
-
-      const mappings = await apiFetch('/cambridge/score-mappings');
       setCambMappings(mappings.mappings || []);
-
-      const pendingCo = await apiFetch('/co-curricular/pending');
       setPendingCoQueue(pendingCo.activities || []);
-
-      const pendingExtra = await apiFetch('/extra-curricular/pending');
       setPendingExtraQueue(pendingExtra.activities || []);
-
-      const pendingCoding = await apiFetch('/coding-challenges/pending');
       setPendingCodingQueue(pendingCoding.challenges || []);
-
-      const pendingLeadership = await apiFetch('/leadership-activities/pending');
       setPendingLeadershipQueue(pendingLeadership.activities || []);
-
-      const pendingSports = await apiFetch('/physical-fitness/pending');
       setPendingSportsQueue(pendingSports.activities || []);
     } catch (err) {
       console.error(err);
@@ -222,7 +333,9 @@ export const FacultyDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    loadData();
+    loadData(true);
+    const interval = setInterval(() => loadData(false), 5000);
+    return () => clearInterval(interval);
   }, []);
 
   // Update score automatically when category changes in faculty dropdown
@@ -473,9 +586,9 @@ export const FacultyDashboard: React.FC = () => {
   };
 
   // Verify Extra-Curricular handlers (Approve / Reject)
-  const handleExtraCategoryChange = (cat: string) => {
-    setExtraCategoryOverride(cat);
-    setExtraScoreOverride(extraPointsMap[cat] || 2);
+  const handleExtraLevelChange = (level: string) => {
+    setExtraLevelOverride(level);
+    setExtraScoreOverride(extraPointsMap[level] || 1);
   };
 
   const handleExtraApprove = async () => {
@@ -486,7 +599,8 @@ export const FacultyDashboard: React.FC = () => {
       await apiFetch(`/extra-curricular/${activeExtraVerification._id}/approve`, {
         method: 'PUT',
         bodyData: {
-          category: extraCategoryOverride,
+          activityLevel: extraLevelOverride,
+          category: activeExtraVerification.category,
           facultyApprovedScore: Number(extraScoreOverride),
           remarks: extraRemarks
         },
@@ -743,27 +857,13 @@ export const FacultyDashboard: React.FC = () => {
     setMarksJson(JSON.stringify(mock, null, 2));
   };
 
-  if (loading) {
+  if (loading && !dashboardData) {
     return <PageSkeleton />;
   }
 
   const summary = dashboardData?.summary || {};
   const atRiskStudents = dashboardData?.atRiskStudents || [];
   const charts = dashboardData?.charts || {};
-
-  // Grade distribution bar chart data
-  const gradeDistributionData = [
-    { name: 'Excellent (>=8.5)', count: charts.gradeDistribution?.excellent || 0 },
-    { name: 'Good (7.0-8.5)', count: charts.gradeDistribution?.good || 0 },
-    { name: 'Average (5.0-7.0)', count: charts.gradeDistribution?.average || 0 },
-    { name: 'Poor (<5.0)', count: charts.gradeDistribution?.poor || 0 },
-  ];
-
-  // Attendance risk status donut chart data
-  const attendanceRiskData = [
-    { name: 'Safe (>=75%)', value: charts.attendanceRisk?.safe || 0, color: '#10b981' },
-    { name: 'At Risk (<75%)', value: charts.attendanceRisk?.risk || 0, color: '#f43f5e' },
-  ];
 
   return (
     <div className="space-y-6 animate-fadeIn">
@@ -773,7 +873,7 @@ export const FacultyDashboard: React.FC = () => {
           <h1 className="text-base md:text-lg font-bold uppercase tracking-wider text-white">Faculty Intelligence</h1>
           <p className="text-xs text-white/80">Review student achievement uploads, verify certifications, and monitor at-risk compliance.</p>
         </div>
-        <button onClick={loadData} title="Refresh dashboard" aria-label="Refresh dashboard" className="p-2 hover:bg-[#122b7d] border border-white/20 rounded-lg text-white transition-all">
+        <button onClick={() => loadData()} title="Refresh dashboard" aria-label="Refresh dashboard" className="p-2 hover:bg-[#122b7d] border border-white/20 rounded-lg text-white transition-all">
           <RefreshCw className="h-4.5 w-4.5" />
         </button>
       </div>
@@ -944,70 +1044,14 @@ export const FacultyDashboard: React.FC = () => {
               <h3 className="text-xs font-bold text-slate-805 mb-6 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3">
                 <FileText className="h-4.5 w-4.5 text-primary" /> Student Grade Distribution
               </h3>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={gradeDistributionData} margin={{ top: 5, right: 10, left: -25, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-                    <XAxis dataKey="name" stroke="#64748b" fontSize={9} />
-                    <YAxis stroke="#64748b" fontSize={11} allowDecimals={false} />
-                    <Tooltip />
-                    <Bar
-                      dataKey="count"
-                      name="Students"
-                      fill="#3b82f6"
-                      radius={[6, 6, 0, 0]}
-                      isAnimationActive={true}
-                      animationDuration={2000}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <GradeDistributionChart charts={charts} />
             </div>
 
             <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
               <h3 className="text-xs font-bold text-slate-805 mb-6 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3">
                 <AlertTriangle className="h-4.5 w-4.5 text-rose-500" /> Attendance Compliance Risk
               </h3>
-              <div className="flex items-center justify-between gap-4 h-56">
-                <div className="w-[50%] h-full relative flex items-center justify-center">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={attendanceRiskData}
-                        innerRadius={45}
-                        outerRadius={65}
-                        paddingAngle={4}
-                        dataKey="value"
-                        isAnimationActive={true}
-                        animationDuration={2000}
-                      >
-                        {attendanceRiskData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="absolute text-center">
-                    <span className="text-xl font-black text-slate-808">
-                      {charts.attendanceRisk?.risk || 0}
-                    </span>
-                    <p className="text-[8px] text-slate-400 font-bold uppercase">At Risk</p>
-                  </div>
-                </div>
-                <div className="w-[50%] space-y-2.5 text-[10px]">
-                  {attendanceRiskData.map((item, idx) => {
-                    const total = (charts.attendanceRisk?.safe || 0) + (charts.attendanceRisk?.risk || 0);
-                    const pct = total > 0 ? ((item.value / total) * 105).toFixed(1) : 0;
-                    return (
-                      <div key={idx} className="flex items-center gap-2">
-                        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${item.name.includes('Safe') ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
-                        <span className="text-slate-600 font-semibold">{item.name}</span>
-                        <span className="font-extrabold text-slate-808 ml-auto">{item.value} ({pct}%)</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              <AttendanceRiskChart charts={charts} />
             </div>
           </div>
 
@@ -1149,7 +1193,19 @@ export const FacultyDashboard: React.FC = () => {
               {actionMsg && <div className="mb-4 text-xs text-primary font-semibold">{actionMsg}</div>}
 
               <div className="space-y-4">
-                {!showRejectRemarks ? (
+                {(user?.role === 'HOD' || user?.role === 'ADMIN') ? (
+                  <div className="space-y-4">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-700 font-medium">
+                      ⚠️ Read-only monitor mode. Verification actions are restricted to faculty advisors.
+                    </div>
+                    <button
+                      onClick={() => setActiveVerification(null)}
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all"
+                    >
+                      Close Review Panel
+                    </button>
+                  </div>
+                ) : !showRejectRemarks ? (
                   <div className="flex gap-3">
                     <button
                       onClick={() => handleVerify('VERIFIED')}
@@ -1325,7 +1381,19 @@ export const FacultyDashboard: React.FC = () => {
                 )}
 
                 {/* Review Form controls */}
-                {!showCertRejectRemarks ? (
+                {(user?.role === 'HOD' || user?.role === 'ADMIN') ? (
+                  <div className="space-y-4 border-t border-slate-100 pt-3">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-700 font-medium">
+                      ⚠️ Read-only monitor mode. Verification actions are restricted to faculty advisors.
+                    </div>
+                    <button
+                      onClick={() => setActiveCertVerification(null)}
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all"
+                    >
+                      Close Review Panel
+                    </button>
+                  </div>
+                ) : !showCertRejectRemarks ? (
                   <div className="space-y-4 border-t border-slate-100 pt-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Editable category selector */}
@@ -1604,7 +1672,19 @@ export const FacultyDashboard: React.FC = () => {
                   </div>
                 )}
 
-                {!showProjectRejectRemarks ? (
+                {(user?.role === 'HOD' || user?.role === 'ADMIN') ? (
+                  <div className="space-y-4 border-t border-slate-100 pt-3">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-700 font-medium">
+                      ⚠️ Read-only monitor mode. Verification actions are restricted to faculty advisors.
+                    </div>
+                    <button
+                      onClick={() => setActiveProjectVerification(null)}
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all"
+                    >
+                      Close Review Panel
+                    </button>
+                  </div>
+                ) : !showProjectRejectRemarks ? (
                   <div className="space-y-4 border-t border-slate-100 pt-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-1">
@@ -1690,7 +1770,7 @@ export const FacultyDashboard: React.FC = () => {
                       value={projectRemarks}
                       onChange={(e) => setProjectRemarks(e.target.value)}
                       placeholder="Please specify why this project is being rejected (required)..."
-                      className="w-full p-3 bg-slate-50 border border-rose-200 rounded-xl text-xs focus:outline-none focus:border-rose-500 text-slate-850 focus:ring-1"
+                      className="w-full p-3 bg-slate-50 border border-rose-200 rounded-xl text-xs focus:outline-none focus:border-rose-500 text-slate-855 focus:ring-1"
                       rows={3}
                       required
                     />
@@ -1871,7 +1951,19 @@ export const FacultyDashboard: React.FC = () => {
                 )}
 
                 {/* Review Form controls */}
-                {!showCambRejectRemarks ? (
+                {(user?.role === 'HOD' || user?.role === 'ADMIN') ? (
+                  <div className="space-y-4 border-t border-slate-100 pt-3">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-700 font-medium">
+                      ⚠️ Read-only monitor mode. Verification actions are restricted to faculty advisors.
+                    </div>
+                    <button
+                      onClick={() => setActiveCambVerification(null)}
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all"
+                    >
+                      Close Review Panel
+                    </button>
+                  </div>
+                ) : !showCambRejectRemarks ? (
                   <div className="space-y-4 border-t border-slate-100 pt-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Editable category selector */}
@@ -2147,7 +2239,19 @@ export const FacultyDashboard: React.FC = () => {
                 )}
 
                 {/* Review Form controls */}
-                {!showCoRejectRemarks ? (
+                {(user?.role === 'HOD' || user?.role === 'ADMIN') ? (
+                  <div className="space-y-4 border-t border-slate-100 pt-3">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-700 font-medium">
+                      ⚠️ Read-only monitor mode. Verification actions are restricted to faculty advisors.
+                    </div>
+                    <button
+                      onClick={() => setActiveCoVerification(null)}
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all"
+                    >
+                      Close Review Panel
+                    </button>
+                  </div>
+                ) : !showCoRejectRemarks ? (
                   <div className="space-y-4 border-t border-slate-100 pt-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Editable level selector */}
@@ -2429,36 +2533,38 @@ export const FacultyDashboard: React.FC = () => {
                   </div>
                 )}
 
-                {/* Review Form controls */}
-                {!showExtraRejectRemarks ? (
+                {(user?.role === 'HOD' || user?.role === 'ADMIN') ? (
+                  <div className="space-y-4 border-t border-slate-100 pt-3">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-700 font-medium">
+                      ⚠️ Read-only monitor mode. Verification actions are restricted to faculty advisors.
+                    </div>
+                    <button
+                      onClick={() => setActiveExtraVerification(null)}
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all"
+                    >
+                      Close Review Panel
+                    </button>
+                  </div>
+                ) : !showExtraRejectRemarks ? (
                   <div className="space-y-4 border-t border-slate-100 pt-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* Editable category selector */}
+                      {/* Editable level selector */}
                       <div className="space-y-1">
                         <label className="text-[10px] font-bold text-slate-500 block uppercase tracking-wide">
-                          Editable Approved Category
+                          Editable Approved Level
                         </label>
                         <select
-                          value={extraCategoryOverride}
-                          onChange={(e) => handleExtraCategoryChange(e.target.value)}
-                          title="Editable approved activity category"
-                          aria-label="Editable approved activity category"
+                          value={extraLevelOverride}
+                          onChange={(e) => handleExtraLevelChange(e.target.value)}
+                          title="Editable approved activity level"
+                          aria-label="Editable approved activity level"
                           className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-1"
                         >
-                          <option value="NSS">NSS (5 pts)</option>
-                          <option value="NCC">NCC (5 pts)</option>
-                          <option value="Social Service">Social Service (4 pts)</option>
-                          <option value="Community Service">Community Service (4 pts)</option>
-                          <option value="Student Welfare Activities">Student Welfare Activities (4 pts)</option>
-                          <option value="Cultural Activities">Cultural Activities (3 pts)</option>
-                          <option value="Dance">Dance (3 pts)</option>
-                          <option value="Music">Music (3 pts)</option>
-                          <option value="Fine Arts">Fine Arts (3 pts)</option>
-                          <option value="Drama">Drama (3 pts)</option>
-                          <option value="Clubs">Clubs (3 pts)</option>
-                          <option value="Volunteering">Volunteering (3 pts)</option>
-                          <option value="Literary Activities">Literary Activities (3 pts)</option>
-                          <option value="Other">Other (2 pts)</option>
+                          <option value="Department Level">Department Level (1 pt)</option>
+                          <option value="Institute Level">Institute Level (2 pts)</option>
+                          <option value="Inter-University Level">Inter-University Level (3 pts)</option>
+                          <option value="Zonal Level">Zonal Level (4 pts)</option>
+                          <option value="National / International Level">National / International Level (5 pts)</option>
                         </select>
                       </div>
 
@@ -2553,29 +2659,33 @@ export const FacultyDashboard: React.FC = () => {
                   </div>
                 )}
               </div>
-
+ 
               {/* Right Column: Faculty Reference Panel */}
               <div className="lg:col-span-1 bg-slate-50 border border-slate-150 p-4 rounded-xl flex flex-col justify-between">
                 <div>
                   <h4 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1 mb-2.5">
-                    <HelpCircle className="h-4 w-4 text-slate-400" /> Extra-Curricular Reference Table
+                    <HelpCircle className="h-4 w-4 text-slate-400" /> Activity Level Reference Table
                   </h4>
                   <div className="text-[11px] text-slate-650 space-y-1.5">
                     <div className="flex justify-between border-b border-slate-200 pb-1">
-                      <span>NSS / NCC</span>
-                      <span className="font-bold text-slate-805">5 Points</span>
+                      <span>Department Level</span>
+                      <span className="font-bold text-slate-805">1 Point</span>
                     </div>
                     <div className="flex justify-between border-b border-slate-200 pb-1">
-                      <span>Social Service / community / Welfare</span>
-                      <span className="font-bold text-slate-805">4 Points</span>
+                      <span>Institute Level</span>
+                      <span className="font-bold text-slate-805">2 Points</span>
                     </div>
                     <div className="flex justify-between border-b border-slate-200 pb-1">
-                      <span>Cultural / Dance / Music / Clubs</span>
+                      <span>Inter-University Level</span>
                       <span className="font-bold text-slate-805">3 Points</span>
                     </div>
                     <div className="flex justify-between border-b border-slate-200 pb-1">
-                      <span>Default / Other</span>
-                      <span className="font-bold text-slate-805">2 Points</span>
+                      <span>Zonal Level</span>
+                      <span className="font-bold text-slate-805">4 Points</span>
+                    </div>
+                    <div className="flex justify-between border-b border-slate-200 pb-1">
+                      <span>National / International Level</span>
+                      <span className="font-bold text-slate-805">5 Points</span>
                     </div>
                   </div>
                 </div>
@@ -2602,6 +2712,7 @@ export const FacultyDashboard: React.FC = () => {
                       <th className="py-2.5">Student</th>
                       <th className="py-2.5">Activity Details</th>
                       <th className="py-2.5">Category</th>
+                      <th className="py-2.5">Student Selected Level</th>
                       <th className="py-2.5">Score</th>
                       <th className="py-2.5">Document</th>
                       <th className="py-2.5 text-right">Action</th>
@@ -2626,6 +2737,11 @@ export const FacultyDashboard: React.FC = () => {
                           </span>
                         </td>
                         <td className="py-3">
+                          <span className="px-2 py-0.5 bg-indigo-50 border border-indigo-100 text-indigo-700 text-[9px] font-bold rounded">
+                            {item.studentSelectedLevel || item.activityLevel || 'Institute Level'}
+                          </span>
+                        </td>
+                        <td className="py-3">
                           <span className="font-bold text-slate-700">{item.calculatedScore}</span>
                         </td>
                         <td className="py-3">
@@ -2646,8 +2762,8 @@ export const FacultyDashboard: React.FC = () => {
                           <button
                             onClick={() => {
                               setActiveExtraVerification(item);
-                              setExtraCategoryOverride(item.category);
-                              setExtraScoreOverride(item.calculatedScore);
+                              setExtraLevelOverride(item.studentSelectedLevel || item.activityLevel || 'Institute Level');
+                              setExtraScoreOverride(item.facultyApprovedScore !== undefined && item.facultyApprovedScore !== null ? item.facultyApprovedScore : item.calculatedScore);
                               setExtraActionMsg('');
                               setExtraRemarks(item.remarks || '');
                               setShowExtraRejectRemarks(false);
@@ -2724,7 +2840,19 @@ export const FacultyDashboard: React.FC = () => {
                 )}
 
                 {/* Review Form controls */}
-                {!showCodingRejectRemarks ? (
+                {(user?.role === 'HOD' || user?.role === 'ADMIN') ? (
+                  <div className="space-y-4 border-t border-slate-100 pt-3">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-700 font-medium">
+                      ⚠️ Read-only monitor mode. Verification actions are restricted to faculty advisors.
+                    </div>
+                    <button
+                      onClick={() => setActiveCodingVerification(null)}
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all"
+                    >
+                      Close Review Panel
+                    </button>
+                  </div>
+                ) : !showCodingRejectRemarks ? (
                   <div className="space-y-4 border-t border-slate-100 pt-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Editable category selector */}
@@ -2997,7 +3125,19 @@ export const FacultyDashboard: React.FC = () => {
                 )}
 
                 {/* Review Form controls */}
-                {!showLeadRejectRemarks ? (
+                {(user?.role === 'HOD' || user?.role === 'ADMIN') ? (
+                  <div className="space-y-4 border-t border-slate-100 pt-3">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-700 font-medium">
+                      ⚠️ Read-only monitor mode. Verification actions are restricted to faculty advisors.
+                    </div>
+                    <button
+                      onClick={() => setActiveLeadershipVerification(null)}
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all"
+                    >
+                      Close Review Panel
+                    </button>
+                  </div>
+                ) : !showLeadRejectRemarks ? (
                   <div className="space-y-4 border-t border-slate-100 pt-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Editable category selector */}
@@ -3273,7 +3413,19 @@ export const FacultyDashboard: React.FC = () => {
                 )}
 
                 {/* Review Form controls */}
-                {!showSportsRejectRemarks ? (
+                {(user?.role === 'HOD' || user?.role === 'ADMIN') ? (
+                  <div className="space-y-4 border-t border-slate-100 pt-3">
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-700 font-medium">
+                      ⚠️ Read-only monitor mode. Verification actions are restricted to faculty advisors.
+                    </div>
+                    <button
+                      onClick={() => setActiveSportsVerification(null)}
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all"
+                    >
+                      Close Review Panel
+                    </button>
+                  </div>
+                ) : !showSportsRejectRemarks ? (
                   <div className="space-y-4 border-t border-slate-100 pt-3">
                     <div className="space-y-1">
                       <label className="text-[10px] font-bold text-slate-500 block uppercase tracking-wide">

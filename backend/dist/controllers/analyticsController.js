@@ -10,8 +10,23 @@ const Attendance_1 = __importDefault(require("../models/Attendance"));
 const Achievement_1 = __importDefault(require("../models/Achievement"));
 const Profile_1 = __importDefault(require("../models/Profile"));
 const Company_1 = __importDefault(require("../models/Company"));
+const User_1 = __importDefault(require("../models/User"));
 const Project_1 = __importDefault(require("../models/Project"));
 const CodingChallenge_1 = __importDefault(require("../models/CodingChallenge"));
+const LeadershipActivity_1 = __importDefault(require("../models/LeadershipActivity"));
+const CoCurricularActivity_1 = __importDefault(require("../models/CoCurricularActivity"));
+const ExtraCurricularActivity_1 = __importDefault(require("../models/ExtraCurricularActivity"));
+const PhysicalFitnessActivity_1 = __importDefault(require("../models/PhysicalFitnessActivity"));
+const CambridgeCertification_1 = __importDefault(require("../models/CambridgeCertification"));
+const Certification_1 = __importDefault(require("../models/Certification"));
+const CertificationScore_1 = __importDefault(require("../models/CertificationScore"));
+const CodingChallengeScore_1 = __importDefault(require("../models/CodingChallengeScore"));
+const ProjectScore_1 = __importDefault(require("../models/ProjectScore"));
+const LeadershipScore_1 = __importDefault(require("../models/LeadershipScore"));
+const CommunicationScore_1 = __importDefault(require("../models/CommunicationScore"));
+const CoCurricularScore_1 = __importDefault(require("../models/CoCurricularScore"));
+const ExtraCurricularScore_1 = __importDefault(require("../models/ExtraCurricularScore"));
+const PhysicalFitnessScore_1 = __importDefault(require("../models/PhysicalFitnessScore"));
 // Helper to calculate CGPA
 const calculateCGPA = (academics) => {
     if (!academics || academics.length === 0)
@@ -101,12 +116,22 @@ const getFacultyDashboard = async (req, res) => {
         // 1. Total Student Count
         const totalStudents = await Student_1.default.countDocuments({});
         // 2. Pending Verification Count
-        const [pendingAchievementsCount, pendingProjectsCount, pendingCodingChallengesCount] = await Promise.all([
+        const [pendingAchievementsCount, pendingProjectsCount, pendingCodingChallengesCount, pendingLeadershipCount, pendingCoCurricularCount, pendingExtraCurricularCount, pendingPhysicalFitnessCount,] = await Promise.all([
             Achievement_1.default.countDocuments({ status: 'PENDING' }),
             Project_1.default.countDocuments({ status: 'PENDING' }),
             CodingChallenge_1.default.countDocuments({ status: 'PENDING' }),
+            LeadershipActivity_1.default.countDocuments({ status: 'PENDING' }),
+            CoCurricularActivity_1.default.countDocuments({ status: 'PENDING' }),
+            ExtraCurricularActivity_1.default.countDocuments({ status: 'PENDING' }),
+            PhysicalFitnessActivity_1.default.countDocuments({ status: 'PENDING' }),
         ]);
-        const pendingVerificationsCount = pendingAchievementsCount + pendingProjectsCount + pendingCodingChallengesCount;
+        const pendingVerificationsCount = pendingAchievementsCount +
+            pendingProjectsCount +
+            pendingCodingChallengesCount +
+            pendingLeadershipCount +
+            pendingCoCurricularCount +
+            pendingExtraCurricularCount +
+            pendingPhysicalFitnessCount;
         // 3. Find at-risk students: Attendance < 75% or CGPA < 6.0
         // We will aggregate records to find students who match this
         const allStudents = await Student_1.default.find({}).populate('userId', 'name email').lean();
@@ -208,55 +233,306 @@ const getHODDashboard = async (req, res) => {
             filter.year = Number(year);
         const students = await Student_1.default.find(filter).populate('userId', 'name email').lean();
         const studentIds = students.map(s => s._id);
-        // Bulk fetch all academics and attendance
-        const allAcademics = await Academic_1.default.find({ studentId: { $in: studentIds } }).select('studentId sgpa activeBacklogs rGradeCount iGradeCount').lean();
-        const allAttendance = await Attendance_1.default.find({ studentId: { $in: studentIds } }).select('studentId attended total').lean();
+        const studentIdsSet = new Set(studentIds.map(id => id.toString()));
+        const targetSemesters = year ? [Number(year) * 2 - 1, Number(year) * 2] : [];
+        const [allAcademics, allAttendance, allAchievements, allCertifications, allProjects, allCambridge, allCoCurricular, allExtraCurricular, allSports, allCoding, allLeadership, certScores, codingScores, projScores, leadScores, commScores, coScores, extraScores, fitScores, companies] = await Promise.all([
+            Academic_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            Attendance_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            Achievement_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            Certification_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            Project_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            CambridgeCertification_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            CoCurricularActivity_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            ExtraCurricularActivity_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            PhysicalFitnessActivity_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            CodingChallenge_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            LeadershipActivity_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            CertificationScore_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            CodingChallengeScore_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            ProjectScore_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            LeadershipScore_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            CommunicationScore_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            CoCurricularScore_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            ExtraCurricularScore_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            PhysicalFitnessScore_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            Company_1.default.find({}).lean()
+        ]);
+        const extraCurricularList = allExtraCurricular;
+        const leadershipList = allLeadership;
+        const certificationsList = allCertifications;
         const academicsMap = new Map();
-        for (const ac of allAcademics) {
+        allAcademics.forEach(ac => {
+            if (year && !targetSemesters.includes(ac.semester))
+                return;
             const sid = ac.studentId.toString();
             if (!academicsMap.has(sid))
                 academicsMap.set(sid, []);
             academicsMap.get(sid).push(ac);
-        }
+        });
         const attendanceMap = new Map();
-        for (const att of allAttendance) {
+        allAttendance.forEach(att => {
+            if (year && !targetSemesters.includes(att.semester))
+                return;
             const sid = att.studentId.toString();
             if (!attendanceMap.has(sid))
                 attendanceMap.set(sid, []);
             attendanceMap.get(sid).push(att);
-        }
-        let totalAttendancePctSum = 0;
+        });
+        const achievementsMap = new Map();
+        allAchievements.forEach(ach => {
+            const sid = ach.studentId.toString();
+            if (!achievementsMap.has(sid))
+                achievementsMap.set(sid, []);
+            achievementsMap.get(sid).push(ach);
+        });
+        const certScoresMap = new Map();
+        certScores.forEach(c => certScoresMap.set(`${c.studentId.toString()}-${c.academicYear}`, c));
+        const codingScoresMap = new Map();
+        codingScores.forEach(c => codingScoresMap.set(`${c.studentId.toString()}-${c.academicYear}`, c));
+        const projScoresMap = new Map();
+        projScores.forEach(p => projScoresMap.set(`${p.studentId.toString()}-${p.academicYear}`, p));
+        const leadScoresMap = new Map();
+        leadScores.forEach(l => leadScoresMap.set(`${l.studentId.toString()}-${l.academicYear}`, l));
+        const commScoresMap = new Map();
+        commScores.forEach(c => commScoresMap.set(`${c.studentId.toString()}-${c.academicYear}`, c));
+        const coScoresMap = new Map();
+        coScores.forEach(c => coScoresMap.set(`${c.studentId.toString()}-${c.academicYear}`, c));
+        const extraScoresMap = new Map();
+        extraScores.forEach(e => extraScoresMap.set(`${e.studentId.toString()}-${e.academicYear}`, e));
+        const fitScoresMap = new Map();
+        fitScores.forEach(f => fitScoresMap.set(`${f.studentId.toString()}-${f.academicYear}`, f));
+        const weights = {
+            1: { cgpa: 35, attendance: 10, communication: 10, coding: 10, extracurricular: 10, certifications: 5, projects: 5, cocurricular: 5, leadership: 5, sports: 5, publications: 0, crtAttendance: 0, crtPerformance: 0, placementPrep: 0 },
+            2: { cgpa: 30, attendance: 10, communication: 10, coding: 10, extracurricular: 5, certifications: 5, projects: 5, cocurricular: 5, leadership: 5, sports: 5, publications: 5, crtAttendance: 5, crtPerformance: 0, placementPrep: 0 },
+            3: { cgpa: 25, attendance: 5, communication: 5, coding: 5, extracurricular: 5, certifications: 10, projects: 10, cocurricular: 5, leadership: 5, sports: 0, publications: 10, crtAttendance: 5, crtPerformance: 10, placementPrep: 0 },
+            4: { cgpa: 20, attendance: 0, communication: 5, coding: 5, extracurricular: 5, certifications: 10, projects: 15, cocurricular: 5, leadership: 0, sports: 0, publications: 10, crtAttendance: 5, crtPerformance: 10, placementPrep: 10 }
+        };
+        const getCgpaLookupPct = (cgpa) => {
+            if (cgpa > 9.0)
+                return 100;
+            if (cgpa >= 8.5)
+                return 90;
+            if (cgpa >= 8.0)
+                return 80;
+            if (cgpa >= 7.5)
+                return 70;
+            if (cgpa >= 7.0)
+                return 60;
+            return 50;
+        };
+        const getAttendanceLookupPct = (pct) => {
+            if (pct > 90)
+                return 100;
+            if (pct >= 80)
+                return 90;
+            if (pct >= 75)
+                return 80;
+            if (pct >= 70)
+                return 70;
+            if (pct >= 65)
+                return 60;
+            return 50;
+        };
+        const getCrtAttendanceMult = (pct) => {
+            if (pct > 90)
+                return 1.0;
+            if (pct >= 80)
+                return 0.8;
+            if (pct >= 70)
+                return 0.6;
+            return 0.5;
+        };
+        const getCrtPerformanceMult = (score) => {
+            if (score > 90)
+                return 1.0;
+            if (score >= 80)
+                return 0.9;
+            if (score >= 70)
+                return 0.8;
+            if (score >= 60)
+                return 0.7;
+            return 0.0;
+        };
+        const computeYearScoreVal = (sId, roll, y) => {
+            const semesters = [2 * y - 1, 2 * y];
+            const studentAc = academicsMap.get(sId)?.filter(ac => semesters.includes(ac.semester)) || [];
+            const studentAtt = attendanceMap.get(sId)?.filter(att => semesters.includes(att.semester)) || [];
+            const match = roll.match(/^(\d{2})/);
+            const admissionYear = match ? 2000 + parseInt(match[1]) : new Date().getFullYear() - 3;
+            const startDate = new Date(`${admissionYear + y - 1}-07-01T00:00:00.000Z`);
+            const endDate = new Date(`${admissionYear + y}-06-30T23:59:59.999Z`);
+            const studentAch = achievementsMap.get(sId)?.filter(ach => ach.date >= startDate && ach.date <= endDate) || [];
+            const yearWeights = weights[y];
+            const breakdown = {};
+            if (yearWeights.cgpa > 0) {
+                const sgpas = studentAc.map(r => r.sgpa).filter(Boolean);
+                const avgCgpa = sgpas.length > 0 ? sgpas.reduce((a, b) => a + b, 0) / sgpas.length : 0;
+                const lookupPct = getCgpaLookupPct(avgCgpa);
+                breakdown.cgpa = Number(((lookupPct / 100) * yearWeights.cgpa).toFixed(2));
+            }
+            else {
+                breakdown.cgpa = 0;
+            }
+            if (yearWeights.attendance > 0) {
+                const totalClasses = studentAtt.reduce((acc, curr) => acc + curr.total, 0);
+                const totalAttended = studentAtt.reduce((acc, curr) => acc + curr.attended, 0);
+                const attendancePct = totalClasses > 0 ? (totalAttended / totalClasses) * 100 : 0;
+                const lookupPct = getAttendanceLookupPct(attendancePct);
+                breakdown.attendance = Number(((lookupPct / 100) * yearWeights.attendance).toFixed(2));
+            }
+            else {
+                breakdown.attendance = 0;
+            }
+            breakdown.communication = yearWeights.communication > 0 ? (commScoresMap.get(`${sId}-${y}`)?.score || 0) : 0;
+            breakdown.coding = yearWeights.coding > 0 ? (codingScoresMap.get(`${sId}-${y}`)?.score || 0) : 0;
+            breakdown.extracurricular = yearWeights.extracurricular > 0 ? (extraScoresMap.get(`${sId}-${y}`)?.score || 0) : 0;
+            breakdown.certifications = yearWeights.certifications > 0 ? Math.min(certScoresMap.get(`${sId}-${y}`)?.score || 0, yearWeights.certifications) : 0;
+            breakdown.projects = yearWeights.projects > 0 ? Math.min(projScoresMap.get(`${sId}-${y}`)?.score || 0, yearWeights.projects) : 0;
+            breakdown.cocurricular = yearWeights.cocurricular > 0 ? (coScoresMap.get(`${sId}-${y}`)?.score || 0) : 0;
+            breakdown.leadership = yearWeights.leadership > 0 ? (leadScoresMap.get(`${sId}-${y}`)?.score || 0) : 0;
+            breakdown.sports = yearWeights.sports > 0 ? (fitScoresMap.get(`${sId}-${y}`)?.score || 0) : 0;
+            if (yearWeights.publications > 0) {
+                let pubPoints = 0;
+                studentAch.forEach(ach => {
+                    if (ach.type === 'RESEARCH_PAPER' || ach.type === 'INTERNSHIP')
+                        pubPoints += 5;
+                });
+                breakdown.publications = Math.min(pubPoints, yearWeights.publications);
+            }
+            else {
+                breakdown.publications = 0;
+            }
+            if (yearWeights.crtAttendance > 0) {
+                const crtAttends = studentAc.map(r => r.crtAttendance).filter(val => val !== undefined && val !== null);
+                const avgCrtAtt = crtAttends.length > 0 ? crtAttends.reduce((a, b) => a + b, 0) / crtAttends.length : 0;
+                const multiplier = getCrtAttendanceMult(avgCrtAtt);
+                breakdown.crtAttendance = Number((multiplier * yearWeights.crtAttendance).toFixed(2));
+            }
+            else {
+                breakdown.crtAttendance = 0;
+            }
+            if (yearWeights.crtPerformance > 0) {
+                const crtPerfList = studentAc.map(r => r.crtPerformance).filter(val => val !== undefined && val !== null);
+                const avgCrtPerf = crtPerfList.length > 0 ? crtPerfList.reduce((a, b) => a + b, 0) / crtPerfList.length : 0;
+                const multiplier = getCrtPerformanceMult(avgCrtPerf);
+                breakdown.crtPerformance = Number((multiplier * yearWeights.crtPerformance).toFixed(2));
+            }
+            else {
+                breakdown.crtPerformance = 0;
+            }
+            if (yearWeights.placementPrep > 0) {
+                const hasPrep = studentAch.some(ach => {
+                    const text = `${ach.title} ${ach.description}`.toLowerCase();
+                    return text.match(/gre|gate|toefl|ielts|placement|offer letter|selected|hired/i);
+                });
+                breakdown.placementPrep = hasPrep ? yearWeights.placementPrep : 0;
+            }
+            else {
+                breakdown.placementPrep = 0;
+            }
+            const score = Object.values(breakdown).reduce((a, b) => a + b, 0);
+            return Number(score.toFixed(2));
+        };
+        const computeOverallScoreVal = (sId, roll) => {
+            const studentAc = academicsMap.get(sId) || [];
+            if (studentAc.length === 0)
+                return 0;
+            const studentSemesters = studentAc.map(a => a.semester);
+            const completedYears = [];
+            if (studentSemesters.some(s => s === 1 || s === 2))
+                completedYears.push(1);
+            if (studentSemesters.some(s => s === 3 || s === 4))
+                completedYears.push(2);
+            if (studentSemesters.some(s => s === 5 || s === 6))
+                completedYears.push(3);
+            if (studentSemesters.some(s => s === 7 || s === 8))
+                completedYears.push(4);
+            let sum = 0;
+            for (const yr of completedYears) {
+                sum += computeYearScoreVal(sId, roll, yr);
+            }
+            return completedYears.length > 0 ? Number((sum / completedYears.length).toFixed(2)) : 0;
+        };
         let totalCGPASum = 0;
+        let totalAttendancePctSum = 0;
         let studentWithStatsCount = 0;
         let totalBacklogsCount = 0;
+        let totalRGrades = 0;
+        let totalIGrades = 0;
         let studentCountByYear = { 1: 0, 2: 0, 3: 0, 4: 0 };
         let studentsOverPerformance = { excellent: 0, good: 0, average: 0, poor: 0 };
         const cgpaVsAttendance = [];
+        const cgpaBins = { '9-10': 0, '8-9': 0, '7-8': 0, '6-7': 0, '<6': 0 };
+        const attendanceBySem = {};
+        let attHigh = 0, attMod = 0, attGood = 0;
+        let cgpaHigh = 0, cgpaMod = 0, cgpaGood = 0;
+        let iHigh = 0, iMod = 0, iGood = 0;
+        let rHigh = 0, rMod = 0, rGood = 0;
+        let crtHigh = 0, crtMod = 0, crtGood = 0;
+        let placedCount = 0;
+        let placementReadyCount = 0;
+        let certScoreSum = 0, certScoreCount = 0;
+        let codingScoreSum = 0, codingScoreCount = 0;
+        let projectScoreSum = 0, projectScoreCount = 0;
+        let leadershipScoreSum = 0, leadershipScoreCount = 0;
+        let commScoreSum = 0, commScoreCount = 0;
+        let coScoreSum = 0, coScoreCount = 0;
+        let extraScoreSum = 0, extraScoreCount = 0;
+        let sportsScoreSum = 0, sportsScoreCount = 0;
+        let profileScoreSum = 0;
         for (const student of students) {
             studentCountByYear[student.year] = (studentCountByYear[student.year] || 0) + 1;
-            const sidStr = student._id.toString();
-            const studentAttendance = attendanceMap.get(sidStr) || [];
-            const attendancePct = studentAttendance.length > 0 ? calculateAttendancePct(studentAttendance) : null;
-            const studentAcademics = academicsMap.get(sidStr) || [];
-            const cgpa = studentAcademics.length > 0 ? calculateCGPA(studentAcademics) : null;
-            const activeBacklogs = studentAcademics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
+            const sIdStr = student._id.toString();
+            const studentAc = academicsMap.get(sIdStr) || [];
+            const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null);
+            const cgpa = sgpas.length > 0 ? Number((sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2)) : null;
+            const activeBacklogs = studentAc.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
+            const rGrades = studentAc.reduce((acc, curr) => acc + (curr.rGradeCount || 0), 0);
+            const iGrades = studentAc.reduce((acc, curr) => acc + (curr.iGradeCount || 0), 0);
             totalBacklogsCount += activeBacklogs;
+            totalRGrades += rGrades;
+            totalIGrades += iGrades;
+            const studentAtt = attendanceMap.get(sIdStr) || [];
+            const totalClasses = studentAtt.reduce((acc, curr) => acc + curr.total, 0);
+            const totalAttended = studentAtt.reduce((acc, curr) => acc + curr.attended, 0);
+            const attendancePct = totalClasses > 0 ? Number(((totalAttended / totalClasses) * 100).toFixed(1)) : null;
+            studentAtt.forEach(att => {
+                if (!attendanceBySem[att.semester]) {
+                    attendanceBySem[att.semester] = { attended: 0, total: 0 };
+                }
+                attendanceBySem[att.semester].attended += att.attended;
+                attendanceBySem[att.semester].total += att.total;
+            });
+            if (cgpa !== null) {
+                totalCGPASum += cgpa;
+                if (cgpa >= 9.0)
+                    cgpaBins['9-10']++;
+                else if (cgpa >= 8.0)
+                    cgpaBins['8-9']++;
+                else if (cgpa >= 7.0)
+                    cgpaBins['7-8']++;
+                else if (cgpa >= 6.0)
+                    cgpaBins['6-7']++;
+                else
+                    cgpaBins['<6']++;
+                if (cgpa >= 8.5)
+                    studentsOverPerformance.excellent++;
+                else if (cgpa >= 7.0)
+                    studentsOverPerformance.good++;
+                else if (cgpa >= 5.0)
+                    studentsOverPerformance.average++;
+                else
+                    studentsOverPerformance.poor++;
+            }
+            else {
+                cgpaBins['<6']++;
+                studentsOverPerformance.poor++;
+            }
+            if (attendancePct !== null) {
+                totalAttendancePctSum += attendancePct;
+            }
             if (cgpa !== null || attendancePct !== null) {
                 studentWithStatsCount++;
-                if (cgpa !== null) {
-                    totalCGPASum += cgpa;
-                    if (cgpa >= 8.5)
-                        studentsOverPerformance.excellent++;
-                    else if (cgpa >= 7.0)
-                        studentsOverPerformance.good++;
-                    else if (cgpa >= 5.0)
-                        studentsOverPerformance.average++;
-                    else
-                        studentsOverPerformance.poor++;
-                }
-                if (attendancePct !== null) {
-                    totalAttendancePctSum += attendancePct;
-                }
                 if (cgpa !== null && attendancePct !== null) {
                     cgpaVsAttendance.push({
                         rollNumber: student.rollNumber,
@@ -266,31 +542,374 @@ const getHODDashboard = async (req, res) => {
                     });
                 }
             }
+            let isPlaced = false;
+            for (const comp of companies) {
+                const applicant = comp.applicants?.find((a) => a.studentId.toString() === sIdStr);
+                if (applicant && applicant.status === 'SELECTED') {
+                    isPlaced = true;
+                    break;
+                }
+            }
+            if (isPlaced)
+                placedCount++;
+            const overallProfileScore = computeOverallScoreVal(sIdStr, student.rollNumber);
+            profileScoreSum += overallProfileScore;
+            const hasBacklogs = activeBacklogs > 0;
+            const isLowAttendance = attendancePct !== null && attendancePct < 75;
+            const isLowCGPA = cgpa !== null && cgpa < 7.0;
+            if (!hasBacklogs && !isLowAttendance && !isLowCGPA && overallProfileScore >= 70) {
+                placementReadyCount++;
+            }
+            if (attendancePct !== null) {
+                if (attendancePct < 75)
+                    attHigh++;
+                else if (attendancePct < 85)
+                    attMod++;
+                else
+                    attGood++;
+            }
+            else {
+                attGood++;
+            }
+            if (cgpa !== null) {
+                if (cgpa < 6.5)
+                    cgpaHigh++;
+                else if (cgpa < 7.5)
+                    cgpaMod++;
+                else
+                    cgpaGood++;
+            }
+            else {
+                cgpaGood++;
+            }
+            if (iGrades > 2)
+                iHigh++;
+            else if (iGrades >= 1)
+                iMod++;
+            else
+                iGood++;
+            if (rGrades > 1)
+                rHigh++;
+            else if (rGrades === 1)
+                rMod++;
+            else
+                rGood++;
+            const crtPerfs = studentAc.map(r => r.crtPerformance).filter(val => val !== undefined && val !== null);
+            const avgCrtPerf = crtPerfs.length > 0 ? crtPerfs.reduce((a, b) => a + b, 0) / crtPerfs.length : 0;
+            if (avgCrtPerf > 0) {
+                if (avgCrtPerf < 50)
+                    crtHigh++;
+                else if (avgCrtPerf < 70)
+                    crtMod++;
+                else
+                    crtGood++;
+            }
+            else {
+                crtGood++;
+            }
+            const keys = Array.from({ length: 4 }, (_, index) => `${sIdStr}-${index + 1}`);
+            keys.forEach(k => {
+                const cert = certScoresMap.get(k);
+                if (cert) {
+                    certScoreSum += cert.score;
+                    certScoreCount++;
+                }
+                const coding = codingScoresMap.get(k);
+                if (coding) {
+                    codingScoreSum += coding.score;
+                    codingScoreCount++;
+                }
+                const proj = projScoresMap.get(k);
+                if (proj) {
+                    projectScoreSum += proj.score;
+                    projectScoreCount++;
+                }
+                const lead = leadScoresMap.get(k);
+                if (lead) {
+                    leadershipScoreSum += lead.score;
+                    leadershipScoreCount++;
+                }
+                const comm = commScoresMap.get(k);
+                if (comm) {
+                    commScoreSum += comm.score;
+                    commScoreCount++;
+                }
+                const co = coScoresMap.get(k);
+                if (co) {
+                    coScoreSum += co.score;
+                    coScoreCount++;
+                }
+                const extra = extraScoresMap.get(k);
+                if (extra) {
+                    extraScoreSum += extra.score;
+                    extraScoreCount++;
+                }
+                const sports = fitScoresMap.get(k);
+                if (sports) {
+                    sportsScoreSum += sports.score;
+                    sportsScoreCount++;
+                }
+            });
         }
+        const totalStudents = students.length;
         const avgCGPA = studentWithStatsCount > 0 ? Number((totalCGPASum / studentWithStatsCount).toFixed(2)) : 0;
         const avgAttendance = studentWithStatsCount > 0 ? Number((totalAttendancePctSum / studentWithStatsCount).toFixed(1)) : 0;
-        let totalRGrades = 0;
-        let totalIGrades = 0;
-        for (const ac of allAcademics) {
-            totalRGrades += ac.rGradeCount || 0;
-            totalIGrades += ac.iGradeCount || 0;
-        }
-        const totalAchievements = await Achievement_1.default.countDocuments({ studentId: { $in: studentIds } });
+        const avgProfileScore = totalStudents > 0 ? Number((profileScoreSum / totalStudents).toFixed(2)) : 0;
+        const avgCertificationScore = certScoreCount > 0 ? Number((certScoreSum / certScoreCount).toFixed(2)) : 0;
+        const avgCodingScore = codingScoreCount > 0 ? Number((codingScoreSum / codingScoreCount).toFixed(2)) : 0;
+        const avgProjectScore = projectScoreCount > 0 ? Number((projectScoreSum / projectScoreCount).toFixed(2)) : 0;
+        const avgLeadershipScore = leadershipScoreCount > 0 ? Number((leadershipScoreSum / leadershipScoreCount).toFixed(2)) : 0;
+        const avgCommunicationScore = commScoreCount > 0 ? Number((commScoreSum / commScoreCount).toFixed(2)) : 0;
+        const avgCoCurricularScore = coScoreCount > 0 ? Number((coScoreSum / coScoreCount).toFixed(2)) : 0;
+        const avgExtraCurricularScore = extraScoreCount > 0 ? Number((extraScoreSum / extraScoreCount).toFixed(2)) : 0;
+        const avgPhysicalFitnessScore = sportsScoreCount > 0 ? Number((sportsScoreSum / sportsScoreCount).toFixed(2)) : 0;
+        const countStatusInArray = (arr, statusList) => {
+            const filtered = arr.filter(item => studentIdsSet.has(item.studentId.toString()));
+            return filtered.filter(item => statusList.includes(String(item.status).toUpperCase())).length;
+        };
+        const pendingApprovals = countStatusInArray(allAchievements, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allCertifications, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allProjects, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allCambridge, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allCoCurricular, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allExtraCurricular, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allSports, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allCoding, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allLeadership, ['PENDING', 'UNDER_REVIEW']);
+        const approvedAchievements = countStatusInArray(allAchievements, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allProjects, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allCambridge, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allCoCurricular, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allExtraCurricular, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allSports, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allCoding, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allLeadership, ['APPROVED', 'VERIFIED']);
+        const rejectedAchievements = countStatusInArray(allAchievements, ['REJECTED']) +
+            countStatusInArray(allCertifications, ['REJECTED']) +
+            countStatusInArray(allProjects, ['REJECTED']) +
+            countStatusInArray(allCambridge, ['REJECTED']) +
+            countStatusInArray(allCoCurricular, ['REJECTED']) +
+            countStatusInArray(allExtraCurricular, ['REJECTED']) +
+            countStatusInArray(allSports, ['REJECTED']) +
+            countStatusInArray(allCoding, ['REJECTED']) +
+            countStatusInArray(allLeadership, ['REJECTED']);
+        const totalAchievements = pendingApprovals + approvedAchievements + rejectedAchievements;
+        const totalExtraCurricular = countStatusInArray(allExtraCurricular, ['APPROVED', 'VERIFIED']);
+        const totalCoCurricular = countStatusInArray(allCoCurricular, ['APPROVED', 'VERIFIED']);
+        const totalSports = countStatusInArray(allSports, ['APPROVED', 'VERIFIED']);
+        const totalNssNcc = extraCurricularList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
+            ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
+            String(c.activityName || c.description || '').match(/nss|ncc/i)).length;
+        const totalManagerial = leadershipList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
+            ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
+            String(c.role || c.description || '').match(/coordinator|lead|president|secretary/i)).length;
+        const starCodersList = new Set();
+        codingScores.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString()) && c.score >= 8) {
+                starCodersList.add(c.studentId.toString());
+            }
+        });
+        const totalStarCoders = starCodersList.size;
+        const totalGreIelts = certificationsList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
+            ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
+            String(c.title || c.issuer || '').match(/gre|ielts|toefl|gate/i)).length;
+        const totalCertifications = countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']);
+        const totalProjects = countStatusInArray(allProjects, ['APPROVED', 'VERIFIED']);
+        const crtPerfs = allAcademics.filter(r => studentIdsSet.has(r.studentId.toString())).map(r => r.crtPerformance).filter(val => val !== undefined && val !== null && val > 0);
+        const avgCrtPerformance = crtPerfs.length > 0 ? Math.round(crtPerfs.reduce((a, b) => a + b, 0) / crtPerfs.length) : 0;
+        const avgProjectScoreScaled = avgProjectScore > 0 ? (avgProjectScore / 15) * 100 : 0;
+        const avgCertificationScoreScaled = avgCertificationScore > 0 ? (avgCertificationScore / 10) * 100 : 0;
+        const avgCodingScoreScaled = avgCodingScore > 0 ? (avgCodingScore / 10) * 100 : 0;
+        const grePct = totalStudents > 0 ? (totalGreIelts / totalStudents) * 100 : 0;
+        const employabilityIndex = Math.round((avgCrtPerformance * 0.3) +
+            (avgProjectScoreScaled * 0.25) +
+            (avgCertificationScoreScaled * 0.2) +
+            (avgCodingScoreScaled * 0.1) +
+            (grePct * 0.15));
+        const employabilityBreakdown = [
+            { name: 'CRT Performance', value: Math.round(avgCrtPerformance * 0.3), color: '#3b82f6' },
+            { name: 'Projects', value: Math.round(avgProjectScoreScaled * 0.25), color: '#10b981' },
+            { name: 'Certifications', value: Math.round(avgCertificationScoreScaled * 0.2), color: '#f59e0b' },
+            { name: 'Star Coder', value: Math.round(avgCodingScoreScaled * 0.1), color: '#8b5cf6' },
+            { name: 'GRE / IELTS', value: Math.round(grePct * 0.15), color: '#ec4899' }
+        ];
+        let employabilityLabel = 'Poor';
+        if (employabilityIndex >= 85)
+            employabilityLabel = 'Excellent';
+        else if (employabilityIndex >= 70)
+            employabilityLabel = 'Good';
+        else if (employabilityIndex >= 50)
+            employabilityLabel = 'Average';
+        const placementReadiness = totalStudents > 0 ? Math.round((placementReadyCount / totalStudents) * 100) : 0;
+        const higherStudiesPct = totalStudents > 0 ? Math.round((totalGreIelts / totalStudents) * 100) : 0;
+        const cgpaDistribution = [
+            { name: '9-10', count: cgpaBins['9-10'] },
+            { name: '8-9', count: cgpaBins['8-9'] },
+            { name: '7-8', count: cgpaBins['7-8'] },
+            { name: '6-7', count: cgpaBins['6-7'] },
+            { name: '<6', count: cgpaBins['<6'] }
+        ];
+        const attendanceTrend = Object.keys(attendanceBySem).sort().map(sem => {
+            const { attended, total } = attendanceBySem[Number(sem)];
+            return {
+                sem: `Sem ${sem}`,
+                pct: total > 0 ? Math.round((attended / total) * 100) : 0
+            };
+        });
+        const participationOverview = [
+            { name: 'Co-Curricular', count: totalCoCurricular },
+            { name: 'Extra-Curricular', count: totalExtraCurricular },
+            { name: 'Sports', count: totalSports },
+            { name: 'NSS / NCC', count: totalNssNcc },
+            { name: 'Managerial', count: totalManagerial }
+        ];
+        const totalVer = approvedAchievements || 1;
+        const activityPercentage = [
+            { name: 'Co-Curricular', value: Number(((totalCoCurricular / totalVer) * 100).toFixed(1)), color: '#3b82f6' },
+            { name: 'Extra-Curricular', value: Number(((totalExtraCurricular / totalVer) * 100).toFixed(1)), color: '#ec4899' },
+            { name: 'Sports', value: Number(((totalSports / totalVer) * 100).toFixed(1)), color: '#10b981' },
+            { name: 'NSS / NCC', value: Number(((totalNssNcc / totalVer) * 100).toFixed(1)), color: '#06b6d4' },
+            { name: 'Managerial', value: Number(((totalManagerial / totalVer) * 100).toFixed(1)), color: '#f59e0b' },
+            { name: 'Others', value: Number(((Math.max(0, approvedAchievements - (totalCoCurricular + totalExtraCurricular + totalSports)) / totalVer) * 100).toFixed(1)), color: '#8b5cf6' }
+        ];
+        const goodCgpaCount = students.filter(s => {
+            const studentAc = academicsMap.get(s._id.toString()) || [];
+            const sgpas = studentAc.map(r => r.sgpa).filter(Boolean);
+            const cgpa = sgpas.length > 0 ? sgpas.reduce((a, b) => a + b, 0) / sgpas.length : 0;
+            return cgpa >= 7.0 && cgpa < 8.0;
+        }).length;
+        const avgCgpaCount = students.filter(s => {
+            const studentAc = academicsMap.get(s._id.toString()) || [];
+            const sgpas = studentAc.map(r => r.sgpa).filter(Boolean);
+            const cgpa = sgpas.length > 0 ? sgpas.reduce((a, b) => a + b, 0) / sgpas.length : 0;
+            return cgpa >= 6.0 && cgpa < 7.0;
+        }).length;
+        const poorCgpaCount = students.filter(s => {
+            const studentAc = academicsMap.get(s._id.toString()) || [];
+            const sgpas = studentAc.map(r => r.sgpa).filter(Boolean);
+            const cgpa = sgpas.length > 0 ? sgpas.reduce((a, b) => a + b, 0) / sgpas.length : 0;
+            return cgpa > 0 && cgpa < 6.0;
+        }).length;
+        const totalMix = (totalIGrades + totalRGrades + goodCgpaCount + avgCgpaCount + poorCgpaCount) || 1;
+        const academicPerformanceMix = [
+            { name: 'I Grades', value: Number(((totalIGrades / totalMix) * 100).toFixed(1)), color: '#3b82f6' },
+            { name: 'R Grades', value: Number(((totalRGrades / totalMix) * 100).toFixed(1)), color: '#ef4444' },
+            { name: 'Good (7-8)', value: Number(((goodCgpaCount / totalMix) * 100).toFixed(1)), color: '#f59e0b' },
+            { name: 'Average (6-7)', value: Number(((avgCgpaCount / totalMix) * 100).toFixed(1)), color: '#10b981' },
+            { name: 'Needs Improvement (<6)', value: Number(((poorCgpaCount / totalMix) * 100).toFixed(1)), color: '#8b5cf6' }
+        ];
+        const crtBins = { '90-100': 0, '80-90': 0, '70-80': 0, '60-70': 0, '<60': 0 };
+        allAcademics.forEach(r => {
+            if (studentIdsSet.has(r.studentId.toString())) {
+                const crt = r.crtPerformance;
+                if (crt !== undefined && crt !== null && crt > 0) {
+                    if (crt >= 90)
+                        crtBins['90-100']++;
+                    else if (crt >= 80)
+                        crtBins['80-90']++;
+                    else if (crt >= 70)
+                        crtBins['70-80']++;
+                    else if (crt >= 60)
+                        crtBins['60-70']++;
+                    else
+                        crtBins['<60']++;
+                }
+            }
+        });
+        const crtPerformanceDistribution = [
+            { range: '90-100', count: crtBins['90-100'] },
+            { range: '80-90', count: crtBins['80-90'] },
+            { range: '70-80', count: crtBins['70-80'] },
+            { range: '60-70', count: crtBins['60-70'] },
+            { range: '<60', count: crtBins['<60'] }
+        ];
+        const riskAnalysis = {
+            attendance: {
+                highCount: attHigh,
+                highPct: totalStudents > 0 ? Number(((attHigh / totalStudents) * 100).toFixed(1)) : 0,
+                modCount: attMod,
+                modPct: totalStudents > 0 ? Number(((attMod / totalStudents) * 100).toFixed(1)) : 0,
+                goodCount: attGood,
+                goodPct: totalStudents > 0 ? Number(((attGood / totalStudents) * 100).toFixed(1)) : 0,
+            },
+            cgpa: {
+                highCount: cgpaHigh,
+                highPct: totalStudents > 0 ? Number(((cgpaHigh / totalStudents) * 100).toFixed(1)) : 0,
+                modCount: cgpaMod,
+                modPct: totalStudents > 0 ? Number(((cgpaMod / totalStudents) * 100).toFixed(1)) : 0,
+                goodCount: cgpaGood,
+                goodPct: totalStudents > 0 ? Number(((cgpaGood / totalStudents) * 100).toFixed(1)) : 0,
+            },
+            igrades: {
+                highCount: iHigh,
+                highPct: totalStudents > 0 ? Number(((iHigh / totalStudents) * 100).toFixed(1)) : 0,
+                modCount: iMod,
+                modPct: totalStudents > 0 ? Number(((iMod / totalStudents) * 100).toFixed(1)) : 0,
+                goodCount: iGood,
+                goodPct: totalStudents > 0 ? Number(((iGood / totalStudents) * 100).toFixed(1)) : 0,
+            },
+            rgrades: {
+                highCount: rHigh,
+                highPct: totalStudents > 0 ? Number(((rHigh / totalStudents) * 100).toFixed(1)) : 0,
+                modCount: rMod,
+                modPct: totalStudents > 0 ? Number(((rMod / totalStudents) * 100).toFixed(1)) : 0,
+                goodCount: rGood,
+                goodPct: totalStudents > 0 ? Number(((rGood / totalStudents) * 100).toFixed(1)) : 0,
+            },
+            crt: {
+                highCount: crtHigh,
+                highPct: totalStudents > 0 ? Number(((crtHigh / totalStudents) * 100).toFixed(1)) : 0,
+                modCount: crtMod,
+                modPct: totalStudents > 0 ? Number(((crtMod / totalStudents) * 100).toFixed(1)) : 0,
+                goodCount: crtGood,
+                goodPct: totalStudents > 0 ? Number(((crtGood / totalStudents) * 100).toFixed(1)) : 0,
+            },
+        };
         res.status(200).json({
             summary: {
-                totalStudents: students.length,
+                totalStudents,
                 avgCGPA,
                 avgAttendance,
+                avgProfileScore,
+                placementRatePct: totalStudents > 0 ? Number(((placedCount / totalStudents) * 100).toFixed(1)) : 0,
                 totalAchievements,
                 totalBacklogs: totalBacklogsCount,
                 totalRGrades,
                 totalIGrades,
+                totalExtraCurricular,
+                totalCoCurricular,
+                totalSports,
+                totalNssNcc,
+                totalManagerial,
+                totalStarCoders,
+                totalGreIelts,
+                totalCertifications,
+                totalProjects,
+                avgCrtPerformance,
+                employabilityIndex,
+                employabilityLabel,
+                placementReadiness,
+                placementReadyCount,
+                higherStudiesPct,
+                pendingApprovals,
+                approvedAchievements,
+                rejectedAchievements
             },
             charts: {
                 studentCountByYear,
                 studentsOverPerformance,
                 cgpaVsAttendance,
+                cgpaDistribution,
+                attendanceTrend,
+                employabilityBreakdown,
+                participationOverview,
+                activityPercentage,
+                academicPerformanceMix,
+                crtPerformanceDistribution
             },
+            riskAnalysis,
+            lastUpdated: new Date().toLocaleString()
         });
     }
     catch (error) {
@@ -303,19 +922,19 @@ exports.getHODDashboard = getHODDashboard;
 // @access  Private (Placement Officer, Admin)
 const getPlacementDashboard = async (req, res) => {
     try {
-        const students = await Student_1.default.find({}).populate('userId', 'name email');
+        const students = await Student_1.default.find({}).populate('userId', 'name email').lean();
         const eligibleStudentsList = [];
         let placedCount = 0;
         let unplacedCount = 0;
         // Fetch all profiles to check resume, coding handles
-        const profiles = await Profile_1.default.find({});
+        const profiles = await Profile_1.default.find({}).lean();
         const profileMap = new Map(profiles.map(p => [p.studentId.toString(), p]));
         // Check companies
-        const companies = await Company_1.default.find({});
+        const companies = await Company_1.default.find({}).lean();
         const totalDrives = companies.length;
         // Bulk fetch all academics and attendance
-        const allAcademics = await Academic_1.default.find({});
-        const allAttendance = await Attendance_1.default.find({});
+        const allAcademics = await Academic_1.default.find({}).lean();
+        const allAttendance = await Attendance_1.default.find({}).lean();
         const academicsMap = new Map();
         for (const ac of allAcademics) {
             const sid = ac.studentId.toString();
@@ -345,7 +964,7 @@ const getPlacementDashboard = async (req, res) => {
             let placedCompany = '';
             let salaryPackage = 0;
             for (const comp of companies) {
-                const applicant = comp.applicants.find(a => a.studentId.toString() === sidStr);
+                const applicant = comp.applicants?.find((a) => a.studentId.toString() === sidStr);
                 if (applicant && applicant.status === 'SELECTED') {
                     isPlaced = true;
                     placedCompany = comp.name;
@@ -398,41 +1017,427 @@ exports.getPlacementDashboard = getPlacementDashboard;
 // @access  Private (Admin)
 const getInstitutionDashboard = async (req, res) => {
     try {
-        const students = await Student_1.default.find({}).populate('userId', 'name email');
-        const companies = await Company_1.default.find({});
-        const achievements = await Achievement_1.default.find({ status: 'VERIFIED' });
-        let totalCGPASum = 0;
-        let totalAttendanceSum = 0;
-        let studentStatsCount = 0;
-        let placedCount = 0;
-        const deptStats = {};
-        // Bulk fetch all academics and attendance
-        const allAcademics = await Academic_1.default.find({});
-        const allAttendance = await Attendance_1.default.find({});
+        const { department, year, section } = req.query;
+        if (department && year && section) {
+            // 1. DRILLDOWN REGISTRY QUERY
+            const filter = {
+                department: String(department),
+                year: Number(year),
+                section: String(section)
+            };
+            const students = await Student_1.default.find(filter).populate('userId', 'name email').lean();
+            const studentIds = students.map(s => s._id);
+            const [academics, attendance, profiles, companies] = await Promise.all([
+                Academic_1.default.find({ studentId: { $in: studentIds } }).lean(),
+                Attendance_1.default.find({ studentId: { $in: studentIds } }).lean(),
+                Profile_1.default.find({ studentId: { $in: studentIds } }).lean(),
+                Company_1.default.find({}).lean()
+            ]);
+            const academicsMap = new Map();
+            academics.forEach(ac => {
+                const sid = ac.studentId.toString();
+                if (!academicsMap.has(sid))
+                    academicsMap.set(sid, []);
+                academicsMap.get(sid).push(ac);
+            });
+            const attendanceMap = new Map();
+            attendance.forEach(att => {
+                const sid = att.studentId.toString();
+                if (!attendanceMap.has(sid))
+                    attendanceMap.set(sid, []);
+                attendanceMap.get(sid).push(att);
+            });
+            const profilesMap = new Map();
+            profiles.forEach(p => profilesMap.set(p.studentId.toString(), p));
+            const drilldownStudents = students.map(student => {
+                const sIdStr = student._id.toString();
+                const studentAc = academicsMap.get(sIdStr) || [];
+                const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null);
+                const cgpa = sgpas.length > 0 ? Number((sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2)) : 0;
+                const activeBacklogs = studentAc.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
+                const studentAtt = attendanceMap.get(sIdStr) || [];
+                const totalClasses = studentAtt.reduce((acc, curr) => acc + curr.total, 0);
+                const totalAttended = studentAtt.reduce((acc, curr) => acc + curr.attended, 0);
+                const attendancePct = totalClasses > 0 ? Number(((totalAttended / totalClasses) * 100).toFixed(1)) : 0;
+                let isPlaced = false;
+                let placedCompany = '';
+                let salaryPackage = 0;
+                for (const comp of companies) {
+                    const applicant = comp.applicants?.find((a) => a.studentId.toString() === sIdStr);
+                    if (applicant && applicant.status === 'SELECTED') {
+                        isPlaced = true;
+                        placedCompany = comp.name;
+                        salaryPackage = comp.packageAmount;
+                        break;
+                    }
+                }
+                const isEligible = cgpa >= 7.0 && activeBacklogs === 0 && attendancePct >= 75;
+                const profileObj = profilesMap.get(sIdStr);
+                const skillsCount = (profileObj?.skills?.technical?.length || 0) + (profileObj?.skills?.soft?.length || 0);
+                return {
+                    _id: student._id,
+                    rollNumber: student.rollNumber,
+                    name: student.userId?.name || 'Unknown',
+                    cgpa,
+                    attendancePct,
+                    activeBacklogs,
+                    isEligible,
+                    isPlaced,
+                    placedCompany,
+                    salaryPackage,
+                    skillsCount
+                };
+            });
+            res.status(200).json({ drilldownStudents });
+            return;
+        }
+        // 2. OVERVIEW METRICS QUERY
+        const filter = {};
+        if (department)
+            filter.department = String(department);
+        if (year)
+            filter.year = Number(year);
+        const [students, totalFaculty, totalHODs, companies, allAcademics, allAttendance, allAchievements, allCertifications, allProjects, allCambridge, allCoCurricular, allExtraCurricular, allSports, allCoding, allLeadership, certScores, codingScores, projScores, leadScores, commScores, coScores, extraScores, fitScores] = await Promise.all([
+            Student_1.default.find(filter).populate('userId', 'name email').lean(),
+            User_1.default.countDocuments({ role: 'FACULTY' }),
+            User_1.default.countDocuments({ role: 'HOD' }),
+            Company_1.default.find({}).lean(),
+            Academic_1.default.find({}).lean(),
+            Attendance_1.default.find({}).lean(),
+            Achievement_1.default.find({}).lean(),
+            Certification_1.default.find({}).lean(),
+            Project_1.default.find({}).lean(),
+            CambridgeCertification_1.default.find({}).lean(),
+            CoCurricularActivity_1.default.find({}).lean(),
+            ExtraCurricularActivity_1.default.find({}).lean(),
+            PhysicalFitnessActivity_1.default.find({}).lean(),
+            CodingChallenge_1.default.find({}).lean(),
+            LeadershipActivity_1.default.find({}).lean(),
+            CertificationScore_1.default.find({}).lean(),
+            CodingChallengeScore_1.default.find({}).lean(),
+            ProjectScore_1.default.find({}).lean(),
+            LeadershipScore_1.default.find({}).lean(),
+            CommunicationScore_1.default.find({}).lean(),
+            CoCurricularScore_1.default.find({}).lean(),
+            ExtraCurricularScore_1.default.find({}).lean(),
+            PhysicalFitnessScore_1.default.find({}).lean()
+        ]);
+        const studentIdsSet = new Set(students.map(s => s._id.toString()));
+        const extraCurricularList = allExtraCurricular;
+        const leadershipList = allLeadership;
+        const certificationsList = allCertifications;
         const academicsMap = new Map();
-        for (const ac of allAcademics) {
+        allAcademics.forEach(ac => {
             const sid = ac.studentId.toString();
+            if (!studentIdsSet.has(sid))
+                return;
             if (!academicsMap.has(sid))
                 academicsMap.set(sid, []);
             academicsMap.get(sid).push(ac);
-        }
+        });
         const attendanceMap = new Map();
-        for (const att of allAttendance) {
+        allAttendance.forEach(att => {
             const sid = att.studentId.toString();
+            if (!studentIdsSet.has(sid))
+                return;
             if (!attendanceMap.has(sid))
                 attendanceMap.set(sid, []);
             attendanceMap.get(sid).push(att);
-        }
+        });
+        const achievementsMap = new Map();
+        allAchievements.forEach(ach => {
+            const sid = ach.studentId.toString();
+            if (!studentIdsSet.has(sid))
+                return;
+            if (!achievementsMap.has(sid))
+                achievementsMap.set(sid, []);
+            achievementsMap.get(sid).push(ach);
+        });
+        const certScoresMap = new Map();
+        certScores.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString())) {
+                certScoresMap.set(`${c.studentId.toString()}-${c.academicYear}`, c);
+            }
+        });
+        const codingScoresMap = new Map();
+        codingScores.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString())) {
+                codingScoresMap.set(`${c.studentId.toString()}-${c.academicYear}`, c);
+            }
+        });
+        const projScoresMap = new Map();
+        projScores.forEach(p => {
+            if (studentIdsSet.has(p.studentId.toString())) {
+                projScoresMap.set(`${p.studentId.toString()}-${p.academicYear}`, p);
+            }
+        });
+        const leadScoresMap = new Map();
+        leadScores.forEach(l => {
+            if (studentIdsSet.has(l.studentId.toString())) {
+                leadScoresMap.set(`${l.studentId.toString()}-${l.academicYear}`, l);
+            }
+        });
+        const commScoresMap = new Map();
+        commScores.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString())) {
+                commScoresMap.set(`${c.studentId.toString()}-${c.academicYear}`, c);
+            }
+        });
+        const coScoresMap = new Map();
+        coScores.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString())) {
+                coScoresMap.set(`${c.studentId.toString()}-${c.academicYear}`, c);
+            }
+        });
+        const extraScoresMap = new Map();
+        extraScores.forEach(e => {
+            if (studentIdsSet.has(e.studentId.toString())) {
+                extraScoresMap.set(`${e.studentId.toString()}-${e.academicYear}`, e);
+            }
+        });
+        const fitScoresMap = new Map();
+        fitScores.forEach(f => {
+            if (studentIdsSet.has(f.studentId.toString())) {
+                fitScoresMap.set(`${f.studentId.toString()}-${f.academicYear}`, f);
+            }
+        });
+        const weights = {
+            1: { cgpa: 35, attendance: 10, communication: 10, coding: 10, extracurricular: 10, certifications: 5, projects: 5, cocurricular: 5, leadership: 5, sports: 5, publications: 0, crtAttendance: 0, crtPerformance: 0, placementPrep: 0 },
+            2: { cgpa: 30, attendance: 10, communication: 10, coding: 10, extracurricular: 5, certifications: 5, projects: 5, cocurricular: 5, leadership: 5, sports: 5, publications: 5, crtAttendance: 5, crtPerformance: 0, placementPrep: 0 },
+            3: { cgpa: 25, attendance: 5, communication: 5, coding: 5, extracurricular: 5, certifications: 10, projects: 10, cocurricular: 5, leadership: 5, sports: 0, publications: 10, crtAttendance: 5, crtPerformance: 10, placementPrep: 0 },
+            4: { cgpa: 20, attendance: 0, communication: 5, coding: 5, extracurricular: 5, certifications: 10, projects: 15, cocurricular: 5, leadership: 0, sports: 0, publications: 10, crtAttendance: 5, crtPerformance: 10, placementPrep: 10 }
+        };
+        const getCgpaLookupPct = (cgpa) => {
+            if (cgpa > 9.0)
+                return 100;
+            if (cgpa >= 8.5)
+                return 90;
+            if (cgpa >= 8.0)
+                return 80;
+            if (cgpa >= 7.5)
+                return 70;
+            if (cgpa >= 7.0)
+                return 60;
+            return 50;
+        };
+        const getAttendanceLookupPct = (pct) => {
+            if (pct > 90)
+                return 100;
+            if (pct >= 80)
+                return 90;
+            if (pct >= 75)
+                return 80;
+            if (pct >= 70)
+                return 70;
+            if (pct >= 65)
+                return 60;
+            return 50;
+        };
+        const getCrtAttendanceMult = (pct) => {
+            if (pct > 90)
+                return 1.0;
+            if (pct >= 80)
+                return 0.8;
+            if (pct >= 70)
+                return 0.6;
+            return 0.5;
+        };
+        const getCrtPerformanceMult = (score) => {
+            if (score > 90)
+                return 1.0;
+            if (score >= 80)
+                return 0.9;
+            if (score >= 70)
+                return 0.8;
+            if (score >= 60)
+                return 0.7;
+            return 0.0;
+        };
+        const computeYearScoreVal = (sId, roll, y) => {
+            const semesters = [2 * y - 1, 2 * y];
+            const studentAc = academicsMap.get(sId)?.filter(ac => semesters.includes(ac.semester)) || [];
+            const studentAtt = attendanceMap.get(sId)?.filter(att => semesters.includes(att.semester)) || [];
+            const match = roll.match(/^(\d{2})/);
+            const admissionYear = match ? 2000 + parseInt(match[1]) : new Date().getFullYear() - 3;
+            const startDate = new Date(`${admissionYear + y - 1}-07-01T00:00:00.000Z`);
+            const endDate = new Date(`${admissionYear + y}-06-30T23:59:59.999Z`);
+            const studentAch = achievementsMap.get(sId)?.filter(ach => ach.date >= startDate && ach.date <= endDate) || [];
+            const yearWeights = weights[y];
+            const breakdown = {};
+            if (yearWeights.cgpa > 0) {
+                const sgpas = studentAc.map(r => r.sgpa).filter(Boolean);
+                const avgCgpa = sgpas.length > 0 ? sgpas.reduce((a, b) => a + b, 0) / sgpas.length : 0;
+                const lookupPct = getCgpaLookupPct(avgCgpa);
+                breakdown.cgpa = Number(((lookupPct / 100) * yearWeights.cgpa).toFixed(2));
+            }
+            else {
+                breakdown.cgpa = 0;
+            }
+            if (yearWeights.attendance > 0) {
+                const totalClasses = studentAtt.reduce((acc, curr) => acc + curr.total, 0);
+                const totalAttended = studentAtt.reduce((acc, curr) => acc + curr.attended, 0);
+                const attendancePct = totalClasses > 0 ? (totalAttended / totalClasses) * 100 : 0;
+                const lookupPct = getAttendanceLookupPct(attendancePct);
+                breakdown.attendance = Number(((lookupPct / 100) * yearWeights.attendance).toFixed(2));
+            }
+            else {
+                breakdown.attendance = 0;
+            }
+            breakdown.communication = yearWeights.communication > 0 ? (commScoresMap.get(`${sId}-${y}`)?.score || 0) : 0;
+            breakdown.coding = yearWeights.coding > 0 ? (codingScoresMap.get(`${sId}-${y}`)?.score || 0) : 0;
+            breakdown.extracurricular = yearWeights.extracurricular > 0 ? (extraScoresMap.get(`${sId}-${y}`)?.score || 0) : 0;
+            breakdown.certifications = yearWeights.certifications > 0 ? Math.min(certScoresMap.get(`${sId}-${y}`)?.score || 0, yearWeights.certifications) : 0;
+            breakdown.projects = yearWeights.projects > 0 ? Math.min(projScoresMap.get(`${sId}-${y}`)?.score || 0, yearWeights.projects) : 0;
+            breakdown.cocurricular = yearWeights.cocurricular > 0 ? (coScoresMap.get(`${sId}-${y}`)?.score || 0) : 0;
+            breakdown.leadership = yearWeights.leadership > 0 ? (leadScoresMap.get(`${sId}-${y}`)?.score || 0) : 0;
+            breakdown.sports = yearWeights.sports > 0 ? (fitScoresMap.get(`${sId}-${y}`)?.score || 0) : 0;
+            if (yearWeights.publications > 0) {
+                let pubPoints = 0;
+                studentAch.forEach(ach => {
+                    if (ach.type === 'RESEARCH_PAPER' || ach.type === 'INTERNSHIP')
+                        pubPoints += 5;
+                });
+                breakdown.publications = Math.min(pubPoints, yearWeights.publications);
+            }
+            else {
+                breakdown.publications = 0;
+            }
+            if (yearWeights.crtAttendance > 0) {
+                const crtAttends = studentAc.map(r => r.crtAttendance).filter(val => val !== undefined && val !== null);
+                const avgCrtAtt = crtAttends.length > 0 ? crtAttends.reduce((a, b) => a + b, 0) / crtAttends.length : 0;
+                const multiplier = getCrtAttendanceMult(avgCrtAtt);
+                breakdown.crtAttendance = Number((multiplier * yearWeights.crtAttendance).toFixed(2));
+            }
+            else {
+                breakdown.crtAttendance = 0;
+            }
+            if (yearWeights.crtPerformance > 0) {
+                const crtPerfList = studentAc.map(r => r.crtPerformance).filter(val => val !== undefined && val !== null);
+                const avgCrtPerf = crtPerfList.length > 0 ? crtPerfList.reduce((a, b) => a + b, 0) / crtPerfList.length : 0;
+                const multiplier = getCrtPerformanceMult(avgCrtPerf);
+                breakdown.crtPerformance = Number((multiplier * yearWeights.crtPerformance).toFixed(2));
+            }
+            else {
+                breakdown.crtPerformance = 0;
+            }
+            if (yearWeights.placementPrep > 0) {
+                const hasPrep = studentAch.some(ach => {
+                    const text = `${ach.title} ${ach.description}`.toLowerCase();
+                    return text.match(/gre|gate|toefl|ielts|placement|offer letter|selected|hired/i);
+                });
+                breakdown.placementPrep = hasPrep ? yearWeights.placementPrep : 0;
+            }
+            else {
+                breakdown.placementPrep = 0;
+            }
+            const score = Object.values(breakdown).reduce((a, b) => a + b, 0);
+            return Number(score.toFixed(2));
+        };
+        const computeOverallScoreVal = (sId, roll) => {
+            const studentAc = academicsMap.get(sId) || [];
+            if (studentAc.length === 0)
+                return 0;
+            const studentSemesters = studentAc.map(a => a.semester);
+            const completedYears = [];
+            if (studentSemesters.some(s => s === 1 || s === 2))
+                completedYears.push(1);
+            if (studentSemesters.some(s => s === 3 || s === 4))
+                completedYears.push(2);
+            if (studentSemesters.some(s => s === 5 || s === 6))
+                completedYears.push(3);
+            if (studentSemesters.some(s => s === 7 || s === 8))
+                completedYears.push(4);
+            let sum = 0;
+            for (const yr of completedYears) {
+                sum += computeYearScoreVal(sId, roll, yr);
+            }
+            return completedYears.length > 0 ? Number((sum / completedYears.length).toFixed(2)) : 0;
+        };
+        let totalCGPASum = 0;
+        let totalAttendancePctSum = 0;
+        let studentWithStatsCount = 0;
+        let totalBacklogsCount = 0;
+        let totalRGrades = 0;
+        let totalIGrades = 0;
+        let studentCountByYear = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        let studentsOverPerformance = { excellent: 0, good: 0, average: 0, poor: 0 };
+        const cgpaVsAttendance = [];
+        const cgpaBins = { '9-10': 0, '8-9': 0, '7-8': 0, '6-7': 0, '<6': 0 };
+        const attendanceBySem = {};
+        let attHigh = 0, attMod = 0, attGood = 0;
+        let cgpaHigh = 0, cgpaMod = 0, cgpaGood = 0;
+        let iHigh = 0, iMod = 0, iGood = 0;
+        let rHigh = 0, rMod = 0, rGood = 0;
+        let crtHigh = 0, crtMod = 0, crtGood = 0;
+        let placedCount = 0;
+        let placementReadyCount = 0;
+        let certScoreSum = 0, certScoreCount = 0;
+        let codingScoreSum = 0, codingScoreCount = 0;
+        let projectScoreSum = 0, projectScoreCount = 0;
+        let leadershipScoreSum = 0, leadershipScoreCount = 0;
+        let commScoreSum = 0, commScoreCount = 0;
+        let coScoreSum = 0, coScoreCount = 0;
+        let extraScoreSum = 0, extraScoreCount = 0;
+        let sportsScoreSum = 0, sportsScoreCount = 0;
+        let profileScoreSum = 0;
+        const deptStats = {};
         for (const student of students) {
-            const sidStr = student._id.toString();
-            const studentAcademics = academicsMap.get(sidStr) || [];
-            const cgpa = studentAcademics.length > 0 ? calculateCGPA(studentAcademics) : null;
-            const studentAttendance = attendanceMap.get(sidStr) || [];
-            const attendancePct = studentAttendance.length > 0 ? calculateAttendancePct(studentAttendance) : null;
+            studentCountByYear[student.year] = (studentCountByYear[student.year] || 0) + 1;
+            const sIdStr = student._id.toString();
+            const studentAc = academicsMap.get(sIdStr) || [];
+            const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null);
+            const cgpa = sgpas.length > 0 ? Number((sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2)) : null;
+            const activeBacklogs = studentAc.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
+            const rGrades = studentAc.reduce((acc, curr) => acc + (curr.rGradeCount || 0), 0);
+            const iGrades = studentAc.reduce((acc, curr) => acc + (curr.iGradeCount || 0), 0);
+            totalBacklogsCount += activeBacklogs;
+            totalRGrades += rGrades;
+            totalIGrades += iGrades;
+            const studentAtt = attendanceMap.get(sIdStr) || [];
+            const totalClasses = studentAtt.reduce((acc, curr) => acc + curr.total, 0);
+            const totalAttended = studentAtt.reduce((acc, curr) => acc + curr.attended, 0);
+            const attendancePct = totalClasses > 0 ? Number(((totalAttended / totalClasses) * 100).toFixed(1)) : null;
+            studentAtt.forEach(att => {
+                if (!attendanceBySem[att.semester]) {
+                    attendanceBySem[att.semester] = { attended: 0, total: 0 };
+                }
+                attendanceBySem[att.semester].attended += att.attended;
+                attendanceBySem[att.semester].total += att.total;
+            });
+            if (cgpa !== null) {
+                totalCGPASum += cgpa;
+                if (cgpa >= 9.0)
+                    cgpaBins['9-10']++;
+                else if (cgpa >= 8.0)
+                    cgpaBins['8-9']++;
+                else if (cgpa >= 7.0)
+                    cgpaBins['7-8']++;
+                else if (cgpa >= 6.0)
+                    cgpaBins['6-7']++;
+                else
+                    cgpaBins['<6']++;
+            }
+            else {
+                cgpaBins['<6']++;
+            }
+            if (attendancePct !== null) {
+                totalAttendancePctSum += attendancePct;
+            }
+            if (cgpa !== null || attendancePct !== null) {
+                studentWithStatsCount++;
+                if (cgpa !== null && attendancePct !== null) {
+                    cgpaVsAttendance.push({
+                        rollNumber: student.rollNumber,
+                        name: student.userId?.name || 'Student',
+                        cgpa,
+                        attendance: attendancePct,
+                    });
+                }
+            }
             let isPlaced = false;
             let salaryPackage = 0;
             for (const comp of companies) {
-                const applicant = comp.applicants.find(a => a.studentId.toString() === sidStr);
+                const applicant = comp.applicants?.find((a) => a.studentId.toString() === sIdStr);
                 if (applicant && applicant.status === 'SELECTED') {
                     isPlaced = true;
                     salaryPackage = comp.packageAmount;
@@ -441,7 +1446,106 @@ const getInstitutionDashboard = async (req, res) => {
             }
             if (isPlaced)
                 placedCount++;
-            const dept = student.department;
+            const overallProfileScore = computeOverallScoreVal(sIdStr, student.rollNumber);
+            profileScoreSum += overallProfileScore;
+            const hasBacklogs = activeBacklogs > 0;
+            const isLowAttendance = attendancePct !== null && attendancePct < 75;
+            const isLowCGPA = cgpa !== null && cgpa < 7.0;
+            if (!hasBacklogs && !isLowAttendance && !isLowCGPA && overallProfileScore >= 70) {
+                placementReadyCount++;
+            }
+            if (attendancePct !== null) {
+                if (attendancePct < 75)
+                    attHigh++;
+                else if (attendancePct < 85)
+                    attMod++;
+                else
+                    attGood++;
+            }
+            else {
+                attGood++;
+            }
+            if (cgpa !== null) {
+                if (cgpa < 6.5)
+                    cgpaHigh++;
+                else if (cgpa < 7.5)
+                    cgpaMod++;
+                else
+                    cgpaGood++;
+            }
+            else {
+                cgpaGood++;
+            }
+            if (iGrades > 2)
+                iHigh++;
+            else if (iGrades >= 1)
+                iMod++;
+            else
+                iGood++;
+            if (rGrades > 1)
+                rHigh++;
+            else if (rGrades === 1)
+                rMod++;
+            else
+                rGood++;
+            const crtPerfs = studentAc.map(r => r.crtPerformance).filter(val => val !== undefined && val !== null);
+            const avgCrtPerf = crtPerfs.length > 0 ? crtPerfs.reduce((a, b) => a + b, 0) / crtPerfs.length : 0;
+            if (avgCrtPerf > 0) {
+                if (avgCrtPerf < 50)
+                    crtHigh++;
+                else if (avgCrtPerf < 70)
+                    crtMod++;
+                else
+                    crtGood++;
+            }
+            else {
+                crtGood++;
+            }
+            const keys = Array.from({ length: 4 }, (_, index) => `${sIdStr}-${index + 1}`);
+            keys.forEach(k => {
+                const cert = certScoresMap.get(k);
+                if (cert) {
+                    certScoreSum += cert.score;
+                    certScoreCount++;
+                }
+                const coding = codingScoresMap.get(k);
+                if (coding) {
+                    codingScoreSum += coding.score;
+                    codingScoreCount++;
+                }
+                const proj = projScoresMap.get(k);
+                if (proj) {
+                    projectScoreSum += proj.score;
+                    projectScoreCount++;
+                }
+                const lead = leadScoresMap.get(k);
+                if (lead) {
+                    leadershipScoreSum += lead.score;
+                    leadershipScoreCount++;
+                }
+                const comm = commScoresMap.get(k);
+                if (comm) {
+                    commScoreSum += comm.score;
+                    commScoreCount++;
+                }
+                const co = coScoresMap.get(k);
+                if (co) {
+                    coScoreSum += co.score;
+                    coScoreCount++;
+                }
+                const extra = extraScoresMap.get(k);
+                if (extra) {
+                    extraScoreSum += extra.score;
+                    extraScoreCount++;
+                }
+                const sports = fitScoresMap.get(k);
+                if (sports) {
+                    sportsScoreSum += sports.score;
+                    sportsScoreCount++;
+                }
+            });
+            // Dept comparisons stats calculation
+            const dept = student.department || 'Other';
             if (!deptStats[dept]) {
                 deptStats[dept] = {
                     name: dept,
@@ -452,31 +1556,26 @@ const getInstitutionDashboard = async (req, res) => {
                     attendanceCount: 0,
                     placedCount: 0,
                     totalSalary: 0,
+                    overallScoreSum: 0,
                 };
             }
             const dStat = deptStats[dept];
             dStat.studentCount++;
+            dStat.overallScoreSum += overallProfileScore;
             if (cgpa !== null) {
                 dStat.cgpaSum += cgpa;
                 dStat.cgpaCount++;
-                totalCGPASum += cgpa;
             }
             if (attendancePct !== null) {
                 dStat.attendanceSum += attendancePct;
                 dStat.attendanceCount++;
-                totalAttendanceSum += attendancePct;
-            }
-            if (cgpa !== null || attendancePct !== null) {
-                studentStatsCount++;
             }
             if (isPlaced) {
                 dStat.placedCount++;
                 dStat.totalSalary += salaryPackage;
             }
         }
-        const overallCGPA = studentStatsCount > 0 ? Number((totalCGPASum / students.filter(s => s._id).length).toFixed(2)) : 0;
-        const overallAttendance = studentStatsCount > 0 ? Number((totalAttendanceSum / students.filter(s => s._id).length).toFixed(1)) : 0;
-        const departmentComparison = Object.keys(deptStats).map(key => {
+        const departmentsComparison = Object.keys(deptStats).map(key => {
             const d = deptStats[key];
             return {
                 department: d.name,
@@ -486,36 +1585,275 @@ const getInstitutionDashboard = async (req, res) => {
                 placedCount: d.placedCount,
                 placementRatePct: d.studentCount > 0 ? Number(((d.placedCount / d.studentCount) * 100).toFixed(1)) : 0,
                 avgSalaryLPA: d.placedCount > 0 ? Number((d.totalSalary / d.placedCount).toFixed(2)) : 0,
+                avgProfileScore: d.studentCount > 0 ? Number((d.overallScoreSum / d.studentCount).toFixed(2)) : 0,
             };
         });
-        const studentDistribution = students.reduce((acc, curr) => {
-            acc[curr.year] = (acc[curr.year] || 0) + 1;
-            return acc;
-        }, {});
-        const achievementSummary = achievements.reduce((acc, curr) => {
-            acc[curr.type] = (acc[curr.type] || 0) + 1;
-            return acc;
-        }, {});
-        let totalRGrades = 0;
-        let totalIGrades = 0;
-        for (const ac of allAcademics) {
-            totalRGrades += ac.rGradeCount || 0;
-            totalIGrades += ac.iGradeCount || 0;
-        }
+        const totalStudents = students.length;
+        const avgCGPA = studentWithStatsCount > 0 ? Number((totalCGPASum / studentWithStatsCount).toFixed(2)) : 0;
+        const avgAttendance = studentWithStatsCount > 0 ? Number((totalAttendancePctSum / studentWithStatsCount).toFixed(1)) : 0;
+        const avgProfileScore = totalStudents > 0 ? Number((profileScoreSum / totalStudents).toFixed(2)) : 0;
+        const avgCertificationScore = certScoreCount > 0 ? Number((certScoreSum / certScoreCount).toFixed(2)) : 0;
+        const avgCodingScore = codingScoreCount > 0 ? Number((codingScoreSum / codingScoreCount).toFixed(2)) : 0;
+        const avgProjectScore = projectScoreCount > 0 ? Number((projectScoreSum / projectScoreCount).toFixed(2)) : 0;
+        const avgLeadershipScore = leadershipScoreCount > 0 ? Number((leadershipScoreSum / leadershipScoreCount).toFixed(2)) : 0;
+        const avgCommunicationScore = commScoreCount > 0 ? Number((commScoreSum / commScoreCount).toFixed(2)) : 0;
+        const avgCoCurricularScore = coScoreCount > 0 ? Number((coScoreSum / coScoreCount).toFixed(2)) : 0;
+        const avgExtraCurricularScore = extraScoreCount > 0 ? Number((extraScoreSum / extraScoreCount).toFixed(2)) : 0;
+        const avgPhysicalFitnessScore = sportsScoreCount > 0 ? Number((sportsScoreSum / sportsScoreCount).toFixed(2)) : 0;
+        const countStatusInArray = (arr, statusList) => {
+            const filtered = arr.filter(item => studentIdsSet.has(item.studentId.toString()));
+            return filtered.filter(item => statusList.includes(String(item.status).toUpperCase())).length;
+        };
+        const pendingApprovals = countStatusInArray(allAchievements, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allCertifications, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allProjects, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allCambridge, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allCoCurricular, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allExtraCurricular, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allSports, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allCoding, ['PENDING', 'UNDER_REVIEW']) +
+            countStatusInArray(allLeadership, ['PENDING', 'UNDER_REVIEW']);
+        const approvedAchievements = countStatusInArray(allAchievements, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allProjects, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allCambridge, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allCoCurricular, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allExtraCurricular, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allSports, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allCoding, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allLeadership, ['APPROVED', 'VERIFIED']);
+        const rejectedAchievements = countStatusInArray(allAchievements, ['REJECTED']) +
+            countStatusInArray(allCertifications, ['REJECTED']) +
+            countStatusInArray(allProjects, ['REJECTED']) +
+            countStatusInArray(allCambridge, ['REJECTED']) +
+            countStatusInArray(allCoCurricular, ['REJECTED']) +
+            countStatusInArray(allExtraCurricular, ['REJECTED']) +
+            countStatusInArray(allSports, ['REJECTED']) +
+            countStatusInArray(allCoding, ['REJECTED']) +
+            countStatusInArray(allLeadership, ['REJECTED']);
+        const totalAchievements = pendingApprovals + approvedAchievements + rejectedAchievements;
+        const totalExtraCurricular = countStatusInArray(allExtraCurricular, ['APPROVED', 'VERIFIED']);
+        const totalCoCurricular = countStatusInArray(allCoCurricular, ['APPROVED', 'VERIFIED']);
+        const totalSports = countStatusInArray(allSports, ['APPROVED', 'VERIFIED']);
+        const totalNssNcc = extraCurricularList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
+            ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
+            String(c.activityName || c.description || '').match(/nss|ncc/i)).length;
+        const totalManagerial = leadershipList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
+            ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
+            String(c.role || c.description || '').match(/coordinator|lead|president|secretary/i)).length;
+        const starCodersList = new Set();
+        codingScores.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString()) && c.score >= 8) {
+                starCodersList.add(c.studentId.toString());
+            }
+        });
+        const totalStarCoders = starCodersList.size;
+        const totalGreIelts = certificationsList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
+            ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
+            String(c.title || c.issuer || '').match(/gre|ielts|toefl|gate/i)).length;
+        const totalCertifications = countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']);
+        const totalProjects = countStatusInArray(allProjects, ['APPROVED', 'VERIFIED']);
+        const crtPerfs = allAcademics.filter(r => studentIdsSet.has(r.studentId.toString())).map(r => r.crtPerformance).filter(val => val !== undefined && val !== null && val > 0);
+        const avgCrtPerformance = crtPerfs.length > 0 ? Math.round(crtPerfs.reduce((a, b) => a + b, 0) / crtPerfs.length) : 0;
+        const avgProjectScoreScaled = avgProjectScore > 0 ? (avgProjectScore / 15) * 100 : 0;
+        const avgCertificationScoreScaled = avgCertificationScore > 0 ? (avgCertificationScore / 10) * 100 : 0;
+        const avgCodingScoreScaled = avgCodingScore > 0 ? (avgCodingScore / 10) * 100 : 0;
+        const grePct = totalStudents > 0 ? (totalGreIelts / totalStudents) * 100 : 0;
+        const employabilityIndex = Math.round((avgCrtPerformance * 0.3) +
+            (avgProjectScoreScaled * 0.25) +
+            (avgCertificationScoreScaled * 0.2) +
+            (avgCodingScoreScaled * 0.1) +
+            (grePct * 0.15));
+        const employabilityBreakdown = [
+            { name: 'CRT Performance', value: Math.round(avgCrtPerformance * 0.3), color: '#3b82f6' },
+            { name: 'Projects', value: Math.round(avgProjectScoreScaled * 0.25), color: '#10b981' },
+            { name: 'Certifications', value: Math.round(avgCertificationScoreScaled * 0.2), color: '#f59e0b' },
+            { name: 'Star Coder', value: Math.round(avgCodingScoreScaled * 0.1), color: '#8b5cf6' },
+            { name: 'GRE / IELTS', value: Math.round(grePct * 0.15), color: '#ec4899' }
+        ];
+        let employabilityLabel = 'Poor';
+        if (employabilityIndex >= 85)
+            employabilityLabel = 'Excellent';
+        else if (employabilityIndex >= 70)
+            employabilityLabel = 'Good';
+        else if (employabilityIndex >= 50)
+            employabilityLabel = 'Average';
+        const placementReadiness = totalStudents > 0 ? Math.round((placementReadyCount / totalStudents) * 100) : 0;
+        const higherStudiesPct = totalStudents > 0 ? Math.round((totalGreIelts / totalStudents) * 100) : 0;
+        const cgpaDistribution = [
+            { name: '9-10', count: cgpaBins['9-10'] },
+            { name: '8-9', count: cgpaBins['8-9'] },
+            { name: '7-8', count: cgpaBins['7-8'] },
+            { name: '6-7', count: cgpaBins['6-7'] },
+            { name: '<6', count: cgpaBins['<6'] }
+        ];
+        const attendanceTrend = Object.keys(attendanceBySem).sort().map(sem => {
+            const { attended, total } = attendanceBySem[Number(sem)];
+            return {
+                sem: `Sem ${sem}`,
+                pct: total > 0 ? Math.round((attended / total) * 100) : 0
+            };
+        });
+        const participationOverview = [
+            { name: 'Co-Curricular', count: totalCoCurricular },
+            { name: 'Extra-Curricular', count: totalExtraCurricular },
+            { name: 'Sports', count: totalSports },
+            { name: 'NSS / NCC', count: totalNssNcc },
+            { name: 'Managerial', count: totalManagerial }
+        ];
+        const totalVer = approvedAchievements || 1;
+        const activityPercentage = [
+            { name: 'Co-Curricular', value: Number(((totalCoCurricular / totalVer) * 100).toFixed(1)), color: '#3b82f6' },
+            { name: 'Extra-Curricular', value: Number(((totalExtraCurricular / totalVer) * 100).toFixed(1)), color: '#ec4899' },
+            { name: 'Sports', value: Number(((totalSports / totalVer) * 100).toFixed(1)), color: '#10b981' },
+            { name: 'NSS / NCC', value: Number(((totalNssNcc / totalVer) * 100).toFixed(1)), color: '#06b6d4' },
+            { name: 'Managerial', value: Number(((totalManagerial / totalVer) * 100).toFixed(1)), color: '#f59e0b' },
+            { name: 'Others', value: Number(((Math.max(0, approvedAchievements - (totalCoCurricular + totalExtraCurricular + totalSports)) / totalVer) * 100).toFixed(1)), color: '#8b5cf6' }
+        ];
+        const goodCgpaCount = students.filter(s => {
+            const studentAc = academicsMap.get(s._id.toString()) || [];
+            const sgpas = studentAc.map(r => r.sgpa).filter(Boolean);
+            const cgpa = sgpas.length > 0 ? sgpas.reduce((a, b) => a + b, 0) / sgpas.length : 0;
+            return cgpa >= 7.0 && cgpa < 8.0;
+        }).length;
+        const avgCgpaCount = students.filter(s => {
+            const studentAc = academicsMap.get(s._id.toString()) || [];
+            const sgpas = studentAc.map(r => r.sgpa).filter(Boolean);
+            const cgpa = sgpas.length > 0 ? sgpas.reduce((a, b) => a + b, 0) / sgpas.length : 0;
+            return cgpa >= 6.0 && cgpa < 7.0;
+        }).length;
+        const poorCgpaCount = students.filter(s => {
+            const studentAc = academicsMap.get(s._id.toString()) || [];
+            const sgpas = studentAc.map(r => r.sgpa).filter(Boolean);
+            const cgpa = sgpas.length > 0 ? sgpas.reduce((a, b) => a + b, 0) / sgpas.length : 0;
+            return cgpa > 0 && cgpa < 6.0;
+        }).length;
+        const totalMix = (totalIGrades + totalRGrades + goodCgpaCount + avgCgpaCount + poorCgpaCount) || 1;
+        const academicPerformanceMix = [
+            { name: 'I Grades', value: Number(((totalIGrades / totalMix) * 100).toFixed(1)), color: '#3b82f6' },
+            { name: 'R Grades', value: Number(((totalRGrades / totalMix) * 100).toFixed(1)), color: '#ef4444' },
+            { name: 'Good (7-8)', value: Number(((goodCgpaCount / totalMix) * 100).toFixed(1)), color: '#f59e0b' },
+            { name: 'Average (6-7)', value: Number(((avgCgpaCount / totalMix) * 100).toFixed(1)), color: '#10b981' },
+            { name: 'Needs Improvement (<6)', value: Number(((poorCgpaCount / totalMix) * 100).toFixed(1)), color: '#8b5cf6' }
+        ];
+        const crtBins = { '90-100': 0, '80-90': 0, '70-80': 0, '60-70': 0, '<60': 0 };
+        allAcademics.forEach(r => {
+            if (studentIdsSet.has(r.studentId.toString())) {
+                const crt = r.crtPerformance;
+                if (crt !== undefined && crt !== null && crt > 0) {
+                    if (crt >= 90)
+                        crtBins['90-100']++;
+                    else if (crt >= 80)
+                        crtBins['80-90']++;
+                    else if (crt >= 70)
+                        crtBins['70-80']++;
+                    else if (crt >= 60)
+                        crtBins['60-70']++;
+                    else
+                        crtBins['<60']++;
+                }
+            }
+        });
+        const crtPerformanceDistribution = [
+            { range: '90-100', count: crtBins['90-100'] },
+            { range: '80-90', count: crtBins['80-90'] },
+            { range: '70-80', count: crtBins['70-80'] },
+            { range: '60-70', count: crtBins['60-70'] },
+            { range: '<60', count: crtBins['<60'] }
+        ];
+        const riskAnalysis = {
+            attendance: {
+                highCount: attHigh,
+                highPct: totalStudents > 0 ? Number(((attHigh / totalStudents) * 100).toFixed(1)) : 0,
+                modCount: attMod,
+                modPct: totalStudents > 0 ? Number(((attMod / totalStudents) * 100).toFixed(1)) : 0,
+                goodCount: attGood,
+                goodPct: totalStudents > 0 ? Number(((attGood / totalStudents) * 100).toFixed(1)) : 0,
+            },
+            cgpa: {
+                highCount: cgpaHigh,
+                highPct: totalStudents > 0 ? Number(((cgpaHigh / totalStudents) * 100).toFixed(1)) : 0,
+                modCount: cgpaMod,
+                modPct: totalStudents > 0 ? Number(((cgpaMod / totalStudents) * 100).toFixed(1)) : 0,
+                goodCount: cgpaGood,
+                goodPct: totalStudents > 0 ? Number(((cgpaGood / totalStudents) * 100).toFixed(1)) : 0,
+            },
+            igrades: {
+                highCount: iHigh,
+                highPct: totalStudents > 0 ? Number(((iHigh / totalStudents) * 100).toFixed(1)) : 0,
+                modCount: iMod,
+                modPct: totalStudents > 0 ? Number(((iMod / totalStudents) * 100).toFixed(1)) : 0,
+                goodCount: iGood,
+                goodPct: totalStudents > 0 ? Number(((iGood / totalStudents) * 100).toFixed(1)) : 0,
+            },
+            rgrades: {
+                highCount: rHigh,
+                highPct: totalStudents > 0 ? Number(((rHigh / totalStudents) * 100).toFixed(1)) : 0,
+                modCount: rMod,
+                modPct: totalStudents > 0 ? Number(((rMod / totalStudents) * 100).toFixed(1)) : 0,
+                goodCount: rGood,
+                goodPct: totalStudents > 0 ? Number(((rGood / totalStudents) * 100).toFixed(1)) : 0,
+            },
+            crt: {
+                highCount: crtHigh,
+                highPct: totalStudents > 0 ? Number(((crtHigh / totalStudents) * 100).toFixed(1)) : 0,
+                modCount: crtMod,
+                modPct: totalStudents > 0 ? Number(((crtMod / totalStudents) * 100).toFixed(1)) : 0,
+                goodCount: crtGood,
+                goodPct: totalStudents > 0 ? Number(((crtGood / totalStudents) * 100).toFixed(1)) : 0,
+            },
+        };
+        const studentDistribution = {
+            '1': studentCountByYear[1] || 0,
+            '2': studentCountByYear[2] || 0,
+            '3': studentCountByYear[3] || 0,
+            '4': studentCountByYear[4] || 0
+        };
         res.status(200).json({
             summary: {
-                totalStudents: students.length,
-                overallCGPA,
-                overallAttendance,
-                placementRatePct: students.length > 0 ? Number(((placedCount / students.length) * 100).toFixed(1)) : 0,
-                totalAchievements: achievements.length,
+                totalStudents,
+                avgCGPA,
+                overallCGPA: avgCGPA,
+                overallAttendance: avgAttendance,
+                avgProfileScore,
+                placementRatePct: totalStudents > 0 ? Number(((placedCount / totalStudents) * 100).toFixed(1)) : 0,
+                totalAchievements,
                 totalCompaniesVisiting: companies.length,
                 totalRGrades,
                 totalIGrades,
+                totalExtraCurricular,
+                totalCoCurricular,
+                totalSports,
+                totalNssNcc,
+                totalManagerial,
+                totalStarCoders,
+                totalGreIelts,
+                totalCertifications,
+                totalProjects,
+                avgCrtPerformance,
+                employabilityIndex,
+                employabilityLabel,
+                placementReadiness,
+                placementReadyCount,
+                higherStudiesPct,
+                totalFaculty,
+                totalHODs,
+                pendingApprovals,
+                approvedAchievements,
+                rejectedAchievements
             },
-            departmentComparison,
+            departmentsComparison,
+            departmentComparison: departmentsComparison,
             studentDistribution,
-            achievementSummary,
+            cgpaDistribution,
+            attendanceTrend,
+            employabilityBreakdown,
+            participationOverview,
+            activityPercentage,
+            academicPerformanceMix,
+            crtPerformanceDistribution,
+            riskAnalysis,
+            lastUpdated: new Date()
         });
     }
     catch (error) {

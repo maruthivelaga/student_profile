@@ -24,13 +24,19 @@ export const Search: React.FC = () => {
   const [results, setResults] = useState<any[]>([]);
 
   // Advanced Filters
-  const [department, setDepartment] = useState('ALL');
+  const [department, setDepartment] = useState(user?.role === 'HOD' ? (user?.department || 'ALL') : 'ALL');
   const [branch, setBranch] = useState('ALL');
   const [year, setYear] = useState('ALL');
   const [semester, setSemester] = useState('ALL');
   const [placementStatus, setPlacementStatus] = useState('ALL');
   const [verificationStatus, setVerificationStatus] = useState('ALL');
   const [achievementType, setAchievementType] = useState('ALL');
+
+  useEffect(() => {
+    if (user?.role === 'HOD' && user?.department) {
+      setDepartment(user.department);
+    }
+  }, [user]);
 
   const executeSearch = async () => {
     try {
@@ -56,8 +62,12 @@ export const Search: React.FC = () => {
   };
 
   useEffect(() => {
-    executeSearch();
-  }, [searchType, department, branch, year, semester, placementStatus, verificationStatus, achievementType]);
+    const delayDebounceFn = setTimeout(() => {
+      executeSearch();
+    }, 300);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [query, searchType, department, branch, year, semester, placementStatus, verificationStatus, achievementType]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,9 +98,16 @@ export const Search: React.FC = () => {
         'Department': student.department,
         'Year': student.year,
         'Section': student.section,
+        'Faculty Mentor': student.counselorName || 'Not Assigned',
         'CGPA': student.cgpa,
         'Attendance (%)': student.attendancePct,
         'Active Backlogs': student.activeBacklogs,
+        'Overall Profile Score': student.overallScore || 0,
+        'Profile Completion (%)': student.profileCompletion || 0,
+        'Total Achievements': student.totalAchievements || 0,
+        'Pending Approvals': student.pendingAchievements || 0,
+        'Approved Achievements': student.approvedAchievements || 0,
+        'Rejected Achievements': student.rejectedAchievements || 0,
         'Eligibility': student.isEligible ? 'Eligible' : 'Ineligible',
         'Placement Status': student.isPlaced ? 'Placed' : 'Not Placed',
         'Placed Company': student.placedCompany || 'N/A',
@@ -123,7 +140,13 @@ export const Search: React.FC = () => {
     let rows = [];
 
     if (searchType === 'students') {
-      headers = ['Roll Number', 'Name', 'Email', 'Branch', 'Department', 'Year', 'Section', 'CGPA', 'Attendance', 'Backlogs', 'Eligibility', 'Status', 'Company', 'Package'];
+      headers = [
+        'Roll Number', 'Name', 'Email', 'Branch', 'Department', 'Year', 'Section',
+        'Faculty Mentor', 'CGPA', 'Attendance', 'Backlogs',
+        'Overall Profile Score', 'Profile Completion', 'Total Achievements',
+        'Pending Approvals', 'Approved Achievements', 'Rejected Achievements',
+        'Eligibility', 'Status', 'Company', 'Package'
+      ];
       rows = results.map((s: any) => [
         s.rollNumber,
         s.name,
@@ -132,9 +155,16 @@ export const Search: React.FC = () => {
         s.department,
         s.year,
         s.section,
+        s.counselorName || 'Not Assigned',
         s.cgpa,
         s.attendancePct,
         s.activeBacklogs,
+        s.overallScore || 0,
+        s.profileCompletion || 0,
+        s.totalAchievements || 0,
+        s.pendingAchievements || 0,
+        s.approvedAchievements || 0,
+        s.rejectedAchievements || 0,
         s.isEligible ? 'Eligible' : 'Ineligible',
         s.isPlaced ? 'Placed' : 'Not Placed',
         s.placedCompany || 'N/A',
@@ -217,11 +247,13 @@ export const Search: React.FC = () => {
                   <select
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:border-primary"
+                    disabled={user?.role === 'HOD'}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 disabled:opacity-75 disabled:cursor-not-allowed focus:outline-none focus:border-primary"
                   >
                     <option value="ALL">All Departments</option>
-                    <option value="Engineering">Engineering</option>
-                    <option value="Science">Science</option>
+                    <option value="Computer Science & Engineering">Computer Science & Engineering</option>
+                    <option value="Electronics & Communication Engineering">Electronics & Communication Engineering</option>
+                    <option value="Information Technology">Information Technology</option>
                   </select>
                 </div>
 

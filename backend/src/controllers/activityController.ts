@@ -37,7 +37,10 @@ export const submitActivityCert = async (req: AuthenticatedRequest, res: Respons
       return;
     }
 
-    const { activityName, category, activityLevel, provider, certificateNumber, issueDate, academicYear } = req.body;
+    const rawYear = req.headers['x-academic-year'];
+    const academicYear = rawYear ? Number(rawYear) : (req.body.academicYear ? Number(req.body.academicYear) : undefined);
+
+    const { activityName, category, activityLevel, provider, certificateNumber, issueDate } = req.body;
 
     if (!activityName || !category || !activityLevel || !provider || !issueDate || !academicYear) {
       res.status(400).json({ message: 'Missing required fields: activityName, category, activityLevel, provider, issueDate, academicYear.' });
@@ -267,6 +270,11 @@ export const updateActivityCert = async (req: AuthenticatedRequest, res: Respons
 
     const previousAcademicYear = certification.academicYear;
 
+    if (academicYear && Number(academicYear) !== previousAcademicYear) {
+      res.status(400).json({ message: 'Academic Year is immutable and cannot be changed.' });
+      return;
+    }
+
     certification.activityName = activityName || certification.activityName;
     certification.category = category || certification.category;
     certification.provider = provider || certification.provider;
@@ -279,7 +287,6 @@ export const updateActivityCert = async (req: AuthenticatedRequest, res: Respons
       certification.studentSelectedLevel = activityLevel;
       certification.calculatedScore = await lookupActivityScore(activityLevel);
     }
-    certification.academicYear = academicYear ? Number(academicYear) : certification.academicYear;
 
     if (req.file) {
       certification.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;

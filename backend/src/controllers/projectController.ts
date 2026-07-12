@@ -34,6 +34,9 @@ export const submitProject = async (req: AuthenticatedRequest, res: Response): P
       return;
     }
 
+    const rawYear = req.headers['x-academic-year'];
+    const academicYear = rawYear ? Number(rawYear) : (req.body.academicYear ? Number(req.body.academicYear) : undefined);
+
     const {
       projectTitle,
       projectDescription,
@@ -43,7 +46,6 @@ export const submitProject = async (req: AuthenticatedRequest, res: Response): P
       teamMembers,
       repositoryUrl,
       demoUrl,
-      academicYear,
     } = req.body;
 
     if (!projectTitle || !projectDescription || !projectLevel || !projectDuration || !teamMembers || !academicYear) {
@@ -298,6 +300,11 @@ export const updateProject = async (req: AuthenticatedRequest, res: Response): P
 
     const previousAcademicYear = project.academicYear;
 
+    if (academicYear && Number(academicYear) !== previousAcademicYear) {
+      res.status(400).json({ message: 'Academic Year is immutable and cannot be changed.' });
+      return;
+    }
+
     project.projectTitle = projectTitle || project.projectTitle;
     project.projectDescription = projectDescription || project.projectDescription;
     project.projectDuration = projectDuration || project.projectDuration;
@@ -314,8 +321,6 @@ export const updateProject = async (req: AuthenticatedRequest, res: Response): P
     if (technologiesUsed !== undefined) {
       project.technologiesUsed = parseList(technologiesUsed);
     }
-
-    project.academicYear = academicYear ? Number(academicYear) : project.academicYear;
 
     const supportingDocuments = buildUploadedFiles(req);
     if (supportingDocuments.length > 0) {

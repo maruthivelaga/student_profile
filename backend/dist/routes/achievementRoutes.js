@@ -8,5 +8,5 @@ const router = (0, express_1.Router)();
 router.post('/', auth_1.protect, (0, auth_1.restrictTo)('STUDENT'), upload_1.upload.single('document'), achievementController_1.submitAchievement);
 router.get('/student', auth_1.protect, (0, auth_1.restrictTo)('STUDENT'), achievementController_1.getStudentAchievements);
 router.get('/pending', auth_1.protect, (0, auth_1.restrictTo)('FACULTY', 'HOD', 'ADMIN'), achievementController_1.getPendingAchievements);
-router.put('/:id/verify', auth_1.protect, (0, auth_1.restrictTo)('FACULTY', 'HOD', 'ADMIN'), achievementController_1.verifyAchievement);
+router.put('/:id/verify', auth_1.protect, (0, auth_1.restrictTo)('FACULTY', 'ADMIN'), achievementController_1.verifyAchievement);
 exports.default = router;

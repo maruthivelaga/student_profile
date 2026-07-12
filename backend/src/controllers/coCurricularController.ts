@@ -3,6 +3,7 @@ import CoCurricularActivity from '../models/CoCurricularActivity';
 import Student from '../models/Student';
 import Notification from '../models/Notification';
 import CoCurricularScore from '../models/CoCurricularScore';
+import ActivityScoreMap from '../models/ActivityScoreMap';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreCoCurricularScore } from '../services/coCurricularScoringService';
 
@@ -14,7 +15,13 @@ const fallbackScoreMap: Record<string, number> = {
   'National / International Level': 5,
 };
 
-const lookupScore = (level: string): number => {
+const lookupActivityScore = async (level: string): Promise<number> => {
+  try {
+    const mapRecord = await ActivityScoreMap.findOne({ level });
+    if (mapRecord) return mapRecord.score;
+  } catch (err) {
+    console.error('Failed to look up Activity score mappings from DB:', err);
+  }
   return fallbackScoreMap[level] || 1;
 };
 
@@ -25,7 +32,10 @@ export const submitCoCurricular = async (req: AuthenticatedRequest, res: Respons
       return;
     }
 
-    const { activityName, category, activityLevel, provider, certificateNumber, issueDate, academicYear } = req.body;
+    const rawYear = req.headers['x-academic-year'];
+    const academicYear = rawYear ? Number(rawYear) : (req.body.academicYear ? Number(req.body.academicYear) : undefined);
+
+    const { activityName, category, activityLevel, provider, certificateNumber, issueDate } = req.body;
 
     if (!activityName || !category || !activityLevel || !provider || !issueDate || !academicYear) {
       res.status(400).json({ message: 'Missing required fields.' });
@@ -46,7 +56,7 @@ export const submitCoCurricular = async (req: AuthenticatedRequest, res: Respons
       return;
     }
 
-    const calculatedScore = lookupScore(activityLevel);
+    const calculatedScore = await lookupActivityScore(activityLevel);
 
     const activity = await CoCurricularActivity.create({
       studentId: student._id as any,
@@ -133,7 +143,7 @@ export const approveCoCurricular = async (req: AuthenticatedRequest, res: Respon
     activity.facultyApprovedLevel = activityLevel || activity.studentSelectedLevel;
     activity.facultyApprovedScore = facultyApprovedScore !== undefined && facultyApprovedScore !== null
       ? Number(facultyApprovedScore)
-      : lookupScore(activity.facultyApprovedLevel || activity.studentSelectedLevel);
+      : await lookupActivityScore(activity.facultyApprovedLevel || activity.studentSelectedLevel);
 
     activity.status = 'APPROVED';
     activity.remarks = remarks || '';
@@ -234,6 +244,11 @@ export const updateCoCurricular = async (req: AuthenticatedRequest, res: Respons
 
     const previousAcademicYear = activity.academicYear;
 
+    if (academicYear && Number(academicYear) !== previousAcademicYear) {
+      res.status(400).json({ message: 'Academic Year is immutable and cannot be changed.' });
+      return;
+    }
+
     activity.activityName = activityName || activity.activityName;
     activity.category = category || activity.category;
     activity.provider = provider || activity.provider;
@@ -244,9 +259,8 @@ export const updateCoCurricular = async (req: AuthenticatedRequest, res: Respons
     if (activityLevel) {
       activity.activityLevel = activityLevel;
       activity.studentSelectedLevel = activityLevel;
-      activity.calculatedScore = lookupScore(activityLevel);
+      activity.calculatedScore = await lookupActivityScore(activityLevel);
     }
-    activity.academicYear = academicYear ? Number(academicYear) : activity.academicYear;
 
     if (req.file) {
       activity.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;

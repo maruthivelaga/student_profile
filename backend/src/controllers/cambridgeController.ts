@@ -37,7 +37,10 @@ export const submitCambridgeCert = async (req: AuthenticatedRequest, res: Respon
       return;
     }
 
-    const { certificateName, provider, certificateNumber, issueDate, certificateLevel, academicYear } = req.body;
+    const rawYear = req.headers['x-academic-year'];
+    const academicYear = rawYear ? Number(rawYear) : (req.body.academicYear ? Number(req.body.academicYear) : undefined);
+
+    const { certificateName, provider, certificateNumber, issueDate, certificateLevel } = req.body;
 
     if (!certificateName || !provider || !issueDate || !certificateLevel || !academicYear) {
       res.status(400).json({ message: 'Missing required fields: certificateName, provider, issueDate, certificateLevel, academicYear.' });
@@ -297,6 +300,11 @@ export const updateCambridgeCert = async (req: AuthenticatedRequest, res: Respon
 
     const previousAcademicYear = certification.academicYear;
 
+    if (academicYear && Number(academicYear) !== previousAcademicYear) {
+      res.status(400).json({ message: 'Academic Year is immutable and cannot be changed.' });
+      return;
+    }
+
     certification.certificateName = certificateName || certification.certificateName;
     certification.provider = provider || certification.provider;
     certification.certificateNumber = certificateNumber !== undefined ? certificateNumber : certification.certificateNumber;
@@ -308,7 +316,6 @@ export const updateCambridgeCert = async (req: AuthenticatedRequest, res: Respon
       certification.studentSelectedLevel = certificateLevel;
       certification.calculatedScore = await lookupLevelScore(certificateLevel);
     }
-    certification.academicYear = academicYear ? Number(academicYear) : certification.academicYear;
 
     if (req.file) {
       certification.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;

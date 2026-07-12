@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store';
 import {
   Award,
   Plus,
@@ -15,6 +17,7 @@ import {
   Code,
   Trophy,
   Users,
+  Calendar,
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 
@@ -48,11 +51,20 @@ const roleScoreMap: Record<string, number> = {
 type AchievementTab = 'certifications' | 'projects' | 'cambridge' | 'cocurricular' | 'extracurricular' | 'sports' | 'coding' | 'leadership';
 
 const StudentAchievementCenter: React.FC = () => {
+  const currentAcademicYear = useSelector((state: RootState) => state.auth.currentAcademicYear);
+  const selectedAcademicYear = currentAcademicYear;
+  const selectedCambridgeYear = currentAcademicYear;
+  const selectedCoYear = currentAcademicYear;
+  const selectedExtraYear = currentAcademicYear;
+  const selectedSportsYear = currentAcademicYear;
+  const selectedProjectYear = currentAcademicYear;
+  const selectedChallengeYear = currentAcademicYear;
+  const selectedLeadershipYear = currentAcademicYear;
+
   const [activeTab, setActiveTab] = useState<AchievementTab>('certifications');
 
   const [certifications, setCertifications] = useState<any[]>([]);
   const [certificationScores, setCertificationScores] = useState<any[]>([]);
-  const [selectedAcademicYear, setSelectedAcademicYear] = useState<number>(1);
   const [showCertModal, setShowCertModal] = useState(false);
   const [isEditingCert, setIsEditingCert] = useState(false);
   const [editingCertId, setEditingCertId] = useState<string | null>(null);
@@ -68,7 +80,6 @@ const StudentAchievementCenter: React.FC = () => {
 
   const [cambridgeCerts, setCambridgeCerts] = useState<any[]>([]);
   const [cambridgeScores, setCambridgeScores] = useState<any[]>([]);
-  const [selectedCambridgeYear, setSelectedCambridgeYear] = useState<number>(1);
   const [levelMappings, setLevelMappings] = useState<any[]>([]);
   const [showCambModal, setShowCambModal] = useState(false);
   const [isEditingCamb, setIsEditingCamb] = useState(false);
@@ -87,7 +98,6 @@ const StudentAchievementCenter: React.FC = () => {
   // Co-Curricular States
   const [coCerts, setCoCerts] = useState<any[]>([]);
   const [coScores, setCoScores] = useState<any[]>([]);
-  const [selectedCoYear, setSelectedCoYear] = useState<number>(1);
   const [showCoModal, setShowCoModal] = useState(false);
   const [isEditingCo, setIsEditingCo] = useState(false);
   const [editingCoId, setEditingCoId] = useState<string | null>(null);
@@ -106,7 +116,6 @@ const StudentAchievementCenter: React.FC = () => {
   // Extra-Curricular States
   const [extraCerts, setExtraCerts] = useState<any[]>([]);
   const [extraScores, setExtraScores] = useState<any[]>([]);
-  const [selectedExtraYear, setSelectedExtraYear] = useState<number>(1);
   const [showExtraModal, setShowExtraModal] = useState(false);
   const [isEditingExtra, setIsEditingExtra] = useState(false);
   const [editingExtraId, setEditingExtraId] = useState<string | null>(null);
@@ -120,11 +129,11 @@ const StudentAchievementCenter: React.FC = () => {
   const [extraSubmitting, setExtraSubmitting] = useState(false);
   const [extraError, setExtraError] = useState('');
   const [extraMsg, setExtraMsg] = useState('');
+  const [extraLevel, setExtraLevel] = useState('Institute Level');
 
   // Physical Fitness / Sports States
   const [sportsCerts, setSportsCerts] = useState<any[]>([]);
   const [sportsScores, setSportsScores] = useState<any[]>([]);
-  const [selectedSportsYear, setSelectedSportsYear] = useState<number>(1);
   const [showSportsModal, setShowSportsModal] = useState(false);
   const [isEditingSports, setIsEditingSports] = useState(false);
   const [editingSportsId, setEditingSportsId] = useState<string | null>(null);
@@ -141,7 +150,6 @@ const StudentAchievementCenter: React.FC = () => {
   const [sportsMsg, setSportsMsg] = useState('');
   const [projectCerts, setProjectCerts] = useState<any[]>([]);
   const [projectScores, setProjectScores] = useState<any[]>([]);
-  const [selectedProjectYear, setSelectedProjectYear] = useState<number>(1);
   const [showProjectModal, setShowProjectModal] = useState(false);
   const [isEditingProject, setIsEditingProject] = useState(false);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
@@ -162,7 +170,6 @@ const StudentAchievementCenter: React.FC = () => {
   // Coding Challenge / Hackathon States
   const [challenges, setChallenges] = useState<any[]>([]);
   const [challengeScores, setChallengeScores] = useState<any[]>([]);
-  const [selectedChallengeYear, setSelectedChallengeYear] = useState<number>(1);
   const [showChallengeModal, setShowChallengeModal] = useState(false);
   const [isEditingChallenge, setIsEditingChallenge] = useState(false);
   const [editingChallengeId, setEditingChallengeId] = useState<string | null>(null);
@@ -187,7 +194,6 @@ const StudentAchievementCenter: React.FC = () => {
   // Leadership Activities States
   const [leadershipActivities, setLeadershipActivities] = useState<any[]>([]);
   const [leadershipScores, setLeadershipScores] = useState<any[]>([]);
-  const [selectedLeadershipYear, setSelectedLeadershipYear] = useState<number>(1);
   const [showLeadershipModal, setShowLeadershipModal] = useState(false);
   const [isEditingLeadership, setIsEditingLeadership] = useState(false);
   const [editingLeadershipId, setEditingLeadershipId] = useState<string | null>(null);
@@ -255,26 +261,53 @@ const StudentAchievementCenter: React.FC = () => {
   };
 
   useEffect(() => {
-    const load = async () => {
+    const loadMappings = async () => {
       try {
-        await Promise.all([
-          loadCertifications(),
-          loadProjects(),
-          loadCambridge(),
-          loadCambridgeMappings(),
-          loadCoCurriculars(),
-          loadExtraCurriculars(),
-          loadSports(),
-          loadCodingChallenges(),
-          loadLeadershipActivities()
-        ]);
+        await loadCambridgeMappings();
       } catch (err) {
-        console.error('Failed to load achievement data', err);
+        console.error('Failed to load cambridge mappings', err);
       }
     };
-
-    load();
+    loadMappings();
   }, []);
+
+  useEffect(() => {
+    const loadActiveTabData = async () => {
+      try {
+        switch (activeTab) {
+          case 'certifications':
+            await loadCertifications();
+            break;
+          case 'projects':
+            await loadProjects();
+            break;
+          case 'cambridge':
+            await loadCambridge();
+            break;
+          case 'cocurricular':
+            await loadCoCurriculars();
+            break;
+          case 'extracurricular':
+            await loadExtraCurriculars();
+            break;
+          case 'sports':
+            await loadSports();
+            break;
+          case 'coding':
+            await loadCodingChallenges();
+            break;
+          case 'leadership':
+            await loadLeadershipActivities();
+            break;
+          default:
+            break;
+        }
+      } catch (err) {
+        console.error(`Failed to load tab data for ${activeTab}:`, err);
+      }
+    };
+    loadActiveTabData();
+  }, [activeTab]);
 
   const openUploadCertModal = () => {
     setIsEditingCert(false);
@@ -366,6 +399,7 @@ const StudentAchievementCenter: React.FC = () => {
     setEditingExtraId(null);
     setExtraName('');
     setExtraCategory('NSS');
+    setExtraLevel('Institute Level');
     setExtraProvider('');
     setExtraCertNumber('');
     setExtraAcademicYear(selectedExtraYear);
@@ -444,6 +478,7 @@ const StudentAchievementCenter: React.FC = () => {
     setEditingExtraId(cert._id);
     setExtraName(cert.activityName);
     setExtraCategory(cert.category);
+    setExtraLevel(cert.studentSelectedLevel || cert.activityLevel || 'Institute Level');
     setExtraProvider(cert.provider);
     setExtraCertNumber(cert.certificateNumber || '');
     setExtraAcademicYear(cert.academicYear);
@@ -667,7 +702,7 @@ const StudentAchievementCenter: React.FC = () => {
 
   const handleExtraSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!extraName.trim() || !extraProvider.trim() || !extraIssueDate || !extraCategory) {
+    if (!extraName.trim() || !extraProvider.trim() || !extraIssueDate || !extraCategory || !extraLevel) {
       setExtraError('Please fill in all required fields.');
       return;
     }
@@ -679,6 +714,7 @@ const StudentAchievementCenter: React.FC = () => {
     const formData = new FormData();
     formData.append('activityName', extraName);
     formData.append('category', extraCategory);
+    formData.append('activityLevel', extraLevel);
     formData.append('provider', extraProvider);
     formData.append('certificateNumber', extraCertNumber);
     formData.append('issueDate', extraIssueDate);
@@ -1099,26 +1135,14 @@ const StudentAchievementCenter: React.FC = () => {
     }
   };
 
-  const getExtraCurricularPreviewScore = (category: string) => {
-    switch (category) {
-      case 'NSS':
-      case 'NCC':
-        return 5;
-      case 'Social Service':
-      case 'Community Service':
-      case 'Student Welfare Activities':
-        return 4;
-      case 'Cultural Activities':
-      case 'Dance':
-      case 'Music':
-      case 'Fine Arts':
-      case 'Drama':
-      case 'Clubs':
-      case 'Volunteering':
-      case 'Literary Activities':
-        return 3;
-      default:
-        return 2;
+  const getExtraCurricularPreviewScore = (level: string) => {
+    switch (level) {
+      case 'Department Level': return 1;
+      case 'Institute Level': return 2;
+      case 'Inter-University Level': return 3;
+      case 'Zonal Level': return 4;
+      case 'National / International Level': return 5;
+      default: return 1;
     }
   };
 
@@ -1162,13 +1186,9 @@ const StudentAchievementCenter: React.FC = () => {
       {activeTab === 'certifications' && (
         <div className="space-y-6 animate-fadeIn">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Academic Year:</span>
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                {[1, 2, 3, 4].map((year) => (
-                  <button key={year} onClick={() => { setSelectedAcademicYear(year); setCertAcademicYear(year); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedAcademicYear === year ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-850'}`}>Year {year}</button>
-                ))}
-              </div>
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl text-xs text-slate-650 font-bold select-none">
+              <Calendar className="h-4 w-4 text-primary mr-1" />
+              <span>Active Academic Year: Year {currentAcademicYear}</span>
             </div>
             <button onClick={openUploadCertModal} className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/95 text-white font-bold text-xs rounded-xl transition-all shadow-md active:scale-95"><Plus className="h-4 w-4" /> Upload Certification</button>
           </div>
@@ -1233,22 +1253,9 @@ const StudentAchievementCenter: React.FC = () => {
       {activeTab === 'projects' && (
         <div className="space-y-6 animate-fadeIn">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Academic Year:</span>
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                {[1, 2, 3, 4].map((year) => (
-                  <button
-                    key={year}
-                    onClick={() => {
-                      setSelectedProjectYear(year);
-                      setProjectAcademicYear(year);
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedProjectYear === year ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-850'}`}
-                  >
-                    Year {year}
-                  </button>
-                ))}
-              </div>
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl text-xs text-slate-650 font-bold select-none">
+              <Calendar className="h-4 w-4 text-primary mr-1" />
+              <span>Active Academic Year: Year {currentAcademicYear}</span>
             </div>
             <button onClick={openUploadProjectModal} className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/95 text-white font-bold text-xs rounded-xl transition-all shadow-md active:scale-95">
               <Plus className="h-4 w-4" /> Upload Project
@@ -1335,13 +1342,9 @@ const StudentAchievementCenter: React.FC = () => {
       {activeTab === 'cambridge' && (
         <div className="space-y-6 animate-fadeIn">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Academic Year:</span>
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                {[1, 2, 3, 4].map((year) => (
-                  <button key={year} onClick={() => { setSelectedCambridgeYear(year); setCambAcademicYear(year); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedCambridgeYear === year ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-850'}`}>Year {year}</button>
-                ))}
-              </div>
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl text-xs text-slate-650 font-bold select-none">
+              <Calendar className="h-4 w-4 text-primary mr-1" />
+              <span>Active Academic Year: Year {currentAcademicYear}</span>
             </div>
             <button onClick={openUploadCambModal} className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/95 text-white font-bold text-xs rounded-xl transition-all shadow-md active:scale-95"><Plus className="h-4 w-4" /> Upload Cambridge Certificate</button>
           </div>
@@ -1415,13 +1418,9 @@ const StudentAchievementCenter: React.FC = () => {
       {activeTab === 'cocurricular' && (
         <div className="space-y-6 animate-fadeIn">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Academic Year:</span>
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                {[1, 2, 3, 4].map((year) => (
-                  <button key={year} onClick={() => { setSelectedCoYear(year); setCoAcademicYear(year); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedCoYear === year ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-850'}`}>Year {year}</button>
-                ))}
-              </div>
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl text-xs text-slate-650 font-bold select-none">
+              <Calendar className="h-4 w-4 text-primary mr-1" />
+              <span>Active Academic Year: Year {currentAcademicYear}</span>
             </div>
             <button onClick={openUploadCoModal} className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/95 text-white font-bold text-xs rounded-xl transition-all shadow-md active:scale-95"><Plus className="h-4 w-4" /> Upload Co-Curricular Certificate</button>
           </div>
@@ -1496,13 +1495,9 @@ const StudentAchievementCenter: React.FC = () => {
       {activeTab === 'extracurricular' && (
         <div className="space-y-6 animate-fadeIn">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Academic Year:</span>
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                {[1, 2, 3, 4].map((year) => (
-                  <button key={year} onClick={() => { setSelectedExtraYear(year); setExtraAcademicYear(year); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedExtraYear === year ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-850'}`}>Year {year}</button>
-                ))}
-              </div>
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl text-xs text-slate-650 font-bold select-none">
+              <Calendar className="h-4 w-4 text-primary mr-1" />
+              <span>Active Academic Year: Year {currentAcademicYear}</span>
             </div>
             <button onClick={openUploadExtraModal} className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/95 text-white font-bold text-xs rounded-xl transition-all shadow-md active:scale-95"><Plus className="h-4 w-4" /> Upload Extra-Curricular Certificate</button>
           </div>
@@ -1576,13 +1571,9 @@ const StudentAchievementCenter: React.FC = () => {
       {activeTab === 'sports' && (
         <div className="space-y-6 animate-fadeIn">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Academic Year:</span>
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                {[1, 2, 3, 4].map((year) => (
-                  <button key={year} onClick={() => { setSelectedSportsYear(year); setSportsAcademicYear(year); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedSportsYear === year ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-850'}`}>Year {year}</button>
-                ))}
-              </div>
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl text-xs text-slate-650 font-bold select-none">
+              <Calendar className="h-4 w-4 text-primary mr-1" />
+              <span>Active Academic Year: Year {currentAcademicYear}</span>
             </div>
             <button onClick={openUploadSportsModal} className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/95 text-white font-bold text-xs rounded-xl transition-all shadow-md active:scale-95"><Plus className="h-4 w-4" /> Upload Sports Certificate</button>
           </div>
@@ -1656,13 +1647,9 @@ const StudentAchievementCenter: React.FC = () => {
       {activeTab === 'coding' && (
         <div className="space-y-6 animate-fadeIn">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Academic Year:</span>
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                {[1, 2, 3, 4].map((year) => (
-                  <button key={year} onClick={() => { setSelectedChallengeYear(year); setChallengeAcademicYear(year); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedChallengeYear === year ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-850'}`}>Year {year}</button>
-                ))}
-              </div>
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl text-xs text-slate-650 font-bold select-none">
+              <Calendar className="h-4 w-4 text-primary mr-1" />
+              <span>Active Academic Year: Year {currentAcademicYear}</span>
             </div>
             <button onClick={openUploadChallengeModal} className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/95 text-white font-bold text-xs rounded-xl transition-all shadow-md active:scale-95"><Plus className="h-4 w-4" /> Add Coding Challenge / Hackathon</button>
           </div>
@@ -1740,13 +1727,9 @@ const StudentAchievementCenter: React.FC = () => {
       {activeTab === 'leadership' && (
         <div className="space-y-6 animate-fadeIn">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Academic Year:</span>
-              <div className="flex bg-slate-100 p-1 rounded-xl">
-                {[1, 2, 3, 4].map((year) => (
-                  <button key={year} onClick={() => { setSelectedLeadershipYear(year); setLeadAcademicYear(year); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${selectedLeadershipYear === year ? 'bg-white text-primary shadow-sm' : 'text-slate-500 hover:text-slate-850'}`}>Year {year}</button>
-                ))}
-              </div>
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl text-xs text-slate-650 font-bold select-none">
+              <Calendar className="h-4 w-4 text-primary mr-1" />
+              <span>Active Academic Year: Year {currentAcademicYear}</span>
             </div>
             <button onClick={openUploadLeadershipModal} className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/95 text-white font-bold text-xs rounded-xl transition-all shadow-md active:scale-95"><Plus className="h-4 w-4" /> Add Leadership Activity</button>
           </div>
@@ -1907,13 +1890,8 @@ const StudentAchievementCenter: React.FC = () => {
                   <input type="date" value={challengeEventDate} onChange={(e) => setChallengeEventDate(e.target.value)} title="Event date" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary" />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year *</label>
-                  <select aria-label="Academic Year" value={challengeAcademicYear} onChange={(e) => setChallengeAcademicYear(Number(e.target.value))} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary">
-                    <option value={1}>Year 1</option>
-                    <option value={2}>Year 2</option>
-                    <option value={3}>Year 3</option>
-                    <option value={4}>Year 4</option>
-                  </select>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year</label>
+                  <div className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-600 font-semibold select-none">Year {isEditingChallenge ? challengeAcademicYear : currentAcademicYear}</div>
                 </div>
               </div>
 
@@ -1989,13 +1967,8 @@ const StudentAchievementCenter: React.FC = () => {
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year *</label>
-                  <select aria-label="Academic Year" value={leadAcademicYear} onChange={(e) => setLeadAcademicYear(Number(e.target.value))} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary">
-                    <option value={1}>Year 1</option>
-                    <option value={2}>Year 2</option>
-                    <option value={3}>Year 3</option>
-                    <option value={4}>Year 4</option>
-                  </select>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year</label>
+                  <div className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-600 font-semibold select-none">Year {isEditingLeadership ? leadAcademicYear : currentAcademicYear}</div>
                 </div>
               </div>
 
@@ -2052,7 +2025,7 @@ const StudentAchievementCenter: React.FC = () => {
               {certError && <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-600">{certError}</div>}
               {certMsg && <div className="p-3 bg-emerald-50 border border-emerald-250 rounded-xl text-xs font-semibold text-emerald-700">{certMsg}</div>}
               <div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Certificate Name *</label><input type="text" value={certName} onChange={(e) => setCertName(e.target.value)} placeholder="Certificate name" title="Certificate name" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary focus:ring-1" /></div>
-              <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year *</label><select aria-label="Academic year" value={certAcademicYear} onChange={(e) => setCertAcademicYear(Number(e.target.value))} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary"><option value={1}>Year 1</option><option value={2}>Year 2</option><option value={3}>Year 3</option><option value={4}>Year 4</option></select></div><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Category *</label><select aria-label="Certificate category" value={certCategory} onChange={(e) => setCertCategory(e.target.value)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary"><option value="Normal Certificate">Normal Certificate (2 pts)</option><option value="NPTEL Elite">NPTEL Elite (3 pts)</option><option value="NPTEL Silver">NPTEL Silver (5 pts)</option><option value="NPTEL Gold">NPTEL Gold (5 pts)</option><option value="NPTEL Topper">NPTEL Topper (5 pts)</option><option value="Global Certification">Global Certification (10 pts)</option></select></div></div>
+              <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year</label><div className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-600 font-semibold select-none">Year {isEditingCert ? certAcademicYear : currentAcademicYear}</div></div><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Category *</label><select aria-label="Certificate category" value={certCategory} onChange={(e) => setCertCategory(e.target.value)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary"><option value="Normal Certificate">Normal Certificate (2 pts)</option><option value="NPTEL Elite">NPTEL Elite (3 pts)</option><option value="NPTEL Silver">NPTEL Silver (5 pts)</option><option value="NPTEL Gold">NPTEL Gold (5 pts)</option><option value="NPTEL Topper">NPTEL Topper (5 pts)</option><option value="Global Certification">Global Certification (10 pts)</option></select></div></div>
               <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Provider *</label><input type="text" value={provider} onChange={(e) => setProvider(e.target.value)} placeholder="Issuer or provider" title="Certificate provider" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary focus:ring-1" /></div><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Completion Date</label><input type="date" value={completionDate} onChange={(e) => setCompletionDate(e.target.value)} title="Completion date" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary focus:ring-1" /></div></div>
               <div className="space-y-1.5 pt-2"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide block">Certificate File (PDF or Image) {isEditingCert ? '(Optional)' : '*'}</label><input type="file" accept=".pdf,image/*" onChange={(e) => setCertFile(e.target.files ? e.target.files[0] : null)} title="Certificate proof file" aria-label="Certificate proof file" required={!isEditingCert} className="w-full text-xs text-slate-500 bg-slate-50 p-2 border border-slate-200 rounded-xl" /></div>
               <div className="flex items-center justify-between p-3 bg-indigo-50 border border-indigo-150 rounded-xl"><div><span className="text-[10px] font-bold text-indigo-700 uppercase block tracking-wider">Auto Score Calculation</span><span className="text-[9px] text-slate-500 italic mt-0.5">Based on category score rules</span></div><span className="px-3.5 py-1.5 bg-white text-indigo-700 font-extrabold text-sm border border-indigo-200 rounded-lg shadow-sm">+{currentPreviewScore} Points</span></div>
@@ -2070,7 +2043,7 @@ const StudentAchievementCenter: React.FC = () => {
               {cambError && <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-600">{cambError}</div>}
               {cambMsg && <div className="p-3 bg-emerald-50 border border-emerald-250 rounded-xl text-xs font-semibold text-emerald-700">{cambMsg}</div>}
               <div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Certificate Name *</label><input type="text" value={cambName} onChange={(e) => setCambName(e.target.value)} placeholder="Certificate name" title="Cambridge certificate name" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-850 focus:outline-none focus:border-primary focus:ring-1" /></div>
-              <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year *</label><select aria-label="Cambridge academic year" value={cambAcademicYear} onChange={(e) => setCambAcademicYear(Number(e.target.value))} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary"><option value={1}>Year 1</option><option value={2}>Year 2</option><option value={3}>Year 3</option><option value={4}>Year 4</option></select></div><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Cambridge Level *</label><select aria-label="Cambridge level" value={cambLevel} onChange={(e) => setCambLevel(e.target.value)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary"><option value="A2 Key">A2 Key (2 pts)</option><option value="B1 Preliminary">B1 Preliminary (4 pts)</option><option value="B2 First">B2 First (6 pts)</option><option value="C1 Advanced">C1 Advanced (8 pts)</option><option value="C2 Proficiency">C2 Proficiency (10 pts)</option></select></div></div>
+              <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year</label><div className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-600 font-semibold select-none">Year {isEditingCamb ? cambAcademicYear : currentAcademicYear}</div></div><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Cambridge Level *</label><select aria-label="Cambridge level" value={cambLevel} onChange={(e) => setCambLevel(e.target.value)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary"><option value="A2 Key">A2 Key (2 pts)</option><option value="B1 Preliminary">B1 Preliminary (4 pts)</option><option value="B2 First">B2 First (6 pts)</option><option value="C1 Advanced">C1 Advanced (8 pts)</option><option value="C2 Proficiency">C2 Proficiency (10 pts)</option></select></div></div>
               <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Provider *</label><input type="text" value={cambProvider} onChange={(e) => setCambProvider(e.target.value)} placeholder="Cambridge English" title="Cambridge provider" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-855 focus:outline-none focus:border-primary focus:ring-1" /></div><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Certificate Number</label><input type="text" value={cambCertNumber} onChange={(e) => setCambCertNumber(e.target.value)} placeholder="Certificate number" title="Cambridge certificate number" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary focus:ring-1" /></div></div>
               <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Issue Date *</label><input type="date" value={cambIssueDate} onChange={(e) => setCambIssueDate(e.target.value)} title="Cambridge issue date" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary focus:ring-1" /></div><div className="space-y-1"></div></div>
               <div className="space-y-1.5 pt-2"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide block">Certificate File (PDF or Image) {isEditingCamb ? '(Optional)' : '*'}</label><input type="file" accept=".pdf,image/*" onChange={(e) => setCambFile(e.target.files ? e.target.files[0] : null)} title="Cambridge certificate file" aria-label="Cambridge certificate file" required={!isEditingCamb} className="w-full text-xs text-slate-500 bg-slate-50 p-2 border border-slate-200 rounded-xl" /></div>
@@ -2101,13 +2074,8 @@ const StudentAchievementCenter: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year *</label>
-                  <select aria-label="Project academic year" value={projectAcademicYear} onChange={(e) => setProjectAcademicYear(Number(e.target.value))} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary">
-                    <option value={1}>Year 1</option>
-                    <option value={2}>Year 2</option>
-                    <option value={3}>Year 3</option>
-                    <option value={4}>Year 4</option>
-                  </select>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year</label>
+                  <div className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-600 font-semibold select-none">Year {isEditingProject ? projectAcademicYear : currentAcademicYear}</div>
                 </div>
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Project Level *</label>
@@ -2173,7 +2141,7 @@ const StudentAchievementCenter: React.FC = () => {
               {coMsg && <div className="p-3 bg-emerald-50 border border-emerald-250 rounded-xl text-xs font-semibold text-emerald-700">{coMsg}</div>}
               <div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Activity Name / Seminar Title *</label><input type="text" value={coName} onChange={(e) => setCoName(e.target.value)} placeholder="e.g. Technical Paper Presentation on AI" title="Activity name" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-850 focus:outline-none focus:border-primary focus:ring-1" /></div>
               <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Co-Curricular Category *</label><select aria-label="Activity category" value={coCategory} onChange={(e) => setCoCategory(e.target.value as any)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary"><option value="Paper Presentation">Paper Presentation</option><option value="Technical Quiz">Technical Quiz</option><option value="Technical Symposium">Technical Symposium</option><option value="Technical Workshops">Technical Workshops</option><option value="Technical Seminars">Technical Seminars</option><option value="Technical Competitions">Technical Competitions</option><option value="Technical Events">Technical Events</option><option value="Innovation Events">Innovation Events</option><option value="Technical Conferences">Technical Conferences</option><option value="Academic Co-Curricular Activities">Academic Co-Curricular Activities</option></select></div><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Activity Level *</label><select aria-label="Activity level" value={coLevel} onChange={(e) => setCoLevel(e.target.value)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary"><option value="Department Level">Department Level (1 pt)</option><option value="Institute Level">Institute Level (2 pts)</option><option value="Inter-University Level">Inter-University Level (3 pts)</option><option value="Zonal Level">Zonal Level (4 pts)</option><option value="National / International Level">National / International Level (5 pts)</option></select></div></div>
-              <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year *</label><select aria-label="Activity academic year" value={coAcademicYear} onChange={(e) => setCoAcademicYear(Number(e.target.value))} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary"><option value={1}>Year 1</option><option value={2}>Year 2</option><option value={3}>Year 3</option><option value={4}>Year 4</option></select></div><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Organizer / Provider *</label><input type="text" value={coProvider} onChange={(e) => setCoProvider(e.target.value)} placeholder="e.g. IEEE, Institution Dept" title="Activity provider" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-850 focus:outline-none focus:border-primary focus:ring-1" /></div></div>
+              <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year</label><div className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-600 font-semibold select-none">Year {isEditingCo ? coAcademicYear : currentAcademicYear}</div></div><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Organizer / Provider *</label><input type="text" value={coProvider} onChange={(e) => setCoProvider(e.target.value)} placeholder="e.g. IEEE, Institution Dept" title="Activity provider" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-850 focus:outline-none focus:border-primary focus:ring-1" /></div></div>
               <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Certificate Number</label><input type="text" value={coCertNumber} onChange={(e) => setCoCertNumber(e.target.value)} placeholder="Certificate number" title="Activity certificate number" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-850 focus:outline-none focus:border-primary focus:ring-1" /></div><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Issue Date *</label><input type="date" value={coIssueDate} onChange={(e) => setCoIssueDate(e.target.value)} title="Activity issue date" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary focus:ring-1" /></div></div>
               <div className="space-y-1.5 pt-2"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide block">Certificate File (PDF or Image) {isEditingCo ? '(Optional)' : '*'}</label><input type="file" accept=".pdf,image/*" onChange={(e) => setCoFile(e.target.files ? e.target.files[0] : null)} title="Activity proof file" aria-label="Activity proof file" required={!isEditingCo} className="w-full text-xs text-slate-500 bg-slate-50 p-2 border border-slate-200 rounded-xl" /></div>
               <div className="flex items-center justify-between p-3 bg-indigo-50 border border-indigo-150 rounded-xl"><div><span className="text-[10px] font-bold text-indigo-700 uppercase block tracking-wider">Dynamic Score Value</span><span className="text-[9px] text-slate-500 italic mt-0.5">Calculated instantly from score guidelines</span></div><span className="px-3.5 py-1.5 bg-white text-indigo-700 font-extrabold text-sm border border-indigo-200 rounded-lg shadow-sm">+{getCoCurricularPreviewScore(coLevel)} Points</span></div>
@@ -2191,11 +2159,58 @@ const StudentAchievementCenter: React.FC = () => {
               {extraError && <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-600">{extraError}</div>}
               {extraMsg && <div className="p-3 bg-emerald-50 border border-emerald-250 rounded-xl text-xs font-semibold text-emerald-700">{extraMsg}</div>}
               <div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Activity Name / Event Title *</label><input type="text" value={extraName} onChange={(e) => setExtraName(e.target.value)} placeholder="e.g. Inter-College Dance Competition, NSS Camp" title="Activity name" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-850 focus:outline-none focus:border-primary focus:ring-1" /></div>
-              <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Extra-Curricular Category *</label><select aria-label="Activity category" value={extraCategory} onChange={(e) => setExtraCategory(e.target.value as any)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary"><option value="NSS">NSS</option><option value="NCC">NCC</option><option value="Cultural Activities">Cultural Activities</option><option value="Dance">Dance</option><option value="Music">Music</option><option value="Fine Arts">Fine Arts</option><option value="Drama">Drama</option><option value="Social Service">Social Service</option><option value="Community Service">Community Service</option><option value="Volunteering">Volunteering</option><option value="Clubs">Clubs</option><option value="Literary Activities">Literary Activities</option><option value="Student Welfare Activities">Student Welfare Activities</option></select></div><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year *</label><select aria-label="Activity academic year" value={extraAcademicYear} onChange={(e) => setExtraAcademicYear(Number(e.target.value))} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary"><option value={1}>Year 1</option><option value={2}>Year 2</option><option value={3}>Year 3</option><option value={4}>Year 4</option></select></div></div>
-              <div className="grid grid-cols-2 gap-4"><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Organizer / Provider *</label><input type="text" value={extraProvider} onChange={(e) => setExtraProvider(e.target.value)} placeholder="e.g. State NSS Unit, Cultural Committee" title="Activity provider" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-850 focus:outline-none focus:border-primary focus:ring-1" /></div><div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Certificate Number</label><input type="text" value={extraCertNumber} onChange={(e) => setExtraCertNumber(e.target.value)} placeholder="Certificate number" title="Activity certificate number" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-850 focus:outline-none focus:border-primary focus:ring-1" /></div></div>
-              <div className="space-y-1"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Issue Date *</label><input type="date" value={extraIssueDate} onChange={(e) => setExtraIssueDate(e.target.value)} title="Activity issue date" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary focus:ring-1" /></div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Extra-Curricular Category *</label>
+                  <select aria-label="Activity category" value={extraCategory} onChange={(e) => setExtraCategory(e.target.value as any)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary">
+                    <option value="NSS">NSS</option>
+                    <option value="NCC">NCC</option>
+                    <option value="Cultural Activities">Cultural Activities</option>
+                    <option value="Dance">Dance</option>
+                    <option value="Music">Music</option>
+                    <option value="Fine Arts">Fine Arts</option>
+                    <option value="Drama">Drama</option>
+                    <option value="Social Service">Social Service</option>
+                    <option value="Community Service">Community Service</option>
+                    <option value="Volunteering">Volunteering</option>
+                    <option value="Clubs">Clubs</option>
+                    <option value="Literary Activities">Literary Activities</option>
+                    <option value="Student Welfare Activities">Student Welfare Activities</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Activity Level *</label>
+                  <select aria-label="Activity level" value={extraLevel} onChange={(e) => setExtraLevel(e.target.value)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary">
+                    <option value="Department Level">Department Level (1 pt)</option>
+                    <option value="Institute Level">Institute Level (2 pts)</option>
+                    <option value="Inter-University Level">Inter-University Level (3 pts)</option>
+                    <option value="Zonal Level">Zonal Level (4 pts)</option>
+                    <option value="National / International Level">National / International Level (5 pts)</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year</label>
+                  <div className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-655 font-semibold select-none">Year {isEditingExtra ? extraAcademicYear : currentAcademicYear}</div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Organizer / Provider *</label>
+                  <input type="text" value={extraProvider} onChange={(e) => setExtraProvider(e.target.value)} placeholder="e.g. State NSS Unit, Cultural Committee" title="Activity provider" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-850 focus:outline-none focus:border-primary focus:ring-1" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Certificate Number</label>
+                  <input type="text" value={extraCertNumber} onChange={(e) => setExtraCertNumber(e.target.value)} placeholder="Certificate number" title="Activity certificate number" className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-850 focus:outline-none focus:border-primary focus:ring-1" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Issue Date *</label>
+                  <input type="date" value={extraIssueDate} onChange={(e) => setExtraIssueDate(e.target.value)} title="Activity issue date" required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary focus:ring-1" />
+                </div>
+              </div>
               <div className="space-y-1.5 pt-2"><label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide block">Certificate File (PDF or Image) {isEditingExtra ? '(Optional)' : '*'}</label><input type="file" accept=".pdf,image/*" onChange={(e) => setExtraFile(e.target.files ? e.target.files[0] : null)} title="Activity proof file" aria-label="Activity proof file" required={!isEditingExtra} className="w-full text-xs text-slate-500 bg-slate-50 p-2 border border-slate-200 rounded-xl" /></div>
-              <div className="flex items-center justify-between p-3 bg-indigo-50 border border-indigo-150 rounded-xl"><div><span className="text-[10px] font-bold text-indigo-700 uppercase block tracking-wider">Dynamic Score Value</span><span className="text-[9px] text-slate-500 italic mt-0.5">Calculated instantly from score guidelines</span></div><span className="px-3.5 py-1.5 bg-white text-indigo-700 font-extrabold text-sm border border-indigo-200 rounded-lg shadow-sm">+{getExtraCurricularPreviewScore(extraCategory)} Points</span></div>
+              <div className="flex items-center justify-between p-3 bg-indigo-50 border border-indigo-150 rounded-xl"><div><span className="text-[10px] font-bold text-indigo-700 uppercase block tracking-wider">Dynamic Score Value</span><span className="text-[9px] text-slate-500 italic mt-0.5">Calculated instantly from score guidelines</span></div><span className="px-3.5 py-1.5 bg-white text-indigo-700 font-extrabold text-sm border border-indigo-200 rounded-lg shadow-sm">+{getExtraCurricularPreviewScore(extraLevel)} Points</span></div>
               <div className="flex gap-3 justify-end pt-3 border-t border-slate-100"><button type="button" onClick={closeExtraModal} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-all">Cancel</button><button type="submit" disabled={extraSubmitting} className="px-4 py-2 bg-primary hover:bg-primary/95 text-white text-xs font-semibold rounded-xl transition-all shadow-md flex items-center gap-1.5">{extraSubmitting ? 'Uploading...' : isEditingExtra ? 'Save Changes' : 'Upload certificate'}</button></div>
             </form>
           </div>
@@ -2235,13 +2250,8 @@ const StudentAchievementCenter: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year *</label>
-                  <select aria-label="Academic year" value={sportsAcademicYear} onChange={(e) => setSportsAcademicYear(Number(e.target.value))} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary">
-                    <option value={1}>Year 1</option>
-                    <option value={2}>Year 2</option>
-                    <option value={3}>Year 3</option>
-                    <option value={4}>Year 4</option>
-                  </select>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Academic Year</label>
+                  <div className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-600 font-semibold select-none">Year {isEditingSports ? sportsAcademicYear : currentAcademicYear}</div>
                 </div>
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Certificate Number (Optional)</label>

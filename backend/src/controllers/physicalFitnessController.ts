@@ -16,7 +16,10 @@ export const submitPhysicalFitnessActivity = async (req: AuthenticatedRequest, r
       return;
     }
 
-    const { activityName, eventName, organizer, eventDate, certificateNumber, description, academicYear } = req.body;
+    const rawYear = req.headers['x-academic-year'];
+    const academicYear = rawYear ? Number(rawYear) : (req.body.academicYear ? Number(req.body.academicYear) : undefined);
+
+    const { activityName, eventName, organizer, eventDate, certificateNumber, description } = req.body;
 
     if (!activityName || !eventName || !organizer || !eventDate || !academicYear) {
       res.status(400).json({ message: 'Missing required fields: activityName, eventName, organizer, eventDate, academicYear.' });
@@ -113,13 +116,17 @@ export const updatePhysicalFitnessActivity = async (req: AuthenticatedRequest, r
     const previousStatus = activity.status;
     const previousYear = activity.academicYear;
 
+    if (academicYear && Number(academicYear) !== previousYear) {
+      res.status(400).json({ message: 'Academic Year is immutable and cannot be changed.' });
+      return;
+    }
+
     activity.activityName = activityName || activity.activityName;
     activity.eventName = eventName || activity.eventName;
     activity.organizer = organizer || activity.organizer;
     activity.eventDate = eventDate ? new Date(eventDate) : activity.eventDate;
     activity.certificateNumber = certificateNumber !== undefined ? certificateNumber : activity.certificateNumber;
     activity.description = description !== undefined ? description : activity.description;
-    activity.academicYear = academicYear ? Number(academicYear) : activity.academicYear;
 
     if (req.file) {
       activity.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;

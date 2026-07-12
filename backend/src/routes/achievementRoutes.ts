@@ -13,6 +13,6 @@ const router = Router();
 router.post('/', protect, restrictTo('STUDENT'), upload.single('document'), submitAchievement);
 router.get('/student', protect, restrictTo('STUDENT'), getStudentAchievements);
 router.get('/pending', protect, restrictTo('FACULTY', 'HOD', 'ADMIN'), getPendingAchievements);
-router.put('/:id/verify', protect, restrictTo('FACULTY', 'HOD', 'ADMIN'), verifyAchievement);
+router.put('/:id/verify', protect, restrictTo('FACULTY', 'ADMIN'), verifyAchievement);
 
 export default router;

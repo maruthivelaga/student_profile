@@ -7,6 +7,11 @@ import Company from '../models/Company';
 import User from '../models/User';
 import { AuthenticatedRequest } from '../middleware/auth';
 
+// Additional imports for search detail enrichment
+import Profile from '../models/Profile';
+import { calculateOverallScore } from '../services/scoringEngine';
+import { countPendingAndTotalAchievements } from '../services/summaryService';
+
 // Helper to calculate CGPA
 const calculateCGPA = (academics: any[]): number => {
   if (!academics || academics.length === 0) return 0;
@@ -48,6 +53,16 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
     const userRole = req.user.role;
     const queryStr = String(q).trim();
 
+    let deptFilter = department ? String(department) : undefined;
+    if (userRole === 'HOD') {
+      const userDept = req.user.department;
+      if (!userDept) {
+        res.status(403).json({ message: 'HOD has no department assigned.' });
+        return;
+      }
+      deptFilter = userDept;
+    }
+
     // 1. SEARCH STUDENTS
     if (type === 'students') {
       // Find matching users if there is a text query
@@ -66,7 +81,7 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
       if (userRole === 'STUDENT') {
         studentFilter.userId = req.user.id;
       } else {
-        if (department) studentFilter.department = department;
+        if (deptFilter) studentFilter.department = deptFilter;
         if (branch) studentFilter.branch = branch;
         if (year) studentFilter.year = Number(year);
         if (queryStr) {
@@ -128,6 +143,13 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
           if (placementStatus === 'UNPLACED' && isPlaced) continue;
         }
 
+        // Fetch profile completion, overall profile score, and achievements count
+        const [profile, scores, achievementCounts] = await Promise.all([
+          Profile.findOne({ studentId: student._id }).select('profileCompletion').lean(),
+          calculateOverallScore(student._id.toString()),
+          countPendingAndTotalAchievements([student._id])
+        ]);
+
         results.push({
           id: student._id,
           name: (student.userId as any)?.name || 'Unknown',
@@ -137,9 +159,16 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
           department: student.department,
           year: student.year,
           section: student.section,
+          counselorName: student.counselorName || 'Not Assigned',
           cgpa,
           attendancePct,
           activeBacklogs,
+          overallScore: scores.overallScore,
+          profileCompletion: profile?.profileCompletion || 0,
+          totalAchievements: achievementCounts.total,
+          pendingAchievements: achievementCounts.pending,
+          approvedAchievements: achievementCounts.approved,
+          rejectedAchievements: achievementCounts.rejected,
           isEligible,
           isPlaced,
           placedCompany,
@@ -190,11 +219,11 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
         .sort({ date: -1 });
 
       // If HOD/ADMIN/PLACEMENT/FACULTY filters achievements by student department/branch/year
-      if (userRole !== 'STUDENT' && (department || branch || year)) {
+      if (userRole !== 'STUDENT' && (deptFilter || branch || year)) {
         achievements = achievements.filter((ach: any) => {
           const student = ach.studentId;
           if (!student) return false;
-          if (department && student.department !== department) return false;
+          if (deptFilter && student.department !== deptFilter) return false;
           if (branch && student.branch !== branch) return false;
           if (year && student.year !== Number(year)) return false;
           return true;
