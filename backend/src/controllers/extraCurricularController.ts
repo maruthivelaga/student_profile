@@ -6,6 +6,7 @@ import ExtraCurricularScore from '../models/ExtraCurricularScore';
 import ActivityScoreMap from '../models/ActivityScoreMap';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreExtraCurricularScore } from '../services/extraCurricularScoringService';
+import { getUploadUrl } from '../utils/uploadUrl';
 
 const fallbackActivityLevelScoreMap: Record<string, number> = {
   'Department Level': 1,
@@ -62,9 +63,9 @@ export const submitExtraCurricular = async (req: AuthenticatedRequest, res: Resp
 
     let certificateFile = '';
     if (req.file) {
-      certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      certificateFile = getUploadUrl(req.file.filename);
     } else {
-      res.status(400).json({ message: 'Certificate proof file is required.' });
+      res.status(400).json({ message: 'Certificate proof file upload is required.' });
       return;
     }
 
@@ -298,7 +299,7 @@ export const updateExtraCurricular = async (req: AuthenticatedRequest, res: Resp
     }
 
     if (req.file) {
-      activity.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      activity.certificateFile = getUploadUrl(req.file.filename);
     }
 
     activity.status = 'PENDING';

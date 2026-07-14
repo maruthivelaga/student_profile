@@ -6,6 +6,7 @@ import CoCurricularScore from '../models/CoCurricularScore';
 import ActivityScoreMap from '../models/ActivityScoreMap';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreCoCurricularScore } from '../services/coCurricularScoringService';
+import { getUploadUrl } from '../utils/uploadUrl';
 
 const fallbackScoreMap: Record<string, number> = {
   'Department Level': 1,
@@ -50,9 +51,9 @@ export const submitCoCurricular = async (req: AuthenticatedRequest, res: Respons
 
     let certificateFile = '';
     if (req.file) {
-      certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      certificateFile = getUploadUrl(req.file.filename);
     } else {
-      res.status(400).json({ message: 'Certificate proof file is required.' });
+      res.status(400).json({ message: 'Certificate proof file upload is required.' });
       return;
     }
 
@@ -263,7 +264,7 @@ export const updateCoCurricular = async (req: AuthenticatedRequest, res: Respons
     }
 
     if (req.file) {
-      activity.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      activity.certificateFile = getUploadUrl(req.file.filename);
     }
 
     activity.status = 'PENDING';

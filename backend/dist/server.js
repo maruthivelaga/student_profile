@@ -30,7 +30,7 @@ const physicalFitnessRoutes_1 = __importDefault(require("./routes/physicalFitnes
 dotenv_1.default.config();
 // Initialize express app
 const app = (0, express_1.default)();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 6002;
 // Enable trust proxy to parse X-Forwarded-For headers when behind college gateway/NAT
 app.set('trust proxy', 1);
 // Connect to Database
@@ -45,23 +45,23 @@ app.use(express_1.default.urlencoded({ extended: true }));
 // Serve Uploads statically
 app.use('/uploads', express_1.default.static(path_1.default.join(__dirname, '../uploads')));
 // Routes mapping
-app.use('/api/auth', authRoutes_1.default);
-app.use('/api/students', studentRoutes_1.default);
-app.use('/api/achievements', achievementRoutes_1.default);
-app.use('/api/academics', academicRoutes_1.default);
-app.use('/api/analytics', analyticsRoutes_1.default);
-app.use('/api/notifications', notificationRoutes_1.default);
-app.use('/api/search', searchRoutes_1.default);
-app.use('/api/scoring', scoringRoutes_1.default);
-app.use('/api/certifications', certificationRoutes_1.default);
-app.use('/api/cambridge', cambridgeRoutes_1.default);
-app.use('/api/activities', activityRoutes_1.default);
-app.use('/api/projects', projectRoutes_1.default);
-app.use('/api/coding-challenges', codingChallengeRoutes_1.default);
-app.use('/api/leadership-activities', leadershipActivityRoutes_1.default);
-app.use('/api/co-curricular', coCurricularRoutes_1.default);
-app.use('/api/extra-curricular', extraCurricularRoutes_1.default);
-app.use('/api/physical-fitness', physicalFitnessRoutes_1.default);
+app.use('/mad/auth', authRoutes_1.default);
+app.use('/mad/students', studentRoutes_1.default);
+app.use('/mad/achievements', achievementRoutes_1.default);
+app.use('/mad/academics', academicRoutes_1.default);
+app.use('/mad/analytics', analyticsRoutes_1.default);
+app.use('/mad/notifications', notificationRoutes_1.default);
+app.use('/mad/search', searchRoutes_1.default);
+app.use('/mad/scoring', scoringRoutes_1.default);
+app.use('/mad/certifications', certificationRoutes_1.default);
+app.use('/mad/cambridge', cambridgeRoutes_1.default);
+app.use('/mad/activities', activityRoutes_1.default);
+app.use('/mad/projects', projectRoutes_1.default);
+app.use('/mad/coding-challenges', codingChallengeRoutes_1.default);
+app.use('/mad/leadership-activities', leadershipActivityRoutes_1.default);
+app.use('/mad/co-curricular', coCurricularRoutes_1.default);
+app.use('/mad/extra-curricular', extraCurricularRoutes_1.default);
+app.use('/mad/physical-fitness', physicalFitnessRoutes_1.default);
 // Health check endpoint
 app.get('/health', (req, res) => {
     res.status(200).json({ status: 'OK', message: 'VFSTR AEPS SYSTEM API is operational.' });

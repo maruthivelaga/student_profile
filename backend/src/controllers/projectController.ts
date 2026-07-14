@@ -5,14 +5,15 @@ import Notification from '../models/Notification';
 import ProjectScore from '../models/ProjectScore';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreProjectScore, getProjectLevelScore } from '../services/projectScoringService';
+import { getUploadUrl } from '../utils/uploadUrl';
 
 const buildUploadedFiles = (req: AuthenticatedRequest): string[] => {
   const files = req.files as Express.Multer.File[] | undefined;
   if (!files || files.length === 0) {
-    return req.file ? [`${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`] : [];
+    return req.file ? [getUploadUrl(req.file.filename)] : [];
   }
 
-  return files.map((file) => `${req.protocol}://${req.get('host')}/uploads/${file.filename}`);
+  return files.map((file) => getUploadUrl(file.filename));
 };
 
 const parseList = (value: any): string[] => {

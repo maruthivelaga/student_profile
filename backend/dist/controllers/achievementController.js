@@ -7,6 +7,7 @@ exports.verifyAchievement = exports.getPendingAchievements = exports.getStudentA
 const Achievement_1 = __importDefault(require("../models/Achievement"));
 const Student_1 = __importDefault(require("../models/Student"));
 const Notification_1 = __importDefault(require("../models/Notification"));
+const uploadUrl_1 = require("../utils/uploadUrl");
 // @desc    Submit a new achievement / upload document
 // @route   POST /api/achievements
 // @access  Private (Student)
@@ -28,7 +29,7 @@ const submitAchievement = async (req, res) => {
         }
         let fileUrl = '';
         if (req.file) {
-            fileUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+            fileUrl = (0, uploadUrl_1.getUploadUrl)(req.file.filename);
         }
         const achievement = await Achievement_1.default.create({
             studentId: student._id,

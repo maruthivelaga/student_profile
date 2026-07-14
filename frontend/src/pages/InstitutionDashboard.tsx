@@ -266,90 +266,6 @@ const InstEmployabilityPieChart: React.FC<{ data: any[] }> = React.memo(({ data 
   </ResponsiveContainer>
 ));
 
-const InstParticipationChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
-  <ResponsiveContainer width="100%" height="100%">
-    <BarChart data={data} layout="vertical" margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-      <XAxis type="number" stroke="#64748b" fontSize={9} />
-      <YAxis dataKey="name" type="category" stroke="#64748b" fontSize={8} width={65} />
-      <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
-      <Bar
-        dataKey="count"
-        fill="#8b5cf6"
-        radius={[0, 6, 6, 0]}
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      >
-        {data.map((_: any, index: number) => (
-          <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#a78bfa' : '#c084fc'} />
-        ))}
-      </Bar>
-    </BarChart>
-  </ResponsiveContainer>
-));
-
-const InstActivityPieChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
-  <ResponsiveContainer width="100%" height="100%">
-    <PieChart>
-      <Pie
-        data={data}
-        outerRadius={55}
-        dataKey="value"
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      >
-        {data.map((entry: any, index: number) => (
-          <Cell key={`cell-${index}`} fill={entry.color} />
-        ))}
-      </Pie>
-    </PieChart>
-  </ResponsiveContainer>
-));
-
-const InstAcademicPerformancePieChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
-  <ResponsiveContainer width="100%" height="100%">
-    <PieChart>
-      <Pie
-        data={data}
-        outerRadius={55}
-        dataKey="value"
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      >
-        {data.map((entry: any, index: number) => (
-          <Cell key={`cell-${index}`} fill={entry.color} />
-        ))}
-      </Pie>
-    </PieChart>
-  </ResponsiveContainer>
-));
-
-const InstCrtPerformanceChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
-  <ResponsiveContainer width="100%" height="100%">
-    <BarChart data={data} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-      <XAxis dataKey="range" stroke="#64748b" fontSize={9} />
-      <YAxis stroke="#64748b" fontSize={9} />
-      <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
-      <Bar
-        dataKey="count"
-        fill="#f97316"
-        radius={[6, 6, 0, 0]}
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      >
-        {data.map((_: any, index: number) => (
-          <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#f97316' : '#fdba74'} />
-        ))}
-      </Bar>
-    </BarChart>
-  </ResponsiveContainer>
-));
-
 export const InstitutionDashboard: React.FC = () => {
   const cachedData = getCachedData('/analytics/institution/dashboard');
 
@@ -896,7 +812,7 @@ export const InstitutionDashboard: React.FC = () => {
                   </div>
                 </div>
                 <div className="w-[45%] space-y-1.5 text-[9px]">
-                  {employabilityBreakdown.map((item, idx) => (
+                  {employabilityBreakdown.map((item: any, idx: number) => (
                     <div key={idx} className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
                       <span className="text-slate-600 truncate font-semibold" title={item.name}>{item.name}</span>
@@ -928,7 +844,7 @@ export const InstitutionDashboard: React.FC = () => {
                       animationDuration={2000}
                       animationEasing="ease-in-out"
                     >
-                      {participationOverview.map((_, index) => (
+                      {participationOverview.map((_: any, index: number) => (
                         <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#a78bfa' : '#c084fc'} />
                       ))}
                     </Bar>
@@ -952,7 +868,7 @@ export const InstitutionDashboard: React.FC = () => {
                         animationDuration={2000}
                         animationEasing="ease-in-out"
                       >
-                        {activityPercentage.map((entry, index) => (
+                        {activityPercentage.map((entry: any, index: number) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
@@ -960,7 +876,7 @@ export const InstitutionDashboard: React.FC = () => {
                   </ResponsiveContainer>
                 </div>
                 <div className="w-[50%] space-y-1.5 text-[9px]">
-                  {activityPercentage.map((item, idx) => (
+                  {activityPercentage.map((item: any, idx: number) => (
                     <div key={idx} className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
                       <span className="text-slate-600 truncate font-semibold">{item.name}</span>
@@ -986,7 +902,7 @@ export const InstitutionDashboard: React.FC = () => {
                         animationDuration={2000}
                         animationEasing="ease-in-out"
                       >
-                        {academicPerformanceMix.map((entry, index) => (
+                        {academicPerformanceMix.map((entry: any, index: number) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
@@ -994,7 +910,7 @@ export const InstitutionDashboard: React.FC = () => {
                   </ResponsiveContainer>
                 </div>
                 <div className="w-[50%] space-y-1.5 text-[9px]">
-                  {academicPerformanceMix.map((item, idx) => (
+                  {academicPerformanceMix.map((item: any, idx: number) => (
                     <div key={idx} className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
                       <span className="text-slate-600 truncate font-semibold">{item.name}</span>
@@ -1023,7 +939,7 @@ export const InstitutionDashboard: React.FC = () => {
                       animationDuration={2000}
                       animationEasing="ease-in-out"
                     >
-                      {crtPerformanceDistribution.map((_, index) => (
+                      {crtPerformanceDistribution.map((_: any, index: number) => (
                         <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#f97316' : '#fdba74'} />
                       ))}
                     </Bar>

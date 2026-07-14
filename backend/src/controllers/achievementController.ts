@@ -3,6 +3,7 @@ import Achievement from '../models/Achievement';
 import Student from '../models/Student';
 import Notification from '../models/Notification';
 import { AuthenticatedRequest } from '../middleware/auth';
+import { getUploadUrl } from '../utils/uploadUrl';
 
 // @desc    Submit a new achievement / upload document
 // @route   POST /api/achievements
@@ -29,7 +30,7 @@ export const submitAchievement = async (req: AuthenticatedRequest, res: Response
 
     let fileUrl = '';
     if (req.file) {
-      fileUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      fileUrl = getUploadUrl(req.file.filename);
     }
 
     const achievement = await Achievement.create({

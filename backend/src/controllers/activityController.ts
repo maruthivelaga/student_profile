@@ -6,6 +6,7 @@ import ActivityScore from '../models/ActivityScore';
 import ActivityScoreMap from '../models/ActivityScoreMap';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreActivityScore } from '../services/activityScoringService';
+import { getUploadUrl } from '../utils/uploadUrl';
 
 // Fallback constant mappings
 const fallbackScoreMap: Record<string, number> = {
@@ -55,7 +56,7 @@ export const submitActivityCert = async (req: AuthenticatedRequest, res: Respons
 
     let certificateFile = '';
     if (req.file) {
-      certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      certificateFile = getUploadUrl(req.file.filename);
     } else {
       res.status(400).json({ message: 'Activity certificate proof file upload is required.' });
       return;
@@ -289,7 +290,7 @@ export const updateActivityCert = async (req: AuthenticatedRequest, res: Respons
     }
 
     if (req.file) {
-      certification.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      certification.certificateFile = getUploadUrl(req.file.filename);
     }
 
     // Reset status to pending

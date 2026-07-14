@@ -6,6 +6,7 @@ import CommunicationScore from '../models/CommunicationScore';
 import CambridgeScoreMap from '../models/CambridgeScoreMap';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreCommunicationScore } from '../services/communicationScoringService';
+import { getUploadUrl } from '../utils/uploadUrl';
 
 // Fallback constant mappings
 const fallbackScoreMap: Record<string, number> = {
@@ -55,7 +56,7 @@ export const submitCambridgeCert = async (req: AuthenticatedRequest, res: Respon
 
     let certificateFile = '';
     if (req.file) {
-      certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      certificateFile = getUploadUrl(req.file.filename);
     } else {
       res.status(400).json({ message: 'Cambridge certificate proof file upload is required.' });
       return;
@@ -318,7 +319,7 @@ export const updateCambridgeCert = async (req: AuthenticatedRequest, res: Respon
     }
 
     if (req.file) {
-      certification.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      certification.certificateFile = getUploadUrl(req.file.filename);
     }
 
     // Reset status to pending

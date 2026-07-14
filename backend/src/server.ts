@@ -28,7 +28,7 @@ dotenv.config();
 
 // Initialize express app
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 6002;
 
 // Enable trust proxy to parse X-Forwarded-For headers when behind college gateway/NAT
 app.set('trust proxy', 1);
@@ -48,23 +48,23 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Routes mapping
-app.use('/api/auth', authRoutes);
-app.use('/api/students', studentRoutes);
-app.use('/api/achievements', achievementRoutes);
-app.use('/api/academics', academicRoutes);
-app.use('/api/analytics', analyticsRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/search', searchRoutes);
-app.use('/api/scoring', scoringRoutes);
-app.use('/api/certifications', certificationRoutes);
-app.use('/api/cambridge', cambridgeRoutes);
-app.use('/api/activities', activityRoutes);
-app.use('/api/projects', projectRoutes);
-app.use('/api/coding-challenges', codingChallengeRoutes);
-app.use('/api/leadership-activities', leadershipActivityRoutes);
-app.use('/api/co-curricular', coCurricularRoutes);
-app.use('/api/extra-curricular', extraCurricularRoutes);
-app.use('/api/physical-fitness', physicalFitnessRoutes);
+app.use('/mad/auth', authRoutes);
+app.use('/mad/students', studentRoutes);
+app.use('/mad/achievements', achievementRoutes);
+app.use('/mad/academics', academicRoutes);
+app.use('/mad/analytics', analyticsRoutes);
+app.use('/mad/notifications', notificationRoutes);
+app.use('/mad/search', searchRoutes);
+app.use('/mad/scoring', scoringRoutes);
+app.use('/mad/certifications', certificationRoutes);
+app.use('/mad/cambridge', cambridgeRoutes);
+app.use('/mad/activities', activityRoutes);
+app.use('/mad/projects', projectRoutes);
+app.use('/mad/coding-challenges', codingChallengeRoutes);
+app.use('/mad/leadership-activities', leadershipActivityRoutes);
+app.use('/mad/co-curricular', coCurricularRoutes);
+app.use('/mad/extra-curricular', extraCurricularRoutes);
+app.use('/mad/physical-fitness', physicalFitnessRoutes);
 
 
 // Health check endpoint

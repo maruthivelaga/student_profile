@@ -5,6 +5,7 @@ import Student from '../models/Student';
 import Notification from '../models/Notification';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStorePhysicalFitnessScore } from '../services/physicalFitnessScoringService';
+import { getUploadUrl } from '../utils/uploadUrl';
 
 // @desc    Submit a new Physical Fitness / Sports activity
 // @route   POST /api/physical-fitness
@@ -34,7 +35,7 @@ export const submitPhysicalFitnessActivity = async (req: AuthenticatedRequest, r
 
     let certificateFile = '';
     if (req.file) {
-      certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      certificateFile = getUploadUrl(req.file.filename);
     } else {
       res.status(400).json({ message: 'Certificate proof file upload is required.' });
       return;
@@ -129,7 +130,7 @@ export const updatePhysicalFitnessActivity = async (req: AuthenticatedRequest, r
     activity.description = description !== undefined ? description : activity.description;
 
     if (req.file) {
-      activity.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      activity.certificateFile = getUploadUrl(req.file.filename);
     }
 
     // Reset status to PENDING on update

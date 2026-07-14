@@ -2,6 +2,7 @@ import { Response } from 'express';
 import Student from '../models/Student';
 import Profile from '../models/Profile';
 import { AuthenticatedRequest } from '../middleware/auth';
+import { getUploadUrl } from '../utils/uploadUrl';
 
 const calculateCompletion = (student: any, profile: any): number => {
   let score = 30; // base score for registration info (roll, branch, section etc)
@@ -142,7 +143,7 @@ export const uploadResume = async (req: AuthenticatedRequest, res: Response): Pr
     }
 
     // Save local URL path
-    const fileUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+    const fileUrl = getUploadUrl(req.file.filename);
     profile.resumeUrl = fileUrl;
     profile.profileCompletion = calculateCompletion(student, profile);
     await profile.save();

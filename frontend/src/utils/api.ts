@@ -112,7 +112,7 @@ export const apiFetch = async (endpoint: string, options: FetchOptions = {}): Pr
               // Refresh failed, clear localStorage and redirect
               console.warn('❌ Refresh token expired. Logging out user.');
               localStorage.clear();
-              window.location.href = '/login';
+              window.location.href = '/student_profile/login';
             }
           } catch (refreshErr) {
             console.error('❌ Token refresh process failed:', refreshErr);

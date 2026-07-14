@@ -5,6 +5,7 @@ import Notification from '../models/Notification';
 import LeadershipScore from '../models/LeadershipScore';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreLeadershipScore } from '../services/leadershipScoringService';
+import { getUploadUrl } from '../utils/uploadUrl';
 
 const roleScoreMap: Record<string, number> = {
   'CR / LR / ARC / SAC – Members': 3,
@@ -48,9 +49,9 @@ export const submitLeadershipActivity = async (req: AuthenticatedRequest, res: R
 
     let appointmentLetter = '';
     if (req.file) {
-      appointmentLetter = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      appointmentLetter = getUploadUrl(req.file.filename);
     } else {
-      res.status(400).json({ message: 'Appointment Letter / Supporting Certificate is required.' });
+      res.status(400).json({ message: 'Appointment letter file upload is required.' });
       return;
     }
 
@@ -320,7 +321,7 @@ export const updateLeadershipActivity = async (req: AuthenticatedRequest, res: R
     activity.description = description !== undefined ? description : activity.description;
 
     if (req.file) {
-      activity.appointmentLetter = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      activity.appointmentLetter = getUploadUrl(req.file.filename);
     }
 
     // Reset status to PENDING

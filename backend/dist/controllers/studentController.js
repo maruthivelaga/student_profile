@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.uploadResume = exports.updateProfile = exports.getProfile = void 0;
 const Student_1 = __importDefault(require("../models/Student"));
 const Profile_1 = __importDefault(require("../models/Profile"));
+const uploadUrl_1 = require("../utils/uploadUrl");
 const calculateCompletion = (student, profile) => {
     let score = 30; // base score for registration info (roll, branch, section etc)
     if (profile.skills) {
@@ -133,7 +134,7 @@ const uploadResume = async (req, res) => {
             profile = new Profile_1.default({ studentId: student._id });
         }
         // Save local URL path
-        const fileUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+        const fileUrl = (0, uploadUrl_1.getUploadUrl)(req.file.filename);
         profile.resumeUrl = fileUrl;
         profile.profileCompletion = calculateCompletion(student, profile);
         await profile.save();

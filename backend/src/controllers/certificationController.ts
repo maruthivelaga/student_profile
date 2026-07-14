@@ -5,6 +5,7 @@ import Notification from '../models/Notification';
 import CertificationScore from '../models/CertificationScore';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreCertificationScore } from '../services/certificationScoringService';
+import { getUploadUrl } from '../utils/uploadUrl';
 
 const categoryScoreMap: Record<string, number> = {
   'Normal Certificate': 2,
@@ -43,9 +44,9 @@ export const submitCertification = async (req: AuthenticatedRequest, res: Respon
 
     let certificateFile = '';
     if (req.file) {
-      certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      certificateFile = getUploadUrl(req.file.filename);
     } else {
-      res.status(400).json({ message: 'Certificate file upload is required.' });
+      res.status(400).json({ message: 'Certification certificate proof file upload is required.' });
       return;
     }
 
@@ -303,7 +304,7 @@ export const updateCertification = async (req: AuthenticatedRequest, res: Respon
     }
 
     if (req.file) {
-      certification.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      certification.certificateFile = getUploadUrl(req.file.filename);
     }
 
     // Reset status to PENDING

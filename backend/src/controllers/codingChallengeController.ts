@@ -5,6 +5,7 @@ import Notification from '../models/Notification';
 import CodingChallengeScore from '../models/CodingChallengeScore';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreCodingChallengeScore } from '../services/codingChallengeScoringService';
+import { getUploadUrl } from '../utils/uploadUrl';
 
 const categoryScoreMap: Record<string, number> = {
   'Hackathon Participation': 2,
@@ -55,9 +56,9 @@ export const submitCodingChallenge = async (req: AuthenticatedRequest, res: Resp
 
     let certificateFile = '';
     if (req.file) {
-      certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      certificateFile = getUploadUrl(req.file.filename);
     } else {
-      res.status(400).json({ message: 'Certificate file upload is required.' });
+      res.status(400).json({ message: 'Certificate proof file is required.' });
       return;
     }
 
@@ -342,7 +343,7 @@ export const updateCodingChallenge = async (req: AuthenticatedRequest, res: Resp
     challenge.certificateNumber = certificateNumber !== undefined ? certificateNumber : challenge.certificateNumber;
 
     if (req.file) {
-      challenge.certificateFile = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+      challenge.certificateFile = getUploadUrl(req.file.filename);
     }
 
     // Reset status to PENDING
