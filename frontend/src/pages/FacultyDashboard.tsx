@@ -199,7 +199,35 @@ export const FacultyDashboard: React.FC = () => {
   const [pendingSportsQueue, setPendingSportsQueue] = useState<any[]>(cached.pendingSports);
 
   // Tab State
-  const [activeTab, setActiveTab] = useState<'analytics' | 'achievements' | 'certifications' | 'projects' | 'cambridge' | 'cocurricular' | 'extracurricular' | 'sports' | 'coding' | 'leadership'>('analytics');
+  const [activeTab, setActiveTab] = useState<'analytics' | 'achievements' | 'certifications' | 'projects' | 'cambridge' | 'cocurricular' | 'extracurricular' | 'sports' | 'coding' | 'leadership' | 'approved' | 'rejected'>('analytics');
+
+  // Approved/Rejected history and filters state
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [processedRecords, setProcessedRecords] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterYear, setFilterYear] = useState('');
+  const [filterDept, setFilterDept] = useState('');
+  const [filterSection, setFilterSection] = useState('');
+  const [filterModule, setFilterModule] = useState('');
+  const [filterStartDate, setFilterStartDate] = useState('');
+  const [filterEndDate, setFilterEndDate] = useState('');
+
+  // Editing state
+  const [editingRecord, setEditingRecord] = useState<any | null>(null);
+  const [editCategory, setEditCategory] = useState('');
+  const [editScore, setEditScore] = useState<number | string>('');
+  const [editRemarks, setEditRemarks] = useState('');
+  const [editStatus, setEditStatus] = useState<'APPROVED' | 'REJECTED'>('APPROVED');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editMsg, setEditMsg] = useState('');
+
+  // Audit Logs state
+  const [activeAuditRecord, setActiveAuditRecord] = useState<any | null>(null);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [loadingAudit, setLoadingAudit] = useState(false);
+
+  // Detail Modal state
+  const [detailRecord, setDetailRecord] = useState<any | null>(null);
 
   // Verification form states (Achievements)
   const [activeVerification, setActiveVerification] = useState<any | null>(null);
@@ -337,6 +365,103 @@ export const FacultyDashboard: React.FC = () => {
     const interval = setInterval(() => loadData(false), 5000);
     return () => clearInterval(interval);
   }, []);
+
+  // Fetch approved/rejected history from unified endpoint
+  const loadHistory = async (statusVal: 'APPROVED' | 'REJECTED') => {
+    setHistoryLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.append('status', statusVal);
+      if (searchQuery) params.append('q', searchQuery);
+      if (filterYear) params.append('academicYear', filterYear);
+      if (filterDept) params.append('department', filterDept);
+      if (filterSection) params.append('section', filterSection);
+      if (filterModule) params.append('module', filterModule);
+      if (filterStartDate) params.append('startDate', filterStartDate);
+      if (filterEndDate) params.append('endDate', filterEndDate);
+
+      const data = await apiFetch(`/faculty/achievements?${params.toString()}`);
+      setProcessedRecords(data.results || []);
+    } catch (err) {
+      console.error('Failed to load processed history:', err);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  // Helper to format date with strictly 4-digit year (YYYY)
+  const formatDate = (dateVal: string | Date | undefined | null) => {
+    if (!dateVal) return 'N/A';
+    const d = new Date(dateVal);
+    if (isNaN(d.getTime())) return 'N/A';
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
+
+  // Sync approved/rejected history whenever tab or filters/search change
+  useEffect(() => {
+    if (activeTab === 'approved' || activeTab === 'rejected') {
+      loadHistory(activeTab === 'approved' ? 'APPROVED' : 'REJECTED');
+    }
+  }, [activeTab, searchQuery, filterYear, filterDept, filterSection, filterModule, filterStartDate, filterEndDate]);
+
+  // Edit Handlers
+  const handleOpenEdit = (record: any) => {
+    setEditingRecord(record);
+    setEditCategory(record.categoryOrLevel || '');
+    setEditScore(record.score !== undefined ? record.score : '');
+    setEditRemarks(record.remarks || '');
+    setEditStatus(record.status === 'APPROVED' || record.status === 'VERIFIED' ? 'APPROVED' : 'REJECTED');
+    setEditMsg('');
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingRecord) return;
+    setSavingEdit(true);
+    setEditMsg('');
+    try {
+      await apiFetch(`/faculty/achievements/${editingRecord.module}/${editingRecord.id}/edit`, {
+        method: 'PUT',
+        bodyData: {
+          category: editCategory,
+          score: editScore === '' ? undefined : Number(editScore),
+          remarks: editRemarks,
+          status: editStatus
+        }
+      });
+      setEditMsg('✅ Changes saved and scoring recalculated successfully!');
+      
+      // Reload both dashboards stats and current list
+      loadData();
+      loadHistory(activeTab === 'approved' ? 'APPROVED' : 'REJECTED');
+      
+      // Close modal after delay
+      setTimeout(() => {
+        setEditingRecord(null);
+      }, 1500);
+    } catch (err: any) {
+      setEditMsg(`❌ Save failed: ${err.message}`);
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  // Audit Log Timeline Handlers
+  const handleOpenAudit = async (record: any) => {
+    setActiveAuditRecord(record);
+    setLoadingAudit(true);
+    setAuditLogs([]);
+    try {
+      const data = await apiFetch(`/faculty/achievements/${record.module}/${record.id}/audit`);
+      setAuditLogs(data.history || []);
+    } catch (err) {
+      console.error('Failed to fetch audit history:', err);
+    } finally {
+      setLoadingAudit(false);
+    }
+  };
 
   // Update score automatically when category changes in faculty dropdown
   const handleCategoryChange = (cat: string) => {
@@ -865,6 +990,16 @@ export const FacultyDashboard: React.FC = () => {
   const atRiskStudents = dashboardData?.atRiskStudents || [];
   const charts = dashboardData?.charts || {};
 
+  const totalPending = (pendingQueue?.length || 0) +
+    (pendingCertsQueue?.length || 0) +
+    (pendingProjectsQueue?.length || 0) +
+    (pendingCodingQueue?.length || 0) +
+    (pendingCambQueue?.length || 0) +
+    (pendingCoQueue?.length || 0) +
+    (pendingExtraQueue?.length || 0) +
+    (pendingLeadershipQueue?.length || 0) +
+    (pendingSportsQueue?.length || 0);
+
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Header */}
@@ -942,97 +1077,129 @@ export const FacultyDashboard: React.FC = () => {
       </div>
 
       {/* TABS NAVIGATION */}
-      <div className="flex border-b border-slate-200 gap-6 flex-wrap">
-        <button
-          onClick={() => setActiveTab('analytics')}
-          className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'analytics'
-              ? 'border-primary border-b-2 text-primary font-bold'
-              : 'border-transparent text-slate-400 hover:text-slate-700'
-            }`}
-        >
-          Intelligence & Analytics
-        </button>
-        <button
-          onClick={() => setActiveTab('achievements')}
-          className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'achievements'
-              ? 'border-primary border-b-2 text-primary font-bold'
-              : 'border-transparent text-slate-400 hover:text-slate-700'
-            }`}
-        >
-          Achievements Queue ({pendingQueue.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('certifications')}
-          className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'certifications'
-              ? 'border-primary border-b-2 text-primary font-bold'
-              : 'border-transparent text-slate-400 hover:text-slate-700'
-            }`}
-        >
-          Certifications Queue ({pendingCertsQueue.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('projects')}
-          className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'projects'
-              ? 'border-primary border-b-2 text-primary font-bold'
-              : 'border-transparent text-slate-400 hover:text-slate-700'
-            }`}
-        >
-          Projects Queue ({pendingProjectsQueue.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('coding')}
-          className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'coding'
-              ? 'border-primary border-b-2 text-primary font-bold'
-              : 'border-transparent text-slate-400 hover:text-slate-700'
-            }`}
-        >
-          Coding Queue ({pendingCodingQueue.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('cambridge')}
-          className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'cambridge'
-              ? 'border-primary border-b-2 text-primary font-bold'
-              : 'border-transparent text-slate-400 hover:text-slate-700'
-            }`}
-        >
-          Cambridge Queue ({pendingCambQueue.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('cocurricular')}
-          className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'cocurricular'
-              ? 'border-primary border-b-2 text-primary font-bold'
-              : 'border-transparent text-slate-400 hover:text-slate-700'
-            }`}
-        >
-          Co-Curricular Queue ({pendingCoQueue.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('extracurricular')}
-          className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'extracurricular'
-              ? 'border-primary border-b-2 text-primary font-bold'
-              : 'border-transparent text-slate-400 hover:text-slate-700'
-            }`}
-        >
-          Extra-Curricular Queue ({pendingExtraQueue.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('leadership')}
-          className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'leadership'
-              ? 'border-primary border-b-2 text-primary font-bold'
-              : 'border-transparent text-slate-400 hover:text-slate-700'
-            }`}
-        >
-          Leadership Queue ({pendingLeadershipQueue.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('sports')}
-          className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'sports'
-              ? 'border-primary border-b-2 text-primary font-bold'
-              : 'border-transparent text-slate-400 hover:text-slate-700'
-            }`}
-        >
-          Sports Queue ({pendingSportsQueue.length})
-        </button>
+      <div className="space-y-4">
+        {/* Main Sections */}
+        <div className="flex border-b border-slate-200 gap-6 flex-wrap">
+          <button
+            onClick={() => setActiveTab('analytics')}
+            className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'analytics'
+                ? 'border-primary border-b-2 text-primary font-bold'
+                : 'border-transparent text-slate-400 hover:text-slate-700'
+              }`}
+          >
+            Intelligence & Analytics
+          </button>
+          
+          <button
+            onClick={() => setActiveTab('approved')}
+            className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'approved'
+                ? 'border-primary border-b-2 text-primary font-bold'
+                : 'border-transparent text-slate-400 hover:text-slate-700'
+              }`}
+          >
+            Approved Submissions History
+          </button>
+
+          <button
+            onClick={() => setActiveTab('rejected')}
+            className={`pb-3 text-sm font-semibold tracking-wide border-b-2 transition-all ${activeTab === 'rejected'
+                ? 'border-primary border-b-2 text-primary font-bold'
+                : 'border-transparent text-slate-400 hover:text-slate-700'
+              }`}
+          >
+            Rejected Submissions History
+          </button>
+        </div>
+
+        {/* Pending Queues Section (Module-wise Pending Submissions) */}
+        <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-150">
+          <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block mb-2.5 px-1">
+            Pending verification queues by module ({totalPending} total pending)
+          </span>
+          <div className="flex gap-3 flex-wrap text-xs">
+            <button
+              onClick={() => setActiveTab('achievements')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'achievements'
+                  ? 'bg-primary text-white font-bold shadow'
+                  : 'bg-white border border-slate-200 text-slate-550 hover:bg-slate-50'
+                }`}
+            >
+              Achievements ({pendingQueue.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('certifications')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'certifications'
+                  ? 'bg-primary text-white font-bold shadow'
+                  : 'bg-white border border-slate-200 text-slate-550 hover:bg-slate-50'
+                }`}
+            >
+              Certifications ({pendingCertsQueue.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('projects')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'projects'
+                  ? 'bg-primary text-white font-bold shadow'
+                  : 'bg-white border border-slate-200 text-slate-550 hover:bg-slate-50'
+                }`}
+            >
+              Projects ({pendingProjectsQueue.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('coding')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'coding'
+                  ? 'bg-primary text-white font-bold shadow'
+                  : 'bg-white border border-slate-200 text-slate-550 hover:bg-slate-50'
+                }`}
+            >
+              Coding ({pendingCodingQueue.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('cambridge')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'cambridge'
+                  ? 'bg-primary text-white font-bold shadow'
+                  : 'bg-white border border-slate-200 text-slate-550 hover:bg-slate-50'
+                }`}
+            >
+              Cambridge ({pendingCambQueue.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('cocurricular')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'cocurricular'
+                  ? 'bg-primary text-white font-bold shadow'
+                  : 'bg-white border border-slate-200 text-slate-550 hover:bg-slate-50'
+                }`}
+            >
+              Co-Curricular ({pendingCoQueue.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('extracurricular')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'extracurricular'
+                  ? 'bg-primary text-white font-bold shadow'
+                  : 'bg-white border border-slate-200 text-slate-550 hover:bg-slate-50'
+                }`}
+            >
+              Extra-Curricular ({pendingExtraQueue.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('leadership')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'leadership'
+                  ? 'bg-primary text-white font-bold shadow'
+                  : 'bg-white border border-slate-200 text-slate-550 hover:bg-slate-50'
+                }`}
+            >
+              Leadership ({pendingLeadershipQueue.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('sports')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${activeTab === 'sports'
+                  ? 'bg-primary text-white font-bold shadow'
+                  : 'bg-white border border-slate-200 text-slate-550 hover:bg-slate-50'
+                }`}
+            >
+              Sports ({pendingSportsQueue.length})
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* TAB CONTENT: ANALYTICS & STATS */}
@@ -3606,6 +3773,701 @@ export const FacultyDashboard: React.FC = () => {
                   </tbody>
                 </table>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* APPROVED SUBMISSIONS HISTORY TAB */}
+      {activeTab === 'approved' && (
+        <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4 animate-fadeIn">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="text-xs font-bold text-slate-850 flex items-center gap-2 uppercase tracking-wider">
+                <CheckSquare className="h-4.5 w-4.5 text-emerald-600" /> Approved Submissions History ({processedRecords.length})
+              </h3>
+              <p className="text-[10px] text-slate-400 mt-0.5">View and edit previously approved student achievements and correct dynamic scores.</p>
+            </div>
+            <button
+              onClick={() => loadHistory('APPROVED')}
+              className="p-1.5 self-end md:self-auto hover:bg-slate-50 border border-slate-205 rounded-lg text-slate-500 hover:text-slate-800 transition-all flex items-center gap-1 text-[10px] font-bold"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${historyLoading ? 'animate-spin' : ''}`} /> Refresh History
+            </button>
+          </div>
+
+          {/* Search and Filters */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-150">
+            {/* Search Input */}
+            <div className="sm:col-span-2">
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Search Records</label>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name, roll, title, level..."
+                className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-800"
+              />
+            </div>
+
+            {/* Academic Year Filter */}
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Academic Year</label>
+              <select
+                value={filterYear}
+                onChange={(e) => setFilterYear(e.target.value)}
+                className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-850"
+              >
+                <option value="">All Years</option>
+                <option value="1">Year 1</option>
+                <option value="2">Year 2</option>
+                <option value="3">Year 3</option>
+                <option value="4">Year 4</option>
+              </select>
+            </div>
+
+            {/* Module Filter */}
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Module</label>
+              <select
+                value={filterModule}
+                onChange={(e) => setFilterModule(e.target.value)}
+                className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-855"
+              >
+                <option value="">All Modules</option>
+                <option value="Certification">Certification</option>
+                <option value="Project">Project</option>
+                <option value="Cambridge">Cambridge</option>
+                <option value="Co-Curricular">Co-Curricular</option>
+                <option value="Extra-Curricular">Extra-Curricular</option>
+                <option value="Sports">Sports</option>
+                <option value="Coding">Coding</option>
+                <option value="Leadership">Leadership</option>
+                <option value="Activity">Activity</option>
+                <option value="Achievements">Achievements</option>
+              </select>
+            </div>
+
+            {/* Department Filter */}
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Department</label>
+              <select
+                value={filterDept}
+                onChange={(e) => setFilterDept(e.target.value)}
+                className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-850"
+              >
+                <option value="">All Departments</option>
+                <option value="CSE">CSE</option>
+                <option value="ECE">ECE</option>
+                <option value="EEE">EEE</option>
+                <option value="IT">IT</option>
+                <option value="MECH">MECH</option>
+                <option value="CIVIL">CIVIL</option>
+              </select>
+            </div>
+
+            {/* Section Filter */}
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Section</label>
+              <input
+                type="text"
+                value={filterSection}
+                onChange={(e) => setFilterSection(e.target.value)}
+                placeholder="Section (e.g. A)"
+                className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-800"
+              />
+            </div>
+
+            {/* Start Date */}
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Start Date</label>
+              <input
+                type="date"
+                value={filterStartDate}
+                onChange={(e) => setFilterStartDate(e.target.value)}
+                className="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-800"
+              />
+            </div>
+
+            {/* End Date */}
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">End Date</label>
+              <input
+                type="date"
+                value={filterEndDate}
+                onChange={(e) => setFilterEndDate(e.target.value)}
+                className="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-800"
+              />
+            </div>
+          </div>
+
+          {/* History List Table */}
+          <div className="overflow-x-auto">
+            {historyLoading ? (
+              <div className="flex flex-col items-center justify-center py-10 gap-2">
+                <RefreshCw className="h-5 w-5 animate-spin text-primary" />
+                <span className="text-xs text-slate-500 font-semibold">Loading approved history...</span>
+              </div>
+            ) : processedRecords.length === 0 ? (
+              <p className="text-xs text-slate-500 italic py-8 text-center bg-slate-50 rounded-xl">No approved submissions found matching search query.</p>
+            ) : (
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                    <th className="py-2.5">Student Details</th>
+                    <th className="py-2.5">Module & Title</th>
+                    <th className="py-2.5">Academic Year</th>
+                    <th className="py-2.5">Upload Date</th>
+                    <th className="py-2.5">Approved Score</th>
+                    <th className="py-2.5">Approval Date</th>
+                    <th className="py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {processedRecords.map((record) => (
+                    <tr key={`${record.module}-${record.id}`} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-3">
+                        <p className="font-bold text-slate-800">{record.studentName}</p>
+                        <span className="text-[10px] text-slate-400 block font-semibold">{record.studentRoll} | {record.studentDept} - {record.studentSection}</span>
+                      </td>
+                      <td className="py-3">
+                        <span className="inline-block px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-100 mb-0.5">
+                          {record.module}
+                        </span>
+                        <p className="font-semibold text-slate-750 line-clamp-1">{record.title}</p>
+                        <span className="text-[9px] text-slate-400 block font-medium">Category: {record.categoryOrLevel}</span>
+                      </td>
+                      <td className="py-3">
+                        <span className="font-bold text-slate-705">Year {record.academicYear}</span>
+                      </td>
+                      <td className="py-3 font-semibold text-slate-600">
+                        {formatDate(record.uploadedDate)}
+                      </td>
+                      <td className="py-3">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          +{record.score} pts
+                        </span>
+                      </td>
+                      <td className="py-3 font-semibold text-slate-600">
+                        {formatDate(record.processedDate)}
+                      </td>
+                      <td className="py-3 text-right space-x-1.5">
+                        <button
+                          onClick={() => setDetailRecord(record)}
+                          className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-bold transition-all"
+                        >
+                          View Details
+                        </button>
+                        {record.fileUrl && (
+                          <a
+                            href={record.fileUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center justify-center px-2 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-[10px] font-bold transition-all border border-blue-200"
+                          >
+                            Preview
+                          </a>
+                        )}
+                        {(user?.role === 'FACULTY' || user?.role === 'ADMIN') && (
+                          <button
+                            onClick={() => handleOpenEdit(record)}
+                            className="px-2 py-1 bg-primary text-white hover:bg-primary/90 rounded-lg text-[10px] font-bold transition-all"
+                          >
+                            Edit
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* REJECTED SUBMISSIONS HISTORY TAB */}
+      {activeTab === 'rejected' && (
+        <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4 animate-fadeIn">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="text-xs font-bold text-slate-850 flex items-center gap-2 uppercase tracking-wider">
+                <CheckSquare className="h-4.5 w-4.5 text-rose-600" /> Rejected Submissions History ({processedRecords.length})
+              </h3>
+              <p className="text-[10px] text-slate-400 mt-0.5">View and edit previously rejected student achievements and reverse decisions.</p>
+            </div>
+            <button
+              onClick={() => loadHistory('REJECTED')}
+              className="p-1.5 self-end md:self-auto hover:bg-slate-50 border border-slate-205 rounded-lg text-slate-500 hover:text-slate-800 transition-all flex items-center gap-1 text-[10px] font-bold"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${historyLoading ? 'animate-spin' : ''}`} /> Refresh History
+            </button>
+          </div>
+
+          {/* Search and Filters */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-150">
+            {/* Search Input */}
+            <div className="sm:col-span-2">
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Search Records</label>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search name, roll, title, level..."
+                className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-800"
+              />
+            </div>
+
+            {/* Academic Year Filter */}
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Academic Year</label>
+              <select
+                value={filterYear}
+                onChange={(e) => setFilterYear(e.target.value)}
+                className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-850"
+              >
+                <option value="">All Years</option>
+                <option value="1">Year 1</option>
+                <option value="2">Year 2</option>
+                <option value="3">Year 3</option>
+                <option value="4">Year 4</option>
+              </select>
+            </div>
+
+            {/* Module Filter */}
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Module</label>
+              <select
+                value={filterModule}
+                onChange={(e) => setFilterModule(e.target.value)}
+                className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-855"
+              >
+                <option value="">All Modules</option>
+                <option value="Certification">Certification</option>
+                <option value="Project">Project</option>
+                <option value="Cambridge">Cambridge</option>
+                <option value="Co-Curricular">Co-Curricular</option>
+                <option value="Extra-Curricular">Extra-Curricular</option>
+                <option value="Sports">Sports</option>
+                <option value="Coding">Coding</option>
+                <option value="Leadership">Leadership</option>
+                <option value="Activity">Activity</option>
+                <option value="Achievements">Achievements</option>
+              </select>
+            </div>
+
+            {/* Department Filter */}
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Department</label>
+              <select
+                value={filterDept}
+                onChange={(e) => setFilterDept(e.target.value)}
+                className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-850"
+              >
+                <option value="">All Departments</option>
+                <option value="CSE">CSE</option>
+                <option value="ECE">ECE</option>
+                <option value="EEE">EEE</option>
+                <option value="IT">IT</option>
+                <option value="MECH">MECH</option>
+                <option value="CIVIL">CIVIL</option>
+              </select>
+            </div>
+
+            {/* Section Filter */}
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Section</label>
+              <input
+                type="text"
+                value={filterSection}
+                onChange={(e) => setFilterSection(e.target.value)}
+                placeholder="Section (e.g. A)"
+                className="w-full p-2.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-800"
+              />
+            </div>
+
+            {/* Start Date */}
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Start Date</label>
+              <input
+                type="date"
+                value={filterStartDate}
+                onChange={(e) => setFilterStartDate(e.target.value)}
+                className="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-800"
+              />
+            </div>
+
+            {/* End Date */}
+            <div>
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block mb-1">End Date</label>
+              <input
+                type="date"
+                value={filterEndDate}
+                onChange={(e) => setFilterEndDate(e.target.value)}
+                className="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary text-slate-800"
+              />
+            </div>
+          </div>
+
+          {/* History List Table */}
+          <div className="overflow-x-auto">
+            {historyLoading ? (
+              <div className="flex flex-col items-center justify-center py-10 gap-2">
+                <RefreshCw className="h-5 w-5 animate-spin text-primary" />
+                <span className="text-xs text-slate-500 font-semibold">Loading rejected history...</span>
+              </div>
+            ) : processedRecords.length === 0 ? (
+              <p className="text-xs text-slate-500 italic py-8 text-center bg-slate-50 rounded-xl">No rejected submissions found matching search query.</p>
+            ) : (
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                    <th className="py-2.5">Student Details</th>
+                    <th className="py-2.5">Module & Title</th>
+                    <th className="py-2.5">Academic Year</th>
+                    <th className="py-2.5">Upload Date</th>
+                    <th className="py-2.5">Faculty Remarks</th>
+                    <th className="py-2.5">Rejection Date</th>
+                    <th className="py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {processedRecords.map((record) => (
+                    <tr key={`${record.module}-${record.id}`} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-3">
+                        <p className="font-bold text-slate-800">{record.studentName}</p>
+                        <span className="text-[10px] text-slate-400 block font-semibold">{record.studentRoll} | {record.studentDept} - {record.studentSection}</span>
+                      </td>
+                      <td className="py-3">
+                        <span className="inline-block px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-100 mb-0.5">
+                          {record.module}
+                        </span>
+                        <p className="font-semibold text-slate-750 line-clamp-1">{record.title}</p>
+                        <span className="text-[9px] text-slate-400 block font-medium">Category: {record.categoryOrLevel}</span>
+                      </td>
+                      <td className="py-3">
+                        <span className="font-bold text-slate-705">Year {record.academicYear}</span>
+                      </td>
+                      <td className="py-3 font-semibold text-slate-600">
+                        {formatDate(record.uploadedDate)}
+                      </td>
+                      <td className="py-3 font-medium italic text-slate-500 max-w-xs truncate">
+                        "{record.remarks || 'No remarks.'}"
+                      </td>
+                      <td className="py-3 font-semibold text-slate-600">
+                        {formatDate(record.processedDate)}
+                      </td>
+                      <td className="py-3 text-right space-x-1.5">
+                        <button
+                          onClick={() => setDetailRecord(record)}
+                          className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-bold transition-all"
+                        >
+                          View Details
+                        </button>
+                        {record.fileUrl && (
+                          <a
+                            href={record.fileUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center justify-center px-2 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-[10px] font-bold transition-all border border-blue-200"
+                          >
+                            Preview
+                          </a>
+                        )}
+                        {(user?.role === 'FACULTY' || user?.role === 'ADMIN') && (
+                          <button
+                            onClick={() => handleOpenEdit(record)}
+                            className="px-2 py-1 bg-primary text-white hover:bg-primary/90 rounded-lg text-[10px] font-bold transition-all"
+                          >
+                            Edit
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* DETAIL VIEW & TIMELINE MODAL */}
+      {detailRecord && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-2xl w-full max-w-xl overflow-hidden animate-scaleIn flex flex-col max-h-[90vh]">
+            <div className="bg-[#0b1a50] text-white p-4 flex justify-between items-center shrink-0">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white">Submission Verification Details</h3>
+              <button
+                onClick={() => {
+                  setDetailRecord(null);
+                  setActiveAuditRecord(null);
+                  setAuditLogs([]);
+                }}
+                className="text-white/80 hover:text-white transition-all text-sm font-bold bg-transparent border-0 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-5 flex-1 text-xs">
+              {/* Info Grid */}
+              <div className="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-150 text-slate-750">
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Student Name</span>
+                  <span className="font-bold text-slate-800">{detailRecord.studentName}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Roll Number</span>
+                  <span className="font-bold text-slate-800">{detailRecord.studentRoll}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Department & Section</span>
+                  <span className="font-semibold text-slate-700">{detailRecord.studentDept} - {detailRecord.studentSection}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Academic Year</span>
+                  <span className="font-semibold text-slate-700">Year {detailRecord.academicYear}</span>
+                </div>
+                <div className="col-span-2 border-t border-slate-205 pt-2">
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Achievement Title</span>
+                  <span className="font-bold text-slate-805 text-xs">{detailRecord.title}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Category / Level</span>
+                  <span className="font-bold text-indigo-700">{detailRecord.categoryOrLevel}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Awarded Score</span>
+                  <span className="font-bold text-emerald-700">+{detailRecord.score} Points</span>
+                </div>
+                <div className="col-span-2 border-t border-slate-205 pt-2">
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Faculty Remarks</span>
+                  <p className="text-slate-700 italic bg-white p-3 rounded-lg border border-slate-150 mt-1 whitespace-pre-wrap">
+                    "{detailRecord.remarks || 'No remarks provided.'}"
+                  </p>
+                </div>
+              </div>
+
+              {/* Audit History Timeline section */}
+              <div className="space-y-3">
+                <div className="flex justify-between items-center border-b border-slate-200 pb-2">
+                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">Audit & Modification History</h4>
+                  {!activeAuditRecord ? (
+                    <button
+                      onClick={() => handleOpenAudit(detailRecord)}
+                      className="text-primary hover:underline text-[10px] font-bold bg-transparent border-0 cursor-pointer"
+                    >
+                      Fetch Audit Trail
+                    </button>
+                  ) : null}
+                </div>
+
+                {activeAuditRecord && (
+                  <div className="space-y-4 max-h-56 overflow-y-auto pr-1">
+                    {loadingAudit ? (
+                      <div className="flex items-center gap-1.5 py-4">
+                        <RefreshCw className="h-4 w-4 animate-spin text-primary" />
+                        <span className="text-[10px] text-slate-500 font-semibold">Loading audit logs...</span>
+                      </div>
+                    ) : auditLogs.length === 0 ? (
+                      <p className="text-[10px] text-slate-400 italic py-2">No previous modifications. This represents the original verification.</p>
+                    ) : (
+                      <div className="relative border-l-2 border-slate-200 pl-4 space-y-4 ml-1">
+                        {auditLogs.map((log, idx) => (
+                          <div key={log._id || idx} className="relative text-[10px]">
+                            <span className="absolute -left-[22px] top-1 bg-primary text-white text-[8px] font-black h-3.5 w-3.5 rounded-full flex items-center justify-center border border-white">
+                              {auditLogs.length - idx}
+                            </span>
+                            <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-150 space-y-1">
+                              <div className="flex justify-between text-[9px] text-slate-400 font-bold">
+                                <span>Modified by: {log.facultyName}</span>
+                                <span>{formatDate(log.modificationDate || log.createdAt)}</span>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 text-[9.5px] mt-1 border-t border-slate-100 pt-1.5">
+                                <div>
+                                  <span className="text-[8px] text-slate-400 block uppercase font-bold">Decision Shift</span>
+                                  <span className="font-bold text-slate-700">{log.previousStatus} ➔ {log.newStatus}</span>
+                                </div>
+                                <div>
+                                  <span className="text-[8px] text-slate-400 block uppercase font-bold">Score Shift</span>
+                                  <span className="font-bold text-slate-700">+{log.previousScore} ➔ +{log.updatedScore} pts</span>
+                                </div>
+                                <div className="col-span-2">
+                                  <span className="text-[8px] text-slate-400 block uppercase font-bold font-bold">Remarks Shift</span>
+                                  <p className="text-slate-600 italic mt-0.5">
+                                    "{log.previousRemarks || 'Empty'}" ➔ "{log.updatedRemarks || 'Empty'}"
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-slate-50 p-4 border-t border-slate-150 flex justify-end gap-3 shrink-0">
+              <button
+                onClick={() => {
+                  setDetailRecord(null);
+                  setActiveAuditRecord(null);
+                  setAuditLogs([]);
+                }}
+                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded-xl transition-all"
+              >
+                Close details
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT SUBMISSION MODAL */}
+      {editingRecord && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-2xl w-full max-w-sm overflow-hidden animate-scaleIn flex flex-col">
+            <div className="bg-primary text-white p-4 flex justify-between items-center">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white">Adjust Verification Decision</h3>
+              <button
+                onClick={() => setEditingRecord(null)}
+                className="text-white/80 hover:text-white transition-all text-sm font-bold bg-transparent border-0 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              {/* Read-only reference banner */}
+              <div className="bg-indigo-50 border border-indigo-150 p-3 rounded-lg text-slate-750">
+                <p className="font-bold text-slate-800">{editingRecord.studentName} ({editingRecord.studentRoll})</p>
+                <p className="font-semibold text-slate-550 text-[10px] mt-0.5">{editingRecord.module}: "{editingRecord.title}"</p>
+              </div>
+
+              {/* Status Decision Select */}
+              <div className="space-y-1">
+                <label className="text-[9px] font-bold text-slate-500 block uppercase tracking-wide">Verification Decision</label>
+                <select
+                  value={editStatus}
+                  onChange={(e) => setEditStatus(e.target.value as any)}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-primary text-slate-850"
+                >
+                  <option value="APPROVED">APPROVED (Verified & Score Awarded)</option>
+                  <option value="REJECTED">REJECTED (Certificate Rejected & Score Revoked)</option>
+                </select>
+              </div>
+
+              {/* Category / Level override select */}
+              {editStatus === 'APPROVED' && (
+                <>
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-bold text-slate-500 block uppercase tracking-wide">Approved Category / Level</label>
+                    {editingRecord.module === 'Sports' ? (
+                      <input
+                        type="text"
+                        value="Sports Activity"
+                        disabled
+                        className="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-400 cursor-not-allowed"
+                      />
+                    ) : (
+                      <select
+                        value={editCategory}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setEditCategory(val);
+                          // Auto pre-fill score based on standard mapping
+                          if (editingRecord.module === 'Certification') {
+                            setEditScore(categoryPointsMap[val] || 2);
+                          } else if (editingRecord.module === 'Project') {
+                            setEditScore(projectPointsMap[val] || 2);
+                          } else if (editingRecord.module === 'Cambridge') {
+                            setEditScore(cambPointsMap[val] || 6);
+                          } else if (editingRecord.module === 'Co-Curricular' || editingRecord.module === 'Extra-Curricular' || editingRecord.module === 'Activity') {
+                            setEditScore(coPointsMap[val] || extraPointsMap[val] || 2);
+                          } else if (editingRecord.module === 'Coding') {
+                            setEditScore(challengePointsMap[val] || 2);
+                          } else if (editingRecord.module === 'Leadership') {
+                            setEditScore(roleScoreMap[val] || 3);
+                          }
+                        }}
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-primary text-slate-850"
+                      >
+                        {editingRecord.module === 'Certification' && Object.keys(categoryPointsMap).map(k => <option key={k} value={k}>{k}</option>)}
+                        {editingRecord.module === 'Project' && Object.keys(projectPointsMap).map(k => <option key={k} value={k}>{k}</option>)}
+                        {editingRecord.module === 'Cambridge' && Object.keys(cambPointsMap).map(k => <option key={k} value={k}>{k}</option>)}
+                        {editingRecord.module === 'Co-Curricular' && Object.keys(coPointsMap).map(k => <option key={k} value={k}>{k}</option>)}
+                        {editingRecord.module === 'Extra-Curricular' && Object.keys(extraPointsMap).map(k => <option key={k} value={k}>{k}</option>)}
+                        {(editingRecord.module === 'Activity') && Object.keys(coPointsMap).map(k => <option key={k} value={k}>{k}</option>)}
+                        {editingRecord.module === 'Coding' && Object.keys(challengePointsMap).map(k => <option key={k} value={k}>{k}</option>)}
+                        {editingRecord.module === 'Leadership' && Object.keys(roleScoreMap).map(k => <option key={k} value={k}>{k}</option>)}
+                        {editingRecord.module === 'Achievements' && [
+                          'CERTIFICATION', 'PROJECT', 'INTERNSHIP', 'RESEARCH_PAPER', 'SPORTS', 'CLUB', 'HACKATHON', 'WORKSHOP', 'COMPETITION'
+                        ].map(k => <option key={k} value={k}>{k}</option>)}
+                      </select>
+                    )}
+                  </div>
+
+                  {/* Awarded Score */}
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-bold text-slate-500 block uppercase tracking-wide">Approved Awarded Score</label>
+                    <input
+                      type="number"
+                      value={editScore}
+                      onChange={(e) => setEditScore(e.target.value)}
+                      disabled={editingRecord.module === 'Sports' || editingRecord.module === 'Achievements'}
+                      className={`w-full p-2.5 border rounded-xl text-xs focus:outline-none focus:border-primary text-slate-800 ${
+                        editingRecord.module === 'Sports' || editingRecord.module === 'Achievements'
+                          ? 'bg-slate-100 text-slate-400 cursor-not-allowed border-slate-200'
+                          : 'bg-slate-50 border-slate-200'
+                      }`}
+                    />
+                  </div>
+                </>
+              )}
+
+              {/* Remarks */}
+              <div className="space-y-1">
+                <label className="text-[9px] font-bold text-slate-500 block uppercase tracking-wide">
+                  Faculty Modification Remarks {editStatus === 'REJECTED' && '(Required for rejection)'}
+                </label>
+                <textarea
+                  value={editRemarks}
+                  onChange={(e) => setEditRemarks(e.target.value)}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-primary text-slate-800"
+                  rows={2}
+                  placeholder="Explain why this decision/score is being corrected..."
+                />
+              </div>
+
+              {editMsg && (
+                <div className={`p-2 rounded-lg text-xs font-semibold ${
+                  editMsg.startsWith('✅')
+                    ? 'bg-emerald-50 border border-emerald-150 text-emerald-700'
+                    : 'bg-rose-50 border border-rose-150 text-rose-700'
+                }`}>
+                  {editMsg}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-slate-50 p-4 border-t border-slate-150 flex justify-end gap-3 text-xs">
+              <button
+                onClick={() => setEditingRecord(null)}
+                className="px-4 py-2 bg-slate-205 hover:bg-slate-300 text-slate-700 font-semibold rounded-xl transition-all"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveEdit}
+                disabled={savingEdit || (editStatus === 'REJECTED' && !editRemarks.trim())}
+                className="px-4 py-2 bg-primary hover:bg-primary/95 text-white font-semibold rounded-xl disabled:opacity-50 transition-all flex items-center gap-1.5 shadow"
+              >
+                {savingEdit && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
+                Confirm Edits
+              </button>
             </div>
           </div>
         </div>

@@ -22,6 +22,7 @@ import leadershipActivityRoutes from './routes/leadershipActivityRoutes';
 import coCurricularRoutes from './routes/coCurricularRoutes';
 import extraCurricularRoutes from './routes/extraCurricularRoutes';
 import physicalFitnessRoutes from './routes/physicalFitnessRoutes';
+import facultyRoutes from './routes/facultyRoutes';
 
 // Load environment variables
 dotenv.config();
@@ -65,6 +66,7 @@ app.use('/mad/leadership-activities', leadershipActivityRoutes);
 app.use('/mad/co-curricular', coCurricularRoutes);
 app.use('/mad/extra-curricular', extraCurricularRoutes);
 app.use('/mad/physical-fitness', physicalFitnessRoutes);
+app.use('/mad/faculty', facultyRoutes);
 
 
 // Health check endpoint
