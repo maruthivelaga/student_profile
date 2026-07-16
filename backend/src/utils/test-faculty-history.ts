@@ -43,7 +43,7 @@ async function runTest() {
     const studentAuthRes = await fetch(`${BASE_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: studentEmail, password: 'password123' })
+      body: JSON.stringify({ email: studentEmail, password: sampleStudent.rollNumber.toLowerCase() })
     });
     if (!studentAuthRes.ok) {
       throw new Error(`Student auth failed: ${await studentAuthRes.text()}`);

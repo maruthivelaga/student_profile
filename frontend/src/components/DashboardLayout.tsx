@@ -89,7 +89,6 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
         return [
           { name: 'Dashboard', path: '/student/dashboard', icon: LayoutDashboard },
           { name: 'Profile Details', path: '/student/profile', icon: User },
-          { name: 'Enterprise Search', path: '/search', icon: Search },
         ];
       case 'FACULTY':
         return [

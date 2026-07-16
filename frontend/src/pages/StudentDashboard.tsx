@@ -66,7 +66,7 @@ const SGPAProgressionChart: React.FC<{ data: any[] }> = React.memo(({ data }) =>
 const SubjectAttendanceChart: React.FC<{ data: any[] }> = React.memo(({ data }) => {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={data} margin={{ top: 5, right: 10, left: -25, bottom: 5 }}>
+      <BarChart data={data} margin={{ top: 5, right: 10, left: -25, bottom: 35 }}>
         <defs>
           <linearGradient id="colorAttd" x1="0" y1="0" x2="0" y2="1">
             <stop offset="5%" stopColor="#10b981" stopOpacity={0.9} />
@@ -74,7 +74,7 @@ const SubjectAttendanceChart: React.FC<{ data: any[] }> = React.memo(({ data }) 
           </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-        <XAxis dataKey="subjectCode" stroke="#64748b" fontSize={10} />
+        <XAxis dataKey="name" stroke="#64748b" fontSize={8} interval={0} angle={-25} textAnchor="end" height={50} />
         <YAxis domain={[0, 100]} stroke="#64748b" fontSize={10} />
         <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '12px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
         <Bar
@@ -457,7 +457,7 @@ export const StudentDashboard: React.FC = () => {
             <div className="pt-2 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-500">Resume Uploaded</span>
-                {summary.profileCompletion >= 50 ? (
+                {summary.hasResume ? (
                   <span className="text-emerald-600 font-bold">Yes</span>
                 ) : (
                   <span className="text-rose-600 font-bold">No</span>

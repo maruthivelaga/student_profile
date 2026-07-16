@@ -7,7 +7,6 @@ import PageSkeleton from './components/PageSkeleton';
 
 // Dashboards Lazy Loaded
 const Login = lazy(() => import('./pages/Login'));
-const Register = lazy(() => import('./pages/Register'));
 const StudentDashboard = lazy(() => import('./pages/StudentDashboard'));
 const StudentProfile = lazy(() => import('./pages/StudentProfile'));
 const FacultyDashboard = lazy(() => import('./pages/FacultyDashboard'));
@@ -20,9 +19,7 @@ export const App: React.FC = () => {
   return (
     <Suspense fallback={<PageSkeleton />}>
       <Routes>
-        {/* Public Auth Routes */}
         <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
 
         {/* Role dashboard redirection router */}
         <Route
@@ -92,7 +89,11 @@ export const App: React.FC = () => {
           />
           <Route
             path="/search"
-            element={<Search />}
+            element={
+              <ProtectedRoute allowedRoles={['FACULTY', 'HOD', 'PLACEMENT_OFFICER', 'ADMIN']}>
+                <Search />
+              </ProtectedRoute>
+            }
           />
         </Route>
 

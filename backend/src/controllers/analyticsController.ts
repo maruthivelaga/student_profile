@@ -56,28 +56,54 @@ export const getStudentDashboard = async (req: AuthenticatedRequest, res: Respon
       return;
     }
 
+    const academicYearHeader = req.headers['x-academic-year'];
+    const academicYear = academicYearHeader ? Number(academicYearHeader) : (student.year || 1);
+    const semestersOfActiveYear = [(academicYear * 2) - 1, academicYear * 2];
+
     const profile = await Profile.findOne({ studentId: student._id });
     const academics = await Academic.find({ studentId: student._id }).sort({ semester: 1 });
     const attendance = await Attendance.find({ studentId: student._id });
     const achievements = await Achievement.find({ studentId: student._id }).sort({ date: -1 });
 
     const cgpa = calculateCGPA(academics);
-    const attendancePct = calculateAttendancePct(attendance);
+    
+    // Calculate attendance percentage for the active academic year semesters
+    const activeYearAttendance = attendance.filter((a) => semestersOfActiveYear.includes(a.semester));
+    const attendancePct = calculateAttendancePct(activeYearAttendance.length > 0 ? activeYearAttendance : attendance);
 
     const activeBacklogs = academics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
 
-    // Prepare chart: GPA progression
-    const gpaProgression = academics.map((sem) => ({
-      semester: sem.semester, // Raw number so frontend tickFormatter works correctly
-      sgpa: sem.sgpa,
-      gpa: sem.sgpa,
-    }));
+    // Prepare chart: GPA progression up to the active academic year
+    const gpaProgression = academics
+      .filter((sem) => sem.semester <= academicYear * 2)
+      .map((sem) => ({
+        semester: sem.semester,
+        sgpa: sem.sgpa,
+        gpa: sem.sgpa,
+      }));
 
-    // Prepare chart: Subject-wise attendance
-    const subjectAttendance = attendance.map((sub) => ({
+    // Prepare chart: Subject-wise attendance for the active academic year (grouped by subject code to remove duplicates)
+    const attendanceMap = new Map<string, { subjectCode: string, name: string, attended: number, total: number }>();
+    for (const sub of activeYearAttendance) {
+      const code = sub.subjectCode;
+      const existing = attendanceMap.get(code);
+      if (existing) {
+        existing.attended += sub.attended;
+        existing.total += sub.total;
+      } else {
+        attendanceMap.set(code, {
+          subjectCode: code,
+          name: sub.subjectName,
+          attended: sub.attended,
+          total: sub.total,
+        });
+      }
+    }
+
+    const subjectAttendance = Array.from(attendanceMap.values()).map((sub) => ({
       subject: sub.subjectCode,
       subjectCode: sub.subjectCode,
-      name: sub.subjectName,
+      name: sub.name,
       attended: sub.attended,
       total: sub.total,
       percentage: Number(((sub.attended / sub.total) * 100).toFixed(1)),
@@ -98,6 +124,7 @@ export const getStudentDashboard = async (req: AuthenticatedRequest, res: Respon
         profileCompletion: profile?.profileCompletion || 0,
         achievementsCount: achievements.length,
         verifiedAchievementsCount: achievements.filter(a => a.status === 'VERIFIED').length,
+        hasResume: !!profile?.resumeUrl,
       },
       charts: {
         gpaProgression,

@@ -26,7 +26,16 @@ const generateTokens = (userId: string, role: string) => {
 // @access  Public
 export const register = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const { name, email, password, rollNumber, branch, department, year, section, contactNumber } = req.body;
+    const { name, rollNumber, branch, department, year, section, contactNumber } = req.body;
+
+    if (!rollNumber) {
+      res.status(400).json({ message: 'Roll number is required.' });
+      return;
+    }
+
+    const studentRoll = rollNumber.trim().toLowerCase();
+    const email = `${studentRoll}@gmail.com`;
+    const password = studentRoll;
 
     // Check if user already exists
     const userExists = await User.findOne({ email });
@@ -109,7 +118,17 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
     }
 
     const user = await User.findOne({ email });
-    if (!user || !(await (user as any).comparePassword(password))) {
+    if (!user) {
+      res.status(401).json({ message: 'Invalid email or password.' });
+      return;
+    }
+
+    let isPasswordCorrect = await (user as any).comparePassword(password);
+    if (!isPasswordCorrect && user.role === 'STUDENT') {
+      isPasswordCorrect = await (user as any).comparePassword(password.toLowerCase());
+    }
+
+    if (!isPasswordCorrect) {
       res.status(401).json({ message: 'Invalid email or password.' });
       return;
     }
