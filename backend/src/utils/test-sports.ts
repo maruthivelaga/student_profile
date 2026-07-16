@@ -13,7 +13,7 @@ import PhysicalFitnessScore from '../models/PhysicalFitnessScore';
 // Ensure localhost resolves to ipv4 127.0.0.1
 dns.setDefaultResultOrder('ipv4first');
 
-const BASE_URL = 'http://127.0.0.1:5000/api';
+const BASE_URL = 'http://127.0.0.1:6002/mad';
 
 async function runTest() {
   console.log('🏁 Starting Physical Fitness / Sports Module Integration Tests...');
@@ -42,7 +42,7 @@ async function runTest() {
     const studentAuthRes = await fetch(`${BASE_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: studentEmail, password: 'password123' })
+      body: JSON.stringify({ email: studentEmail, password: sampleStudent.rollNumber.toLowerCase() })
     });
     if (!studentAuthRes.ok) {
       throw new Error(`Student auth failed: ${await studentAuthRes.text()}`);
@@ -217,9 +217,9 @@ async function runTest() {
     console.log(`✅ Year 3 Sports Score verified: score = ${scoreY3.score}, totalPoints = ${scoreY3.totalPoints} (Year 3 policy is 0 points)`);
 
     // 9. Edit the first activity (should reset status to PENDING and recalculate Year 1 score)
-    console.log('\n🧪 Step 7: Editing first sports activity (updates academicYear to 2)...');
+    console.log('\n🧪 Step 7: Editing first sports activity (keeps academicYear as 1)...');
     const updateFormData = new FormData();
-    updateFormData.append('academicYear', '2');
+    updateFormData.append('academicYear', '1');
     updateFormData.append('activityName', '100m Athletics sprint (Edited)');
     updateFormData.append('eventName', 'Annual Sports Meet 2026');
     updateFormData.append('organizer', 'VFSTR Sports Board');

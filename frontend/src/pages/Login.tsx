@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { motion } from 'framer-motion';
 import { LogIn, Mail, Lock, ShieldAlert, Award } from 'lucide-react';
@@ -38,11 +38,6 @@ export const Login: React.FC = () => {
     }
   };
 
-  // Demo Login Helper
-  const handleQuickLogin = (roleEmail: string) => {
-    setEmail(roleEmail);
-    setPassword('password123');
-  };
 
   return (
     <div className="bg-slate-50 flex min-h-screen items-center justify-center p-4 relative overflow-hidden">
@@ -85,7 +80,7 @@ export const Login: React.FC = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all placeholder:text-slate-400"
-                placeholder="name@institution.edu"
+                placeholder=""
               />
             </div>
           </div>
@@ -120,51 +115,9 @@ export const Login: React.FC = () => {
           </button>
         </form>
 
-        <div className="mt-6 text-center">
-          <p className="text-xs text-slate-500">
-            Are you a student?{' '}
-            <Link to="/register" className="text-primary hover:underline font-semibold ml-1">
-              Self Register
-            </Link>
-          </p>
-        </div>
 
-        {/* Demo Roles Quick Login Grid */}
-        <div className="mt-8 pt-6 border-t border-slate-100">
-          <p className="text-xs font-semibold text-slate-400 text-center mb-4">Quick Demo Logins</p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={() => handleQuickLogin('rahul.cse21@institution.edu')}
-              className="px-2 py-1.5 bg-slate-50 border border-slate-200 hover:border-primary/50 text-[10px] rounded-lg text-slate-600 text-left transition-all truncate"
-            >
-              🎓 Student (Rahul)
-            </button>
-            <button
-              onClick={() => handleQuickLogin('faculty@institution.edu')}
-              className="px-2 py-1.5 bg-slate-50 border border-slate-200 hover:border-primary/50 text-[10px] rounded-lg text-slate-600 text-left transition-all truncate"
-            >
-              👩‍🏫 Faculty (Amit)
-            </button>
-            <button
-              onClick={() => handleQuickLogin('hod.cse@institution.edu')}
-              className="px-2 py-1.5 bg-slate-50 border border-slate-200 hover:border-primary/50 text-[10px] rounded-lg text-slate-600 text-left transition-all truncate"
-            >
-              💼 HOD (Devi)
-            </button>
-            <button
-              onClick={() => handleQuickLogin('placement@institution.edu')}
-              className="px-2 py-1.5 bg-slate-50 border border-slate-200 hover:border-primary/50 text-[10px] rounded-lg text-slate-600 text-left transition-all truncate"
-            >
-              🚀 Placement (Satya)
-            </button>
-            <button
-              onClick={() => handleQuickLogin('admin@institution.edu')}
-              className="px-2 py-1.5 bg-slate-50 border border-slate-200 hover:border-primary/50 text-[10px] rounded-lg text-slate-600 text-left transition-all truncate col-span-2 text-center"
-            >
-              🛡️ Admin
-            </button>
-          </div>
-        </div>
+
+
       </motion.div>
     </div>
   );

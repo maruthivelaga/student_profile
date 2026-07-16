@@ -155,11 +155,13 @@ const seedData = async () => {
       const userId = new mongoose.Types.ObjectId();
       const studentId = new mongoose.Types.ObjectId();
 
+      const studentHashedPassword = bcrypt.hashSync(rollNumber.toLowerCase(), 8);
+
       usersToInsert.push({
         _id: userId,
         name,
-        email: `${rollNumber.toLowerCase()}@institution.edu`,
-        password: hashedPassword,
+        email: `${rollNumber.toLowerCase()}@gmail.com`,
+        password: studentHashedPassword,
         role: 'STUDENT',
         isProfileSetup: true,
       });
@@ -186,7 +188,7 @@ const seedData = async () => {
       const randomTech = skillsPool.sort(() => 0.5 - Math.random()).slice(0, 4);
       const randomSoft = softPool.sort(() => 0.5 - Math.random()).slice(0, 2);
 
-      profilesToInsert.push({
+      const mockProfile = {
         studentId,
         skills: {
           technical: randomTech,
@@ -197,8 +199,19 @@ const seedData = async () => {
           linkedin: `https://linkedin.com/in/${rollNumber.toLowerCase()}`,
           leetcode: `https://leetcode.com/${rollNumber.toLowerCase()}`,
         },
-        resumeUrl: 'http://localhost:5000/uploads/dummy_resume.pdf',
-        profileCompletion: 60 + Math.floor(Math.random() * 30),
+        resumeUrl: '',
+      };
+
+      let completionScore = 30;
+      if (mockProfile.skills.technical.length > 0) completionScore += 10;
+      if (mockProfile.skills.soft.length > 0) completionScore += 5;
+      if (mockProfile.profiles.linkedin) completionScore += 15;
+      if (mockProfile.profiles.github) completionScore += 15;
+      if (mockProfile.profiles.leetcode) completionScore += 15;
+
+      profilesToInsert.push({
+        ...mockProfile,
+        profileCompletion: completionScore,
       });
 
       // Parse Semester academic data

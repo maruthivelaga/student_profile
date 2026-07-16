@@ -13,7 +13,7 @@ import LeadershipScore from '../models/LeadershipScore';
 // Ensure localhost resolves to ipv4 127.0.0.1
 dns.setDefaultResultOrder('ipv4first');
 
-const BASE_URL = 'http://127.0.0.1:5000/api';
+const BASE_URL = 'http://127.0.0.1:6002/mad';
 
 async function runTest() {
   console.log('🏁 Starting Leadership Activities Module Integration Tests...');
@@ -42,7 +42,7 @@ async function runTest() {
     const studentAuthRes = await fetch(`${BASE_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: studentEmail, password: 'password123' })
+      body: JSON.stringify({ email: studentEmail, password: sampleStudent.rollNumber.toLowerCase() })
     });
     if (!studentAuthRes.ok) {
       throw new Error(`Student auth failed: ${await studentAuthRes.text()}`);

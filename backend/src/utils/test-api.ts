@@ -3,7 +3,7 @@ import dns from 'dns';
 // Ensure localhost resolves to ipv4 127.0.0.1
 dns.setDefaultResultOrder('ipv4first');
 
-const BASE_URL = 'http://localhost:5000/api';
+const BASE_URL = 'http://localhost:6002/mad';
 
 async function runTests() {
   console.log('🏁 Starting VFSTR AEPS SYSTEM Integration API Verification Tests...\n');
@@ -15,8 +15,8 @@ async function runTests() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: 'rahul.cse21@institution.edu',
-        password: 'password123'
+        email: '231fa04864@gmail.com',
+        password: '231fa04864'
       })
     });
 
