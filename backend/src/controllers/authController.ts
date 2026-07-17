@@ -111,22 +111,33 @@ export const register = async (req: AuthenticatedRequest, res: Response): Promis
 export const login = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const { email, password } = req.body;
+    const authDebug = process.env.AUTH_DEBUG === 'true';
+    const debug = (message: string) => {
+      if (authDebug) console.debug(`[auth-debug] ${message}`);
+    };
 
     if (!email || !password) {
       res.status(400).json({ message: 'Please provide email and password.' });
       return;
     }
 
-    const user = await User.findOne({ email });
+    // Student login identifiers are stored in lowercase. Normalizing here also
+    // keeps the existing staff login flow case-insensitive without changing it.
+    const normalizedEmail = String(email).trim().toLowerCase();
+    debug(`Email received: ${normalizedEmail}`);
+    const user = await User.findOne({ email: normalizedEmail });
+    debug(`User found: ${user ? 'YES' : 'NO'}`);
     if (!user) {
       res.status(401).json({ message: 'Invalid email or password.' });
       return;
     }
+    debug(`Stored email: ${user.email}; role: ${user.role}`);
 
     let isPasswordCorrect = await (user as any).comparePassword(password);
     if (!isPasswordCorrect && user.role === 'STUDENT') {
       isPasswordCorrect = await (user as any).comparePassword(password.toLowerCase());
     }
+    debug(`Password comparison: ${isPasswordCorrect ? 'PASS' : 'FAIL'}`);
 
     if (!isPasswordCorrect) {
       res.status(401).json({ message: 'Invalid email or password.' });
@@ -136,9 +147,16 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
     let studentInfo = null;
     if (user.role === 'STUDENT') {
       studentInfo = await Student.findOne({ userId: user._id });
+      debug(`Linked Student found: ${studentInfo ? 'YES' : 'NO'}; status: ${studentInfo?.status || 'NOT_SET'}`);
+      if (studentInfo?.status === 'INACTIVE') {
+        debug('Authentication blocked: student account is inactive');
+        res.status(403).json({ message: 'Student account is inactive.' });
+        return;
+      }
     }
 
     const { accessToken, refreshToken } = generateTokens(user._id.toString(), user.role);
+    debug('JWT generated: YES');
 
     res.status(200).json({
       message: 'Login successful',

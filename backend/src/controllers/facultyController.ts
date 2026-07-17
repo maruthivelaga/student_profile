@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import { Types } from 'mongoose';
 import { AuthenticatedRequest } from '../middleware/auth';
 import AuditLog from '../models/AuditLog';
 import Certification from '../models/Certification';
@@ -87,7 +88,15 @@ export const getFacultyAchievements = async (req: AuthenticatedRequest, res: Res
     }
 
     // Modules configuration to query
-    const modulesConfig = [
+    // The module schemas differ, but all expose the Mongoose query methods used
+    // below. A common model type keeps this cross-module read operation typed.
+    const modulesConfig: Array<{
+      name: string;
+      model: any;
+      titleField: string;
+      catField: string;
+      levelField: string;
+    }> = [
       { name: 'Certification', model: Certification, titleField: 'certificateName', catField: 'certificateCategory', levelField: '' },
       { name: 'Project', model: Project, titleField: 'projectTitle', catField: '', levelField: 'projectLevel' },
       { name: 'Cambridge', model: CambridgeCertification, titleField: 'certificateName', catField: '', levelField: 'certificateLevel' },
@@ -308,10 +317,10 @@ export const getFacultyAchievements = async (req: AuthenticatedRequest, res: Res
     });
 
     const resultsArrays = await Promise.all(queryPromises);
-    const results = resultsArrays.flat();
+    const results: any[] = resultsArrays.flat();
 
     // Sort by processedDate (or uploadedDate fallback) descending
-    results.sort((a, b) => {
+    results.sort((a: any, b: any) => {
       const dateA = new Date(a.processedDate || a.uploadedDate).getTime();
       const dateB = new Date(b.processedDate || b.uploadedDate).getTime();
       return dateB - dateA;
@@ -518,7 +527,7 @@ export const editAchievement = async (req: AuthenticatedRequest, res: Response):
       previousRemarks: prevRemarks,
       updatedRemarks: remarks || '',
       facultyName: req.user.name,
-      modifiedBy: req.user.id,
+      modifiedBy: new Types.ObjectId(req.user.id),
     });
 
     // Send Notification to student
@@ -550,9 +559,14 @@ export const getAuditHistory = async (req: AuthenticatedRequest, res: Response):
       return;
     }
 
-    const { id } = req.params;
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
-    const history = await AuditLog.find({ achievementId: id })
+    if (!Types.ObjectId.isValid(id)) {
+      res.status(400).json({ message: 'Invalid achievement id.' });
+      return;
+    }
+
+    const history = await AuditLog.find({ achievementId: new Types.ObjectId(id) })
       .populate('modifiedBy', 'name email role')
       .sort({ createdAt: -1 });
 

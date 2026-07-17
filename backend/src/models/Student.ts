@@ -39,8 +39,8 @@ const studentSchema = new Schema(
     },
     contactNumber: {
       type: String,
-      required: true,
       trim: true,
+      default: '',
     },
     counselorName: {
       type: String,
@@ -59,6 +59,16 @@ const studentSchema = new Schema(
       type: String,
       enum: ['M', 'F', ''],
       default: '',
+    },
+    // Institutional import fields. These are deliberately optional because the
+    // source spreadsheet does not contain every value for every student.
+    admissionYear: {
+      type: Number,
+    },
+    status: {
+      type: String,
+      enum: ['ACTIVE', 'INACTIVE'],
+      default: 'ACTIVE',
     },
   },
   {

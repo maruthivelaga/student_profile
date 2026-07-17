@@ -18,7 +18,14 @@ const generateTokens = (userId, role) => {
 // @access  Public
 const register = async (req, res) => {
     try {
-        const { name, email, password, rollNumber, branch, department, year, section, contactNumber } = req.body;
+        const { name, rollNumber, branch, department, year, section, contactNumber } = req.body;
+        if (!rollNumber) {
+            res.status(400).json({ message: 'Roll number is required.' });
+            return;
+        }
+        const studentRoll = rollNumber.trim().toLowerCase();
+        const email = `${studentRoll}@gmail.com`;
+        const password = studentRoll;
         // Check if user already exists
         const userExists = await User_1.default.findOne({ email });
         if (userExists) {
@@ -88,20 +95,47 @@ exports.register = register;
 const login = async (req, res) => {
     try {
         const { email, password } = req.body;
+        const authDebug = process.env.AUTH_DEBUG === 'true';
+        const debug = (message) => {
+            if (authDebug)
+                console.debug(`[auth-debug] ${message}`);
+        };
         if (!email || !password) {
             res.status(400).json({ message: 'Please provide email and password.' });
             return;
         }
-        const user = await User_1.default.findOne({ email });
-        if (!user || !(await user.comparePassword(password))) {
+        // Student login identifiers are stored in lowercase. Normalizing here also
+        // keeps the existing staff login flow case-insensitive without changing it.
+        const normalizedEmail = String(email).trim().toLowerCase();
+        debug(`Email received: ${normalizedEmail}`);
+        const user = await User_1.default.findOne({ email: normalizedEmail });
+        debug(`User found: ${user ? 'YES' : 'NO'}`);
+        if (!user) {
+            res.status(401).json({ message: 'Invalid email or password.' });
+            return;
+        }
+        debug(`Stored email: ${user.email}; role: ${user.role}`);
+        let isPasswordCorrect = await user.comparePassword(password);
+        if (!isPasswordCorrect && user.role === 'STUDENT') {
+            isPasswordCorrect = await user.comparePassword(password.toLowerCase());
+        }
+        debug(`Password comparison: ${isPasswordCorrect ? 'PASS' : 'FAIL'}`);
+        if (!isPasswordCorrect) {
             res.status(401).json({ message: 'Invalid email or password.' });
             return;
         }
         let studentInfo = null;
         if (user.role === 'STUDENT') {
             studentInfo = await Student_1.default.findOne({ userId: user._id });
+            debug(`Linked Student found: ${studentInfo ? 'YES' : 'NO'}; status: ${studentInfo?.status || 'NOT_SET'}`);
+            if (studentInfo?.status === 'INACTIVE') {
+                debug('Authentication blocked: student account is inactive');
+                res.status(403).json({ message: 'Student account is inactive.' });
+                return;
+            }
         }
         const { accessToken, refreshToken } = generateTokens(user._id.toString(), user.role);
+        debug('JWT generated: YES');
         res.status(200).json({
             message: 'Login successful',
             user: {
