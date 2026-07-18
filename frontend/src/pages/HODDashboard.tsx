@@ -328,7 +328,7 @@ export const HODDashboard: React.FC = () => {
       }
       loadHODData(true);
     }
-    const interval = setInterval(() => loadHODData(false), 5000);
+    const interval = setInterval(() => loadHODData(false), 60000);
     return () => clearInterval(interval);
   }, [department, year]);
 

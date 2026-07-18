@@ -54,8 +54,8 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   useEffect(() => {
     if (user) {
       fetchNotifications();
-      // Poll every 30 seconds
-      const interval = setInterval(fetchNotifications, 30000);
+      // Poll every 120 seconds (2 minutes)
+      const interval = setInterval(fetchNotifications, 120000);
       return () => clearInterval(interval);
     }
   }, [user]);

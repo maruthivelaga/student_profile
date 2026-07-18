@@ -318,7 +318,7 @@ export const InstitutionDashboard: React.FC = () => {
     } else {
       fetchInstData(true);
     }
-    const interval = setInterval(() => fetchInstData(false), 5000);
+    const interval = setInterval(() => fetchInstData(false), 60000);
     return () => clearInterval(interval);
   }, []);
 
@@ -353,7 +353,7 @@ export const InstitutionDashboard: React.FC = () => {
         }
         handleDrilldownQuery(true);
       }
-      const interval = setInterval(() => handleDrilldownQuery(false), 5000);
+      const interval = setInterval(() => handleDrilldownQuery(false), 60000);
       return () => clearInterval(interval);
     } else {
       setDrilldownStudents([]);
