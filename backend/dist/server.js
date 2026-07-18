@@ -27,6 +27,7 @@ const coCurricularRoutes_1 = __importDefault(require("./routes/coCurricularRoute
 const extraCurricularRoutes_1 = __importDefault(require("./routes/extraCurricularRoutes"));
 const physicalFitnessRoutes_1 = __importDefault(require("./routes/physicalFitnessRoutes"));
 const facultyRoutes_1 = __importDefault(require("./routes/facultyRoutes"));
+const rateLimiter_1 = require("./middleware/rateLimiter");
 // Load environment variables
 dotenv_1.default.config();
 // Initialize express app
@@ -43,8 +44,10 @@ app.use((0, cors_1.default)({
 }));
 app.use(express_1.default.json());
 app.use(express_1.default.urlencoded({ extended: true }));
-// Serve Uploads statically
+// Serve Uploads statically (bypasses rate limiting)
 app.use('/uploads', express_1.default.static(path_1.default.join(__dirname, '../uploads')));
+// Apply global rate limiter to all API endpoints
+app.use(rateLimiter_1.globalRateLimiter);
 // Routes mapping
 app.use('/mad/auth', authRoutes_1.default);
 app.use('/mad/students', studentRoutes_1.default);

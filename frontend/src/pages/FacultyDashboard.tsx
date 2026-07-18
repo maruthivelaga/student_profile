@@ -362,7 +362,7 @@ export const FacultyDashboard: React.FC = () => {
 
   useEffect(() => {
     loadData(true);
-    const interval = setInterval(() => loadData(false), 5000);
+    const interval = setInterval(() => loadData(false), 60000);
     return () => clearInterval(interval);
   }, []);
 
