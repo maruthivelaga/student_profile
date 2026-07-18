@@ -23,6 +23,7 @@ import coCurricularRoutes from './routes/coCurricularRoutes';
 import extraCurricularRoutes from './routes/extraCurricularRoutes';
 import physicalFitnessRoutes from './routes/physicalFitnessRoutes';
 import facultyRoutes from './routes/facultyRoutes';
+import { globalRateLimiter } from './middleware/rateLimiter';
 
 // Load environment variables
 dotenv.config();
@@ -45,8 +46,11 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve Uploads statically
+// Serve Uploads statically (bypasses rate limiting)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// Apply global rate limiter to all API endpoints
+app.use(globalRateLimiter);
 
 // Routes mapping
 app.use('/mad/auth', authRoutes);
