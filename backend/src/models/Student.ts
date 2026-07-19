@@ -60,15 +60,13 @@ const studentSchema = new Schema(
       enum: ['M', 'F', ''],
       default: '',
     },
-    // Institutional import fields. These are deliberately optional because the
-    // source spreadsheet does not contain every value for every student.
-    admissionYear: {
+    overallScore: {
       type: Number,
+      default: 0,
     },
-    status: {
-      type: String,
-      enum: ['ACTIVE', 'INACTIVE'],
-      default: 'ACTIVE',
+    yearScores: {
+      type: Schema.Types.Mixed,
+      default: [],
     },
   },
   {

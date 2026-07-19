@@ -123,7 +123,7 @@ const seedData = async () => {
                 .split(/\s+/)
                 .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
                 .join(' ');
-            const year = Number(row[3]) || 3;
+            const year = 4;
             const section = String(row[4] || '1').trim().toUpperCase();
             const counselorName = String(row[53] || 'Not Assigned').trim();
             let intermediatePercentage = parseFloat(row[55]);

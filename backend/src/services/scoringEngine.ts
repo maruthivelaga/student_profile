@@ -126,6 +126,13 @@ const getLevelPoints = (title: string, desc: string): number => {
   return 1; // Default
 };
 
+// Simple in-memory cache for student overall scores (30-second TTL)
+const scoreCache = new Map<string, { data: any; expiry: number }>();
+
+export const clearScoreCache = (studentId: string) => {
+  scoreCache.delete(studentId);
+};
+
 /**
  * Calculates student score breakdown for a specific academic year.
  */
@@ -149,28 +156,37 @@ export const calculateYearScore = async (
 
   const startDate = new Date(`${admissionYear + year - 1}-07-01T00:00:00.000Z`);
   const endDate = new Date(`${admissionYear + year}-06-30T23:59:59.999Z`);
-
-  // 1. Fetch Verified Achievements inside target year bounds
-  const achievements = await Achievement.find({
-    studentId,
-    status: 'VERIFIED',
-    date: { $gte: startDate, $lte: endDate }
-  });
-
-  // 2. Fetch Academics for semesters corresponding to target year
   const semesters = [2 * year - 1, 2 * year];
-  const academicRecords = await Academic.find({
-    studentId,
-    semester: { $in: semesters }
-  });
-
-  // 3. Fetch Attendances for target year semesters
-  const attendanceRecords = await Attendance.find({
-    studentId,
-    semester: { $in: semesters }
-  });
 
   const yearWeights = weights[year];
+
+  // Execute all fetches in parallel
+  const [
+    achievements,
+    academicRecords,
+    attendanceRecords,
+    commScoreRecord,
+    codingScoreRecord,
+    actScoreRecord,
+    certScoreRecord,
+    projectScoreRecord,
+    coScoreRecord,
+    leadershipScoreRecord,
+    sportsScoreRecord
+  ] = await Promise.all([
+    Achievement.find({ studentId, status: 'VERIFIED', date: { $gte: startDate, $lte: endDate } }),
+    Academic.find({ studentId, semester: { $in: semesters } }),
+    Attendance.find({ studentId, semester: { $in: semesters } }),
+    yearWeights.communication > 0 ? CommunicationScore.findOne({ studentId, academicYear: year } as any) : null,
+    yearWeights.coding > 0 ? CodingChallengeScore.findOne({ studentId, academicYear: year } as any) : null,
+    yearWeights.extracurricular > 0 ? ExtraCurricularScore.findOne({ studentId, academicYear: year } as any) : null,
+    yearWeights.certifications > 0 ? CertificationScore.findOne({ studentId, academicYear: year } as any) : null,
+    yearWeights.projects > 0 ? ProjectScore.findOne({ studentId, academicYear: year } as any) : null,
+    yearWeights.cocurricular > 0 ? CoCurricularScore.findOne({ studentId, academicYear: year } as any) : null,
+    yearWeights.leadership > 0 ? LeadershipScore.findOne({ studentId, academicYear: year } as any) : null,
+    yearWeights.sports > 0 ? PhysicalFitnessScore.findOne({ studentId, academicYear: year } as any) : null
+  ]);
+
   const breakdown: Record<string, number> = {};
 
   // ----------------------------------------------------
@@ -199,118 +215,52 @@ export const calculateYearScore = async (
   }
 
   // ----------------------------------------------------
-  // Category 3: Communication Skills (Cambridge Certification, Capped)
+  // Category 3: Communication Skills
   // ----------------------------------------------------
-  if (yearWeights.communication > 0) {
-    const commScoreRecord = await CommunicationScore.findOne({
-      studentId,
-      academicYear: year,
-    } as any);
-    breakdown.communication = commScoreRecord ? commScoreRecord.score : 0;
-  } else {
-    breakdown.communication = 0;
-  }
+  breakdown.communication = (yearWeights.communication > 0 && commScoreRecord) ? commScoreRecord.score : 0;
 
   // ----------------------------------------------------
-  // Category 4: Coding / Hackathons (Point-Based, Capped)
+  // Category 4: Coding / Hackathons
   // ----------------------------------------------------
-  if (yearWeights.coding > 0) {
-    const codingScoreRecord = await CodingChallengeScore.findOne({
-      studentId,
-      academicYear: year,
-    } as any);
-    breakdown.coding = codingScoreRecord ? codingScoreRecord.score : 0;
-  } else {
-    breakdown.coding = 0;
-  }
+  breakdown.coding = (yearWeights.coding > 0 && codingScoreRecord) ? codingScoreRecord.score : 0;
 
   // ----------------------------------------------------
-  // Category 5: Extra-Curricular / NSS / NCC / Activities (Point-Based, Capped)
+  // Category 5: Extra-Curricular
   // ----------------------------------------------------
-  if (yearWeights.extracurricular > 0) {
-    const actScoreRecord = await ExtraCurricularScore.findOne({
-      studentId,
-      academicYear: year,
-    } as any);
-    breakdown.extracurricular = actScoreRecord ? actScoreRecord.score : 0;
-  } else {
-    breakdown.extracurricular = 0;
-  }
+  breakdown.extracurricular = (yearWeights.extracurricular > 0 && actScoreRecord) ? actScoreRecord.score : 0;
 
   // ----------------------------------------------------
-  // Category 6: Certifications (Point-Based, Capped)
+  // Category 6: Certifications
   // ----------------------------------------------------
-  if (yearWeights.certifications > 0) {
-    const certScoreRecord = await CertificationScore.findOne({
-      studentId,
-      academicYear: year,
-    } as any);
-    breakdown.certifications = certScoreRecord ? Math.min(certScoreRecord.score, yearWeights.certifications) : 0;
-  } else {
-    breakdown.certifications = 0;
-  }
+  breakdown.certifications = (yearWeights.certifications > 0 && certScoreRecord) ? Math.min(certScoreRecord.score, yearWeights.certifications) : 0;
 
   // ----------------------------------------------------
-  // Category 7: Projects (Existence-Based)
+  // Category 7: Projects
   // ----------------------------------------------------
-  if (yearWeights.projects > 0) {
-    const projectScoreRecord = await ProjectScore.findOne({
-      studentId,
-      academicYear: year,
-    } as any);
-    breakdown.projects = projectScoreRecord ? Math.min(projectScoreRecord.score, yearWeights.projects) : 0;
-  } else {
-    breakdown.projects = 0;
-  }
+  breakdown.projects = (yearWeights.projects > 0 && projectScoreRecord) ? Math.min(projectScoreRecord.score, yearWeights.projects) : 0;
 
   // ----------------------------------------------------
-  // Category 8: Co-Curricular (Point-Based, Capped)
+  // Category 8: Co-Curricular
   // ----------------------------------------------------
-  if (yearWeights.cocurricular > 0) {
-    const coScoreRecord = await CoCurricularScore.findOne({
-      studentId,
-      academicYear: year,
-    } as any);
-    breakdown.cocurricular = coScoreRecord ? coScoreRecord.score : 0;
-  } else {
-    breakdown.cocurricular = 0;
-  }
+  breakdown.cocurricular = (yearWeights.cocurricular > 0 && coScoreRecord) ? coScoreRecord.score : 0;
 
   // ----------------------------------------------------
-  // Category 9: Leadership (Point-Based, Capped)
+  // Category 9: Leadership
   // ----------------------------------------------------
-  if (yearWeights.leadership > 0) {
-    const leadershipScoreRecord = await LeadershipScore.findOne({
-      studentId,
-      academicYear: year,
-    } as any);
-    breakdown.leadership = leadershipScoreRecord ? leadershipScoreRecord.score : 0;
-  } else {
-    breakdown.leadership = 0;
-  }
+  breakdown.leadership = (yearWeights.leadership > 0 && leadershipScoreRecord) ? leadershipScoreRecord.score : 0;
 
   // ----------------------------------------------------
-  // Category 10: Sports (Physical Fitness / Sports Score)
+  // Category 10: Sports
   // ----------------------------------------------------
-  if (yearWeights.sports > 0) {
-    const sportsScoreRecord = await PhysicalFitnessScore.findOne({
-      studentId,
-      academicYear: year,
-    } as any);
-    breakdown.sports = sportsScoreRecord ? sportsScoreRecord.score : 0;
-  } else {
-    breakdown.sports = 0;
-  }
+  breakdown.sports = (yearWeights.sports > 0 && sportsScoreRecord) ? sportsScoreRecord.score : 0;
 
   // ----------------------------------------------------
-  // Category 11: Publications / Internship (Point-Based, Capped)
+  // Category 11: Publications / Internship
   // ----------------------------------------------------
   if (yearWeights.publications > 0) {
     let pubPoints = 0;
     achievements.forEach(ach => {
-      if (ach.type === 'RESEARCH_PAPER') {
-        pubPoints += 5;
-      } else if (ach.type === 'INTERNSHIP') {
+      if (ach.type === 'RESEARCH_PAPER' || ach.type === 'INTERNSHIP') {
         pubPoints += 5;
       }
     });
@@ -320,10 +270,9 @@ export const calculateYearScore = async (
   }
 
   // ----------------------------------------------------
-  // Category 12: CRT Attendance (Multiplier-Based)
+  // Category 12: CRT Attendance
   // ----------------------------------------------------
   if (yearWeights.crtAttendance > 0) {
-    // Check academic records for target year semesters
     const crtAttends = academicRecords.map(r => r.crtAttendance).filter(val => val !== undefined && val !== null);
     const avgCrtAtt = crtAttends.length > 0 ? crtAttends.reduce((a, b) => a + b, 0) / crtAttends.length : 0;
     const multiplier = getCrtAttendanceMult(avgCrtAtt);
@@ -333,7 +282,7 @@ export const calculateYearScore = async (
   }
 
   // ----------------------------------------------------
-  // Category 13: CRT Performance (Multiplier-Based)
+  // Category 13: CRT Performance
   // ----------------------------------------------------
   if (yearWeights.crtPerformance > 0) {
     const crtPerfList = academicRecords.map(r => r.crtPerformance).filter(val => val !== undefined && val !== null);
@@ -345,7 +294,7 @@ export const calculateYearScore = async (
   }
 
   // ----------------------------------------------------
-  // Category 14: GRE / TOEFL / GATE / Placement (Existence-Based)
+  // Category 14: GRE / TOEFL / GATE / Placement
   // ----------------------------------------------------
   if (yearWeights.placementPrep > 0) {
     const hasPrep = achievements.some(ach => {
@@ -357,7 +306,6 @@ export const calculateYearScore = async (
     breakdown.placementPrep = 0;
   }
 
-  // Calculate year score as the sum of all categories
   const score = Object.values(breakdown).reduce((a, b) => a + b, 0);
 
   return {
@@ -373,6 +321,12 @@ export const calculateYearScore = async (
 export const calculateOverallScore = async (
   studentId: string
 ): Promise<{ overallScore: number; yearScores: any[] }> => {
+  const cacheKey = studentId;
+  const cached = scoreCache.get(cacheKey);
+  if (cached && Date.now() < cached.expiry) {
+    return cached.data;
+  }
+
   const student = await Student.findById(studentId);
   if (!student) {
     throw new Error('Student not found');
@@ -381,31 +335,47 @@ export const calculateOverallScore = async (
   // Find all active semesters in academic records
   const academicSemesters = await Academic.find({ studentId }).distinct('semester');
   if (academicSemesters.length === 0) {
-    return { overallScore: 0, yearScores: [] };
+    const result = { overallScore: 0, yearScores: [] };
+    scoreCache.set(cacheKey, { data: result, expiry: Date.now() + 30000 });
+    return result;
   }
 
-  // Determine completed years:
-  // - Year 1 completed if Sem 1 or 2 exists
-  // - Year 2 completed if Sem 3 or 4 exists
-  // - Year 3 completed if Sem 5 or 6 exists
-  // - Year 4 completed if Sem 7 or 8 exists
   const completedYears: number[] = [];
   if (academicSemesters.some(s => s === 1 || s === 2)) completedYears.push(1);
   if (academicSemesters.some(s => s === 3 || s === 4)) completedYears.push(2);
   if (academicSemesters.some(s => s === 5 || s === 6)) completedYears.push(3);
   if (academicSemesters.some(s => s === 7 || s === 8)) completedYears.push(4);
 
-  const yearScores: any[] = [];
-  for (const year of completedYears) {
-    const yearScore = await calculateYearScore(studentId, year);
-    yearScores.push(yearScore);
-  }
+  // Run year calculations in parallel
+  const yearScores = await Promise.all(
+    completedYears.map(year => calculateYearScore(studentId, year))
+  );
 
   const sumScores = yearScores.reduce((acc, curr) => acc + curr.score, 0);
   const overallScore = yearScores.length > 0 ? Number((sumScores / yearScores.length).toFixed(2)) : 0;
 
-  return {
+  const result = {
     overallScore,
     yearScores
   };
+
+  // Save to Student document in database
+  await Student.updateOne(
+    { _id: studentId },
+    { $set: { overallScore, yearScores } }
+  );
+
+  // Cache overall score for 30 seconds
+  scoreCache.set(cacheKey, { data: result, expiry: Date.now() + 30000 });
+
+  return result;
 };
+
+// Register background recalculation event listener
+import { scoreEvents } from '../utils/eventEmitter';
+scoreEvents.on('recalculateScore', (studentId: string) => {
+  scoreCache.delete(studentId);
+  calculateOverallScore(studentId).catch((err: any) => {
+    console.error(`[ScoreEvent] Failed to recalculate score for student ${studentId}: ${err.message}`);
+  });
+});

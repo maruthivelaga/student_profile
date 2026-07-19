@@ -1,3 +1,4 @@
+import { scoreEvents } from '../utils/eventEmitter';
 import Certification from '../models/Certification';
 import CertificationScore from '../models/CertificationScore';
 
@@ -46,5 +47,6 @@ export const calculateAndStoreCertificationScore = async (
     { upsert: true, new: true }
   );
 
+  scoreEvents.emit('recalculateScore', studentId);
   return { totalPoints, score };
 };

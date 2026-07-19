@@ -1,3 +1,4 @@
+import { scoreEvents } from '../utils/eventEmitter';
 import CodingChallenge from '../models/CodingChallenge';
 import CodingChallengeScore from '../models/CodingChallengeScore';
 
@@ -46,5 +47,6 @@ export const calculateAndStoreCodingChallengeScore = async (
     { upsert: true, new: true }
   );
 
+  scoreEvents.emit('recalculateScore', studentId);
   return { totalPoints, score };
 };

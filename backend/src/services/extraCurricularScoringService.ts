@@ -1,3 +1,4 @@
+import { scoreEvents } from '../utils/eventEmitter';
 import ExtraCurricularActivity from '../models/ExtraCurricularActivity';
 import ExtraCurricularScore from '../models/ExtraCurricularScore';
 
@@ -46,6 +47,7 @@ export const calculateAndStoreExtraCurricularScore = async (
     { upsert: true, new: true }
   );
 
+  scoreEvents.emit('recalculateScore', studentId);
   return { totalPoints, score };
 };
 

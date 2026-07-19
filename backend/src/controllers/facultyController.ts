@@ -202,7 +202,7 @@ export const getFacultyAchievements = async (req: AuthenticatedRequest, res: Res
       }
 
       // Execute query and populate student & user
-      const docs = await mod.model.find(modelQuery)
+      const docs = await (mod.model as any).find(modelQuery)
         .populate({
           path: 'studentId',
           populate: { path: 'userId', select: 'name email' }

@@ -1,3 +1,4 @@
+import { scoreEvents } from '../utils/eventEmitter';
 import PhysicalFitnessActivity from '../models/PhysicalFitnessActivity';
 import PhysicalFitnessScore from '../models/PhysicalFitnessScore';
 
@@ -43,6 +44,7 @@ export const calculateAndStorePhysicalFitnessScore = async (
     { upsert: true, new: true }
   );
 
+  scoreEvents.emit('recalculateScore', studentId);
   return { totalPoints, score };
 };
 

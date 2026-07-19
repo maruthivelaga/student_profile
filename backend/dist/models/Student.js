@@ -61,15 +61,13 @@ const studentSchema = new mongoose_1.Schema({
         enum: ['M', 'F', ''],
         default: '',
     },
-    // Institutional import fields. These are deliberately optional because the
-    // source spreadsheet does not contain every value for every student.
-    admissionYear: {
+    overallScore: {
         type: Number,
+        default: 0,
     },
-    status: {
-        type: String,
-        enum: ['ACTIVE', 'INACTIVE'],
-        default: 'ACTIVE',
+    yearScores: {
+        type: mongoose_1.Schema.Types.Mixed,
+        default: [],
     },
 }, {
     timestamps: true,

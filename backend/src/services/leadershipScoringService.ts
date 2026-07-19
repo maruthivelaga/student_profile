@@ -1,3 +1,4 @@
+import { scoreEvents } from '../utils/eventEmitter';
 import LeadershipActivity from '../models/LeadershipActivity';
 import LeadershipScore from '../models/LeadershipScore';
 
@@ -46,6 +47,7 @@ export const calculateAndStoreLeadershipScore = async (
     { upsert: true, new: true }
   );
 
+  scoreEvents.emit('recalculateScore', studentId);
   return { totalPoints, score };
 };
 export default calculateAndStoreLeadershipScore;

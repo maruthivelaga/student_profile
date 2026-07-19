@@ -99,10 +99,11 @@ const globalSearch = async (req, res) => {
                     studentFilter.userId = { $in: matchedUserIds };
                 }
             }
-            const students = await Student_1.default.find(studentFilter).populate('userId', 'name email role');
+            const students = await Student_1.default.find(studentFilter)
+                .populate('userId', 'name email role')
+                .limit(50);
             const companies = await Company_1.default.find({});
-            const results = [];
-            for (const student of students) {
+            const results = (await Promise.all(students.map(async (student) => {
                 const academics = await Academic_1.default.find({ studentId: student._id });
                 const attendance = await Attendance_1.default.find({ studentId: student._id });
                 const cgpa = calculateCGPA(academics);
@@ -126,21 +127,25 @@ const globalSearch = async (req, res) => {
                 if (semester) {
                     const hasSemester = academics.some((a) => a.semester === Number(semester));
                     if (!hasSemester)
-                        continue;
+                        return null;
                 }
                 if (placementStatus) {
                     if (placementStatus === 'PLACED' && !isPlaced)
-                        continue;
+                        return null;
                     if (placementStatus === 'UNPLACED' && isPlaced)
-                        continue;
+                        return null;
                 }
-                // Fetch profile completion, overall profile score, and achievements count
-                const [profile, scores, achievementCounts] = await Promise.all([
-                    Profile_1.default.findOne({ studentId: student._id }).select('profileCompletion').lean(),
-                    (0, scoringEngine_1.calculateOverallScore)(student._id.toString()),
+                // Fetch profile completion and achievements count
+                const [profile, achievementCounts] = await Promise.all([
+                    Profile_1.default.findOne({ studentId: student._id }).select('profileCompletion profiles').lean(),
                     (0, summaryService_1.countPendingAndTotalAchievements)([student._id])
                 ]);
-                results.push({
+                let overallScore = student.overallScore;
+                if (overallScore === undefined || overallScore === null) {
+                    const scores = await (0, scoringEngine_1.calculateOverallScore)(student._id.toString());
+                    overallScore = scores.overallScore;
+                }
+                return {
                     id: student._id,
                     name: student.userId?.name || 'Unknown',
                     email: student.userId?.email || '',
@@ -153,8 +158,9 @@ const globalSearch = async (req, res) => {
                     cgpa,
                     attendancePct,
                     activeBacklogs,
-                    overallScore: scores.overallScore,
+                    overallScore: overallScore || 0,
                     profileCompletion: profile?.profileCompletion || 0,
+                    profiles: profile?.profiles || {},
                     totalAchievements: achievementCounts.total,
                     pendingAchievements: achievementCounts.pending,
                     approvedAchievements: achievementCounts.approved,
@@ -163,8 +169,8 @@ const globalSearch = async (req, res) => {
                     isPlaced,
                     placedCompany,
                     salaryPackage,
-                });
-            }
+                };
+            }))).filter(Boolean);
             res.status(200).json({ results });
             return;
         }
@@ -199,7 +205,8 @@ const globalSearch = async (req, res) => {
                 path: 'studentId',
                 populate: { path: 'userId', select: 'name email' },
             })
-                .sort({ date: -1 });
+                .sort({ date: -1 })
+                .limit(100);
             // If HOD/ADMIN/PLACEMENT/FACULTY filters achievements by student department/branch/year
             if (userRole !== 'STUDENT' && (deptFilter || branch || year)) {
                 achievements = achievements.filter((ach) => {
