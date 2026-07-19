@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import PageSkeleton from '../components/PageSkeleton';
+import * as XLSX from 'xlsx';
 import {
   BarChart,
   Bar,
@@ -32,7 +33,10 @@ import {
   Activity,
   Star,
   FileText,
-  Target
+  Target,
+  Search,
+  Download,
+  ArrowUpDown
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { apiFetch, getCachedData } from '../utils/api';
@@ -267,10 +271,27 @@ const InstEmployabilityPieChart: React.FC<{ data: any[] }> = React.memo(({ data 
 ));
 
 export const InstitutionDashboard: React.FC = () => {
-  const cachedData = getCachedData('/analytics/institution/dashboard');
+  const [filterYear, setFilterYear] = useState('');
+  const [filterDept, setFilterDept] = useState('');
+  const [filterSection, setFilterSection] = useState('');
+  const [filterSemester, setFilterSemester] = useState('');
 
-  const [loading, setLoading] = useState(!cachedData);
-  const [data, setData] = useState<any>(cachedData || null);
+  // Table sorting & search states
+  const [searchText, setSearchText] = useState('');
+  const [sortField, setSortField] = useState('rollNumber');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+
+  const cachedQuery = `/analytics/institution/dashboard?${new URLSearchParams({
+    ...(filterYear && { year: filterYear }),
+    ...(filterDept && { department: filterDept }),
+    ...(filterSection && { section: filterSection }),
+    ...(filterSemester && { semester: filterSemester }),
+  }).toString()}`;
+
+  const cachedData = getCachedData(cachedQuery);
+
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<any>(null);
 
   // Drilldown states
   const [selectedDept, setSelectedDept] = useState('');
@@ -299,10 +320,17 @@ export const InstitutionDashboard: React.FC = () => {
     setPbLoading(true);
     try {
       let query = `/analytics/institution/drilldown?metric=${metric}`;
-      if (path.length > 0) query += `&range=${encodeURIComponent(path[0])}`;
-      if (path.length > 1) query += `&department=${encodeURIComponent(path[1])}`;
-      if (path.length > 2) query += `&year=${path[2]}`;
-      if (path.length > 3) query += `&section=${path[3]}`;
+      
+      const pathRange = path[0] || '';
+      const pathDept = path.length > 1 ? path[1] : filterDept;
+      const pathYear = path.length > 2 ? path[2] : filterYear;
+      const pathSection = path.length > 3 ? path[3] : filterSection;
+
+      if (pathRange) query += `&range=${encodeURIComponent(pathRange)}`;
+      if (pathDept) query += `&department=${encodeURIComponent(pathDept)}`;
+      if (pathYear) query += `&year=${pathYear}`;
+      if (pathSection) query += `&section=${pathSection}`;
+      if (filterSemester) query += `&semester=${filterSemester}`;
       
       const res = await apiFetch(query);
       setPbData(res.data || []);
@@ -321,7 +349,7 @@ export const InstitutionDashboard: React.FC = () => {
       setPbData([]);
       setPbLevel('distribution');
     }
-  }, [pbMetric, pbPath]);
+  }, [pbMetric, pbPath, filterYear, filterDept, filterSection, filterSemester]);
 
   const handleBreadcrumbClick = (index: number) => {
     if (index === -1) {
@@ -338,6 +366,7 @@ export const InstitutionDashboard: React.FC = () => {
   const handleExitDrilldown = () => {
     setPbMetric(null);
     setPbPath([]);
+    setSearchText('');
   };
 
   const getMetricLabel = (metric: string) => {
@@ -359,11 +388,18 @@ export const InstitutionDashboard: React.FC = () => {
 
   const fetchInstData = async (isInitial = false) => {
     try {
-      const cached = getCachedData('/analytics/institution/dashboard');
-      if (isInitial && !cached) {
+      let query = '/analytics/institution/dashboard?';
+      const params = new URLSearchParams();
+      if (filterYear) params.append('year', filterYear);
+      if (filterDept) params.append('department', filterDept);
+      if (filterSection) params.append('section', filterSection);
+      if (filterSemester) params.append('semester', filterSemester);
+      query += params.toString();
+
+      if (isInitial) {
         setLoading(true);
       }
-      const res = await apiFetch('/analytics/institution/dashboard');
+      const res = await apiFetch(query);
       setData(res);
       // Select first department as default if available and not already selected
       if (res.departmentsComparison && res.departmentsComparison.length > 0 && !selectedDept) {
@@ -377,20 +413,103 @@ export const InstitutionDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    const cached = getCachedData('/analytics/institution/dashboard');
-    if (cached) {
-      setData(cached);
-      setLoading(false);
-      fetchInstData(false);
-      if (cached.departmentsComparison && cached.departmentsComparison.length > 0 && !selectedDept) {
-        setSelectedDept(cached.departmentsComparison[0].department);
-      }
-    } else {
-      fetchInstData(true);
-    }
+    fetchInstData(true);
     const interval = setInterval(() => fetchInstData(false), 60000);
     return () => clearInterval(interval);
-  }, []);
+  }, [filterYear, filterDept, filterSection, filterSemester]);
+
+  const handleSort = (field: string) => {
+    if (sortField === field) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortOrder('asc');
+    }
+  };
+
+  const renderSortHeader = (field: string, label: string) => {
+    const isSorted = sortField === field;
+    return (
+      <button 
+        onClick={() => handleSort(field)}
+        className="flex items-center gap-1 hover:text-primary transition-colors focus:outline-none font-bold"
+      >
+        <span>{label}</span>
+        <ArrowUpDown className={`h-3 w-3 ${isSorted ? 'text-primary' : 'text-slate-450'}`} />
+      </button>
+    );
+  };
+
+  const getFilteredAndSortedData = () => {
+    let result = [...pbData];
+
+    if (searchText) {
+      const lower = searchText.toLowerCase();
+      result = result.filter(stud => 
+        stud.rollNumber?.toLowerCase().includes(lower) ||
+        stud.name?.toLowerCase().includes(lower) ||
+        stud.email?.toLowerCase().includes(lower)
+      );
+    }
+
+    result.sort((a, b) => {
+      let aVal = a[sortField];
+      let bVal = b[sortField];
+
+      if (sortField === 'cgpa') {
+        aVal = a.cgpa || 0;
+        bVal = b.cgpa || 0;
+      } else if (sortField === 'overallScore') {
+        aVal = a.overallScore || 0;
+        bVal = b.overallScore || 0;
+      }
+
+      if (aVal === undefined || aVal === null) return 1;
+      if (bVal === undefined || bVal === null) return -1;
+
+      if (typeof aVal === 'string') {
+        return sortOrder === 'asc' 
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      } else {
+        return sortOrder === 'asc' 
+          ? (aVal > bVal ? 1 : -1)
+          : (bVal > aVal ? 1 : -1);
+      }
+    });
+
+    return result;
+  };
+
+  const sortedStudents = getFilteredAndSortedData();
+
+  const exportToExcel = (studentsToExport: any[], categoryName: string) => {
+    const excelData = studentsToExport.map(s => ({
+      'Roll Number': s.rollNumber,
+      'Name': s.name,
+      'CGPA': s.cgpa?.toFixed(2) || '0.00',
+      'Placement Readiness %': `${s.overallScore || 0}%`,
+      'Email': s.email || '',
+      'Section': s.section || '',
+      'Current Status': s.isPlaced ? `Placed (${s.placedCompany})` : 'Not Placed'
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Students');
+    
+    worksheet['!cols'] = [
+      { wch: 15 },
+      { wch: 25 },
+      { wch: 10 },
+      { wch: 25 },
+      { wch: 30 },
+      { wch: 10 },
+      { wch: 25 }
+    ];
+
+    XLSX.writeFile(workbook, `Placement_Readiness_${categoryName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
 
   const handleDrilldownQuery = async (isInitial = false) => {
     if (!selectedDept || !selectedYear || !selectedSection) return;
@@ -477,6 +596,75 @@ export const InstitutionDashboard: React.FC = () => {
         </button>
       </div>
 
+      {/* Global Filter Bar */}
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm grid grid-cols-2 md:grid-cols-4 gap-4">
+        {/* Academic Year Filter */}
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Academic Year</label>
+          <select
+            value={filterYear}
+            onChange={(e) => setFilterYear(e.target.value)}
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-primary transition-all"
+          >
+            <option value="">All Years</option>
+            <option value="1">1st Year</option>
+            <option value="2">2nd Year</option>
+            <option value="3">3rd Year</option>
+            <option value="4">4th Year</option>
+          </select>
+        </div>
+
+        {/* Branch / Department Filter */}
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Branch</label>
+          <select
+            value={filterDept}
+            onChange={(e) => setFilterDept(e.target.value)}
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-primary transition-all"
+          >
+            <option value="">All Branches</option>
+            {comparison.map((dept: any) => (
+              <option key={dept.department} value={dept.department}>
+                {dept.department}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Section Filter */}
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Section</label>
+          <select
+            value={filterSection}
+            onChange={(e) => setFilterSection(e.target.value)}
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-primary transition-all"
+          >
+            <option value="">All Sections</option>
+            <option value="A">Section A</option>
+            <option value="B">Section B</option>
+            <option value="C">Section C</option>
+            <option value="D">Section D</option>
+          </select>
+        </div>
+
+        {/* Semester Filter */}
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Semester</label>
+          <select
+            value={filterSemester}
+            onChange={(e) => setFilterSemester(e.target.value)}
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-primary transition-all"
+          >
+            <option value="">All Semesters</option>
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
+              <option key={sem} value={sem}>
+                Semester {sem}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       {showCreateUser ? (
         <CreateUserForm
           onSubmit={handleCreateUserSubmit}
@@ -527,261 +715,206 @@ export const InstitutionDashboard: React.FC = () => {
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
               <span className="text-xs text-slate-400 font-medium">Fetching registry drill-down data...</span>
             </div>
+          ) : pbLevel === 'student' ? (
+            <div className="space-y-4">
+              {/* Search & Excel Export Controls */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    placeholder="Search by Roll Number, Name or Email..."
+                    className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+                <button
+                  onClick={() => exportToExcel(sortedStudents, pbPath[pbPath.length - 1] || getMetricLabel(pbMetric))}
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-[#10b981] hover:bg-[#10b981]/90 text-white font-bold text-xs rounded-lg transition-all shadow-sm"
+                >
+                  <Download className="h-4 w-4" /> Export to Excel
+                </button>
+              </div>
+
+              {/* Student registry drill-down table */}
+              <div className="overflow-x-auto border border-slate-150 rounded-xl bg-white shadow-sm">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50/75 border-b border-slate-200 text-slate-505 font-bold">
+                      <th className="py-3.5 px-4">{renderSortHeader('rollNumber', 'Roll Number')}</th>
+                      <th className="py-3.5 px-4">{renderSortHeader('name', 'Student Name')}</th>
+                      <th className="py-3.5 px-4">{renderSortHeader('cgpa', 'CGPA')}</th>
+                      <th className="py-3.5 px-4">{renderSortHeader('overallScore', 'Placement Readiness %')}</th>
+                      <th className="py-3.5 px-4">{renderSortHeader('email', 'Email')}</th>
+                      <th className="py-3.5 px-4 font-bold text-slate-500">Section</th>
+                      <th className="py-3.5 px-4 font-bold text-slate-500">Current Status</th>
+                      <th className="py-3.5 px-4 text-right font-bold text-slate-500">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-slate-700 font-semibold">
+                    {sortedStudents.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="py-12 text-center text-slate-400 italic font-medium">No students match the current filters or search term.</td>
+                      </tr>
+                    ) : (
+                      sortedStudents.map((stud) => (
+                        <tr key={stud._id} className="hover:bg-slate-50/50 transition-colors">
+                          <td className="py-3 px-4 font-bold text-slate-700">{stud.rollNumber}</td>
+                          <td className="py-3 px-4 font-extrabold text-slate-900">{stud.name}</td>
+                          <td className="py-3 px-4 text-slate-850 font-bold">{stud.cgpa?.toFixed(2) || '0.00'}</td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-slate-750">{stud.overallScore || 0}%</span>
+                              <div className="w-12 bg-slate-100 h-1.5 rounded-full overflow-hidden shrink-0">
+                                <div 
+                                  className="h-full rounded-full" 
+                                  style={{ 
+                                    width: `${stud.overallScore || 0}%`,
+                                    backgroundColor: 
+                                      (stud.overallScore || 0) === 100 ? '#10b981' :
+                                      (stud.overallScore || 0) >= 90 ? '#0d9488' :
+                                      (stud.overallScore || 0) >= 80 ? '#3b82f6' :
+                                      (stud.overallScore || 0) >= 70 ? '#f59e0b' : '#ef4444'
+                                  }} 
+                                />
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-slate-600 font-medium">{stud.email || 'N/A'}</td>
+                          <td className="py-3 px-4"><span className="px-2 py-0.5 bg-slate-100 rounded text-slate-650 font-bold">{stud.section}</span></td>
+                          <td className="py-3 px-4">
+                            {stud.isPlaced ? (
+                              <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.75 rounded-full border border-emerald-200">
+                                Placed ({stud.placedCompany})
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.75 rounded-full border border-blue-200">
+                                Not Placed
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <button
+                              onClick={() => setActiveStudent(stud)}
+                              className="p-1.5 hover:bg-slate-100 text-slate-450 hover:text-primary rounded-lg transition-all"
+                            >
+                              <Eye className="h-4.5 w-4.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Visual Breakdown (Recharts chart on the left) */}
-              <div className="lg:col-span-1 bg-slate-50/50 p-4 border border-slate-100 rounded-2xl flex flex-col justify-between h-[280px]">
-                <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">
-                  Visual Distribution ({pbLevel === 'student' ? 'Students' : 'Registry counts'})
+              {/* Category distribution checklist on the left */}
+              <div className="lg:col-span-1 space-y-3">
+                <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest border-b border-slate-100 pb-2 mb-1">
+                  Ranges & Categories
                 </h3>
-                <div className="h-[210px] w-full mt-2">
-                  {pbLevel === 'student' ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={[
-                        { name: 'Eligible', count: pbData.filter(s => s.isEligible).length },
-                        { name: 'Placed', count: pbData.filter(s => s.isPlaced).length },
-                        { name: 'Backlogs', count: pbData.filter(s => s.activeBacklogs > 0).length }
-                      ]} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                        <XAxis dataKey="name" stroke="#64748b" fontSize={9} />
-                        <YAxis stroke="#64748b" fontSize={9} />
-                        <Tooltip contentStyle={{ fontSize: '9px', borderRadius: '8px' }} />
-                        <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                          <Cell fill="#10b981" />
-                          <Cell fill="#8b5cf6" />
-                          <Cell fill="#f97316" />
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={pbData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                        <XAxis 
-                          dataKey="name" 
-                          stroke="#64748b" 
-                          fontSize={8} 
-                          tickFormatter={(val) => val && val.length > 15 ? val.substring(0, 12) + '...' : val} 
-                        />
-                        <YAxis stroke="#64748b" fontSize={9} />
-                        <Tooltip contentStyle={{ fontSize: '9px', borderRadius: '8px' }} />
-                        <Bar dataKey="count" fill="#3b82f6" radius={[4, 4, 0, 0]}>
-                          {pbData.map((_, index) => (
-                            <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#3b82f6' : '#60a5fa'} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  )}
+                <div className="space-y-3">
+                  {pbData.map((item, idx) => {
+                    const colors = [
+                      { bg: 'bg-emerald-50/70 border-emerald-200 hover:border-emerald-450', text: 'text-emerald-800', progress: 'bg-[#10b981]' },
+                      { bg: 'bg-teal-50/70 border-teal-200 hover:border-teal-450', text: 'text-teal-800', progress: 'bg-[#0d9488]' },
+                      { bg: 'bg-blue-50/70 border-blue-200 hover:border-blue-450', text: 'text-blue-800', progress: 'bg-[#3b82f6]' },
+                      { bg: 'bg-amber-50/70 border-amber-200 hover:border-amber-450', text: 'text-amber-800', progress: 'bg-[#f59e0b]' },
+                      { bg: 'bg-rose-50/70 border-rose-200 hover:border-rose-450', text: 'text-rose-800', progress: 'bg-[#ef4444]' }
+                    ];
+                    const design = colors[idx % colors.length];
+
+                    return (
+                      <div
+                        key={idx}
+                        onClick={() => handleItemClick(item.value || item.name)}
+                        className={`p-4 rounded-xl border cursor-pointer hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-2.5 ${design.bg}`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className={`text-xs font-black uppercase tracking-wider ${design.text}`}>{item.name}</span>
+                          <span className={`text-xs font-black ${design.text}`}>{item.count} Students</span>
+                        </div>
+                        <div className="space-y-1">
+                          <div className="w-full bg-slate-200/60 h-2 rounded-full overflow-hidden">
+                            <div className={`h-full rounded-full ${design.progress}`} style={{ width: `${item.pct}%` }} />
+                          </div>
+                          <span className="text-[9.5px] text-slate-500 font-bold block text-right">{item.pct}% of total filtered students</span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Data Table on the right (takes 2 cols on lg screens) */}
-              <div className="lg:col-span-2 space-y-4">
-                {pbLevel === 'student' ? (
-                  <div className="overflow-x-auto border border-slate-100 rounded-xl">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-slate-50 border-b border-slate-100 text-slate-500 font-bold">
-                          <th className="py-2.5 px-3">Roll Number</th>
-                          <th className="py-2.5 px-3">Name</th>
-                          <th className="py-2.5 px-3">CGPA</th>
-                          <th className="py-2.5 px-3">Attendance</th>
-                          <th className="py-2.5 px-3">Active Backlogs</th>
-                          <th className="py-2.5 px-3">Status</th>
-                          <th className="py-2.5 px-3 text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 text-slate-700">
-                        {pbData.length === 0 ? (
-                          <tr>
-                            <td colSpan={7} className="py-8 text-center text-slate-400 italic">No students matched this filter.</td>
-                          </tr>
-                        ) : (
-                          pbData.map((stud) => (
-                            <tr key={stud._id} className="hover:bg-slate-50/50">
-                              <td className="py-2.5 px-3 font-semibold text-slate-650">{stud.rollNumber}</td>
-                              <td className="py-2.5 px-3 text-slate-800 font-bold">{stud.name}</td>
-                              <td className="py-2.5 px-3 font-semibold text-slate-600">{stud.cgpa?.toFixed(2) || '0.00'}</td>
-                              <td className="py-2.5 px-3 text-slate-600">{stud.attendancePct}%</td>
-                              <td className="py-2.5 px-3">
-                                {stud.activeBacklogs > 0 ? (
-                                  <span className="text-red-600 font-bold">{stud.activeBacklogs} backlogs</span>
-                                ) : (
-                                  <span className="text-slate-400">None</span>
-                                )}
-                              </td>
-                              <td className="py-2.5 px-3">
-                                {stud.isPlaced ? (
-                                  <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                    Placed ({stud.placedCompany})
-                                  </span>
-                                ) : (
-                                  <span className="text-[9px] font-bold text-blue-755 bg-blue-50/50 px-2 py-0.5 rounded-full border border-blue-200">
-                                    Not Placed
-                                  </span>
-                                )}
-                              </td>
-                              <td className="py-2.5 px-3 text-right">
-                                <button
-                                  onClick={() => setActiveStudent(stud)}
-                                  className="p-1 hover:bg-slate-100 text-slate-400 hover:text-primary rounded-lg transition-all"
-                                >
-                                  <Eye className="h-4.5 w-4.5" />
-                                </button>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
+              {/* Graphic distributions on the right */}
+              <div className="lg:col-span-2 space-y-4 bg-slate-50/50 p-5 border border-slate-100 rounded-2xl">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Doughnut Chart */}
+                  <div className="h-64 flex flex-col justify-between">
+                    <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">
+                      Doughnut Share
+                    </h3>
+                    <div className="h-52 w-full mt-2 relative flex items-center justify-center">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={pbData}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={55}
+                            outerRadius={75}
+                            paddingAngle={3}
+                            dataKey="count"
+                          >
+                            {pbData.map((entry, index) => {
+                              const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
+                              return <Cell key={`cell-${index}`} fill={hexColors[index % hexColors.length]} />;
+                            })}
+                          </Pie>
+                          <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="absolute text-center flex flex-col items-center justify-center">
+                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Total</span>
+                        <span className="text-xl font-black text-slate-800 leading-none mt-0.5">
+                          {pbData.reduce((acc, curr) => acc + curr.count, 0)}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                ) : (
-                  <div className="overflow-x-auto border border-slate-100 rounded-xl">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-slate-50 border-b border-slate-100 text-slate-500 font-bold">
-                          <th className="py-2.5 px-3">Category</th>
-                          <th className="py-2.5 px-3">Students</th>
-                          <th className="py-2.5 px-3">Percentage</th>
-                          <th className="py-2.5 px-3 text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 text-slate-700">
-                        {pbData.length === 0 ? (
-                          <tr>
-                            <td colSpan={4} className="py-8 text-center text-slate-400 italic">No breakdown available.</td>
-                          </tr>
-                        ) : (
-                          pbData.map((item, idx) => (
-                            <tr 
-                              key={idx} 
-                              onClick={() => handleItemClick(item.value || item.name)}
-                              className="hover:bg-slate-50 cursor-pointer transition-colors"
-                            >
-                              <td className="py-3 px-3 font-semibold text-slate-800">{item.name}</td>
-                              <td className="py-3 px-3 text-slate-600 font-bold">{item.count}</td>
-                              <td className="py-3 px-3">
-                                <div className="flex items-center gap-2">
-                                  <div className="w-20 bg-slate-100 h-2 rounded-full overflow-hidden shrink-0">
-                                    <div className="bg-primary h-full rounded-full" style={{ width: `${item.pct}%` }} />
-                                  </div>
-                                  <span className="font-semibold">{item.pct}%</span>
-                                </div>
-                              </td>
-                              <td className="py-3 px-3 text-right">
-                                <button className="text-primary font-bold hover:underline">
-                                  Drill Down ➔
-                                </button>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
+
+                  {/* Bar Chart */}
+                  <div className="h-64 flex flex-col justify-between">
+                    <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">
+                      Bar Distribution
+                    </h3>
+                    <div className="h-52 w-full mt-2">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={pbData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                          <XAxis dataKey="name" stroke="#64748b" fontSize={9} />
+                          <YAxis stroke="#64748b" fontSize={9} />
+                          <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
+                          <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                            {pbData.map((entry, index) => {
+                              const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
+                              return <Cell key={`cell-${index}`} fill={hexColors[index % hexColors.length]} />;
+                            })}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             </div>
           )}
         </div>
       ) : (
         <>
-          {/* Summary KPIs */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3">
-            {/* 1. Total Students */}
-            <div 
-              onClick={() => { setPbMetric('cgpa'); setPbPath([]); }}
-              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'cgpa' ? 'border-primary bg-primary/5' : 'border-blue-200'}`}
-            >
-              <div className="flex items-start justify-between">
-                <span className="text-[9px] font-black text-blue-750 uppercase tracking-wider block">Total Students</span>
-                <Users className="h-4 w-4 text-blue-600" />
-              </div>
-              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.totalStudents || 0}</p>
-            </div>
-
-            {/* 2. Total Faculty */}
-            <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col justify-between hover:shadow-md transition-shadow">
-              <div className="flex items-start justify-between">
-                <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block">Total Faculty</span>
-                <Users className="h-4 w-4 text-slate-500" />
-              </div>
-              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.totalFaculty || 0}</p>
-            </div>
-
-            {/* 3. Overall Average CGPA */}
-            <div 
-              onClick={() => { setPbMetric('cgpa'); setPbPath([]); }}
-              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'cgpa' ? 'border-primary bg-primary/5' : 'border-purple-200'}`}
-            >
-              <div className="flex items-start justify-between">
-                <span className="text-[9px] font-black text-purple-750 uppercase tracking-wider block">Overall Avg CGPA</span>
-                <GraduationCap className="h-4 w-4 text-purple-600" />
-              </div>
-              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.avgCGPA || '0.00'}</p>
-            </div>
-
-            {/* 4. Average Attendance */}
-            <div 
-              onClick={() => { setPbMetric('attendance'); setPbPath([]); }}
-              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'attendance' ? 'border-primary bg-primary/5' : 'border-indigo-200'}`}
-            >
-              <div className="flex items-start justify-between">
-                <span className="text-[9px] font-black text-indigo-750 uppercase tracking-wider block">Avg Attendance</span>
-                <Activity className="h-4 w-4 text-indigo-600" />
-              </div>
-              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.overallAttendance || 0}%</p>
-            </div>
-
-            {/* 5. Placement Ready Students */}
-            <div 
-              onClick={() => { setPbMetric('placementReady'); setPbPath([]); }}
-              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'placementReady' ? 'border-primary bg-primary/5' : 'border-emerald-200'}`}
-            >
-              <div className="flex items-start justify-between">
-                <span className="text-[9px] font-black text-emerald-750 uppercase tracking-wider block">Placement Ready</span>
-                <Target className="h-4 w-4 text-emerald-600" />
-              </div>
-              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.placementReadyCount || 0}</p>
-            </div>
-
-            {/* 6. Higher Studies Ready Students */}
-            <div 
-              onClick={() => { setPbMetric('higherStudies'); setPbPath([]); }}
-              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'higherStudies' ? 'border-primary bg-primary/5' : 'border-teal-200'}`}
-            >
-              <div className="flex items-start justify-between">
-                <span className="text-[9px] font-black text-teal-750 uppercase tracking-wider block">Higher Studies</span>
-                <Briefcase className="h-4 w-4 text-teal-600" />
-              </div>
-              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.totalGreIelts || 0}</p>
-            </div>
-
-            {/* 7. Students with Backlogs */}
-            <div 
-              onClick={() => { setPbMetric('backlogs'); setPbPath([]); }}
-              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'backlogs' ? 'border-primary bg-primary/5' : 'border-orange-200'}`}
-            >
-              <div className="flex items-start justify-between">
-                <span className="text-[9px] font-black text-orange-750 uppercase tracking-wider block">With Backlogs</span>
-                <FileText className="h-4 w-4 text-orange-600" />
-              </div>
-              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.totalRGrades || 0}</p>
-            </div>
-
-            {/* 8. Overall Institution Performance */}
-            <div 
-              onClick={() => { setPbMetric('placementReady'); setPbPath([]); }}
-              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'placementReady' ? 'border-primary bg-primary/5' : 'border-amber-200'}`}
-            >
-              <div className="flex items-start justify-between">
-                <span className="text-[9px] font-black text-amber-750 uppercase tracking-wider block">Inst. Performance</span>
-                <Award className="h-4 w-4 text-amber-600" />
-              </div>
-              <p className="text-sm font-extrabold text-slate-800 mt-3">{summary.employabilityLabel || 'Excellent'}</p>
-            </div>
-          </div>
-
           {/* Department comparisons */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Department wise GPA and Average Salary Comparison */}

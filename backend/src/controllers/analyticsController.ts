@@ -1106,9 +1106,9 @@ export const getPlacementDashboard = async (req: AuthenticatedRequest, res: Resp
 // @access  Private (Admin)
 export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const { department, year, section } = req.query;
+    const { department, year, section, semester, type } = req.query;
 
-    if (department && year && section) {
+    if (type === 'registry' || (department && year && section && !semester && !type)) {
       // 1. DRILLDOWN REGISTRY QUERY
       const filter: any = {
         department: String(department),
@@ -1129,6 +1129,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       const academicsMap = new Map<string, any[]>();
       academics.forEach(ac => {
         const sid = ac.studentId.toString();
+        if (semester && ac.semester !== Number(semester)) return;
         if (!academicsMap.has(sid)) academicsMap.set(sid, []);
         academicsMap.get(sid)!.push(ac);
       });
@@ -1136,6 +1137,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       const attendanceMap = new Map<string, any[]>();
       attendance.forEach(att => {
         const sid = att.studentId.toString();
+        if (semester && att.semester !== Number(semester)) return;
         if (!attendanceMap.has(sid)) attendanceMap.set(sid, []);
         attendanceMap.get(sid)!.push(att);
       });
@@ -1197,6 +1199,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
     const filter: any = {};
     if (department) filter.department = String(department);
     if (year) filter.year = Number(year);
+    if (section) filter.section = String(section);
 
     const [
       students,
@@ -1282,6 +1285,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
     allAcademics.forEach(ac => {
       const sid = ac.studentId.toString();
       if (!studentIdsSet.has(sid)) return;
+      if (semester && ac.semester !== Number(semester)) return;
       if (!academicsMap.has(sid)) academicsMap.set(sid, []);
       academicsMap.get(sid)!.push(ac);
     });
@@ -1290,6 +1294,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
     allAttendance.forEach(att => {
       const sid = att.studentId.toString();
       if (!studentIdsSet.has(sid)) return;
+      if (semester && att.semester !== Number(semester)) return;
       if (!attendanceMap.has(sid)) attendanceMap.set(sid, []);
       attendanceMap.get(sid)!.push(att);
     });
@@ -1507,6 +1512,8 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
     let totalBacklogsCount = 0;
     let totalRGrades = 0;
     let totalIGrades = 0;
+    let highestCGPA = 0;
+    let lowestCGPA = 10;
     let studentCountByYear: any = { 1: 0, 2: 0, 3: 0, 4: 0 };
     let studentsOverPerformance = { excellent: 0, good: 0, average: 0, poor: 0 };
     const cgpaVsAttendance: any[] = [];
@@ -1567,6 +1574,8 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
 
       if (cgpa !== null) {
         totalCGPASum += cgpa;
+        if (cgpa > highestCGPA) highestCGPA = cgpa;
+        if (cgpa < lowestCGPA) lowestCGPA = cgpa;
         if (cgpa >= 9.0) cgpaBins['9-10']++;
         else if (cgpa >= 8.0) cgpaBins['8-9']++;
         else if (cgpa >= 7.0) cgpaBins['7-8']++;
@@ -2001,6 +2010,8 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
         totalStudents,
         avgCGPA,
         overallCGPA: avgCGPA,
+        highestCGPA: Number(highestCGPA.toFixed(2)),
+        lowestCGPA: studentWithStatsCount > 0 ? Number(lowestCGPA.toFixed(2)) : 0,
         overallAttendance: avgAttendance,
         avgProfileScore,
         placementRatePct: totalStudents > 0 ? Number(((placedCount / totalStudents) * 100).toFixed(1)) : 0,
@@ -2082,7 +2093,7 @@ const getMetricRanges = (metric: string): string[] => {
 // @access  Private (Admin)
 export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const { metric, range, department, year, section } = req.query;
+    const { metric, range, department, year, section, semester } = req.query;
 
     if (!metric) {
       res.status(400).json({ message: 'Metric parameter is required.' });
@@ -2115,6 +2126,7 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
     const academicsMap = new Map<string, any[]>();
     academics.forEach(ac => {
       const sid = ac.studentId.toString();
+      if (semester && ac.semester !== Number(semester)) return;
       if (!academicsMap.has(sid)) academicsMap.set(sid, []);
       academicsMap.get(sid)!.push(ac);
     });
@@ -2122,6 +2134,7 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
     const attendanceMap = new Map<string, any[]>();
     attendance.forEach(att => {
       const sid = att.studentId.toString();
+      if (semester && att.semester !== Number(semester)) return;
       if (!attendanceMap.has(sid)) attendanceMap.set(sid, []);
       attendanceMap.get(sid)!.push(att);
     });
@@ -2410,6 +2423,8 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         _id: s._id,
         rollNumber: s.rollNumber,
         name: (s.userId as any)?.name || 'Unknown',
+        email: (s.userId as any)?.email || '',
+        section: s.section,
         cgpa: value.cgpa,
         attendancePct: value.attendancePct,
         activeBacklogs: value.activeBacklogs,
