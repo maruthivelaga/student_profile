@@ -1250,6 +1250,30 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
 
     const studentIdsSet = new Set(students.map(s => s._id.toString()));
 
+    const certsCountMap = new Map<string, number>();
+    allCertifications.forEach((c: any) => {
+      if (['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+        const sid = c.studentId.toString();
+        certsCountMap.set(sid, (certsCountMap.get(sid) || 0) + 1);
+      }
+    });
+
+    const projsCountMap = new Map<string, number>();
+    allProjects.forEach((p: any) => {
+      if (['APPROVED', 'VERIFIED'].includes(String(p.status).toUpperCase())) {
+        const sid = p.studentId.toString();
+        projsCountMap.set(sid, (projsCountMap.get(sid) || 0) + 1);
+      }
+    });
+
+    const researchCountMap = new Map<string, number>();
+    allAchievements.forEach((a: any) => {
+      if (a.type === 'RESEARCH_PAPER' && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase())) {
+        const sid = a.studentId.toString();
+        researchCountMap.set(sid, (researchCountMap.get(sid) || 0) + 1);
+      }
+    });
+
     const extraCurricularList = allExtraCurricular as any[];
     const leadershipList = allLeadership as any[];
     const certificationsList = allCertifications as any[];
@@ -1655,6 +1679,10 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       });
 
       // Dept comparisons stats calculation
+      const certCount = certsCountMap.get(sIdStr) || 0;
+      const projCount = projsCountMap.get(sIdStr) || 0;
+      const researchCount = researchCountMap.get(sIdStr) || 0;
+
       const dept = student.department || 'Other';
       if (!deptStats[dept]) {
         deptStats[dept] = {
@@ -1667,11 +1695,17 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
           placedCount: 0,
           totalSalary: 0,
           overallScoreSum: 0,
+          projectsCountSum: 0,
+          certificationsCountSum: 0,
+          researchCountSum: 0,
         };
       }
       const dStat = deptStats[dept];
       dStat.studentCount++;
       dStat.overallScoreSum += overallProfileScore;
+      dStat.projectsCountSum += projCount;
+      dStat.certificationsCountSum += certCount;
+      dStat.researchCountSum += researchCount;
       if (cgpa !== null) {
         dStat.cgpaSum += cgpa;
         dStat.cgpaCount++;
@@ -1697,6 +1731,9 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
         placementRatePct: d.studentCount > 0 ? Number(((d.placedCount / d.studentCount) * 100).toFixed(1)) : 0,
         avgSalaryLPA: d.placedCount > 0 ? Number((d.totalSalary / d.placedCount).toFixed(2)) : 0,
         avgProfileScore: d.studentCount > 0 ? Number((d.overallScoreSum / d.studentCount).toFixed(2)) : 0,
+        avgProjects: d.studentCount > 0 ? Number((d.projectsCountSum / d.studentCount).toFixed(2)) : 0,
+        avgCertifications: d.studentCount > 0 ? Number((d.certificationsCountSum / d.studentCount).toFixed(2)) : 0,
+        avgResearch: d.studentCount > 0 ? Number((d.researchCountSum / d.studentCount).toFixed(2)) : 0,
       };
     });
 
@@ -2033,6 +2070,8 @@ const getMetricRanges = (metric: string): string[] => {
       return ['Eligible Students', 'Placed Students', 'Multiple Offers'];
     case 'risk':
       return ['Low Attendance', 'High Backlogs', 'Low Academic Performance', 'No Certifications', 'No Projects'];
+    case 'higherStudies':
+      return ['GRE', 'IELTS', 'TOEFL', 'GATE', 'None'];
     default:
       return [];
   }
@@ -2283,6 +2322,15 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         if (targetRange === 'Low Academic Performance') return value.cgpa < 6.5;
         if (targetRange === 'No Certifications') return value.certificationsCount === 0;
         if (targetRange === 'No Projects') return value.projectsCount === 0;
+      }
+      if (metricStr === 'higherStudies') {
+        const sId = student._id.toString();
+        const approvedCerts = (certificationsMap.get(sId) || []).filter(c => ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()));
+        const matched = approvedCerts.some(c => String(c.title || c.issuer || '').match(new RegExp(targetRange, 'i')));
+        if (targetRange === 'None') {
+          return !approvedCerts.some(c => String(c.title || c.issuer || '').match(/gre|ielts|toefl|gate/i));
+        }
+        return matched;
       }
       return false;
     };

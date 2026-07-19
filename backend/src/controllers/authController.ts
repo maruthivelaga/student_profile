@@ -147,8 +147,8 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
     let studentInfo = null;
     if (user.role === 'STUDENT') {
       studentInfo = await Student.findOne({ userId: user._id });
-      debug(`Linked Student found: ${studentInfo ? 'YES' : 'NO'}; status: ${studentInfo?.status || 'NOT_SET'}`);
-      if (studentInfo?.status === 'INACTIVE') {
+      debug(`Linked Student found: ${studentInfo ? 'YES' : 'NO'}; status: ${(studentInfo as any)?.status || 'NOT_SET'}`);
+      if ((studentInfo as any)?.status === 'INACTIVE') {
         debug('Authentication blocked: student account is inactive');
         res.status(403).json({ message: 'Student account is inactive.' });
         return;

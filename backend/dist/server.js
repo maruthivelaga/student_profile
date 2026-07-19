@@ -27,6 +27,7 @@ const coCurricularRoutes_1 = __importDefault(require("./routes/coCurricularRoute
 const extraCurricularRoutes_1 = __importDefault(require("./routes/extraCurricularRoutes"));
 const physicalFitnessRoutes_1 = __importDefault(require("./routes/physicalFitnessRoutes"));
 const facultyRoutes_1 = __importDefault(require("./routes/facultyRoutes"));
+const rateLimiter_1 = require("./middleware/rateLimiter");
 // Load environment variables
 dotenv_1.default.config();
 // Initialize express app

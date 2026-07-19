@@ -104,15 +104,22 @@ const login = async (req, res) => {
             res.status(400).json({ message: 'Please provide email and password.' });
             return;
         }
-        const user = await User_1.default.findOne({ email });
+        // Student login identifiers are stored in lowercase. Normalizing here also
+        // keeps the existing staff login flow case-insensitive without changing it.
+        const normalizedEmail = String(email).trim().toLowerCase();
+        debug(`Email received: ${normalizedEmail}`);
+        const user = await User_1.default.findOne({ email: normalizedEmail });
+        debug(`User found: ${user ? 'YES' : 'NO'}`);
         if (!user) {
             res.status(401).json({ message: 'Invalid email or password.' });
             return;
         }
+        debug(`Stored email: ${user.email}; role: ${user.role}`);
         let isPasswordCorrect = await user.comparePassword(password);
         if (!isPasswordCorrect && user.role === 'STUDENT') {
             isPasswordCorrect = await user.comparePassword(password.toLowerCase());
         }
+        debug(`Password comparison: ${isPasswordCorrect ? 'PASS' : 'FAIL'}`);
         if (!isPasswordCorrect) {
             res.status(401).json({ message: 'Invalid email or password.' });
             return;
