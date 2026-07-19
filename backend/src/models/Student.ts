@@ -60,6 +60,14 @@ const studentSchema = new Schema(
       enum: ['M', 'F', ''],
       default: '',
     },
+    overallScore: {
+      type: Number,
+      default: 0,
+    },
+    yearScores: {
+      type: Schema.Types.Mixed,
+      default: [],
+    },
   },
   {
     timestamps: true,

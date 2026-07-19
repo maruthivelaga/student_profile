@@ -1,3 +1,4 @@
+import { scoreEvents } from '../utils/eventEmitter';
 import CoCurricularActivity from '../models/CoCurricularActivity';
 import CoCurricularScore from '../models/CoCurricularScore';
 
@@ -46,6 +47,7 @@ export const calculateAndStoreCoCurricularScore = async (
     { upsert: true, new: true }
   );
 
+  scoreEvents.emit('recalculateScore', studentId);
   return { totalPoints, score };
 };
 

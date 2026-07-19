@@ -1,3 +1,4 @@
+import { scoreEvents } from '../utils/eventEmitter';
 import CambridgeCertification from '../models/CambridgeCertification';
 import CommunicationScore from '../models/CommunicationScore';
 
@@ -46,5 +47,6 @@ export const calculateAndStoreCommunicationScore = async (
     { upsert: true, new: true }
   );
 
+  scoreEvents.emit('recalculateScore', studentId);
   return { totalPoints, score };
 };

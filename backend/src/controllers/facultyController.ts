@@ -193,7 +193,7 @@ export const getFacultyAchievements = async (req: AuthenticatedRequest, res: Res
       }
 
       // Execute query and populate student & user
-      const docs = await mod.model.find(modelQuery)
+      const docs = await (mod.model as any).find(modelQuery)
         .populate({
           path: 'studentId',
           populate: { path: 'userId', select: 'name email' }
@@ -311,7 +311,7 @@ export const getFacultyAchievements = async (req: AuthenticatedRequest, res: Res
     const results = resultsArrays.flat();
 
     // Sort by processedDate (or uploadedDate fallback) descending
-    results.sort((a, b) => {
+    results.sort((a: any, b: any) => {
       const dateA = new Date(a.processedDate || a.uploadedDate).getTime();
       const dateB = new Date(b.processedDate || b.uploadedDate).getTime();
       return dateB - dateA;

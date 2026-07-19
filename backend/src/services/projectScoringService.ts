@@ -1,3 +1,4 @@
+import { scoreEvents } from '../utils/eventEmitter';
 import Project from '../models/Project';
 import ProjectScore from '../models/ProjectScore';
 
@@ -43,5 +44,6 @@ export const calculateAndStoreProjectScore = async (
     { upsert: true, new: true }
   );
 
+  scoreEvents.emit('recalculateScore', studentId);
   return { totalPoints, score };
 };

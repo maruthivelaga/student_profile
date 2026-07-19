@@ -61,6 +61,14 @@ const studentSchema = new mongoose_1.Schema({
         enum: ['M', 'F', ''],
         default: '',
     },
+    overallScore: {
+        type: Number,
+        default: 0,
+    },
+    yearScores: {
+        type: mongoose_1.Schema.Types.Mixed,
+        default: [],
+    },
 }, {
     timestamps: true,
 });

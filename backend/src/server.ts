@@ -35,7 +35,38 @@ const PORT = process.env.PORT || 6002;
 app.set('trust proxy', 1);
 
 // Connect to Database
-connectDB();
+import Student from './models/Student';
+import { calculateOverallScore } from './services/scoringEngine';
+
+const warmupScores = async () => {
+  try {
+    const studentsWithoutScores = await Student.find({ overallScore: { $exists: false } }).select('_id');
+    if (studentsWithoutScores.length > 0) {
+      console.log(`[Warmup] Found ${studentsWithoutScores.length} students without calculated scores. Pre-computing in background...`);
+      const batchSize = 25;
+      for (let i = 0; i < studentsWithoutScores.length; i += batchSize) {
+        const batch = studentsWithoutScores.slice(i, i + batchSize);
+        await Promise.all(
+          batch.map(student => 
+            calculateOverallScore(student._id.toString()).catch(err => {
+              console.error(`[Warmup] Failed to calculate score for student ${student._id}:`, err.message);
+            })
+          )
+        );
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      console.log('[Warmup] Student scores pre-computation warmup completed successfully!');
+    } else {
+      console.log('[Warmup] All student scores are up-to-date in database.');
+    }
+  } catch (err: any) {
+    console.error(`[Warmup] Error during student scores warmup:`, err.message);
+  }
+};
+
+connectDB().then(() => {
+  warmupScores();
+});
 
 // Middleware
 app.use(cors({

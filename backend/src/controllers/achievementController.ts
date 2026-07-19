@@ -5,6 +5,16 @@ import Notification from '../models/Notification';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { getUploadUrl } from '../utils/uploadUrl';
 
+import Certification from '../models/Certification';
+import Project from '../models/Project';
+import CambridgeCertification from '../models/CambridgeCertification';
+import ActivityCertification from '../models/ActivityCertification';
+import CoCurricularActivity from '../models/CoCurricularActivity';
+import ExtraCurricularActivity from '../models/ExtraCurricularActivity';
+import PhysicalFitnessActivity from '../models/PhysicalFitnessActivity';
+import CodingChallenge from '../models/CodingChallenge';
+import LeadershipActivity from '../models/LeadershipActivity';
+
 // @desc    Submit a new achievement / upload document
 // @route   POST /api/achievements
 // @access  Private (Student)
@@ -63,13 +73,208 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
       return;
     }
 
-    const student = await Student.findOne({ userId: req.user.id });
-    if (!student) {
-      res.status(404).json({ message: 'Student profile not found.' });
-      return;
+    let targetStudentId = req.query.studentId as string;
+
+    if (targetStudentId) {
+      if (req.user.role === 'STUDENT') {
+        res.status(403).json({ message: 'Forbidden: Students cannot access other students\' records.' });
+        return;
+      }
+    } else {
+      const student = await Student.findOne({ userId: req.user.id });
+      if (!student) {
+        res.status(404).json({ message: 'Student profile not found.' });
+        return;
+      }
+      targetStudentId = student._id.toString();
     }
 
-    const achievements = await Achievement.find({ studentId: student._id }).sort({ createdAt: -1 });
+    // Query all collections in parallel
+    const [
+      achList,
+      certList,
+      cambList,
+      actList,
+      coList,
+      extraList,
+      fitList,
+      codingList,
+      leadList,
+      projList
+    ] = await Promise.all([
+      Achievement.find({ studentId: targetStudentId } as any).lean(),
+      Certification.find({ studentId: targetStudentId } as any).lean(),
+      CambridgeCertification.find({ studentId: targetStudentId } as any).lean(),
+      ActivityCertification.find({ studentId: targetStudentId } as any).lean(),
+      CoCurricularActivity.find({ studentId: targetStudentId } as any).lean(),
+      ExtraCurricularActivity.find({ studentId: targetStudentId } as any).lean(),
+      PhysicalFitnessActivity.find({ studentId: targetStudentId } as any).lean(),
+      CodingChallenge.find({ studentId: targetStudentId } as any).lean(),
+      LeadershipActivity.find({ studentId: targetStudentId } as any).lean(),
+      Project.find({ studentId: targetStudentId } as any).lean()
+    ]);
+
+    const achievements: any[] = [];
+
+    // Helper to map status
+    const mapStatus = (status: string) => {
+      const upper = String(status || '').toUpperCase();
+      if (upper === 'APPROVED') return 'VERIFIED';
+      return upper || 'PENDING';
+    };
+
+    // 1. General achievements
+    achList.forEach((a: any) => {
+      achievements.push({
+        _id: a._id,
+        type: a.type,
+        title: a.title,
+        issuer: a.issuer,
+        description: a.description || '',
+        date: a.date,
+        fileUrl: a.fileUrl || '',
+        status: mapStatus(a.status),
+        remarks: a.remarks || ''
+      });
+    });
+
+    // 2. Certifications
+    certList.forEach((c: any) => {
+      achievements.push({
+        _id: c._id,
+        type: 'CERTIFICATION',
+        title: c.certificateName || 'Certification',
+        issuer: c.provider || '',
+        description: c.certificateCategory || '',
+        date: c.issueDate || c.createdAt,
+        fileUrl: c.certificateFile || '',
+        status: mapStatus(c.status),
+        remarks: c.remarks || ''
+      });
+    });
+
+    // 3. Cambridge Certifications
+    cambList.forEach((c: any) => {
+      achievements.push({
+        _id: c._id,
+        type: 'CERTIFICATION',
+        title: c.certificateName || 'Cambridge Certification',
+        issuer: c.provider || 'Cambridge',
+        description: c.certificateLevel || '',
+        date: c.issueDate || c.createdAt,
+        fileUrl: c.certificateFile || '',
+        status: mapStatus(c.status),
+        remarks: c.remarks || ''
+      });
+    });
+
+    // 4. Activity Certifications
+    actList.forEach((c: any) => {
+      achievements.push({
+        _id: c._id,
+        type: 'CERTIFICATION',
+        title: c.activityName || 'Activity Certification',
+        issuer: c.provider || '',
+        description: `${c.category || ''} - ${c.activityLevel || ''}`,
+        date: c.issueDate || c.createdAt,
+        fileUrl: c.certificateFile || '',
+        status: mapStatus(c.status),
+        remarks: c.remarks || ''
+      });
+    });
+
+    // 5. Co-Curricular Activities
+    coList.forEach((c: any) => {
+      achievements.push({
+        _id: c._id,
+        type: 'CO_CURRICULAR',
+        title: c.activityName || 'Co-Curricular Activity',
+        issuer: c.provider || '',
+        description: c.category || '',
+        date: c.issueDate || c.createdAt,
+        fileUrl: c.certificateFile || '',
+        status: mapStatus(c.status),
+        remarks: c.remarks || ''
+      });
+    });
+
+    // 6. Extra-Curricular Activities
+    extraList.forEach((c: any) => {
+      achievements.push({
+        _id: c._id,
+        type: 'EXTRA_CURRICULAR',
+        title: c.activityName || 'Extra-Curricular Activity',
+        issuer: c.provider || '',
+        description: c.category || '',
+        date: c.issueDate || c.createdAt,
+        fileUrl: c.certificateFile || '',
+        status: mapStatus(c.status),
+        remarks: c.remarks || ''
+      });
+    });
+
+    // 7. Physical Fitness/Sports Activities
+    fitList.forEach((c: any) => {
+      achievements.push({
+        _id: c._id,
+        type: 'SPORTS',
+        title: c.activityName || c.eventName || 'Sports Activity',
+        issuer: c.organizer || '',
+        description: c.description || '',
+        date: c.eventDate || c.createdAt,
+        fileUrl: c.certificateFile || '',
+        status: mapStatus(c.status),
+        remarks: c.remarks || ''
+      });
+    });
+
+    // 8. Coding Challenges
+    codingList.forEach((c: any) => {
+      achievements.push({
+        _id: c._id,
+        type: 'HACKATHON',
+        title: c.eventName || 'Coding Challenge',
+        issuer: c.organizer || '',
+        description: c.achievementCategory || '',
+        date: c.eventDate || c.createdAt,
+        fileUrl: c.certificateFile || '',
+        status: mapStatus(c.status),
+        remarks: c.remarks || ''
+      });
+    });
+
+    // 9. Leadership Activities
+    leadList.forEach((c: any) => {
+      achievements.push({
+        _id: c._id,
+        type: 'CLUB',
+        title: `${c.leadershipRole || 'Leadership'} - ${c.leadershipPosition || 'Member'}`,
+        issuer: c.organizationName || '',
+        description: c.description || '',
+        date: c.appointmentDate || c.createdAt,
+        fileUrl: c.appointmentLetter || '',
+        status: mapStatus(c.status),
+        remarks: c.remarks || ''
+      });
+    });
+
+    // 10. Projects
+    projList.forEach((c: any) => {
+      achievements.push({
+        _id: c._id,
+        type: 'PROJECT',
+        title: c.projectTitle || 'Project',
+        issuer: 'VFSTR',
+        description: c.projectDescription || '',
+        date: c.createdAt,
+        fileUrl: (c.supportingDocuments && c.supportingDocuments.length > 0) ? c.supportingDocuments[0] : '',
+        status: mapStatus(c.status),
+        remarks: c.remarks || ''
+      });
+    });
+
+    // Sort achievements by date descending
+    achievements.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
     res.status(200).json({
       achievements,

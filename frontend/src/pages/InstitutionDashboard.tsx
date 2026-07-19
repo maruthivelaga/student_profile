@@ -287,6 +287,74 @@ export const InstitutionDashboard: React.FC = () => {
   const [createUserMsg, setCreateUserMsg] = useState('');
   const [createUserLoading, setCreateUserLoading] = useState(false);
 
+  // Power BI Drilldown states
+  const [pbMetric, setPbMetric] = useState<string | null>(null);
+  const [pbPath, setPbPath] = useState<string[]>([]); // [range, department, year, section]
+  const [pbData, setPbData] = useState<any[]>([]);
+  const [pbLevel, setPbLevel] = useState<string>('distribution');
+  const [pbLoading, setPbLoading] = useState(false);
+
+  const fetchPbDrilldown = async (metric: string, path: string[]) => {
+    setPbLoading(true);
+    try {
+      let query = `/analytics/institution/drilldown?metric=${metric}`;
+      if (path.length > 0) query += `&range=${encodeURIComponent(path[0])}`;
+      if (path.length > 1) query += `&department=${encodeURIComponent(path[1])}`;
+      if (path.length > 2) query += `&year=${path[2]}`;
+      if (path.length > 3) query += `&section=${path[3]}`;
+      
+      const res = await apiFetch(query);
+      setPbData(res.data || []);
+      setPbLevel(res.level || 'distribution');
+    } catch (err) {
+      console.error('Error fetching PB drilldown:', err);
+    } finally {
+      setPbLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (pbMetric) {
+      fetchPbDrilldown(pbMetric, pbPath);
+    } else {
+      setPbData([]);
+      setPbLevel('distribution');
+    }
+  }, [pbMetric, pbPath]);
+
+  const handleBreadcrumbClick = (index: number) => {
+    if (index === -1) {
+      setPbPath([]);
+    } else {
+      setPbPath(pbPath.slice(0, index + 1));
+    }
+  };
+
+  const handleItemClick = (itemValue: string) => {
+    setPbPath([...pbPath, itemValue]);
+  };
+
+  const handleExitDrilldown = () => {
+    setPbMetric(null);
+    setPbPath([]);
+  };
+
+  const getMetricLabel = (metric: string) => {
+    switch (metric) {
+      case 'placementReady': return 'Placement Readiness';
+      case 'cgpa': return 'Academic CGPA';
+      case 'attendance': return 'Attendance Analysis';
+      case 'backlogs': return 'Backlog Analysis';
+      case 'certifications': return 'Certifications';
+      case 'internships': return 'Internship Analytics';
+      case 'projects': return 'Project Analytics';
+      case 'coding': return 'Coding Challenges';
+      case 'placementDashboard': return 'Placement Performance';
+      case 'risk': return 'Risk Analysis';
+      default: return metric;
+    }
+  };
+
   const fetchInstData = async (isInitial = false) => {
     try {
       const cached = getCachedData('/analytics/institution/dashboard');
@@ -416,55 +484,98 @@ export const InstitutionDashboard: React.FC = () => {
       ) : (
         <>
           {/* Summary KPIs */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-            <div className="bg-white p-4 rounded-xl border border-blue-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow">
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold text-blue-755 uppercase tracking-wider block font-black">Total Enrolled</span>
-                <p className="text-xl font-extrabold text-slate-800 mt-2">{summary.totalStudents || 0}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3">
+            {/* 1. Total Students */}
+            <div 
+              onClick={() => { setPbMetric('cgpa'); setPbPath([]); }}
+              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'cgpa' ? 'border-primary bg-primary/5' : 'border-blue-200'}`}
+            >
+              <div className="flex items-start justify-between">
+                <span className="text-[9px] font-black text-blue-750 uppercase tracking-wider block">Total Students</span>
+                <Users className="h-4 w-4 text-blue-600" />
               </div>
-              <div className="bg-blue-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                <Users className="h-4.5 w-4.5" />
-              </div>
+              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.totalStudents || 0}</p>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-purple-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow">
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold text-purple-755 uppercase tracking-wider block font-black">Campus Avg CGPA</span>
-                <p className="text-xl font-extrabold text-slate-800 mt-2">{summary.avgCGPA || '0.00'}</p>
+            {/* 2. Total Faculty */}
+            <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col justify-between hover:shadow-md transition-shadow">
+              <div className="flex items-start justify-between">
+                <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block">Total Faculty</span>
+                <Users className="h-4 w-4 text-slate-500" />
               </div>
-              <div className="bg-purple-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                <GraduationCap className="h-4.5 w-4.5" />
-              </div>
+              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.totalFaculty || 0}</p>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-indigo-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow">
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold text-indigo-755 uppercase tracking-wider block font-black">Campus Avg Profile Score</span>
-                <p className="text-xl font-extrabold text-slate-800 mt-2">{summary.avgProfileScore || '0.00'}</p>
+            {/* 3. Overall Average CGPA */}
+            <div 
+              onClick={() => { setPbMetric('cgpa'); setPbPath([]); }}
+              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'cgpa' ? 'border-primary bg-primary/5' : 'border-purple-200'}`}
+            >
+              <div className="flex items-start justify-between">
+                <span className="text-[9px] font-black text-purple-750 uppercase tracking-wider block">Overall Avg CGPA</span>
+                <GraduationCap className="h-4 w-4 text-purple-600" />
               </div>
-              <div className="bg-indigo-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                <Star className="h-4.5 w-4.5" />
-              </div>
+              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.avgCGPA || '0.00'}</p>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-teal-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow">
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold text-teal-755 uppercase tracking-wider block font-black">Placement Rate</span>
-                <p className="text-xl font-extrabold text-slate-800 mt-2">{summary.placementRatePct || 0}%</p>
+            {/* 4. Average Attendance */}
+            <div 
+              onClick={() => { setPbMetric('attendance'); setPbPath([]); }}
+              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'attendance' ? 'border-primary bg-primary/5' : 'border-indigo-200'}`}
+            >
+              <div className="flex items-start justify-between">
+                <span className="text-[9px] font-black text-indigo-750 uppercase tracking-wider block">Avg Attendance</span>
+                <Activity className="h-4 w-4 text-indigo-600" />
               </div>
-              <div className="bg-teal-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                <TrendingUp className="h-4.5 w-4.5" />
-              </div>
+              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.overallAttendance || 0}%</p>
             </div>
 
-            <div className="bg-white p-4 rounded-xl border border-amber-200 shadow-sm flex items-center justify-between hover:shadow-md transition-shadow col-span-2 sm:col-span-1">
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold text-amber-755 uppercase tracking-wider block font-black">Achievements Logged</span>
-                <p className="text-xl font-extrabold text-slate-800 mt-2">{summary.totalAchievements || 0}</p>
+            {/* 5. Placement Ready Students */}
+            <div 
+              onClick={() => { setPbMetric('placementReady'); setPbPath([]); }}
+              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'placementReady' ? 'border-primary bg-primary/5' : 'border-emerald-200'}`}
+            >
+              <div className="flex items-start justify-between">
+                <span className="text-[9px] font-black text-emerald-750 uppercase tracking-wider block">Placement Ready</span>
+                <Target className="h-4 w-4 text-emerald-600" />
               </div>
-              <div className="bg-amber-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                <Award className="h-4.5 w-4.5" />
+              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.placementReadyCount || 0}</p>
+            </div>
+
+            {/* 6. Higher Studies Ready Students */}
+            <div 
+              onClick={() => { setPbMetric('internships'); setPbPath([]); }}
+              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'internships' ? 'border-primary bg-primary/5' : 'border-teal-200'}`}
+            >
+              <div className="flex items-start justify-between">
+                <span className="text-[9px] font-black text-teal-750 uppercase tracking-wider block">Higher Studies</span>
+                <Briefcase className="h-4 w-4 text-teal-600" />
               </div>
+              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.totalGreIelts || 0}</p>
+            </div>
+
+            {/* 7. Students with Backlogs */}
+            <div 
+              onClick={() => { setPbMetric('backlogs'); setPbPath([]); }}
+              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'backlogs' ? 'border-primary bg-primary/5' : 'border-orange-200'}`}
+            >
+              <div className="flex items-start justify-between">
+                <span className="text-[9px] font-black text-orange-750 uppercase tracking-wider block">With Backlogs</span>
+                <FileText className="h-4 w-4 text-orange-600" />
+              </div>
+              <p className="text-lg font-extrabold text-slate-800 mt-2">{summary.totalRGrades || 0}</p>
+            </div>
+
+            {/* 8. Overall Institution Performance */}
+            <div 
+              onClick={() => { setPbMetric('placementReady'); setPbPath([]); }}
+              className={`bg-white p-3 rounded-xl border-2 flex flex-col justify-between hover:shadow-md cursor-pointer transition-all ${pbMetric === 'placementReady' ? 'border-primary bg-primary/5' : 'border-amber-200'}`}
+            >
+              <div className="flex items-start justify-between">
+                <span className="text-[9px] font-black text-amber-750 uppercase tracking-wider block">Inst. Performance</span>
+                <Award className="h-4 w-4 text-amber-600" />
+              </div>
+              <p className="text-sm font-extrabold text-slate-800 mt-3">{summary.employabilityLabel || 'Excellent'}</p>
             </div>
           </div>
 

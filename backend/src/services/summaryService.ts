@@ -138,13 +138,19 @@ export const calculateDepartmentSummary = async (departmentName: string, yearFil
 
   const studentsWithScores = await Promise.all(students.map(async (student) => {
     try {
-      const scores = await calculateOverallScore(student._id.toString());
-      const yrScoreObj = scores.yearScores?.find((y: any) => y.year === yearFilter);
-      const overallScore = yearFilter ? (yrScoreObj ? yrScoreObj.score : 0) : scores.overallScore;
+      let overallScore = student.overallScore;
+      let yearScores = student.yearScores;
+      if (overallScore === undefined || overallScore === null) {
+        const scores = await calculateOverallScore(student._id.toString());
+        overallScore = scores.overallScore;
+        yearScores = scores.yearScores;
+      }
+      const yrScoreObj = yearScores?.find((y: any) => y.year === yearFilter);
+      const targetScore = yearFilter ? (yrScoreObj ? yrScoreObj.score : 0) : overallScore;
       return {
         ...student,
-        overallScore,
-        yearScores: scores.yearScores
+        overallScore: targetScore,
+        yearScores
       };
     } catch (e) {
       return {
@@ -230,7 +236,7 @@ export const calculateDepartmentSummary = async (departmentName: string, yearFil
     yearSum[student.year].sum += student.overallScore;
     yearSum[student.year].count++;
 
-    student.yearScores?.forEach((yrScore) => {
+    student.yearScores?.forEach((yrScore: any) => {
       modules.forEach(m => {
         if (yrScore.breakdown && yrScore.breakdown[m] !== undefined) {
           moduleSums[m].sum += yrScore.breakdown[m];
@@ -355,12 +361,18 @@ export const calculateUniversitySummary = async (yearFilter?: number) => {
 
   const studentsWithScores = await Promise.all(students.map(async (student) => {
     try {
-      const scores = await calculateOverallScore(student._id.toString());
-      const yrScoreObj = scores.yearScores?.find((y: any) => y.year === yearFilter);
-      const overallScore = yearFilter ? (yrScoreObj ? yrScoreObj.score : 0) : scores.overallScore;
+      let overallScore = student.overallScore;
+      let yearScores = student.yearScores;
+      if (overallScore === undefined || overallScore === null) {
+        const scores = await calculateOverallScore(student._id.toString());
+        overallScore = scores.overallScore;
+        yearScores = scores.yearScores;
+      }
+      const yrScoreObj = yearScores?.find((y: any) => y.year === yearFilter);
+      const targetScore = yearFilter ? (yrScoreObj ? yrScoreObj.score : 0) : overallScore;
       return {
         ...student,
-        overallScore,
+        overallScore: targetScore,
       };
     } catch (e) {
       return {

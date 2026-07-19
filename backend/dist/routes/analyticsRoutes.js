@@ -9,4 +9,5 @@ router.get('/faculty/dashboard', auth_1.protect, (0, auth_1.restrictTo)('FACULTY
 router.get('/hod/dashboard', auth_1.protect, (0, auth_1.restrictTo)('HOD', 'ADMIN'), analyticsController_1.getHODDashboard);
 router.get('/placement/dashboard', auth_1.protect, (0, auth_1.restrictTo)('PLACEMENT_OFFICER', 'ADMIN'), analyticsController_1.getPlacementDashboard);
 router.get('/institution/dashboard', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionDashboard);
+router.get('/institution/drilldown', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionDrilldown);
 exports.default = router;

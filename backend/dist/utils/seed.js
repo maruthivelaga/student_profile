@@ -123,7 +123,7 @@ const seedData = async () => {
                 .split(/\s+/)
                 .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
                 .join(' ');
-            const year = Number(row[3]) || 3;
+            const year = 4;
             const section = String(row[4] || '1').trim().toUpperCase();
             const counselorName = String(row[53] || 'Not Assigned').trim();
             let intermediatePercentage = parseFloat(row[55]);
@@ -138,11 +138,12 @@ const seedData = async () => {
             // Generate IDs to link records
             const userId = new mongoose_1.default.Types.ObjectId();
             const studentId = new mongoose_1.default.Types.ObjectId();
+            const studentHashedPassword = bcryptjs_1.default.hashSync(rollNumber.toLowerCase(), 8);
             usersToInsert.push({
                 _id: userId,
                 name,
-                email: `${rollNumber.toLowerCase()}@institution.edu`,
-                password: hashedPassword,
+                email: `${rollNumber.toLowerCase()}@gmail.com`,
+                password: studentHashedPassword,
                 role: 'STUDENT',
                 isProfileSetup: true,
             });
@@ -165,7 +166,7 @@ const seedData = async () => {
             // Random skills assignment
             const randomTech = skillsPool.sort(() => 0.5 - Math.random()).slice(0, 4);
             const randomSoft = softPool.sort(() => 0.5 - Math.random()).slice(0, 2);
-            profilesToInsert.push({
+            const mockProfile = {
                 studentId,
                 skills: {
                     technical: randomTech,
@@ -176,8 +177,22 @@ const seedData = async () => {
                     linkedin: `https://linkedin.com/in/${rollNumber.toLowerCase()}`,
                     leetcode: `https://leetcode.com/${rollNumber.toLowerCase()}`,
                 },
-                resumeUrl: 'http://localhost:5000/uploads/dummy_resume.pdf',
-                profileCompletion: 60 + Math.floor(Math.random() * 30),
+                resumeUrl: '',
+            };
+            let completionScore = 30;
+            if (mockProfile.skills.technical.length > 0)
+                completionScore += 10;
+            if (mockProfile.skills.soft.length > 0)
+                completionScore += 5;
+            if (mockProfile.profiles.linkedin)
+                completionScore += 15;
+            if (mockProfile.profiles.github)
+                completionScore += 15;
+            if (mockProfile.profiles.leetcode)
+                completionScore += 15;
+            profilesToInsert.push({
+                ...mockProfile,
+                profileCompletion: completionScore,
             });
             // Parse Semester academic data
             semestersConfig.forEach(config => {

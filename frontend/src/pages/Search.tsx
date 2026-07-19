@@ -9,7 +9,11 @@ import {
   XCircle,
   Clock,
   FileText,
-  RefreshCw
+  RefreshCw,
+  Award,
+  ExternalLink,
+  Code,
+  X
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import type { RootState } from '../store';
@@ -23,12 +27,34 @@ export const Search: React.FC = () => {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<any[]>([]);
 
+  const [selectedStudent, setSelectedStudent] = useState<any>(null);
+  const [studentAchievements, setStudentAchievements] = useState<any[]>([]);
+  const [loadingAchievements, setLoadingAchievements] = useState(false);
+
+  useEffect(() => {
+    if (!selectedStudent) {
+      setStudentAchievements([]);
+      return;
+    }
+
+    const fetchAchievements = async () => {
+      try {
+        setLoadingAchievements(true);
+        const res = await apiFetch(`/achievements/student?studentId=${selectedStudent.id}`);
+        setStudentAchievements(res.achievements || []);
+      } catch (err) {
+        console.error('Failed to fetch student achievements', err);
+      } finally {
+        setLoadingAchievements(false);
+      }
+    };
+
+    fetchAchievements();
+  }, [selectedStudent]);
+
   // Advanced Filters
   const [department, setDepartment] = useState(user?.role === 'HOD' ? (user?.department || 'ALL') : 'ALL');
-  const [branch, setBranch] = useState('ALL');
   const [year, setYear] = useState('ALL');
-  const [semester, setSemester] = useState('ALL');
-  const [placementStatus, setPlacementStatus] = useState('ALL');
   const [verificationStatus, setVerificationStatus] = useState('ALL');
   const [achievementType, setAchievementType] = useState('ALL');
 
@@ -45,10 +71,7 @@ export const Search: React.FC = () => {
       params.append('type', searchType);
       if (query.trim()) params.append('q', query.trim());
       if (department !== 'ALL') params.append('department', department);
-      if (branch !== 'ALL') params.append('branch', branch);
       if (year !== 'ALL') params.append('year', year);
-      if (semester !== 'ALL') params.append('semester', semester);
-      if (placementStatus !== 'ALL') params.append('placementStatus', placementStatus);
       if (verificationStatus !== 'ALL') params.append('status', verificationStatus);
       if (achievementType !== 'ALL') params.append('achievementType', achievementType);
 
@@ -67,7 +90,7 @@ export const Search: React.FC = () => {
     }, 300);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [query, searchType, department, branch, year, semester, placementStatus, verificationStatus, achievementType]);
+  }, [query, searchType, department, year, verificationStatus, achievementType]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,10 +100,7 @@ export const Search: React.FC = () => {
   const handleResetFilters = () => {
     setQuery('');
     setDepartment('ALL');
-    setBranch('ALL');
     setYear('ALL');
-    setSemester('ALL');
-    setPlacementStatus('ALL');
     setVerificationStatus('ALL');
     setAchievementType('ALL');
   };
@@ -258,20 +278,6 @@ export const Search: React.FC = () => {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">Branch</label>
-                  <select
-                    value={branch}
-                    onChange={(e) => setBranch(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:border-primary"
-                  >
-                    <option value="ALL">All Branches</option>
-                    <option value="CSE">CSE</option>
-                    <option value="ECE">ECE</option>
-                    <option value="IT">IT</option>
-                  </select>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
                   <label className="text-[10px] font-bold text-slate-500 uppercase">Year</label>
                   <select
                     value={year}
@@ -283,43 +289,6 @@ export const Search: React.FC = () => {
                     <option value="2">2nd Year</option>
                     <option value="3">3rd Year</option>
                     <option value="4">4th Year</option>
-                  </select>
-                </div>
-              </>
-            )}
-
-            {/* Student specific filters */}
-            {searchType === 'students' && user?.role !== 'STUDENT' && (
-              <>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">Semester</label>
-                  <select
-                    value={semester}
-                    onChange={(e) => setSemester(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:border-primary"
-                  >
-                    <option value="ALL">All Semesters</option>
-                    <option value="1">Sem 1</option>
-                    <option value="2">Sem 2</option>
-                    <option value="3">Sem 3</option>
-                    <option value="4">Sem 4</option>
-                    <option value="5">Sem 5</option>
-                    <option value="6">Sem 6</option>
-                    <option value="7">Sem 7</option>
-                    <option value="8">Sem 8</option>
-                  </select>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase">Placement Status</label>
-                  <select
-                    value={placementStatus}
-                    onChange={(e) => setPlacementStatus(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:border-primary"
-                  >
-                    <option value="ALL">All Placements</option>
-                    <option value="PLACED">Placed Only</option>
-                    <option value="UNPLACED">Unplaced Only</option>
                   </select>
                 </div>
               </>
@@ -442,6 +411,7 @@ export const Search: React.FC = () => {
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-400 font-bold">
                     <th className="py-2.5 px-3">Roll No & Name</th>
+                    <th className="py-2.5 px-3">Profile Score</th>
                     <th className="py-2.5 px-3">Branch & Dept</th>
                     <th className="py-2.5 px-3">Year / Section</th>
                     <th className="py-2.5 px-3">CGPA & Attendance</th>
@@ -451,10 +421,15 @@ export const Search: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
                   {results.map((stud: any) => (
-                    <tr key={stud.id} className="hover:bg-slate-50/85 transition-colors">
+                    <tr key={stud.id} className="hover:bg-slate-50/85 cursor-pointer transition-colors" onClick={() => setSelectedStudent(stud)}>
                       <td className="py-3 px-3">
                         <p className="font-bold text-slate-800">{stud.name}</p>
                         <span className="text-[10px] text-slate-400">{stud.rollNumber}</span>
+                      </td>
+                      <td className="py-3 px-3">
+                        <span className="inline-block px-2.5 py-0.5 bg-primary/15 border border-primary/20 text-primary font-bold text-xs rounded-full">
+                          {stud.overallScore || 0}/100
+                        </span>
                       </td>
                       <td className="py-3 px-3">
                         <p className="font-semibold text-slate-700">{stud.branch}</p>
@@ -555,6 +530,196 @@ export const Search: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Student Detail Modal (Complete Student View for Admin/Faculty) */}
+      {selectedStudent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-4xl max-h-[90vh] overflow-y-auto flex flex-col">
+            {/* Modal Header */}
+            <div className="flex justify-between items-start p-6 border-b border-slate-100 bg-slate-50 rounded-t-2xl">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-bold text-slate-800">{selectedStudent.name}</h2>
+                  <span className="px-2 py-0.5 bg-primary/10 text-primary border border-primary/20 text-[10px] font-bold rounded-full">
+                    Score: {selectedStudent.overallScore || 0}/100
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 font-medium">
+                  Roll Number: <span className="text-slate-850 font-semibold">{selectedStudent.rollNumber}</span> | {selectedStudent.branch} | {selectedStudent.department}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedStudent(null)}
+                className="p-1.5 hover:bg-slate-200 rounded-lg text-slate-400 hover:text-slate-600 transition-all"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-6 space-y-6 flex-1">
+              {/* Info Cards Grid */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 flex flex-col justify-between">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">CGPA</span>
+                  <p className="text-xl font-extrabold text-slate-800 mt-1">{selectedStudent.cgpa}</p>
+                </div>
+                <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 flex flex-col justify-between">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Attendance</span>
+                  <p className="text-xl font-extrabold text-slate-800 mt-1">{selectedStudent.attendancePct}%</p>
+                </div>
+                <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 flex flex-col justify-between">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Backlogs</span>
+                  <p className="text-xl font-extrabold text-slate-800 mt-1">{selectedStudent.activeBacklogs}</p>
+                </div>
+                <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 flex flex-col justify-between">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Section</span>
+                  <p className="text-xl font-extrabold text-slate-800 mt-1">Sec {selectedStudent.section}</p>
+                </div>
+              </div>
+
+              {/* Professional & Coding Profiles Section */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <Code className="h-4 w-4 text-primary" /> Coding & Professional Profiles
+                </h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {/* LeetCode */}
+                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <p className="text-[9px] font-bold text-slate-400 uppercase">LeetCode</p>
+                      <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[120px]">
+                        {selectedStudent.profiles?.leetcode ? 'Linked' : 'Not Linked'}
+                      </p>
+                    </div>
+                    {selectedStudent.profiles?.leetcode && (
+                      <a
+                        href={selectedStudent.profiles.leetcode}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-1 hover:bg-slate-100 rounded-lg text-primary"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+                  </div>
+
+                  {/* CodeChef */}
+                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <p className="text-[9px] font-bold text-slate-400 uppercase">CodeChef</p>
+                      <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[120px]">
+                        {selectedStudent.profiles?.codechef ? 'Linked' : 'Not Linked'}
+                      </p>
+                    </div>
+                    {selectedStudent.profiles?.codechef && (
+                      <a
+                        href={selectedStudent.profiles.codechef}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-1 hover:bg-slate-100 rounded-lg text-primary"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+                  </div>
+
+                  {/* GitHub */}
+                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <p className="text-[9px] font-bold text-slate-400 uppercase">GitHub</p>
+                      <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[120px]">
+                        {selectedStudent.profiles?.github ? 'Linked' : 'Not Linked'}
+                      </p>
+                    </div>
+                    {selectedStudent.profiles?.github && (
+                      <a
+                        href={selectedStudent.profiles.github}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-1 hover:bg-slate-100 rounded-lg text-primary"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+                  </div>
+
+                  {/* LinkedIn */}
+                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <p className="text-[9px] font-bold text-slate-400 uppercase">LinkedIn</p>
+                      <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[120px]">
+                        {selectedStudent.profiles?.linkedin ? 'Linked' : 'Not Linked'}
+                      </p>
+                    </div>
+                    {selectedStudent.profiles?.linkedin && (
+                      <a
+                        href={selectedStudent.profiles.linkedin}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-1 hover:bg-slate-100 rounded-lg text-primary"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Verified Achievements & Certifications */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <Award className="h-4.5 w-4.5 text-primary" /> Verified Achievements & Certifications
+                </h3>
+                {loadingAchievements ? (
+                  <div className="flex h-32 items-center justify-center">
+                    <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
+                  </div>
+                ) : studentAchievements.filter((a: any) => a.status === 'VERIFIED').length === 0 ? (
+                  <div className="p-6 text-center border border-dashed border-slate-200 rounded-xl text-slate-400">
+                    <p className="text-xs italic">No verified achievements found for this student.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {studentAchievements
+                      .filter((a: any) => a.status === 'VERIFIED')
+                      .map((ach: any) => (
+                        <div key={ach._id} className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-between">
+                          <div className="space-y-1.5">
+                            <div className="flex justify-between items-center">
+                              <span className="px-2 py-0.5 bg-primary/10 border border-primary/20 text-primary text-[8px] font-bold rounded-full uppercase">
+                                {ach.type}
+                              </span>
+                              <span className="inline-flex items-center gap-0.5 text-[8px] text-emerald-600 font-bold">
+                                <CheckCircle className="h-3 w-3" /> Verified
+                              </span>
+                            </div>
+                            <h4 className="font-bold text-slate-800 text-xs">{ach.title}</h4>
+                            <p className="text-[10px] text-slate-550">Issuer: <span className="text-slate-700 font-semibold">{ach.issuer}</span></p>
+                            <p className="text-[10px] text-slate-500 line-clamp-2">{ach.description || 'No description provided.'}</p>
+                          </div>
+                          <div className="pt-2.5 mt-2 border-t border-slate-200/60 flex justify-between items-center text-[10px]">
+                            <span className="text-slate-400">{new Date(ach.date).toLocaleDateString()}</span>
+                            {ach.fileUrl && (
+                              <a
+                                href={ach.fileUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex items-center gap-1 font-semibold text-primary hover:underline"
+                              >
+                                <FileText className="h-3.5 w-3.5" /> View Proof
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

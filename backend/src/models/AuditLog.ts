@@ -1,7 +1,7 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model, Document, Types } from 'mongoose';
 
 export interface IAuditLog extends Document {
-  achievementId: Schema.Types.ObjectId;
+  achievementId: Types.ObjectId;
   achievementModel: string;
   achievementModule: string;
   previousStatus: string;
@@ -11,7 +11,7 @@ export interface IAuditLog extends Document {
   previousRemarks?: string;
   updatedRemarks?: string;
   facultyName: string;
-  modifiedBy: Schema.Types.ObjectId;
+  modifiedBy: Types.ObjectId;
   modificationDate: Date;
 }
 

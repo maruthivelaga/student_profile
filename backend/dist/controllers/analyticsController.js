@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getInstitutionDashboard = exports.getPlacementDashboard = exports.getHODDashboard = exports.getFacultyDashboard = exports.getStudentDashboard = void 0;
+exports.getInstitutionDrilldown = exports.getInstitutionDashboard = exports.getPlacementDashboard = exports.getHODDashboard = exports.getFacultyDashboard = exports.getStudentDashboard = void 0;
 const Student_1 = __importDefault(require("../models/Student"));
 const Academic_1 = __importDefault(require("../models/Academic"));
 const Attendance_1 = __importDefault(require("../models/Attendance"));
@@ -58,24 +58,48 @@ const getStudentDashboard = async (req, res) => {
             res.status(404).json({ message: 'Student profile not found.' });
             return;
         }
+        const academicYearHeader = req.headers['x-academic-year'];
+        const academicYear = academicYearHeader ? Number(academicYearHeader) : (student.year || 1);
+        const semestersOfActiveYear = [(academicYear * 2) - 1, academicYear * 2];
         const profile = await Profile_1.default.findOne({ studentId: student._id });
         const academics = await Academic_1.default.find({ studentId: student._id }).sort({ semester: 1 });
         const attendance = await Attendance_1.default.find({ studentId: student._id });
         const achievements = await Achievement_1.default.find({ studentId: student._id }).sort({ date: -1 });
         const cgpa = calculateCGPA(academics);
-        const attendancePct = calculateAttendancePct(attendance);
+        // Calculate attendance percentage for the active academic year semesters
+        const activeYearAttendance = attendance.filter((a) => semestersOfActiveYear.includes(a.semester));
+        const attendancePct = calculateAttendancePct(activeYearAttendance.length > 0 ? activeYearAttendance : attendance);
         const activeBacklogs = academics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
-        // Prepare chart: GPA progression
-        const gpaProgression = academics.map((sem) => ({
-            semester: sem.semester, // Raw number so frontend tickFormatter works correctly
+        // Prepare chart: GPA progression up to the active academic year
+        const gpaProgression = academics
+            .filter((sem) => sem.semester <= academicYear * 2)
+            .map((sem) => ({
+            semester: sem.semester,
             sgpa: sem.sgpa,
             gpa: sem.sgpa,
         }));
-        // Prepare chart: Subject-wise attendance
-        const subjectAttendance = attendance.map((sub) => ({
+        // Prepare chart: Subject-wise attendance for the active academic year (grouped by subject code to remove duplicates)
+        const attendanceMap = new Map();
+        for (const sub of activeYearAttendance) {
+            const code = sub.subjectCode;
+            const existing = attendanceMap.get(code);
+            if (existing) {
+                existing.attended += sub.attended;
+                existing.total += sub.total;
+            }
+            else {
+                attendanceMap.set(code, {
+                    subjectCode: code,
+                    name: sub.subjectName,
+                    attended: sub.attended,
+                    total: sub.total,
+                });
+            }
+        }
+        const subjectAttendance = Array.from(attendanceMap.values()).map((sub) => ({
             subject: sub.subjectCode,
             subjectCode: sub.subjectCode,
-            name: sub.subjectName,
+            name: sub.name,
             attended: sub.attended,
             total: sub.total,
             percentage: Number(((sub.attended / sub.total) * 100).toFixed(1)),
@@ -94,6 +118,7 @@ const getStudentDashboard = async (req, res) => {
                 profileCompletion: profile?.profileCompletion || 0,
                 achievementsCount: achievements.length,
                 verifiedAchievementsCount: achievements.filter(a => a.status === 'VERIFIED').length,
+                hasResume: !!profile?.resumeUrl,
             },
             charts: {
                 gpaProgression,
@@ -714,8 +739,10 @@ const getHODDashboard = async (req, res) => {
         const totalGreIelts = certificationsList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
             ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
             String(c.title || c.issuer || '').match(/gre|ielts|toefl|gate/i)).length;
-        const totalCertifications = countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']);
-        const totalProjects = countStatusInArray(allProjects, ['APPROVED', 'VERIFIED']);
+        const totalCertifications = countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allAchievements.filter(a => a.type === 'CERTIFICATION'), ['APPROVED', 'VERIFIED']);
+        const totalProjects = countStatusInArray(allProjects, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allAchievements.filter(a => a.type === 'PROJECT'), ['APPROVED', 'VERIFIED']);
         const crtPerfs = allAcademics.filter(r => studentIdsSet.has(r.studentId.toString())).map(r => r.crtPerformance).filter(val => val !== undefined && val !== null && val > 0);
         const avgCrtPerformance = crtPerfs.length > 0 ? Math.round(crtPerfs.reduce((a, b) => a + b, 0) / crtPerfs.length) : 0;
         const avgProjectScoreScaled = avgProjectScore > 0 ? (avgProjectScore / 15) * 100 : 0;
@@ -1446,7 +1473,10 @@ const getInstitutionDashboard = async (req, res) => {
             }
             if (isPlaced)
                 placedCount++;
-            const overallProfileScore = computeOverallScoreVal(sIdStr, student.rollNumber);
+            let overallProfileScore = student.overallScore;
+            if (overallProfileScore === undefined || overallProfileScore === null) {
+                overallProfileScore = computeOverallScoreVal(sIdStr, student.rollNumber);
+            }
             profileScoreSum += overallProfileScore;
             const hasBacklogs = activeBacklogs > 0;
             const isLowAttendance = attendancePct !== null && attendancePct < 75;
@@ -1651,8 +1681,10 @@ const getInstitutionDashboard = async (req, res) => {
         const totalGreIelts = certificationsList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
             ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
             String(c.title || c.issuer || '').match(/gre|ielts|toefl|gate/i)).length;
-        const totalCertifications = countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']);
-        const totalProjects = countStatusInArray(allProjects, ['APPROVED', 'VERIFIED']);
+        const totalCertifications = countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allAchievements.filter(a => a.type === 'CERTIFICATION'), ['APPROVED', 'VERIFIED']);
+        const totalProjects = countStatusInArray(allProjects, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allAchievements.filter(a => a.type === 'PROJECT'), ['APPROVED', 'VERIFIED']);
         const crtPerfs = allAcademics.filter(r => studentIdsSet.has(r.studentId.toString())).map(r => r.crtPerformance).filter(val => val !== undefined && val !== null && val > 0);
         const avgCrtPerformance = crtPerfs.length > 0 ? Math.round(crtPerfs.reduce((a, b) => a + b, 0) / crtPerfs.length) : 0;
         const avgProjectScoreScaled = avgProjectScore > 0 ? (avgProjectScore / 15) * 100 : 0;
@@ -1861,3 +1893,405 @@ const getInstitutionDashboard = async (req, res) => {
     }
 };
 exports.getInstitutionDashboard = getInstitutionDashboard;
+// Helper for drilldown metric ranges
+const getMetricRanges = (metric) => {
+    switch (metric) {
+        case 'placementReady':
+            return ['100% Ready', '90-99%', '80-89%', '70-79%', 'Below 70%'];
+        case 'cgpa':
+            return ['9-10', '8-9', '7-8', '6-7', 'Below 6'];
+        case 'attendance':
+            return ['95-100%', '90-95%', '85-90%', '75-85%', 'Below 75%'];
+        case 'backlogs':
+            return ['No Backlogs', '1 Backlog', '2 Backlogs', '3+ Critical'];
+        case 'certifications':
+            return ['5+ Certifications', '3-4', '1-2', '0'];
+        case 'internships':
+            return ['Paid', 'Unpaid', 'Virtual', 'Onsite', 'None'];
+        case 'projects':
+            return ['Minor', 'Major', 'Research', 'Industry', 'None'];
+        case 'coding':
+            return ['LeetCode', 'CodeChef', 'HackerRank', 'GitHub', 'None'];
+        case 'placementDashboard':
+            return ['Eligible Students', 'Placed Students', 'Multiple Offers'];
+        case 'risk':
+            return ['Low Attendance', 'High Backlogs', 'Low Academic Performance', 'No Certifications', 'No Projects'];
+        default:
+            return [];
+    }
+};
+// @desc    Get interactive drilldown data for institutional admin (Power BI style)
+// @route   GET /api/analytics/institution/drilldown
+// @access  Private (Admin)
+const getInstitutionDrilldown = async (req, res) => {
+    try {
+        const { metric, range, department, year, section } = req.query;
+        if (!metric) {
+            res.status(400).json({ message: 'Metric parameter is required.' });
+            return;
+        }
+        const metricStr = String(metric);
+        // Initial student filter (optimized by applying query filters at DB level)
+        const studentFilter = {};
+        if (department)
+            studentFilter.department = String(department);
+        if (year)
+            studentFilter.year = Number(year);
+        if (section)
+            studentFilter.section = String(section);
+        const students = await Student_1.default.find(studentFilter).populate('userId', 'name email').lean();
+        const studentIds = students.map(s => s._id);
+        // Fetch related collections for student subset
+        const [academics, attendance, profiles, achievements, certifications, projects, companies] = await Promise.all([
+            Academic_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            Attendance_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            Profile_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            Achievement_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            Certification_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            Project_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            Company_1.default.find({}).lean()
+        ]);
+        // Build index maps
+        const academicsMap = new Map();
+        academics.forEach(ac => {
+            const sid = ac.studentId.toString();
+            if (!academicsMap.has(sid))
+                academicsMap.set(sid, []);
+            academicsMap.get(sid).push(ac);
+        });
+        const attendanceMap = new Map();
+        attendance.forEach(att => {
+            const sid = att.studentId.toString();
+            if (!attendanceMap.has(sid))
+                attendanceMap.set(sid, []);
+            attendanceMap.get(sid).push(att);
+        });
+        const profilesMap = new Map();
+        profiles.forEach(p => profilesMap.set(p.studentId.toString(), p));
+        const achievementsMap = new Map();
+        achievements.forEach(ach => {
+            const sid = ach.studentId.toString();
+            if (!achievementsMap.has(sid))
+                achievementsMap.set(sid, []);
+            achievementsMap.get(sid).push(ach);
+        });
+        const certificationsMap = new Map();
+        certifications.forEach(c => {
+            const sid = c.studentId.toString();
+            if (!certificationsMap.has(sid))
+                certificationsMap.set(sid, []);
+            certificationsMap.get(sid).push(c);
+        });
+        const projectsMap = new Map();
+        projects.forEach(p => {
+            const sid = p.studentId.toString();
+            if (!projectsMap.has(sid))
+                projectsMap.set(sid, []);
+            projectsMap.get(sid).push(p);
+        });
+        const getStudentMetricValue = (student) => {
+            const sIdStr = student._id.toString();
+            // CGPA
+            const studentAc = academicsMap.get(sIdStr) || [];
+            const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null);
+            const cgpa = sgpas.length > 0 ? Number((sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2)) : 0;
+            // Attendance
+            const studentAtt = attendanceMap.get(sIdStr) || [];
+            const totalClasses = studentAtt.reduce((acc, curr) => acc + curr.total, 0);
+            const totalAttended = studentAtt.reduce((acc, curr) => acc + curr.attended, 0);
+            const attendancePct = totalClasses > 0 ? Number(((totalAttended / totalClasses) * 100).toFixed(1)) : 0;
+            // Backlogs
+            const activeBacklogs = studentAc.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
+            // Certifications
+            const approvedCerts = (certificationsMap.get(sIdStr) || []).filter(c => ['APPROVED', 'VERIFIED'].includes(c.status)).length;
+            const approvedAchCerts = (achievementsMap.get(sIdStr) || []).filter(a => a.type === 'CERTIFICATION' && ['APPROVED', 'VERIFIED'].includes(a.status)).length;
+            const certificationsCount = approvedCerts + approvedAchCerts;
+            // Projects
+            const approvedProjs = (projectsMap.get(sIdStr) || []).filter(p => ['APPROVED', 'VERIFIED'].includes(p.status)).length;
+            const approvedAchProjs = (achievementsMap.get(sIdStr) || []).filter(a => a.type === 'PROJECT' && ['APPROVED', 'VERIFIED'].includes(a.status)).length;
+            const projectsCount = approvedProjs + approvedAchProjs;
+            // Internships
+            const studentAch = achievementsMap.get(sIdStr) || [];
+            const internships = studentAch.filter(a => a.type === 'INTERNSHIP' && ['APPROVED', 'VERIFIED'].includes(a.status));
+            const internshipCount = internships.length;
+            let internshipType = 'None';
+            if (internshipCount > 0) {
+                const text = `${internships[0].title} ${internships[0].description}`.toLowerCase();
+                if (text.includes('paid'))
+                    internshipType = 'Paid';
+                else if (text.includes('unpaid'))
+                    internshipType = 'Unpaid';
+                else if (text.includes('virtual') || text.includes('remote'))
+                    internshipType = 'Virtual';
+                else if (text.includes('onsite') || text.includes('office') || text.includes('in-office'))
+                    internshipType = 'Onsite';
+                else
+                    internshipType = 'Unpaid';
+            }
+            // Projects Types
+            let projectType = 'None';
+            if (projectsCount > 0) {
+                const mainProjs = (projectsMap.get(sIdStr) || []).filter(p => ['APPROVED', 'VERIFIED'].includes(p.status));
+                if (mainProjs.length > 0) {
+                    const text = `${mainProjs[0].title} ${mainProjs[0].description}`.toLowerCase();
+                    if (text.includes('minor'))
+                        projectType = 'Minor';
+                    else if (text.includes('major'))
+                        projectType = 'Major';
+                    else if (text.includes('research'))
+                        projectType = 'Research';
+                    else if (text.includes('industry'))
+                        projectType = 'Industry';
+                    else
+                        projectType = 'Major';
+                }
+                else {
+                    const achProjs = studentAch.filter(a => a.type === 'PROJECT' && ['APPROVED', 'VERIFIED'].includes(a.status));
+                    if (achProjs.length > 0) {
+                        const text = `${achProjs[0].title} ${achProjs[0].description}`.toLowerCase();
+                        if (text.includes('minor'))
+                            projectType = 'Minor';
+                        else if (text.includes('major'))
+                            projectType = 'Major';
+                        else if (text.includes('research'))
+                            projectType = 'Research';
+                        else if (text.includes('industry'))
+                            projectType = 'Industry';
+                        else
+                            projectType = 'Major';
+                    }
+                }
+            }
+            // Coding Platforms
+            const profile = profilesMap.get(sIdStr);
+            const codingPlatformsList = [];
+            if (profile?.profiles?.leetcode)
+                codingPlatformsList.push('LeetCode');
+            if (profile?.profiles?.codechef)
+                codingPlatformsList.push('CodeChef');
+            if (profile?.profiles?.hackerrank)
+                codingPlatformsList.push('HackerRank');
+            if (profile?.profiles?.github)
+                codingPlatformsList.push('GitHub');
+            // Placement status & eligibility
+            let isPlaced = false;
+            let placedCompany = '';
+            let salaryPackage = 0;
+            let selectedOffers = 0;
+            for (const comp of companies) {
+                const applicant = comp.applicants?.find((a) => a.studentId.toString() === sIdStr);
+                if (applicant && applicant.status === 'SELECTED') {
+                    isPlaced = true;
+                    salaryPackage = comp.packageAmount;
+                    placedCompany = comp.name;
+                    selectedOffers++;
+                }
+            }
+            const isEligible = cgpa >= 7.0 && activeBacklogs === 0 && attendancePct >= 75;
+            return {
+                value: {
+                    cgpa,
+                    attendancePct,
+                    activeBacklogs,
+                    certificationsCount,
+                    projectsCount,
+                    internshipCount,
+                    internshipType,
+                    projectType,
+                    codingPlatformsList,
+                    isPlaced,
+                    placedCompany,
+                    salaryPackage,
+                    selectedOffers,
+                    isEligible,
+                    overallScore: student.overallScore || 0
+                }
+            };
+        };
+        const studentMatchesRange = (student, targetRange) => {
+            const { value } = getStudentMetricValue(student);
+            if (metricStr === 'placementReady') {
+                const score = value.overallScore;
+                if (targetRange === '100% Ready')
+                    return score === 100;
+                if (targetRange === '90-99%')
+                    return score >= 90 && score < 100;
+                if (targetRange === '80-89%')
+                    return score >= 80 && score < 90;
+                if (targetRange === '70-79%')
+                    return score >= 70 && score < 80;
+                if (targetRange === 'Below 70%')
+                    return score < 70;
+            }
+            if (metricStr === 'cgpa') {
+                const gpa = value.cgpa;
+                if (targetRange === '9-10')
+                    return gpa >= 9.0;
+                if (targetRange === '8-9')
+                    return gpa >= 8.0 && gpa < 9.0;
+                if (targetRange === '7-8')
+                    return gpa >= 7.0 && gpa < 8.0;
+                if (targetRange === '6-7')
+                    return gpa >= 6.0 && gpa < 7.0;
+                if (targetRange === 'Below 6')
+                    return gpa < 6.0;
+            }
+            if (metricStr === 'attendance') {
+                const att = value.attendancePct;
+                if (targetRange === '95-100%')
+                    return att >= 95;
+                if (targetRange === '90-95%')
+                    return att >= 90 && att < 95;
+                if (targetRange === '85-90%')
+                    return att >= 85 && att < 90;
+                if (targetRange === '75-85%')
+                    return att >= 75 && att < 85;
+                if (targetRange === 'Below 75%')
+                    return att < 75;
+            }
+            if (metricStr === 'backlogs') {
+                const backlogs = value.activeBacklogs;
+                if (targetRange === 'No Backlogs')
+                    return backlogs === 0;
+                if (targetRange === '1 Backlog')
+                    return backlogs === 1;
+                if (targetRange === '2 Backlogs')
+                    return backlogs === 2;
+                if (targetRange === '3+ Critical')
+                    return backlogs >= 3;
+            }
+            if (metricStr === 'certifications') {
+                const certs = value.certificationsCount;
+                if (targetRange === '5+ Certifications')
+                    return certs >= 5;
+                if (targetRange === '3-4')
+                    return certs >= 3 && certs <= 4;
+                if (targetRange === '1-2')
+                    return certs >= 1 && certs <= 2;
+                if (targetRange === '0')
+                    return certs === 0;
+            }
+            if (metricStr === 'internships') {
+                return value.internshipType === targetRange;
+            }
+            if (metricStr === 'projects') {
+                return value.projectType === targetRange;
+            }
+            if (metricStr === 'coding') {
+                if (targetRange === 'None')
+                    return value.codingPlatformsList.length === 0;
+                return value.codingPlatformsList.includes(targetRange);
+            }
+            if (metricStr === 'placementDashboard') {
+                if (targetRange === 'Eligible Students')
+                    return value.isEligible;
+                if (targetRange === 'Placed Students')
+                    return value.isPlaced;
+                if (targetRange === 'Multiple Offers')
+                    return value.selectedOffers > 1;
+            }
+            if (metricStr === 'risk') {
+                if (targetRange === 'Low Attendance')
+                    return value.attendancePct < 75;
+                if (targetRange === 'High Backlogs')
+                    return value.activeBacklogs >= 3;
+                if (targetRange === 'Low Academic Performance')
+                    return value.cgpa < 6.5;
+                if (targetRange === 'No Certifications')
+                    return value.certificationsCount === 0;
+                if (targetRange === 'No Projects')
+                    return value.projectsCount === 0;
+            }
+            return false;
+        };
+        // Filter students array based on target range
+        let filtered = students;
+        if (range) {
+            filtered = students.filter(student => studentMatchesRange(student, String(range)));
+        }
+        // Determine current level based on provided query parameters
+        if (!range) {
+            // LEVEL 1: Ranges / Distribution
+            const ranges = getMetricRanges(metricStr);
+            const data = ranges.map(r => {
+                const count = students.filter(s => studentMatchesRange(s, r)).length;
+                const pct = students.length > 0 ? Number(((count / students.length) * 100).toFixed(1)) : 0;
+                return { name: r, count, pct };
+            });
+            res.status(200).json({ level: 'distribution', data });
+            return;
+        }
+        if (!department) {
+            // LEVEL 2: Department-wise counts
+            const deptMap = {};
+            filtered.forEach(s => {
+                deptMap[s.department] = (deptMap[s.department] || 0) + 1;
+            });
+            const data = Object.keys(deptMap).map(d => ({
+                name: d,
+                count: deptMap[d],
+                pct: filtered.length > 0 ? Number(((deptMap[d] / filtered.length) * 100).toFixed(1)) : 0
+            })).sort((a, b) => b.count - a.count);
+            res.status(200).json({ level: 'department', data });
+            return;
+        }
+        if (!year) {
+            // LEVEL 3: Year-wise counts
+            const yearMap = { 1: 0, 2: 0, 3: 0, 4: 0 };
+            filtered.forEach(s => {
+                if (s.year >= 1 && s.year <= 4) {
+                    yearMap[s.year] = (yearMap[s.year] || 0) + 1;
+                }
+            });
+            const data = [1, 2, 3, 4].map(y => ({
+                name: `${y}${y === 1 ? 'st' : y === 2 ? 'nd' : y === 3 ? 'rd' : 'th'} Year`,
+                value: String(y),
+                count: yearMap[y],
+                pct: filtered.length > 0 ? Number(((yearMap[y] / filtered.length) * 100).toFixed(1)) : 0
+            }));
+            res.status(200).json({ level: 'year', data });
+            return;
+        }
+        if (!section) {
+            // LEVEL 4: Section-wise counts
+            const secMap = {};
+            filtered.forEach(s => {
+                secMap[s.section] = (secMap[s.section] || 0) + 1;
+            });
+            const data = Object.keys(secMap).sort().map(sec => ({
+                name: `Section ${sec}`,
+                value: sec,
+                count: secMap[sec],
+                pct: filtered.length > 0 ? Number(((secMap[sec] / filtered.length) * 100).toFixed(1)) : 0
+            }));
+            res.status(200).json({ level: 'section', data });
+            return;
+        }
+        const data = filtered.map(s => {
+            const { value } = getStudentMetricValue(s);
+            const sIdStr = s._id.toString();
+            return {
+                _id: s._id,
+                rollNumber: s.rollNumber,
+                name: s.userId?.name || 'Unknown',
+                cgpa: value.cgpa,
+                attendancePct: value.attendancePct,
+                activeBacklogs: value.activeBacklogs,
+                isEligible: value.isEligible,
+                isPlaced: value.isPlaced,
+                placedCompany: value.placedCompany,
+                salaryPackage: value.salaryPackage,
+                overallScore: value.overallScore,
+                profiles: profilesMap.get(sIdStr)?.profiles || {},
+                achievements: (achievementsMap.get(sIdStr) || []).filter(a => a.status === 'VERIFIED'),
+                projects: (projectsMap.get(sIdStr) || []).filter(p => p.status === 'VERIFIED'),
+                certifications: (certificationsMap.get(sIdStr) || []).filter(c => c.status === 'VERIFIED')
+            };
+        });
+        res.status(200).json({ level: 'student', data });
+    }
+    catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+exports.getInstitutionDrilldown = getInstitutionDrilldown;
