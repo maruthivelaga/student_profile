@@ -132,7 +132,7 @@ export const StudentDashboard: React.FC = () => {
     } else {
       fetchDashboardData(true);
     }
-    const interval = setInterval(() => fetchDashboardData(false), 5000);
+    const interval = setInterval(() => fetchDashboardData(false), 60000);
     return () => clearInterval(interval);
   }, [currentAcademicYear]);
 

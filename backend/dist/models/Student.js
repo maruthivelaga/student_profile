@@ -40,8 +40,8 @@ const studentSchema = new mongoose_1.Schema({
     },
     contactNumber: {
         type: String,
-        required: true,
         trim: true,
+        default: '',
     },
     counselorName: {
         type: String,

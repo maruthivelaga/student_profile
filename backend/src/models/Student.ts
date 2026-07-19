@@ -39,8 +39,8 @@ const studentSchema = new Schema(
     },
     contactNumber: {
       type: String,
-      required: true,
       trim: true,
+      default: '',
     },
     counselorName: {
       type: String,

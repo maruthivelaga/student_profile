@@ -95,6 +95,11 @@ exports.register = register;
 const login = async (req, res) => {
     try {
         const { email, password } = req.body;
+        const authDebug = process.env.AUTH_DEBUG === 'true';
+        const debug = (message) => {
+            if (authDebug)
+                console.debug(`[auth-debug] ${message}`);
+        };
         if (!email || !password) {
             res.status(400).json({ message: 'Please provide email and password.' });
             return;
@@ -115,8 +120,15 @@ const login = async (req, res) => {
         let studentInfo = null;
         if (user.role === 'STUDENT') {
             studentInfo = await Student_1.default.findOne({ userId: user._id });
+            debug(`Linked Student found: ${studentInfo ? 'YES' : 'NO'}; status: ${studentInfo?.status || 'NOT_SET'}`);
+            if (studentInfo?.status === 'INACTIVE') {
+                debug('Authentication blocked: student account is inactive');
+                res.status(403).json({ message: 'Student account is inactive.' });
+                return;
+            }
         }
         const { accessToken, refreshToken } = generateTokens(user._id.toString(), user.role);
+        debug('JWT generated: YES');
         res.status(200).json({
             message: 'Login successful',
             user: {
