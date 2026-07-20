@@ -203,7 +203,7 @@ export const StudentDashboard: React.FC = () => {
               </div>
               <p className="text-[10px] text-indigo-200 mt-1">Rule-based scoring calculation out of 100 based on CGPA, attendance, and verified achievements. Click a year below to set it as active.</p>
             </div>
-            <div className="flex gap-3 shrink-0 flex-wrap">
+            <div className="flex gap-3 shrink-0 flex-wrap items-center">
               <div className="bg-[#122b7d] px-4 py-1.5 rounded-lg border border-indigo-500/30 flex items-center gap-3">
                 <span className="text-[9px] text-indigo-300 font-bold uppercase tracking-wider">Year {currentAcademicYear} Score</span>
                 <span className="text-xl font-black text-white">
@@ -211,11 +211,11 @@ export const StudentDashboard: React.FC = () => {
                   <span className="text-[10px] text-indigo-400 font-normal"> / 100</span>
                 </span>
               </div>
-              <div className="bg-indigo-950/80 px-4 py-1.5 rounded-lg border border-indigo-500/10 flex items-center gap-3 opacity-80">
-                <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Overall Profile Score</span>
-                <span className="text-xl font-black text-slate-300">
+              <div className="bg-indigo-900/60 px-5 py-2 rounded-xl border border-indigo-400/50 flex items-center gap-3 shadow-[0_0_15px_rgba(99,102,241,0.25)]">
+                <span className="text-[10px] text-indigo-300 font-extrabold uppercase tracking-wider">Overall Profile Score</span>
+                <span className="text-3xl font-black text-white animate-blink">
                   {scoreData.overallScore}
-                  <span className="text-[10px] text-slate-500 font-normal"> / 100</span>
+                  <span className="text-xs text-indigo-400 font-normal"> / 100</span>
                 </span>
               </div>
             </div>

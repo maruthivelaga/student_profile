@@ -136,3 +136,20 @@
   --ag-selected-row-background-color: #e2e8f0 !important;
   --ag-font-family: 'Outfit', 'Inter', sans-serif !important;
 }
+
+/* Blinking Highlight Animation for Overall Profile Score */
+@keyframes blink {
+  0%, 100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.7));
+  }
+  50% {
+    opacity: 0.35;
+    filter: drop-shadow(0 0 0px transparent);
+  }
+}
+
+.animate-blink {
+  animation: blink 2s infinite ease-in-out;
+}
+

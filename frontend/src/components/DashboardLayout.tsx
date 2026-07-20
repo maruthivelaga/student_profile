@@ -216,10 +216,10 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           </nav>
         </div>
 
-        {/* Footer logout */}
+        {/* Footer logout - only visible on mobile drawer sidebar */}
         <button
           onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 hover:text-red-700 border border-transparent rounded-xl transition-all"
+          className="w-full flex md:hidden items-center gap-3 px-3 py-2.5 text-sm font-semibold text-red-650 hover:bg-red-50 hover:text-red-700 border border-transparent rounded-xl transition-all"
         >
           <LogOut className="h-4 w-4" />
           <span>Sign Out</span>
@@ -296,6 +296,15 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
               </div>
               <span className="text-xs font-semibold text-slate-700 truncate max-w-[120px]">{user?.name}</span>
             </div>
+
+            {/* Sign Out Button */}
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-red-50 hover:bg-red-105 text-red-600 hover:text-red-700 border border-red-200 rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95"
+            >
+              <LogOut className="h-3.5 w-3.5 text-red-500" />
+              <span>Sign Out</span>
+            </button>
           </div>
         </header>
 
