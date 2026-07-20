@@ -34,7 +34,12 @@ import {
   Star,
   FileText,
   Target,
-  TrendingUp
+  TrendingUp,
+  Search,
+  ArrowLeft,
+  ExternalLink,
+  X,
+  AlertCircle
 } from 'lucide-react';
 import { apiFetch, getCachedData } from '../utils/api';
 
@@ -277,12 +282,36 @@ const HODCrtPerformanceChart: React.FC<{ data: any[] }> = React.memo(({ data }) 
   </ResponsiveContainer>
 ));
 
+const HODCgpaTrendChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
+  <ResponsiveContainer width="100%" height="100%">
+    <BarChart data={data} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
+      <XAxis dataKey="label" stroke="#64748b" fontSize={9} />
+      <YAxis stroke="#64748b" fontSize={9} />
+      <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '10px' }} />
+      <Bar dataKey="improved" name="Improved" fill="#10b981" stackId="a" radius={[0, 0, 0, 0]} />
+      <Bar dataKey="declined" name="Declined" fill="#ef4444" stackId="a" radius={[0, 0, 0, 0]} />
+      <Bar dataKey="stable" name="Stable" fill="#94a3b8" stackId="a" radius={[6, 6, 0, 0]} />
+    </BarChart>
+  </ResponsiveContainer>
+));
+
 export const HODDashboard: React.FC = () => {
   const { user } = useSelector((state: RootState) => state.auth);
 
   // Filters
   const [department, setDepartment] = useState(user?.department || 'Computer Science & Engineering');
   const [year, setYear] = useState('');
+
+  // Enterprise Search & Advanced Filters states
+  const [searchQuery, setSearchQuery] = useState('');
+  const [attendanceFilter, setAttendanceFilter] = useState('');
+  const [cgpaFilter, setCgpaFilter] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState<any>(null);
+  const [cgpaTrendData, setCgpaTrendData] = useState<any[]>([]);
+  const [loadingTrend, setLoadingTrend] = useState(false);
 
   // Initial cache resolve based on defaults
   const initialQuery = `?department=${encodeURIComponent(user?.department || 'Computer Science & Engineering')}`;
@@ -315,6 +344,40 @@ export const HODDashboard: React.FC = () => {
     }
   };
 
+  const fetchSearchResults = async () => {
+    try {
+      setSearching(true);
+      const query = `?q=${encodeURIComponent(searchQuery)}&department=${encodeURIComponent(department)}&year=${year}&attendanceFilter=${attendanceFilter}&cgpaFilter=${cgpaFilter}`;
+      const res = await apiFetch(`/analytics/hod/enterprise-search${query}`);
+      setSearchResults(res.results || []);
+      
+      // If we have a selected student, refresh their details in the search results
+      if (selectedStudent) {
+        const updated = (res.results || []).find((s: any) => s.id === selectedStudent.id);
+        if (updated) {
+          setSelectedStudent(updated);
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching search results:', err);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const fetchCgpaTrend = async () => {
+    try {
+      setLoadingTrend(true);
+      const query = `?department=${encodeURIComponent(department)}`;
+      const res = await apiFetch(`/analytics/hod/cgpa-trend${query}`);
+      setCgpaTrendData(res.trend || []);
+    } catch (err) {
+      console.error('Error fetching CGPA trend:', err);
+    } finally {
+      setLoadingTrend(false);
+    }
+  };
+
   useEffect(() => {
     const query = `?department=${encodeURIComponent(department)}${year ? `&year=${year}` : ''}`;
     const cached = getCachedData(`/analytics/hod/dashboard${query}`);
@@ -331,6 +394,14 @@ export const HODDashboard: React.FC = () => {
     const interval = setInterval(() => loadHODData(false), 60000);
     return () => clearInterval(interval);
   }, [department, year]);
+
+  useEffect(() => {
+    fetchSearchResults();
+  }, [searchQuery, department, year, attendanceFilter, cgpaFilter]);
+
+  useEffect(() => {
+    fetchCgpaTrend();
+  }, [department]);
 
   if (loading && !data) {
     return <PageSkeleton />;
@@ -391,10 +462,13 @@ export const HODDashboard: React.FC = () => {
         <div className="flex flex-wrap gap-3">
           <select
             value={department}
-            onChange={(e) => setDepartment(e.target.value)}
+            onChange={(e) => { setDepartment(e.target.value); setSelectedStudent(null); }}
             disabled={user?.role === 'HOD'}
             className="px-3 py-1.5 bg-slate-50 border border-border rounded-lg text-xs text-slate-800 disabled:opacity-75 disabled:cursor-not-allowed cursor-pointer focus:outline-none"
           >
+            {user?.role !== 'HOD' && (
+              <option value="">Whole College (All Depts)</option>
+            )}
             <option value="Computer Science & Engineering">Computer Science & Eng</option>
             <option value="Electronics & Communication Engineering">Electronics & Comm Eng</option>
             <option value="Information Technology">Information Technology</option>
@@ -402,7 +476,7 @@ export const HODDashboard: React.FC = () => {
 
           <select
             value={year}
-            onChange={(e) => setYear(e.target.value)}
+            onChange={(e) => { setYear(e.target.value); setSelectedStudent(null); }}
             className="px-3 py-1.5 bg-slate-50 border border-border rounded-lg text-xs text-slate-800 cursor-pointer focus:outline-none"
           >
             <option value="">All Academic Years</option>
@@ -411,8 +485,276 @@ export const HODDashboard: React.FC = () => {
             <option value="3">3rd Year</option>
             <option value="4">4th Year</option>
           </select>
+
+          {/* Attendance Filter */}
+          <select
+            value={attendanceFilter}
+            onChange={(e) => { setAttendanceFilter(e.target.value); setSelectedStudent(null); }}
+            className="px-3 py-1.5 bg-slate-50 border border-border rounded-lg text-xs text-slate-800 cursor-pointer focus:outline-none"
+          >
+            <option value="">All Attendance</option>
+            <option value="above80">&gt; 80% Attendance</option>
+            <option value="below75">&lt; 75% Attendance</option>
+            <option value="below60">&lt; 60% Attendance</option>
+          </select>
+
+          {/* CGPA Filter */}
+          <select
+            value={cgpaFilter}
+            onChange={(e) => { setCgpaFilter(e.target.value); setSelectedStudent(null); }}
+            className="px-3 py-1.5 bg-slate-50 border border-border rounded-lg text-xs text-slate-800 cursor-pointer focus:outline-none"
+          >
+            <option value="">All CGPA</option>
+            <option value="above8">&gt; 8.0 CGPA</option>
+            <option value="above7">&gt; 7.0 CGPA (Ready)</option>
+            <option value="below6">&lt; 6.0 CGPA</option>
+          </select>
         </div>
       </div>
+
+      {/* Enterprise Student Profile Lookup Section */}
+      <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
+        <div className="border-l-4 border-l-primary pl-3">
+          <h2 className="text-xs font-black text-slate-800 uppercase tracking-wider">Enterprise Student Profile Lookup</h2>
+          <p className="text-[10px] text-slate-500">Quickly search student profiles, check live academic risk status, coding platform profiles, and certification score sheets.</p>
+        </div>
+        
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search student by Name or Roll Number..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all"
+            />
+            {searchQuery && (
+              <button onClick={() => setSearchQuery('')} className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-650">
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Search Results list */}
+        {(searchQuery || attendanceFilter || cgpaFilter) && (
+          <div className="border border-slate-100 rounded-lg divide-y divide-slate-100 max-h-60 overflow-y-auto bg-slate-50/50">
+            {searching ? (
+              <div className="p-4 text-center text-xs text-slate-500">Searching...</div>
+            ) : searchResults.length === 0 ? (
+              <div className="p-4 text-center text-xs text-slate-500 italic">No matching students found. Try checking your filter criteria.</div>
+            ) : (
+              searchResults.map((student: any) => (
+                <div
+                  key={student.id}
+                  onClick={() => setSelectedStudent(student)}
+                  className={`p-3 flex items-center justify-between hover:bg-white hover:shadow-sm cursor-pointer transition-all ${selectedStudent?.id === student.id ? 'bg-white border-l-2 border-l-primary' : ''}`}
+                >
+                  <div>
+                    <span className="text-xs font-bold text-slate-800">{student.name}</span>
+                    <div className="flex gap-2 items-center mt-0.5">
+                      <span className="text-[9px] font-mono text-slate-500 bg-slate-150 px-1.5 py-0.5 rounded">{student.rollNumber}</span>
+                      <span className="text-[9px] text-slate-400">{student.department} • {student.year} Year</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <div className="text-xs font-bold text-slate-700">CGPA: {student.cgpa.toFixed(2)}</div>
+                      <div className="text-[10px] text-slate-500">Attendance: {student.attendancePct}%</div>
+                    </div>
+                    {student.overallRisk === 'HIGH' ? (
+                      <span className="px-2 py-0.5 text-[8px] font-black rounded-full bg-red-100 text-red-750">RED ALERT</span>
+                    ) : student.overallRisk === 'MEDIUM' ? (
+                      <span className="px-2 py-0.5 text-[8px] font-black rounded-full bg-yellow-100 text-yellow-750">WARN</span>
+                    ) : (
+                      <span className="px-2 py-0.5 text-[8px] font-black rounded-full bg-green-100 text-green-750">NORMAL</span>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Student Deep Profile Detail Card */}
+      {selectedStudent && (
+        <div className="bg-white border border-slate-200 shadow-md rounded-xl p-6 relative overflow-hidden transition-all duration-300">
+          <button
+            onClick={() => setSelectedStudent(null)}
+            className="absolute right-4 top-4 text-slate-400 hover:text-slate-650 bg-slate-100 p-1.5 rounded-full transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-5">
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base font-black text-slate-800">{selectedStudent.name}</h2>
+                {selectedStudent.overallRisk === 'HIGH' ? (
+                  <span className="px-2 py-0.5 text-[8px] font-black rounded bg-red-150 text-red-750 border border-red-200">High Risk Academic Status</span>
+                ) : selectedStudent.overallRisk === 'MEDIUM' ? (
+                  <span className="px-2 py-0.5 text-[8px] font-black rounded bg-yellow-150 text-yellow-750 border border-yellow-200">Attention Required</span>
+                ) : (
+                  <span className="px-2 py-0.5 text-[8px] font-black rounded bg-green-150 text-green-750 border border-green-200">Safe Academic Standing</span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-500 font-medium mt-0.5">{selectedStudent.email}</p>
+              
+              <div className="flex flex-wrap gap-2 mt-3 text-[10px] font-semibold text-slate-550">
+                <span className="bg-slate-50 px-2 py-1 border border-slate-150 rounded">Roll: {selectedStudent.rollNumber}</span>
+                <span className="bg-slate-50 px-2 py-1 border border-slate-150 rounded">Dept: {selectedStudent.department}</span>
+                <span className="bg-slate-50 px-2 py-1 border border-slate-155 rounded">Branch: {selectedStudent.branch}</span>
+                <span className="bg-slate-50 px-2 py-1 border border-slate-155 rounded">{selectedStudent.year} Year - Sec {selectedStudent.section}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-6">
+              <div className="bg-slate-50 px-4 py-3 border border-slate-100 rounded-lg text-center">
+                <span className="text-[9px] text-slate-400 font-bold block uppercase tracking-wider">Overall CGPA</span>
+                <span className="text-xl font-black text-primary block mt-0.5">{selectedStudent.cgpa.toFixed(2)}</span>
+              </div>
+              <div className="bg-slate-50 px-4 py-3 border border-slate-100 rounded-lg text-center">
+                <span className="text-[9px] text-slate-400 font-bold block uppercase tracking-wider">Attendance</span>
+                <span className={`text-xl font-black block mt-0.5 ${selectedStudent.attendancePct < 75 ? 'text-red-500' : 'text-emerald-600'}`}>{selectedStudent.attendancePct}%</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Left Side: Subject Attendance & Risks */}
+            <div className="space-y-6">
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-4 border-b border-slate-200 pb-1.5 flex items-center gap-1.5">
+                  <Activity className="h-4.5 w-4.5 text-blue-500" /> Subject-Wise Attendance Breakdown
+                </h3>
+                <div className="space-y-3">
+                  {selectedStudent.subjectAttendance && selectedStudent.subjectAttendance.length > 0 ? (
+                    selectedStudent.subjectAttendance.map((sub: any) => (
+                      <div key={sub.subjectCode} className="space-y-1">
+                        <div className="flex justify-between text-[10px] font-bold">
+                          <span className="text-slate-700">{sub.subjectName} ({sub.subjectCode})</span>
+                          <span className={sub.pct < 75 ? 'text-red-600 font-extrabold' : 'text-slate-600'}>{sub.attended}/{sub.total} ({sub.pct}%)</span>
+                        </div>
+                        <div className="w-full bg-slate-200 rounded-full h-1.5">
+                          <div
+                            className={`h-1.5 rounded-full ${sub.pct < 75 ? 'bg-red-500' : sub.pct < 85 ? 'bg-amber-500' : 'bg-green-500'}`}
+                            style={{ width: `${Math.min(100, sub.pct)}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-xs text-slate-400 italic py-2 text-center">No subject attendance details logged.</div>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-3 border-b border-slate-200 pb-1.5 flex items-center gap-1.5">
+                  <AlertCircle className="h-4.5 w-4.5 text-red-500" /> Live Risk Assessment
+                </h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="bg-white p-3 rounded-lg border border-slate-100 flex flex-col justify-between">
+                    <span className="text-[9px] text-slate-400 font-bold block uppercase">Attendance Alert</span>
+                    <span className={`text-[11px] font-black mt-1 ${selectedStudent.attendanceRisk === 'HIGH' ? 'text-red-500' : selectedStudent.attendanceRisk === 'MEDIUM' ? 'text-yellow-650' : 'text-green-600'}`}>
+                      {selectedStudent.attendanceRisk === 'HIGH' ? '🔴 Critical (<60%)' : selectedStudent.attendanceRisk === 'MEDIUM' ? '🟡 Low (<75%)' : '🟢 Normal (>=75%)'}
+                    </span>
+                  </div>
+                  <div className="bg-white p-3 rounded-lg border border-slate-100 flex flex-col justify-between">
+                    <span className="text-[9px] text-slate-400 font-bold block uppercase">Academic Alert</span>
+                    <span className={`text-[11px] font-black mt-1 ${selectedStudent.cgpaRisk === 'HIGH' ? 'text-red-500' : selectedStudent.cgpaRisk === 'MEDIUM' ? 'text-yellow-650' : 'text-green-600'}`}>
+                      {selectedStudent.cgpaRisk === 'HIGH' ? '🔴 Critical (<5.0)' : selectedStudent.cgpaRisk === 'MEDIUM' ? '🟡 Low CGPA (<7.0)' : '🟢 Safe (>=7.0)'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Side: Coding Profiles & Certifications */}
+            <div className="space-y-6">
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-4 border-b border-slate-200 pb-1.5 flex items-center gap-1.5">
+                  <Code className="h-4.5 w-4.5 text-indigo-500" /> Connected Coding Accounts
+                </h3>
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="bg-white p-3 rounded-lg border border-slate-100">
+                    <span className="text-[9px] text-slate-400 font-bold block uppercase">LeetCode</span>
+                    {selectedStudent.codingAccounts?.leetcode ? (
+                      <a
+                        href={`https://leetcode.com/${selectedStudent.codingAccounts.leetcode}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center justify-center gap-0.5 mt-1"
+                      >
+                        {selectedStudent.codingAccounts.leetcode} <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    ) : (
+                      <span className="text-[10px] text-slate-400 italic block mt-1">Not Linked</span>
+                    )}
+                  </div>
+                  
+                  <div className="bg-white p-3 rounded-lg border border-slate-100">
+                    <span className="text-[9px] text-slate-400 font-bold block uppercase">CodeChef</span>
+                    {selectedStudent.codingAccounts?.codechef ? (
+                      <a
+                        href={`https://www.codechef.com/users/${selectedStudent.codingAccounts.codechef}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center justify-center gap-0.5 mt-1"
+                      >
+                        {selectedStudent.codingAccounts.codechef} <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    ) : (
+                      <span className="text-[10px] text-slate-400 italic block mt-1">Not Linked</span>
+                    )}
+                  </div>
+
+                  <div className="bg-white p-3 rounded-lg border border-slate-100">
+                    <span className="text-[9px] text-slate-400 font-bold block uppercase">HackerRank</span>
+                    {selectedStudent.codingAccounts?.hackerrank ? (
+                      <a
+                        href={`https://www.hackerrank.com/${selectedStudent.codingAccounts.hackerrank}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center justify-center gap-0.5 mt-1"
+                      >
+                        {selectedStudent.codingAccounts.hackerrank} <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    ) : (
+                      <span className="text-[10px] text-slate-400 italic block mt-1">Not Linked</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-4 border-b border-slate-200 pb-1.5 flex items-center gap-1.5">
+                  <Award className="h-4.5 w-4.5 text-amber-500" /> Academic Certifications
+                </h3>
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  {selectedStudent.certifications && selectedStudent.certifications.length > 0 ? (
+                    selectedStudent.certifications.map((c: any, idx: number) => (
+                      <div key={idx} className="bg-white p-3 rounded-lg border border-slate-150 flex justify-between items-center shadow-sm">
+                        <div>
+                          <span className="text-[11px] font-bold text-slate-800 block">{c.name}</span>
+                          <span className="text-[9px] text-slate-450 block mt-0.5">Provider: {c.issuer} | {c.category}</span>
+                        </div>
+                        <span className="bg-amber-50 text-amber-700 text-[10px] font-black px-2 py-0.5 rounded border border-amber-150">
+                          +{c.score || 0} pts
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-xs text-slate-400 italic text-center py-4">No verified certifications found.</div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <div className="flex h-32 items-center justify-center">
@@ -901,6 +1243,25 @@ export const HODDashboard: React.FC = () => {
               <div className="h-48 w-full">
                 <HODCrtPerformanceChart data={crtPerformanceDistribution} />
               </div>
+            </div>
+          </div>
+
+          {/* CGPA Trend Progression Section */}
+          <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow my-6">
+            <div className="border-l-4 border-l-emerald-500 pl-3 mb-4">
+              <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">Semester-Over-Semester CGPA Progression Trend</h3>
+              <p className="text-[10px] text-slate-500 mt-0.5">Tracks student performance shifts by comparing SGPAs of adjacent semesters. Displays counts of students who improved (&gt;+0.1 SGPA), declined (&lt;-0.1 SGPA), or stayed stable.</p>
+            </div>
+            <div className="h-64 w-full">
+              {loadingTrend ? (
+                <div className="flex h-full items-center justify-center text-xs text-slate-400 italic">
+                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent mr-2"></div> Loading progression analytics...
+                </div>
+              ) : cgpaTrendData && cgpaTrendData.length > 0 ? (
+                <HODCgpaTrendChart data={cgpaTrendData} />
+              ) : (
+                <div className="flex h-full items-center justify-center text-xs text-slate-400 italic">No semester-over-semester grade progression logs found for this department.</div>
+              )}
             </div>
           </div>
 

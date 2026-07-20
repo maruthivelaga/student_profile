@@ -2444,3 +2444,228 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
     res.status(500).json({ message: error.message });
   }
 };
+
+// @desc    HOD Enterprise Search — per-student deep profile with certifications, attendance, risk, coding accounts
+// @route   GET /api/analytics/hod/enterprise-search
+// @access  Private (HOD, Admin)
+export const getHODEnterpriseSearch = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ message: 'Unauthorized' });
+      return;
+    }
+
+    const {
+      q = '',
+      department,
+      year,
+      section,
+      attendanceFilter,
+      cgpaFilter,
+      page = '1',
+      limit = '20',
+    } = req.query;
+
+    let deptFilter = department ? String(department) : undefined;
+    if (req.user.role === 'HOD') {
+      deptFilter = req.user.department || undefined;
+    }
+
+    const studentFilter: any = {};
+    if (deptFilter) studentFilter.department = deptFilter;
+    if (year) studentFilter.year = Number(year);
+    if (section) studentFilter.section = String(section);
+
+    const queryStr = String(q).trim();
+    if (queryStr) {
+      const matchingUsers = await User.find({
+        $or: [
+          { name: { $regex: queryStr, $options: 'i' } },
+          { email: { $regex: queryStr, $options: 'i' } },
+        ],
+      }).select('_id');
+      const matchedUserIds = matchingUsers.map((u: any) => u._id);
+      studentFilter.$or = [
+        { rollNumber: { $regex: queryStr, $options: 'i' } },
+        { userId: { $in: matchedUserIds } },
+      ];
+    }
+
+    const pageNum = Math.max(1, parseInt(String(page)));
+    const limitNum = Math.min(50, Math.max(1, parseInt(String(limit))));
+    const skip = (pageNum - 1) * limitNum;
+
+    const students = await Student.find(studentFilter)
+      .populate('userId', 'name email')
+      .sort({ rollNumber: 1 })
+      .skip(skip)
+      .limit(limitNum);
+
+    const totalCount = await Student.countDocuments(studentFilter);
+
+    const studentIds = students.map((s: any) => s._id);
+
+    const [allAcademics, allAttendances, allProfiles, allCertifications] = await Promise.all([
+      Academic.find({ studentId: { $in: studentIds } } as any).sort({ semester: 1 }),
+      Attendance.find({ studentId: { $in: studentIds } } as any),
+      Profile.find({ studentId: { $in: studentIds } } as any).select('studentId profiles resumeUrl profileCompletion'),
+      Certification.find({ studentId: { $in: studentIds }, status: 'APPROVED' } as any)
+        .select('studentId certificateName provider certificateCategory completionDate facultyApprovedScore'),
+    ]);
+
+    const academicsMap = new Map<string, any[]>();
+    const attendancesMap = new Map<string, any[]>();
+    const profilesMap = new Map<string, any>();
+    const certsMap = new Map<string, any[]>();
+
+    for (const a of allAcademics) {
+      const sid = a.studentId.toString();
+      if (!academicsMap.has(sid)) academicsMap.set(sid, []);
+      academicsMap.get(sid)!.push(a);
+    }
+    for (const a of allAttendances) {
+      const sid = a.studentId.toString();
+      if (!attendancesMap.has(sid)) attendancesMap.set(sid, []);
+      attendancesMap.get(sid)!.push(a);
+    }
+    for (const p of allProfiles) {
+      profilesMap.set(p.studentId.toString(), p);
+    }
+    for (const c of allCertifications) {
+      const sid = c.studentId.toString();
+      if (!certsMap.has(sid)) certsMap.set(sid, []);
+      certsMap.get(sid)!.push(c);
+    }
+
+    const results: any[] = [];
+
+    for (const student of students) {
+      const sId = (student._id as any).toString();
+      const academics = academicsMap.get(sId) || [];
+      const attendance = attendancesMap.get(sId) || [];
+      const profile = profilesMap.get(sId);
+      const certifications = certsMap.get(sId) || [];
+
+      const cgpa = calculateCGPA(academics);
+      const attendancePct = calculateAttendancePct(attendance);
+      const activeBacklogs = academics.reduce((acc: number, curr: any) => acc + (curr.activeBacklogs || 0), 0);
+
+      if (attendanceFilter === 'above80' && attendancePct <= 80) continue;
+      if (attendanceFilter === 'below75' && attendancePct >= 75) continue;
+      if (attendanceFilter === 'below60' && attendancePct >= 60) continue;
+      if (cgpaFilter === 'above8' && cgpa < 8) continue;
+      if (cgpaFilter === 'above7' && cgpa < 7) continue;
+      if (cgpaFilter === 'below6' && cgpa >= 6) continue;
+
+      const attendanceRisk = attendancePct < 60 ? 'HIGH' : attendancePct < 75 ? 'MEDIUM' : 'LOW';
+      const cgpaRisk = cgpa < 5 ? 'HIGH' : cgpa < 7 ? 'MEDIUM' : 'LOW';
+      const overallRisk = (attendanceRisk === 'HIGH' || cgpaRisk === 'HIGH') ? 'HIGH'
+        : (attendanceRisk === 'MEDIUM' || cgpaRisk === 'MEDIUM') ? 'MEDIUM' : 'LOW';
+
+      const subjectAttMap = new Map<string, { name: string; attended: number; total: number }>();
+      for (const sub of attendance) {
+        const code = sub.subjectCode;
+        const ex = subjectAttMap.get(code);
+        if (ex) { ex.attended += sub.attended; ex.total += sub.total; }
+        else subjectAttMap.set(code, { name: sub.subjectName, attended: sub.attended, total: sub.total });
+      }
+      const subjectAttendance = Array.from(subjectAttMap.entries()).map(([code, v]) => ({
+        subjectCode: code,
+        subjectName: v.name,
+        attended: v.attended,
+        total: v.total,
+        pct: v.total > 0 ? Number(((v.attended / v.total) * 100).toFixed(1)) : 0,
+      }));
+
+      const sgpaTrend = academics.map((a: any) => ({ semester: a.semester, sgpa: a.sgpa }));
+
+      const codingAccounts = {
+        leetcode: (profile?.profiles as any)?.leetcode || '',
+        hackerrank: (profile?.profiles as any)?.hackerrank || '',
+        codechef: (profile?.profiles as any)?.codechef || '',
+      };
+
+      results.push({
+        id: student._id,
+        name: (student.userId as any)?.name || 'Unknown',
+        email: (student.userId as any)?.email || '',
+        rollNumber: student.rollNumber,
+        department: student.department,
+        branch: student.branch,
+        year: student.year,
+        section: student.section,
+        cgpa,
+        attendancePct,
+        activeBacklogs,
+        attendanceRisk,
+        cgpaRisk,
+        overallRisk,
+        subjectAttendance,
+        sgpaTrend,
+        certifications: certifications.map((c: any) => ({
+          name: c.certificateName,
+          issuer: c.provider,
+          category: c.certificateCategory,
+          date: c.completionDate,
+          score: c.facultyApprovedScore,
+        })),
+        codingAccounts,
+        profileCompletion: profile?.profileCompletion || 0,
+      });
+    }
+
+    res.status(200).json({ results, totalCount, page: pageNum, totalPages: Math.ceil(totalCount / limitNum) });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    HOD CGPA Trend — semester-over-semester improvement/decline per dept
+// @route   GET /api/analytics/hod/cgpa-trend
+// @access  Private (HOD, Admin)
+export const getHODCgpaTrend = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ message: 'Unauthorized' });
+      return;
+    }
+
+    let deptFilter = req.query.department ? String(req.query.department) : undefined;
+    if (req.user.role === 'HOD') deptFilter = req.user.department || undefined;
+
+    const studentFilter: any = {};
+    if (deptFilter) studentFilter.department = deptFilter;
+
+    const students = await Student.find(studentFilter).select('_id');
+    const studentIds = students.map((s: any) => s._id);
+
+    const allAcademics = await Academic.find({ studentId: { $in: studentIds } } as any).sort({ semester: 1 });
+
+    const acadMap = new Map<string, { semester: number; sgpa: number }[]>();
+    for (const a of allAcademics) {
+      const sid = a.studentId.toString();
+      if (!acadMap.has(sid)) acadMap.set(sid, []);
+      acadMap.get(sid)!.push({ semester: a.semester, sgpa: a.sgpa });
+    }
+
+    const semPairStats: Record<string, { improved: number; declined: number; stable: number }> = {};
+    for (const [, semesters] of acadMap.entries()) {
+      const sorted = [...semesters].sort((a, b) => a.semester - b.semester);
+      for (let i = 1; i < sorted.length; i++) {
+        const prev = sorted[i - 1];
+        const curr = sorted[i];
+        const key = `Sem ${prev.semester}→${curr.semester}`;
+        if (!semPairStats[key]) semPairStats[key] = { improved: 0, declined: 0, stable: 0 };
+        const diff = curr.sgpa - prev.sgpa;
+        if (diff > 0.1) semPairStats[key].improved++;
+        else if (diff < -0.1) semPairStats[key].declined++;
+        else semPairStats[key].stable++;
+      }
+    }
+
+    const trend = Object.entries(semPairStats).map(([label, stats]) => ({ label, ...stats }));
+    res.status(200).json({ trend, department: deptFilter || 'All' });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
