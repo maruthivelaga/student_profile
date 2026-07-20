@@ -36,7 +36,6 @@ import {
   Target,
   TrendingUp,
   Search,
-  ArrowLeft,
   ExternalLink,
   X,
   AlertCircle

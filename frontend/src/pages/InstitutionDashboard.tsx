@@ -281,15 +281,6 @@ export const InstitutionDashboard: React.FC = () => {
   const [sortField, setSortField] = useState('rollNumber');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
-  const cachedQuery = `/analytics/institution/dashboard?${new URLSearchParams({
-    ...(filterYear && { year: filterYear }),
-    ...(filterDept && { department: filterDept }),
-    ...(filterSection && { section: filterSection }),
-    ...(filterSemester && { semester: filterSemester }),
-  }).toString()}`;
-
-  const cachedData = getCachedData(cachedQuery);
-
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
 
@@ -869,7 +860,7 @@ export const InstitutionDashboard: React.FC = () => {
                             paddingAngle={3}
                             dataKey="count"
                           >
-                            {pbData.map((entry, index) => {
+                            {pbData.map((_, index) => {
                               const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
                               return <Cell key={`cell-${index}`} fill={hexColors[index % hexColors.length]} />;
                             })}
@@ -899,7 +890,7 @@ export const InstitutionDashboard: React.FC = () => {
                           <YAxis stroke="#64748b" fontSize={9} />
                           <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
                           <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                            {pbData.map((entry, index) => {
+                            {pbData.map((_, index) => {
                               const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
                               return <Cell key={`cell-${index}`} fill={hexColors[index % hexColors.length]} />;
                             })}
