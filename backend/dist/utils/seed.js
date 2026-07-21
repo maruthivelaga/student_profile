@@ -14,7 +14,6 @@ const Student_1 = __importDefault(require("../models/Student"));
 const Profile_1 = __importDefault(require("../models/Profile"));
 const Academic_1 = __importDefault(require("../models/Academic"));
 const Attendance_1 = __importDefault(require("../models/Attendance"));
-const Achievement_1 = __importDefault(require("../models/Achievement"));
 const Company_1 = __importDefault(require("../models/Company"));
 const Notification_1 = __importDefault(require("../models/Notification"));
 const CambridgeScoreMap_1 = __importDefault(require("../models/CambridgeScoreMap"));
@@ -272,115 +271,8 @@ const seedData = async () => {
         await Academic_1.default.insertMany(academicsToInsert);
         console.log(`💾 Inserting ${attendancesToInsert.length} Attendances...`);
         await Attendance_1.default.insertMany(attendancesToInsert);
-        console.log('🌱 Seeding mock achievements for Scoring Engine...');
-        const achievementsToInsert = [];
-        // Seed some achievements for the first 50 students to populate scoring categories
-        for (let idx = 0; idx < Math.min(50, studentsToInsert.length); idx++) {
-            const student = studentsToInsert[idx];
-            const studentId = student._id;
-            const rollNumber = student.rollNumber;
-            // Get admission year
-            const match = rollNumber.match(/^(\d{2})/);
-            const admissionYear = match ? 2000 + parseInt(match[1]) : 2023;
-            // Define dates for Year 1, 2, 3, 4
-            const dates = {
-                1: new Date(`${admissionYear}-10-15T09:00:00Z`),
-                2: new Date(`${admissionYear + 1}-10-15T09:00:00Z`),
-                3: new Date(`${admissionYear + 2}-10-15T09:00:00Z`),
-                4: new Date(`${admissionYear + 3}-10-15T09:00:00Z`),
-            };
-            // Create a set of achievements for this student
-            const certList = [
-                {
-                    type: 'CERTIFICATION',
-                    title: 'AWS Certified Cloud Practitioner (Global)',
-                    issuer: 'Amazon Web Services',
-                    desc: 'Global certification for cloud fundamentals.',
-                    year: 1,
-                },
-                {
-                    type: 'CERTIFICATION',
-                    title: 'NPTEL Gold Certified in Python Programming',
-                    issuer: 'NPTEL / IIT Madras',
-                    desc: 'Scored in top 1% topper list, Gold medal.',
-                    year: 2,
-                },
-                {
-                    type: 'PROJECT',
-                    title: 'Smart E-Commerce Web App',
-                    issuer: 'VFSTR CSE Dept',
-                    desc: 'A full-stack ecommerce website build with React and Node.',
-                    year: 2,
-                },
-                {
-                    type: 'SPORTS',
-                    title: 'Inter-College Football Tournament Winner',
-                    issuer: 'VFSTR Sports Club',
-                    desc: 'Represented the college team and won the championship.',
-                    year: 1,
-                },
-                {
-                    type: 'CLUB',
-                    title: 'Web Developers Club Coordinator',
-                    issuer: 'VFSTR Student Council',
-                    desc: 'Led a team of 15 members to organize coding workshops.',
-                    year: 3,
-                },
-                {
-                    type: 'HACKATHON',
-                    title: 'Smart India Hackathon Merit Award',
-                    issuer: 'Ministry of Education',
-                    desc: 'Won first runner-up in AI/ML track.',
-                    year: 3,
-                },
-                {
-                    type: 'CERTIFICATION',
-                    title: 'IELTS English Communication Certification',
-                    issuer: 'British Council',
-                    desc: 'Scored Band 8.0 in English proficiency test.',
-                    year: 2,
-                },
-                {
-                    type: 'INTERNSHIP',
-                    title: 'Software Engineer Intern',
-                    issuer: 'Google India',
-                    desc: 'Completed a 3-month summer internship with the search team.',
-                    year: 3,
-                },
-                {
-                    type: 'RESEARCH_PAPER',
-                    title: 'A Scopus Indexed Paper on Deep Learning',
-                    issuer: 'IEEE Conference',
-                    desc: 'Published novel neural net architecture details.',
-                    year: 4,
-                },
-                {
-                    type: 'CERTIFICATION',
-                    title: 'GRE General Test Certificate',
-                    issuer: 'ETS',
-                    desc: 'Scored 325 overall in GRE examination.',
-                    year: 4,
-                }
-            ];
-            // Give 4-5 verified achievements to each of the first 50 students
-            const studentCerts = certList.filter((_, cIdx) => (cIdx + idx) % 2 === 0);
-            for (const item of studentCerts) {
-                achievementsToInsert.push({
-                    studentId,
-                    type: item.type,
-                    title: item.title,
-                    issuer: item.issuer,
-                    description: item.desc,
-                    date: dates[item.year] || dates[1],
-                    fileUrl: 'http://localhost:5000/uploads/dummy_resume.pdf',
-                    status: 'VERIFIED',
-                    remarks: 'Verified by scoring engine seed pipeline.',
-                    verifiedBy: faculty._id,
-                });
-            }
-        }
-        console.log(`💾 Inserting ${achievementsToInsert.length} Achievements...`);
-        await Achievement_1.default.insertMany(achievementsToInsert);
+        // Mock achievements seeding disabled to prevent dummy achievements referencing missing/dummy PDFs
+        console.log('ℹ️ Seeding of mock achievements skipped.');
         console.log('🌱 Seeding placement recruitment drives...');
         const driveCompanies = [
             { name: 'Microsoft', role: 'Software Engineer', pkg: 24.5, eligibility: 8.0 },

@@ -5,6 +5,8 @@ import Student from '../models/Student';
 import Profile from '../models/Profile';
 import { AuthenticatedRequest } from '../middleware/auth';
 
+const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const generateTokens = (userId: string, role: string) => {
   const accessToken = jwt.sign(
     { id: userId, role },
@@ -125,7 +127,8 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
     // keeps the existing staff login flow case-insensitive without changing it.
     const normalizedEmail = String(email).trim().toLowerCase();
     debug(`Email received: ${normalizedEmail}`);
-    const user = await User.findOne({ email: normalizedEmail });
+    const user = await User.findOne({ email: normalizedEmail })
+      || await User.findOne({ email: { $regex: `^${escapeRegex(normalizedEmail)}$`, $options: 'i' } });
     debug(`User found: ${user ? 'YES' : 'NO'}`);
     if (!user) {
       res.status(401).json({ message: 'Invalid email or password.' });

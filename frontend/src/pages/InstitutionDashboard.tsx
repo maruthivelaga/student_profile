@@ -8,7 +8,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
   LineChart,
   Line,
@@ -40,6 +39,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { apiFetch, getCachedData } from '../utils/api';
+import InstitutionExecutiveKpiSummary from '../components/InstitutionExecutiveKpiSummary';
 
 // Sparkline SVG generator with gradient area fills
 const Sparkline: React.FC<{ color: string; id: string }> = ({ color, id }) => (
@@ -141,69 +141,6 @@ const CreateUserForm: React.FC<CreateUserFormProps> = React.memo(({ onSubmit, lo
   );
 });
 
-const DeptGpaSalaryComparisonChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
-  <ResponsiveContainer width="100%" height="100%">
-    <BarChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-      <XAxis dataKey="department" stroke="#64748b" fontSize={9} tickFormatter={(dept) => dept.split(' ').map((w: string) => w[0]).join('')} />
-      <YAxis yAxisId="left" stroke="#3b82f6" fontSize={11} domain={[0, 10]} />
-      <YAxis yAxisId="right" orientation="right" stroke="#8b5cf6" fontSize={11} domain={[0, 'auto']} />
-      <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px' }} />
-      <Legend fontSize={10} />
-      <Bar
-        yAxisId="left"
-        dataKey="avgCGPA"
-        name="Average CGPA"
-        fill="#3b82f6"
-        radius={[4, 4, 0, 0]}
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      />
-      <Bar
-        yAxisId="right"
-        dataKey="avgSalaryLPA"
-        name="Avg Salary (LPA)"
-        fill="#8b5cf6"
-        radius={[4, 4, 0, 0]}
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      />
-    </BarChart>
-  </ResponsiveContainer>
-));
-
-const DeptAttendancePlacementChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
-  <ResponsiveContainer width="100%" height="100%">
-    <BarChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-      <XAxis dataKey="department" stroke="#64748b" fontSize={9} tickFormatter={(dept) => dept.split(' ').map((w: string) => w[0]).join('')} />
-      <YAxis stroke="#64748b" fontSize={11} domain={[0, 100]} />
-      <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px' }} />
-      <Legend fontSize={10} />
-      <Bar
-        dataKey="avgAttendance"
-        name="Avg Attendance %"
-        fill="#10b981"
-        radius={[4, 4, 0, 0]}
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      />
-      <Bar
-        dataKey="placementRatePct"
-        name="Placement Rate %"
-        fill="#f59e0b"
-        radius={[4, 4, 0, 0]}
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      />
-    </BarChart>
-  </ResponsiveContainer>
-));
-
 const InstCgpaDistributionChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
   <ResponsiveContainer width="100%" height="100%">
     <BarChart data={data} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
@@ -273,8 +210,6 @@ const InstEmployabilityPieChart: React.FC<{ data: any[] }> = React.memo(({ data 
 export const InstitutionDashboard: React.FC = () => {
   const [filterYear, setFilterYear] = useState('');
   const [filterDept, setFilterDept] = useState('');
-  const [filterSection, setFilterSection] = useState('');
-  const [filterSemester, setFilterSemester] = useState('');
 
   // Table sorting & search states
   const [searchText, setSearchText] = useState('');
@@ -287,7 +222,6 @@ export const InstitutionDashboard: React.FC = () => {
   // Drilldown states
   const [selectedDept, setSelectedDept] = useState('');
   const [selectedYear, setSelectedYear] = useState('');
-  const [selectedSection, setSelectedSection] = useState('');
   const [drilldownStudents, setDrilldownStudents] = useState<any[]>([]);
   const [drilldownLoading, setDrilldownLoading] = useState(false);
 
@@ -301,7 +235,7 @@ export const InstitutionDashboard: React.FC = () => {
 
   // Power BI Drilldown states
   const [pbMetric, setPbMetric] = useState<string | null>(null);
-  const [pbPath, setPbPath] = useState<string[]>([]); // [range, department, year, section]
+  const [pbPath, setPbPath] = useState<string[]>([]); // [range, department, year]
   const [pbData, setPbData] = useState<any[]>([]);
   const [pbLevel, setPbLevel] = useState<string>('distribution');
   const [pbLoading, setPbLoading] = useState(false);
@@ -312,16 +246,9 @@ export const InstitutionDashboard: React.FC = () => {
     try {
       let query = `/analytics/institution/drilldown?metric=${metric}`;
       
-      const pathRange = path[0] || '';
-      const pathDept = path.length > 1 ? path[1] : filterDept;
       const pathYear = path.length > 2 ? path[2] : filterYear;
-      const pathSection = path.length > 3 ? path[3] : filterSection;
 
-      if (pathRange) query += `&range=${encodeURIComponent(pathRange)}`;
-      if (pathDept) query += `&department=${encodeURIComponent(pathDept)}`;
       if (pathYear) query += `&year=${pathYear}`;
-      if (pathSection) query += `&section=${pathSection}`;
-      if (filterSemester) query += `&semester=${filterSemester}`;
       
       const res = await apiFetch(query);
       setPbData(res.data || []);
@@ -340,7 +267,7 @@ export const InstitutionDashboard: React.FC = () => {
       setPbData([]);
       setPbLevel('distribution');
     }
-  }, [pbMetric, pbPath, filterYear, filterDept, filterSection, filterSemester]);
+  }, [pbMetric, pbPath, filterYear, filterDept]);
 
   const handleBreadcrumbClick = (index: number) => {
     if (index === -1) {
@@ -383,8 +310,6 @@ export const InstitutionDashboard: React.FC = () => {
       const params = new URLSearchParams();
       if (filterYear) params.append('year', filterYear);
       if (filterDept) params.append('department', filterDept);
-      if (filterSection) params.append('section', filterSection);
-      if (filterSemester) params.append('semester', filterSemester);
       query += params.toString();
 
       if (isInitial) {
@@ -407,7 +332,7 @@ export const InstitutionDashboard: React.FC = () => {
     fetchInstData(true);
     const interval = setInterval(() => fetchInstData(false), 60000);
     return () => clearInterval(interval);
-  }, [filterYear, filterDept, filterSection, filterSemester]);
+  }, [filterYear, filterDept]);
 
   const handleSort = (field: string) => {
     if (sortField === field) {
@@ -503,8 +428,8 @@ export const InstitutionDashboard: React.FC = () => {
   };
 
   const handleDrilldownQuery = async (isInitial = false) => {
-    if (!selectedDept || !selectedYear || !selectedSection) return;
-    const drilldownQuery = `/analytics/institution/dashboard?department=${encodeURIComponent(selectedDept)}&year=${selectedYear}&section=${selectedSection}`;
+    if (!selectedDept || !selectedYear) return;
+    const drilldownQuery = `/analytics/institution/dashboard?department=${encodeURIComponent(selectedDept)}&year=${selectedYear}`;
     const cachedDrilldown = getCachedData(drilldownQuery);
     if (isInitial && !cachedDrilldown && drilldownStudents.length === 0) {
       setDrilldownLoading(true);
@@ -520,8 +445,8 @@ export const InstitutionDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    if (selectedDept && selectedYear && selectedSection) {
-      const drilldownQuery = `/analytics/institution/dashboard?department=${encodeURIComponent(selectedDept)}&year=${selectedYear}&section=${selectedSection}`;
+    if (selectedDept && selectedYear) {
+      const drilldownQuery = `/analytics/institution/dashboard?department=${encodeURIComponent(selectedDept)}&year=${selectedYear}`;
       const cachedDrilldown = getCachedData(drilldownQuery);
       if (cachedDrilldown) {
         setDrilldownStudents(cachedDrilldown.drilldownStudents || []);
@@ -538,7 +463,7 @@ export const InstitutionDashboard: React.FC = () => {
     } else {
       setDrilldownStudents([]);
     }
-  }, [selectedDept, selectedYear, selectedSection]);
+  }, [selectedDept, selectedYear]);
 
   const handleCreateUserSubmit = async (newUser: any) => {
     setCreateUserLoading(true);
@@ -622,39 +547,12 @@ export const InstitutionDashboard: React.FC = () => {
           </select>
         </div>
 
-        {/* Section Filter */}
-        <div className="space-y-1">
-          <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Section</label>
-          <select
-            value={filterSection}
-            onChange={(e) => setFilterSection(e.target.value)}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-primary transition-all"
-          >
-            <option value="">All Sections</option>
-            <option value="A">Section A</option>
-            <option value="B">Section B</option>
-            <option value="C">Section C</option>
-            <option value="D">Section D</option>
-          </select>
-        </div>
-
-        {/* Semester Filter */}
-        <div className="space-y-1">
-          <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Semester</label>
-          <select
-            value={filterSemester}
-            onChange={(e) => setFilterSemester(e.target.value)}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-primary transition-all"
-          >
-            <option value="">All Semesters</option>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
-              <option key={sem} value={sem}>
-                Semester {sem}
-              </option>
-            ))}
-          </select>
-        </div>
       </div>
+
+      <InstitutionExecutiveKpiSummary
+        year={filterYear}
+        branch={filterDept}
+      />
 
       {showCreateUser ? (
         <CreateUserForm
@@ -906,38 +804,8 @@ export const InstitutionDashboard: React.FC = () => {
         </div>
       ) : (
         <>
-          {/* Department comparisons */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Department wise GPA and Average Salary Comparison */}
-            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-              <h3 className="text-xs font-bold text-slate-850 mb-6 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3">
-                <Building2 className="h-4.5 w-4.5 text-primary" /> Dept GPA & Average Salary Comparison
-              </h3>
-              <div className="h-64 w-full">
-                {comparison.length > 0 ? (
-                  <DeptGpaSalaryComparisonChart data={comparison} />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-xs text-slate-450 italic">No comparison statistics available.</div>
-                )}
-              </div>
-            </div>
-
-            {/* Attendance & Placement Rate Comparison */}
-            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-              <h3 className="text-xs font-bold text-slate-850 mb-6 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3">
-                <Layers className="h-4.5 w-4.5 text-primary" /> Attendance & Placement Rate %
-              </h3>
-              <div className="h-64 w-full">
-                {comparison.length > 0 ? (
-                  <DeptAttendancePlacementChart data={comparison} />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-xs text-slate-450 italic">No placement distributions recorded.</div>
-                )}
-              </div>
-            </div>
-
-            {/* Interactive Department comparison matrix tool */}
-            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow md:col-span-2 mt-2">
+          {/* Interactive Department comparison matrix tool */}
+          <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow mt-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-3 mb-6">
                 <h3 className="text-xs font-bold text-slate-850 uppercase tracking-wider flex items-center gap-2">
                   <Building2 className="h-4.5 w-4.5 text-primary" /> Department Comparison Matrix
@@ -1021,7 +889,6 @@ export const InstitutionDashboard: React.FC = () => {
                   </table>
                 </div>
               </div>
-            </div>
           </div>
 
           <div className="border-l-4 border-l-purple-500 pl-3 mb-2 mt-6">
@@ -1655,11 +1522,11 @@ export const InstitutionDashboard: React.FC = () => {
           {/* Drilldown Area */}
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-6">
             <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
-              <Layers className="h-4.5 w-4.5 text-primary" /> Class Drill-Down Registry (Dept → Year → Section → Student)
+              <Layers className="h-4.5 w-4.5 text-primary" /> Class Drill-Down Registry (Dept → Year → Student)
             </h3>
 
             {/* Drilldown Dropdown Selectors */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
               <div className="flex flex-col gap-1">
                 <span className="text-[9px] font-bold text-slate-400 uppercase">1. Department</span>
                 <select
@@ -1694,23 +1561,6 @@ export const InstitutionDashboard: React.FC = () => {
                   <option value="4">4th Year</option>
                 </select>
               </div>
-
-              <div className="flex flex-col gap-1">
-                <span className="text-[9px] font-bold text-slate-400 uppercase">3. Section</span>
-                <select
-                  value={selectedSection}
-                  onChange={(e) => {
-                    setSelectedSection(e.target.value);
-                    setDrilldownStudents([]);
-                  }}
-                  className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none"
-                >
-                  <option value="">Choose Section</option>
-                  <option value="A">Section A</option>
-                  <option value="B">Section B</option>
-                  <option value="C">Section C</option>
-                </select>
-              </div>
             </div>
 
             {/* Drilldown results */}
@@ -1721,7 +1571,7 @@ export const InstitutionDashboard: React.FC = () => {
                 </div>
               ) : drilldownStudents.length === 0 ? (
                 <p className="text-xs text-slate-500 italic py-4 text-center">
-                  Select a Department, Year, and Section to load the drilldown student registry.
+                  Select a Department and Year to load the drilldown student registry.
                 </p>
               ) : (
                 <div className="overflow-x-auto">
@@ -1789,7 +1639,7 @@ export const InstitutionDashboard: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-800">{activeStudent.name}</h3>
-                <span className="text-[10px] text-slate-400">Roll No: {activeStudent.rollNumber} | Year: {selectedYear} | Sec: {selectedSection}</span>
+                <span className="text-[10px] text-slate-400">Roll No: {activeStudent.rollNumber} | Year: {selectedYear}</span>
               </div>
             </div>
 

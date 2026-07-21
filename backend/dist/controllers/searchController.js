@@ -10,6 +10,15 @@ const Attendance_1 = __importDefault(require("../models/Attendance"));
 const Achievement_1 = __importDefault(require("../models/Achievement"));
 const Company_1 = __importDefault(require("../models/Company"));
 const User_1 = __importDefault(require("../models/User"));
+const Certification_1 = __importDefault(require("../models/Certification"));
+const CambridgeCertification_1 = __importDefault(require("../models/CambridgeCertification"));
+const ActivityCertification_1 = __importDefault(require("../models/ActivityCertification"));
+const CoCurricularActivity_1 = __importDefault(require("../models/CoCurricularActivity"));
+const ExtraCurricularActivity_1 = __importDefault(require("../models/ExtraCurricularActivity"));
+const PhysicalFitnessActivity_1 = __importDefault(require("../models/PhysicalFitnessActivity"));
+const CodingChallenge_1 = __importDefault(require("../models/CodingChallenge"));
+const LeadershipActivity_1 = __importDefault(require("../models/LeadershipActivity"));
+const Project_1 = __importDefault(require("../models/Project"));
 // Additional imports for search detail enrichment
 const Profile_1 = __importDefault(require("../models/Profile"));
 const scoringEngine_1 = require("../services/scoringEngine");
@@ -176,40 +185,253 @@ const globalSearch = async (req, res) => {
         }
         // 2. SEARCH ACHIEVEMENTS
         if (type === 'achievements') {
-            const achievementFilter = {};
             // If user is STUDENT, they can only search their own achievements
+            let studentIdFilter = null;
             if (userRole === 'STUDENT') {
                 const student = await Student_1.default.findOne({ userId: req.user.id });
                 if (!student) {
                     res.status(200).json({ results: [] });
                     return;
                 }
-                achievementFilter.studentId = student._id;
+                studentIdFilter = student._id;
             }
-            if (achievementType) {
-                achievementFilter.type = achievementType;
+            const buildFilter = (studentId, queryStr, statusVal, titleField, issuerField, descField) => {
+                const filter = {};
+                if (studentId) {
+                    filter.studentId = studentId;
+                }
+                if (statusVal) {
+                    filter.status = statusVal;
+                }
+                if (queryStr) {
+                    const orArray = [
+                        { [titleField]: { $regex: queryStr, $options: 'i' } }
+                    ];
+                    if (issuerField) {
+                        orArray.push({ [issuerField]: { $regex: queryStr, $options: 'i' } });
+                    }
+                    if (descField) {
+                        orArray.push({ [descField]: { $regex: queryStr, $options: 'i' } });
+                    }
+                    filter.$or = orArray;
+                }
+                return filter;
+            };
+            const shouldQuery = (typeToCheck) => {
+                if (!achievementType || achievementType === 'ALL')
+                    return true;
+                return achievementType === typeToCheck;
+            };
+            const queries = [];
+            const otherStatus = (status === 'VERIFIED' || status === 'APPROVED') ? 'APPROVED' : status;
+            // 1. Achievements
+            if (!achievementType || achievementType === 'ALL' || [
+                'CERTIFICATION', 'PROJECT', 'INTERNSHIP', 'RESEARCH_PAPER', 'SPORTS', 'CLUB', 'HACKATHON', 'WORKSHOP', 'COMPETITION'
+            ].includes(String(achievementType))) {
+                const achievementFilter = {};
+                if (studentIdFilter)
+                    achievementFilter.studentId = studentIdFilter;
+                if (achievementType && achievementType !== 'ALL') {
+                    achievementFilter.type = achievementType;
+                }
+                if (status) {
+                    achievementFilter.status = (status === 'APPROVED' || status === 'VERIFIED') ? 'VERIFIED' : status;
+                }
+                if (queryStr) {
+                    achievementFilter.$or = [
+                        { title: { $regex: queryStr, $options: 'i' } },
+                        { issuer: { $regex: queryStr, $options: 'i' } },
+                        { description: { $regex: queryStr, $options: 'i' } },
+                    ];
+                }
+                queries.push(Achievement_1.default.find(achievementFilter)
+                    .populate({
+                    path: 'studentId',
+                    populate: { path: 'userId', select: 'name email' },
+                })
+                    .lean()
+                    .then((list) => list.map((a) => ({
+                    ...a,
+                    type: a.type,
+                    title: a.title,
+                    issuer: a.issuer,
+                    description: a.description || '',
+                    date: a.date,
+                    fileUrl: a.fileUrl || '',
+                }))));
             }
-            if (status) {
-                achievementFilter.status = status;
+            // 2. Certifications
+            if (shouldQuery('CERTIFICATION')) {
+                const filter = buildFilter(studentIdFilter, queryStr, otherStatus, 'certificateName', 'provider', 'certificateCategory');
+                queries.push(Certification_1.default.find(filter)
+                    .populate({
+                    path: 'studentId',
+                    populate: { path: 'userId', select: 'name email' },
+                })
+                    .lean()
+                    .then((list) => list.map((c) => ({
+                    ...c,
+                    type: 'CERTIFICATION',
+                    title: c.certificateName,
+                    issuer: c.provider,
+                    description: c.certificateCategory || '',
+                    date: c.completionDate || c.createdAt,
+                    fileUrl: c.certificateFile || '',
+                }))));
+                // Cambridge Certifications
+                const cambFilter = buildFilter(studentIdFilter, queryStr, otherStatus, 'certificateName', 'provider', 'certificateLevel');
+                queries.push(CambridgeCertification_1.default.find(cambFilter)
+                    .populate({
+                    path: 'studentId',
+                    populate: { path: 'userId', select: 'name email' },
+                })
+                    .lean()
+                    .then((list) => list.map((c) => ({
+                    ...c,
+                    type: 'CERTIFICATION',
+                    title: c.certificateName,
+                    issuer: c.provider,
+                    description: c.certificateLevel || '',
+                    date: c.issueDate || c.createdAt,
+                    fileUrl: c.certificateFile || '',
+                }))));
+                // Activity Certifications
+                const actFilter = buildFilter(studentIdFilter, queryStr, otherStatus, 'activityName', 'provider', 'category');
+                queries.push(ActivityCertification_1.default.find(actFilter)
+                    .populate({
+                    path: 'studentId',
+                    populate: { path: 'userId', select: 'name email' },
+                })
+                    .lean()
+                    .then((list) => list.map((c) => ({
+                    ...c,
+                    type: 'CERTIFICATION',
+                    title: c.activityName,
+                    issuer: c.provider,
+                    description: `${c.category || ''} - ${c.activityLevel || ''}`,
+                    date: c.issueDate || c.createdAt,
+                    fileUrl: c.certificateFile || '',
+                }))));
             }
-            if (queryStr) {
-                achievementFilter.$or = [
-                    { title: { $regex: queryStr, $options: 'i' } },
-                    { issuer: { $regex: queryStr, $options: 'i' } },
-                    { description: { $regex: queryStr, $options: 'i' } },
-                ];
+            // 3. Projects
+            if (shouldQuery('PROJECT')) {
+                const filter = buildFilter(studentIdFilter, queryStr, otherStatus, 'projectTitle', 'projectDescription');
+                queries.push(Project_1.default.find(filter)
+                    .populate({
+                    path: 'studentId',
+                    populate: { path: 'userId', select: 'name email' },
+                })
+                    .lean()
+                    .then((list) => list.map((p) => ({
+                    ...p,
+                    type: 'PROJECT',
+                    title: p.projectTitle,
+                    issuer: 'VFSTR',
+                    description: p.projectDescription || '',
+                    date: p.createdAt,
+                    fileUrl: p.supportingDocuments && p.supportingDocuments.length > 0 ? p.supportingDocuments[0] : '',
+                }))));
             }
-            // Populate achievements
-            let achievements = await Achievement_1.default.find(achievementFilter)
-                .populate({
-                path: 'studentId',
-                populate: { path: 'userId', select: 'name email' },
-            })
-                .sort({ date: -1 })
-                .limit(100);
+            // 4. Co-curricular
+            if (shouldQuery('CO_CURRICULAR') || (!achievementType || achievementType === 'ALL')) {
+                const filter = buildFilter(studentIdFilter, queryStr, otherStatus, 'activityName', 'provider', 'category');
+                queries.push(CoCurricularActivity_1.default.find(filter)
+                    .populate({
+                    path: 'studentId',
+                    populate: { path: 'userId', select: 'name email' },
+                })
+                    .lean()
+                    .then((list) => list.map((c) => ({
+                    ...c,
+                    type: 'CO_CURRICULAR',
+                    title: c.activityName,
+                    issuer: c.provider,
+                    description: c.category || '',
+                    date: c.issueDate || c.createdAt,
+                    fileUrl: c.certificateFile || '',
+                }))));
+            }
+            // 5. Extra-curricular
+            if (shouldQuery('EXTRA_CURRICULAR') || (!achievementType || achievementType === 'ALL')) {
+                const filter = buildFilter(studentIdFilter, queryStr, otherStatus, 'activityName', 'provider', 'category');
+                queries.push(ExtraCurricularActivity_1.default.find(filter)
+                    .populate({
+                    path: 'studentId',
+                    populate: { path: 'userId', select: 'name email' },
+                })
+                    .lean()
+                    .then((list) => list.map((c) => ({
+                    ...c,
+                    type: 'EXTRA_CURRICULAR',
+                    title: c.activityName,
+                    issuer: c.provider,
+                    description: c.category || '',
+                    date: c.issueDate || c.createdAt,
+                    fileUrl: c.certificateFile || '',
+                }))));
+            }
+            // 6. Sports
+            if (shouldQuery('SPORTS')) {
+                const filter = buildFilter(studentIdFilter, queryStr, otherStatus, 'activityName', 'organizer', 'description');
+                queries.push(PhysicalFitnessActivity_1.default.find(filter)
+                    .populate({
+                    path: 'studentId',
+                    populate: { path: 'userId', select: 'name email' },
+                })
+                    .lean()
+                    .then((list) => list.map((c) => ({
+                    ...c,
+                    type: 'SPORTS',
+                    title: c.activityName || c.eventName || 'Sports Activity',
+                    issuer: c.organizer || '',
+                    description: c.description || '',
+                    date: c.eventDate || c.createdAt,
+                    fileUrl: c.certificateFile || '',
+                }))));
+            }
+            // 7. Coding Challenges / Hackathons
+            if (shouldQuery('HACKATHON')) {
+                const filter = buildFilter(studentIdFilter, queryStr, otherStatus, 'eventName', 'organizer', 'achievementCategory');
+                queries.push(CodingChallenge_1.default.find(filter)
+                    .populate({
+                    path: 'studentId',
+                    populate: { path: 'userId', select: 'name email' },
+                })
+                    .lean()
+                    .then((list) => list.map((c) => ({
+                    ...c,
+                    type: 'HACKATHON',
+                    title: c.eventName,
+                    issuer: c.organizer,
+                    description: c.achievementCategory || '',
+                    date: c.eventDate || c.createdAt,
+                    fileUrl: c.certificateFile || '',
+                }))));
+            }
+            // 8. Leadership Activities
+            if (shouldQuery('CLUB')) {
+                const filter = buildFilter(studentIdFilter, queryStr, otherStatus, 'leadershipRole', 'organizationName', 'description');
+                queries.push(LeadershipActivity_1.default.find(filter)
+                    .populate({
+                    path: 'studentId',
+                    populate: { path: 'userId', select: 'name email' },
+                })
+                    .lean()
+                    .then((list) => list.map((c) => ({
+                    ...c,
+                    type: 'CLUB',
+                    title: `${c.leadershipRole || 'Leadership'} - ${c.leadershipPosition || 'Member'}`,
+                    issuer: c.organizationName,
+                    description: c.description || '',
+                    date: c.appointmentDate || c.createdAt,
+                    fileUrl: c.appointmentLetter || '',
+                }))));
+            }
+            const lists = await Promise.all(queries);
+            let allAchievements = lists.flat();
             // If HOD/ADMIN/PLACEMENT/FACULTY filters achievements by student department/branch/year
             if (userRole !== 'STUDENT' && (deptFilter || branch || year)) {
-                achievements = achievements.filter((ach) => {
+                allAchievements = allAchievements.filter((ach) => {
                     const student = ach.studentId;
                     if (!student)
                         return false;
@@ -222,7 +444,16 @@ const globalSearch = async (req, res) => {
                     return true;
                 });
             }
-            const results = achievements.map((ach) => ({
+            const mapStatus = (statusVal) => {
+                const upper = String(statusVal || '').toUpperCase();
+                if (upper === 'APPROVED')
+                    return 'VERIFIED';
+                return upper || 'PENDING';
+            };
+            const results = allAchievements
+                .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                .slice(0, 100)
+                .map((ach) => ({
                 id: ach._id,
                 type: ach.type,
                 title: ach.title,
@@ -230,7 +461,7 @@ const globalSearch = async (req, res) => {
                 description: ach.description,
                 date: ach.date,
                 fileUrl: ach.fileUrl,
-                status: ach.status,
+                status: mapStatus(ach.status),
                 remarks: ach.remarks,
                 studentName: ach.studentId?.userId?.name || 'Unknown',
                 studentRoll: ach.studentId?.rollNumber || '',

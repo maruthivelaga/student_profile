@@ -8,6 +8,7 @@ const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const User_1 = __importDefault(require("../models/User"));
 const Student_1 = __importDefault(require("../models/Student"));
 const Profile_1 = __importDefault(require("../models/Profile"));
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const generateTokens = (userId, role) => {
     const accessToken = jsonwebtoken_1.default.sign({ id: userId, role }, process.env.JWT_SECRET || 'supersecretkey_vfstr_aeps_2026_go_deepmind_ag_key', { expiresIn: '1d' });
     const refreshToken = jsonwebtoken_1.default.sign({ id: userId }, process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_vfstr_aeps_2026_go_deepmind', { expiresIn: '7d' });
@@ -108,7 +109,8 @@ const login = async (req, res) => {
         // keeps the existing staff login flow case-insensitive without changing it.
         const normalizedEmail = String(email).trim().toLowerCase();
         debug(`Email received: ${normalizedEmail}`);
-        const user = await User_1.default.findOne({ email: normalizedEmail });
+        const user = await User_1.default.findOne({ email: normalizedEmail })
+            || await User_1.default.findOne({ email: { $regex: `^${escapeRegex(normalizedEmail)}$`, $options: 'i' } });
         debug(`User found: ${user ? 'YES' : 'NO'}`);
         if (!user) {
             res.status(401).json({ message: 'Invalid email or password.' });
