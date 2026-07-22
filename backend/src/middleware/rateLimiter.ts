@@ -1,5 +1,4 @@
 import { rateLimit } from 'express-rate-limit';
-
 /**
  * Global Rate Limiter
  * Protects all general API endpoints from excessive requests.
