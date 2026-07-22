@@ -26,8 +26,9 @@ import physicalFitnessRoutes from './routes/physicalFitnessRoutes';
 import facultyRoutes from './routes/facultyRoutes';
 import { globalRateLimiter } from './middleware/rateLimiter';
 
-// Load environment variables
-dotenv.config();
+// Load environment variables using absolute path
+import path from 'path';
+dotenv.config({ path: path.join(__dirname, '../.env') });
 
 // Initialize express app
 const app = express();
