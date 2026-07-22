@@ -869,76 +869,25 @@ export const HODDashboard: React.FC = () => {
           </div>
 
           {/* Row 1: Compact KPI Blocks */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-            {/* 1. CGPA */}
-            <div className="bg-white p-4 rounded-xl border border-purple-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {/* 1. Consolidated Backlogs Box */}
+            <div className="bg-white p-4 rounded-xl border border-rose-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-purple-755 uppercase tracking-wider block">CGPA (Average)</span>
-                  <p className="text-xl font-extrabold text-slate-800">{summary.avgCGPA || '0.00'}</p>
+                  <span className="text-[9px] font-bold text-rose-700 uppercase tracking-wider block">BACKLOGS</span>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.studentsWithBacklogs || ((summary.totalIGrades || 0) + (summary.totalRGrades || 0))}</p>
                 </div>
-                <div className="bg-purple-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                  <GraduationCap className="h-4.5 w-4.5" />
+                <div className="bg-rose-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Out of 10</span>
-                <Sparkline color="#8b5cf6" id="cgpa" />
+                <span className="text-[9.5px] text-slate-500 font-bold block">I Grade: {summary.totalIGrades || 0} | R Grade: {summary.totalRGrades || 0}</span>
+                <Sparkline color="#ef4444" id="backlogs" />
               </div>
             </div>
 
-            {/* 2. Attendance */}
-            <div className="bg-white p-4 rounded-xl border border-blue-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-blue-755 uppercase tracking-wider block">ATTENDANCE (Avg)</span>
-                  <p className="text-xl font-extrabold text-slate-800">{summary.avgAttendance || 0}%</p>
-                </div>
-                <div className="bg-blue-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                  <Users className="h-4.5 w-4.5" />
-                </div>
-              </div>
-              <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Average Attendance</span>
-                <Sparkline color="#3b82f6" id="attendance" />
-              </div>
-            </div>
-
-            {/* 3. I Grade */}
-            <div className="bg-white p-4 rounded-xl border border-emerald-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-emerald-755 uppercase tracking-wider block">I GRADE</span>
-                  <p className="text-xl font-extrabold text-slate-800">{summary.totalIGrades || 0}</p>
-                </div>
-                <div className="bg-emerald-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                  <Award className="h-4.5 w-4.5" />
-                </div>
-              </div>
-              <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Total I Grades</span>
-                <Sparkline color="#10b981" id="igrade" />
-              </div>
-            </div>
-
-            {/* 4. R Grade */}
-            <div className="bg-white p-4 rounded-xl border border-orange-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-orange-755 uppercase tracking-wider block">R GRADE</span>
-                  <p className="text-xl font-extrabold text-slate-800">{summary.totalRGrades || 0}</p>
-                </div>
-                <div className="bg-orange-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                  <FileText className="h-4.5 w-4.5" />
-                </div>
-              </div>
-              <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Total R Grades</span>
-                <Sparkline color="#f97316" id="rgrade" />
-              </div>
-            </div>
-
-            {/* 5. Extra-Curricular */}
+            {/* 2. Extra-Curricular */}
             <div className="bg-white p-4 rounded-xl border border-pink-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
@@ -952,6 +901,23 @@ export const HODDashboard: React.FC = () => {
               <div className="space-y-1 mt-2">
                 <span className="text-[9px] text-slate-400 block">Participants</span>
                 <Sparkline color="#ec4899" id="extra" />
+              </div>
+            </div>
+
+            {/* 3. Co-Curricular */}
+            <div className="bg-white p-4 rounded-xl border border-teal-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
+              <div className="flex items-start justify-between">
+                <div className="space-y-1">
+                  <span className="text-[9px] font-bold text-teal-755 uppercase tracking-wider block">CO-CURRICULAR</span>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalCoCurricular || 0}</p>
+                </div>
+                <div className="bg-teal-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                  <Activity className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="space-y-1 mt-2">
+                <span className="text-[9px] text-slate-400 block">Participants</span>
+                <Sparkline color="#0d9488" id="co" />
               </div>
             </div>
           </div>

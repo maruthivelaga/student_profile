@@ -35,7 +35,8 @@ import {
   Target,
   Search,
   Download,
-  ArrowUpDown
+  ArrowUpDown,
+  AlertTriangle
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { apiFetch, getCachedData } from '../utils/api';
@@ -300,6 +301,11 @@ export const InstitutionDashboard: React.FC = () => {
       case 'placementDashboard': return 'Placement Performance';
       case 'risk': return 'Risk Analysis';
       case 'higherStudies': return 'Higher Studies Readiness';
+      case 'extracurricular': return 'Extra-Curricular Activities';
+      case 'cocurricular': return 'Co-Curricular Activities';
+      case 'sports': return 'Sports Participants';
+      case 'managerial': return 'Managerial & Leadership';
+      case 'nss': return 'NSS / NCC Services';
       default: return metric;
     }
   };
@@ -897,86 +903,32 @@ export const InstitutionDashboard: React.FC = () => {
           </div>
 
           {/* Row 1: Compact KPI Blocks */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-            {/* 1. CGPA */}
-            <div 
-              onClick={() => { setPbMetric('cgpa'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'cgpa' ? 'border-primary bg-primary/5' : 'border-purple-200'}`}
-            >
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-purple-755 uppercase tracking-wider block">CGPA (Average)</span>
-                  <p className="text-xl font-extrabold text-slate-800">{summary.overallCGPA || 8.45}</p>
-                </div>
-                <div className="bg-purple-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                  <GraduationCap className="h-4.5 w-4.5" />
-                </div>
-              </div>
-              <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Out of 10</span>
-                <Sparkline color="#8b5cf6" id="cgpa" />
-              </div>
-            </div>
-
-            {/* 2. Attendance */}
-            <div 
-              onClick={() => { setPbMetric('attendance'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'attendance' ? 'border-primary bg-primary/5' : 'border-blue-200'}`}
-            >
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-blue-755 uppercase tracking-wider block">ATTENDANCE (Avg)</span>
-                  <p className="text-xl font-extrabold text-slate-800">{summary.overallAttendance || 92.3}%</p>
-                </div>
-                <div className="bg-blue-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                  <Users className="h-4.5 w-4.5" />
-                </div>
-              </div>
-              <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Average Attendance</span>
-                <Sparkline color="#3b82f6" id="attendance" />
-              </div>
-            </div>
-
-            {/* 3. I Grade */}
-            <div className="bg-white p-4 rounded-xl border border-emerald-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-emerald-755 uppercase tracking-wider block">I GRADE</span>
-                  <p className="text-xl font-extrabold text-slate-800">{summary.totalIGrades || 0}</p>
-                </div>
-                <div className="bg-emerald-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                  <Award className="h-4.5 w-4.5" />
-                </div>
-              </div>
-              <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Total I Grades</span>
-                <Sparkline color="#10b981" id="igrade" />
-              </div>
-            </div>
-
-            {/* 4. R Grade */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {/* 1. Consolidated Backlogs Box */}
             <div 
               onClick={() => { setPbMetric('backlogs'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'backlogs' ? 'border-primary bg-primary/5' : 'border-orange-200'}`}
+              className={`bg-white p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'backlogs' ? 'border-primary bg-primary/5' : 'border-rose-200'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-orange-755 uppercase tracking-wider block">R GRADE</span>
-                  <p className="text-xl font-extrabold text-slate-800">{summary.totalRGrades || 0}</p>
+                  <span className="text-[9px] font-bold text-rose-700 uppercase tracking-wider block">BACKLOGS</span>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.studentsWithBacklogs || ((summary.totalIGrades || 0) + (summary.totalRGrades || 0))}</p>
                 </div>
-                <div className="bg-orange-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                  <FileText className="h-4.5 w-4.5" />
+                <div className="bg-rose-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Total R Grades</span>
-                <Sparkline color="#f97316" id="rgrade" />
+                <span className="text-[9.5px] text-slate-500 font-bold block">I Grade: {summary.totalIGrades || 0} | R Grade: {summary.totalRGrades || 0}</span>
+                <Sparkline color="#ef4444" id="backlogs" />
               </div>
             </div>
 
-            {/* 5. Extra-Curricular */}
-            <div className="bg-white p-4 rounded-xl border border-pink-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
+            {/* 2. Extra-Curricular */}
+            <div 
+              onClick={() => { setPbMetric('extracurricular'); setPbPath([]); }}
+              className={`bg-white p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'extracurricular' ? 'border-primary bg-primary/5 shadow-md' : 'border-pink-200'}`}
+            >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-pink-755 uppercase tracking-wider block">EXTRA-CURRICULAR</span>
@@ -991,12 +943,35 @@ export const InstitutionDashboard: React.FC = () => {
                 <Sparkline color="#ec4899" id="extra" />
               </div>
             </div>
+
+            {/* 3. Co-Curricular */}
+            <div 
+              onClick={() => { setPbMetric('cocurricular'); setPbPath([]); }}
+              className={`bg-white p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'cocurricular' ? 'border-primary bg-primary/5 shadow-md' : 'border-teal-200'}`}
+            >
+              <div className="flex items-start justify-between">
+                <div className="space-y-1">
+                  <span className="text-[9px] font-bold text-teal-755 uppercase tracking-wider block">CO-CURRICULAR</span>
+                  <p className="text-xl font-extrabold text-slate-800">{summary.totalCoCurricular || 0}</p>
+                </div>
+                <div className="bg-teal-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                  <Activity className="h-4.5 w-4.5" />
+                </div>
+              </div>
+              <div className="space-y-1 mt-2">
+                <span className="text-[9px] text-slate-400 block">Participants</span>
+                <Sparkline color="#0d9488" id="co" />
+              </div>
+            </div>
           </div>
 
           {/* Row 2: Larger Centered Placement Readiness Gauge */}
           <div className="grid grid-cols-2 md:grid-cols-[1fr_1fr_1.8fr_1fr_1fr] gap-4 items-center mt-4">
             {/* 6. Co-Curricular */}
-            <div className="bg-white p-4 rounded-xl border border-teal-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
+            <div 
+              onClick={() => { setPbMetric('cocurricular'); setPbPath([]); }}
+              className={`bg-white p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'cocurricular' ? 'border-primary bg-primary/5 shadow-md' : 'border-teal-200'}`}
+            >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-teal-755 uppercase tracking-wider block">CO-CURRICULAR</span>
@@ -1013,7 +988,10 @@ export const InstitutionDashboard: React.FC = () => {
             </div>
 
             {/* 7. Sports Participants */}
-            <div className="bg-white p-4 rounded-xl border border-purple-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
+            <div 
+              onClick={() => { setPbMetric('sports'); setPbPath([]); }}
+              className={`bg-white p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'sports' ? 'border-primary bg-primary/5 shadow-md' : 'border-purple-200'}`}
+            >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-purple-750 uppercase tracking-wider block">SPORTS PARTICIPANTS</span>
@@ -1064,7 +1042,10 @@ export const InstitutionDashboard: React.FC = () => {
             </div>
 
             {/* 9. Managerial */}
-            <div className="bg-white p-4 rounded-xl border border-blue-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
+            <div 
+              onClick={() => { setPbMetric('managerial'); setPbPath([]); }}
+              className={`bg-white p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'managerial' ? 'border-primary bg-primary/5 shadow-md' : 'border-blue-200'}`}
+            >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-blue-755 uppercase tracking-wider block">MANAGERIAL</span>
@@ -1081,7 +1062,10 @@ export const InstitutionDashboard: React.FC = () => {
             </div>
 
             {/* 10. NSS / NCC */}
-            <div className="bg-white p-4 rounded-xl border border-emerald-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
+            <div 
+              onClick={() => { setPbMetric('nss'); setPbPath([]); }}
+              className={`bg-white p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'nss' ? 'border-primary bg-primary/5 shadow-md' : 'border-emerald-200'}`}
+            >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-emerald-755 uppercase tracking-wider block">NSS / NCC</span>

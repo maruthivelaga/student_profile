@@ -270,8 +270,9 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
   try {
     const { department, year } = req.query;
 
-    const filter: any = {};
-    if (department) filter.department = department;
+    const filter: any = {
+      ...buildDeptQuery(department ? String(department) : undefined)
+    };
     if (year) filter.year = Number(year);
 
     const students = await Student.find(filter).populate('userId', 'name email').lean();
@@ -2077,6 +2078,14 @@ const getMetricRanges = (metric: string): string[] => {
       return ['Low Attendance', 'High Backlogs', 'Low Academic Performance', 'No Certifications', 'No Projects'];
     case 'higherStudies':
       return ['GRE', 'IELTS', 'TOEFL', 'GATE', 'None'];
+    case 'extracurricular':
+    case 'cocurricular':
+    case 'sports':
+      return ['National / International', 'State / Zonal', 'Inter-University', 'Institute Level', 'Department Level', 'None'];
+    case 'managerial':
+      return ['Club Lead / President', 'Event Coordinator', 'Core Member', 'Participant', 'None'];
+    case 'nss':
+      return ['NSS Volunteer', 'NCC Cadet', 'Special Camp', 'Blood Donation', 'None'];
     default:
       return [];
   }
@@ -2097,8 +2106,9 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
     const metricStr = String(metric);
 
     // Initial student filter (optimized by applying query filters at DB level)
-    const studentFilter: any = {};
-    if (department) studentFilter.department = String(department);
+    const studentFilter: any = {
+      ...buildDeptQuery(department ? String(department) : undefined)
+    };
     if (year) studentFilter.year = Number(year);
 
     const students = await Student.find(studentFilter).populate('userId', 'name email').lean();
@@ -2336,6 +2346,30 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         }
         return matched;
       }
+      if (['extracurricular', 'cocurricular', 'sports', 'managerial', 'nss'].includes(metricStr)) {
+        const sId = student._id.toString();
+        const studentAch = achievementsMap.get(sId) || [];
+        const typeMap: Record<string, string> = {
+          extracurricular: 'EXTRA_CURRICULAR',
+          cocurricular: 'CO_CURRICULAR',
+          sports: 'SPORTS',
+          managerial: 'MANAGERIAL',
+          nss: 'NSS_NCC'
+        };
+        const targetType = typeMap[metricStr];
+        const matchedAchs = studentAch.filter(a => {
+          const typeMatch = (a.type === targetType || a.category === targetType);
+          const statusMatch = ['APPROVED', 'VERIFIED'].includes(String(a.status || '').toUpperCase());
+          return typeMatch && statusMatch;
+        });
+        if (targetRange === 'None') {
+          return matchedAchs.length === 0;
+        }
+        return matchedAchs.some(a => {
+          const combined = `${a.title || ''} ${a.level || ''} ${a.description || ''} ${a.role || ''}`.toLowerCase();
+          return combined.includes(targetRange.toLowerCase());
+        });
+      }
       return false;
     };
 
@@ -2456,10 +2490,27 @@ type InstitutionKpiRecord = {
   profile: any;
 };
 
+const buildDeptQuery = (department?: string): any => {
+  if (!department) return {};
+  const dStr = String(department).trim();
+  if (!dStr || dStr.toUpperCase() === 'ALL' || dStr.toUpperCase() === 'ALL BRANCHES') return {};
+  const escaped = dStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return {
+    $or: [
+      { branch: { $regex: new RegExp(`^${escaped}$`, 'i') } },
+      { department: { $regex: new RegExp(`^${escaped}$`, 'i') } },
+      { branch: { $regex: escaped, $options: 'i' } },
+      { department: { $regex: escaped, $options: 'i' } },
+    ]
+  };
+};
+
 const buildInstitutionKpiStudentFilter = (filters: InstitutionKpiFilters): any => {
   const studentFilter: any = {};
   if (filters.studentId) studentFilter._id = filters.studentId;
-  if (filters.department) studentFilter.department = String(filters.department);
+  if (filters.department) {
+    Object.assign(studentFilter, buildDeptQuery(filters.department));
+  }
   if (filters.year) studentFilter.year = Number(filters.year);
   return studentFilter;
 };
@@ -2535,6 +2586,7 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
         year: 1,
         gender: 1,
         overallScore: 1,
+        yearScores: 1,
         academics: 1,
         attendances: 1,
         profile: { $first: '$profile' },
@@ -2569,6 +2621,20 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
     const placement = placementMap.get(student._id.toString()) || { placedCompany: '', salaryPackage: 0 };
     const placementReady = cgpa >= 7 && attendancePct >= 75 && activeBacklogs === 0 && profileScore >= 70;
 
+    const yearScores = Array.isArray(student.yearScores) ? student.yearScores : [];
+    const avgBreakdown = (key: string) => {
+      if (yearScores.length === 0) return 0;
+      const vals = yearScores.map((y: any) => y.breakdown?.[key] || 0);
+      return Number((vals.reduce((a: number, b: number) => a + b, 0) / vals.length).toFixed(2));
+    };
+
+    const cgpaScore = avgBreakdown('cgpa');
+    const attendanceScore = avgBreakdown('attendance');
+    const codingScore = avgBreakdown('coding');
+    const certScore = Number((avgBreakdown('certifications') + avgBreakdown('projects')).toFixed(2));
+    const crtScore = Number((avgBreakdown('crtAttendance') + avgBreakdown('crtPerformance') + avgBreakdown('placementPrep')).toFixed(2));
+    const extraScore = Number((avgBreakdown('extracurricular') + avgBreakdown('cocurricular') + avgBreakdown('communication') + avgBreakdown('leadership') + avgBreakdown('sports')).toFixed(2));
+
     return {
       id: student._id.toString(),
       studentId: student._id.toString(),
@@ -2594,6 +2660,12 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
       latestSemester,
       skillsCount,
       subjectsCount,
+      cgpaScore,
+      attendanceScore,
+      codingScore,
+      certScore,
+      crtScore,
+      extraScore,
       academics,
       attendances,
       profile,
@@ -2643,7 +2715,7 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
     const departmentMap = new Map<string, any>();
 
     for (const record of records) {
-      const key = record.department || 'Unknown';
+      const key = record.branch || record.department || 'Unknown';
       if (!departmentMap.has(key)) {
         departmentMap.set(key, {
           department: key,
@@ -2656,6 +2728,10 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
           femaleStudents: 0,
           placementReadyStudents: 0,
           topPerformer: null,
+          attendanceBuckets: { '95-100%': 0, '90-95%': 0, '85-90%': 0, '75-85%': 0, '<75%': 0 },
+          cgpaBuckets: { '9-10': 0, '8-9': 0, '7-8': 0, '6-7': 0, '<6': 0 },
+          backlogBuckets: { '0 Backlogs': 0, '1 Backlog': 0, '2+ Backlogs': 0 },
+          scoreBuckets: { '90-100': 0, '75-89': 0, '50-74': 0, '<50': 0 },
         });
       }
 
@@ -2669,6 +2745,27 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
       dept.femaleStudents += record.gender === 'F' ? 1 : 0;
       dept.placementReadyStudents += record.placementReady ? 1 : 0;
 
+      if (record.attendancePct >= 95) dept.attendanceBuckets['95-100%']++;
+      else if (record.attendancePct >= 90) dept.attendanceBuckets['90-95%']++;
+      else if (record.attendancePct >= 85) dept.attendanceBuckets['85-90%']++;
+      else if (record.attendancePct >= 75) dept.attendanceBuckets['75-85%']++;
+      else dept.attendanceBuckets['<75%']++;
+
+      if (record.cgpa >= 9) dept.cgpaBuckets['9-10']++;
+      else if (record.cgpa >= 8) dept.cgpaBuckets['8-9']++;
+      else if (record.cgpa >= 7) dept.cgpaBuckets['7-8']++;
+      else if (record.cgpa >= 6) dept.cgpaBuckets['6-7']++;
+      else dept.cgpaBuckets['<6']++;
+
+      if (record.activeBacklogs === 0) dept.backlogBuckets['0 Backlogs']++;
+      else if (record.activeBacklogs === 1) dept.backlogBuckets['1 Backlog']++;
+      else dept.backlogBuckets['2+ Backlogs']++;
+
+      if (record.profileScore >= 90) dept.scoreBuckets['90-100']++;
+      else if (record.profileScore >= 75) dept.scoreBuckets['75-89']++;
+      else if (record.profileScore >= 50) dept.scoreBuckets['50-74']++;
+      else dept.scoreBuckets['<50']++;
+
       if (!dept.topPerformer || record.profileScore > dept.topPerformer.profileScore) {
         dept.topPerformer = {
           studentId: record.studentId,
@@ -2680,18 +2777,31 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
       }
     }
 
-    const departments = Array.from(departmentMap.values()).map((dept) => ({
-      department: dept.department,
-      totalStudents: dept.totalStudents,
-      avgCgpa: dept.totalStudents > 0 ? Number((dept.avgCgpaSum / dept.totalStudents).toFixed(2)) : 0,
-      avgAttendance: dept.totalStudents > 0 ? Number((dept.avgAttendanceSum / dept.totalStudents).toFixed(1)) : 0,
-      avgProfileScore: dept.totalStudents > 0 ? Number((dept.avgProfileScoreSum / dept.totalStudents).toFixed(2)) : 0,
-      studentsWithBacklogs: dept.backlogsCount,
-      maleStudents: dept.maleStudents,
-      femaleStudents: dept.femaleStudents,
-      placementReadyStudents: dept.placementReadyStudents,
-      topPerformer: dept.topPerformer,
-    })).sort((left, right) => {
+    const departments = Array.from(departmentMap.values()).map((dept) => {
+      let buckets = dept.attendanceBuckets;
+      if (metric === 'avgCgpa') buckets = dept.cgpaBuckets;
+      else if (metric === 'studentsWithBacklogs') buckets = dept.backlogBuckets;
+      else if (metric === 'avgProfileScore') buckets = dept.scoreBuckets;
+
+      const distribution = Object.entries(buckets).map(([label, count]) => ({
+        label,
+        count: count as number,
+      }));
+
+      return {
+        department: dept.department,
+        totalStudents: dept.totalStudents,
+        avgCgpa: dept.totalStudents > 0 ? Number((dept.avgCgpaSum / dept.totalStudents).toFixed(2)) : 0,
+        avgAttendance: dept.totalStudents > 0 ? Number((dept.avgAttendanceSum / dept.totalStudents).toFixed(1)) : 0,
+        avgProfileScore: dept.totalStudents > 0 ? Number((dept.avgProfileScoreSum / dept.totalStudents).toFixed(2)) : 0,
+        studentsWithBacklogs: dept.backlogsCount,
+        maleStudents: dept.maleStudents,
+        femaleStudents: dept.femaleStudents,
+        placementReadyStudents: dept.placementReadyStudents,
+        topPerformer: dept.topPerformer,
+        distribution,
+      };
+    }).sort((left, right) => {
       if (metric === 'avgCgpa') return right.avgCgpa - left.avgCgpa;
       if (metric === 'avgAttendance') return right.avgAttendance - left.avgAttendance;
       if (metric === 'avgProfileScore') return right.avgProfileScore - left.avgProfileScore;
