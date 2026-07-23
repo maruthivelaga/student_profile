@@ -31,7 +31,6 @@ import {
   FolderClosed,
   Activity,
   Star,
-  FileText,
   Target,
   Search,
   Download,

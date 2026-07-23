@@ -242,7 +242,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
   const [step, setStep] = useState<ModalStep>('departments');
 
   const [departments, setDepartments] = useState<DepartmentRow[]>([]);
-  const [departmentDetails, setDepartmentDetails] = useState<DepartmentDetailsState>({ department: null, charts: { cgpaDistribution: [], attendanceDistribution: [] }, attentionStudents: [] });
+  const [, setDepartmentDetails] = useState<DepartmentDetailsState>({ department: null, charts: { cgpaDistribution: [], attendanceDistribution: [] }, attentionStudents: [] });
   const [drilldownRanges, setDrilldownRanges] = useState<any[]>([]);
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [studentProfile, setStudentProfile] = useState<StudentProfileState | null>(null);
@@ -384,12 +384,6 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     await fetchDepartmentDetails(department.department, modalYear, modalBranch);
   };
 
-  const openStudents = async () => {
-    setStep('students');
-    setSelectedStudent(null);
-    setStudentProfile(null);
-    await fetchStudents(1);
-  };
 
   const openStudentsForRange = async (rangeName: string) => {
     setStep('students');

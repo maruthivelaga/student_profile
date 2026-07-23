@@ -32,7 +32,6 @@ import {
   FolderClosed,
   Activity,
   Star,
-  FileText,
   Target,
   TrendingUp,
   Search,
