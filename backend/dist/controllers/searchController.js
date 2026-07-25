@@ -55,6 +55,7 @@ const globalSearch = async (req, res) => {
         achievementType, // CERTIFICATION, PROJECT, etc.
          } = req.query;
         const userRole = req.user.role;
+        const userAssignedYear = req.user?.assignedYear;
         const queryStr = String(q).trim();
         let deptFilter = department ? String(department) : undefined;
         if (userRole === 'HOD') {
@@ -87,8 +88,12 @@ const globalSearch = async (req, res) => {
                     studentFilter.department = deptFilter;
                 if (branch)
                     studentFilter.branch = branch;
-                if (year)
+                if (userAssignedYear) {
+                    studentFilter.year = Number(userAssignedYear);
+                }
+                else if (year) {
                     studentFilter.year = Number(year);
+                }
                 if (queryStr) {
                     // Also match roll number
                     studentFilter.$or = [
@@ -430,7 +435,7 @@ const globalSearch = async (req, res) => {
             const lists = await Promise.all(queries);
             let allAchievements = lists.flat();
             // If HOD/ADMIN/PLACEMENT/FACULTY filters achievements by student department/branch/year
-            if (userRole !== 'STUDENT' && (deptFilter || branch || year)) {
+            if (userRole !== 'STUDENT' && (deptFilter || branch || year || userAssignedYear)) {
                 allAchievements = allAchievements.filter((ach) => {
                     const student = ach.studentId;
                     if (!student)
@@ -438,6 +443,8 @@ const globalSearch = async (req, res) => {
                     if (deptFilter && student.department !== deptFilter)
                         return false;
                     if (branch && student.branch !== branch)
+                        return false;
+                    if (userAssignedYear && student.year !== Number(userAssignedYear))
                         return false;
                     if (year && student.year !== Number(year))
                         return false;

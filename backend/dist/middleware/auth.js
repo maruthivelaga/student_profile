@@ -28,6 +28,8 @@ const protect = async (req, res, next) => {
             role: user.role,
             name: user.name,
             department: user.department,
+            empCode: user.empCode,
+            assignedYear: user.assignedYear,
         };
         next();
     }

@@ -9,6 +9,8 @@ export interface AuthenticatedRequest extends Request {
     role: 'STUDENT' | 'FACULTY' | 'HOD' | 'PLACEMENT_OFFICER' | 'ADMIN';
     name: string;
     department?: string;
+    empCode?: string;
+    assignedYear?: number;
   };
 }
 
@@ -43,6 +45,8 @@ export const protect = async (
       role: user.role as any,
       name: user.name,
       department: user.department,
+      empCode: (user as any).empCode,
+      assignedYear: (user as any).assignedYear,
     };
 
     next();

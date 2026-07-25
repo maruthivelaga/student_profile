@@ -60,12 +60,19 @@ export const getFacultyAchievements = async (req: AuthenticatedRequest, res: Res
       deptFilter = userDept;
     }
 
+    const userAssignedYear = (req.user as any)?.assignedYear;
+
     // First, resolve student IDs matching the filters if student details are searched/filtered
     let studentIds: any[] | undefined = undefined;
-    if (deptFilter || section || queryStr) {
+    if (deptFilter || section || queryStr || userAssignedYear) {
       const studentQuery: any = {};
       if (deptFilter) studentQuery.department = deptFilter;
       if (section) studentQuery.section = section;
+      if (userAssignedYear) {
+        studentQuery.year = Number(userAssignedYear);
+      } else if (academicYear) {
+        studentQuery.year = Number(academicYear);
+      }
       
       if (queryStr) {
         // Search users matching name

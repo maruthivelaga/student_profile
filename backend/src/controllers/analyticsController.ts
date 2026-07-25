@@ -145,8 +145,17 @@ export const getStudentDashboard = async (req: AuthenticatedRequest, res: Respon
 // @access  Private (Faculty, HOD, Admin)
 export const getFacultyDashboard = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
+    const assignedYear = (req.user as any)?.assignedYear;
+    const studentFilter: any = assignedYear ? { year: Number(assignedYear) } : {};
+
     // 1. Total Student Count
-    const totalStudents = await Student.countDocuments({});
+    const totalStudents = await Student.countDocuments(studentFilter);
+
+    // 3. Find at-risk students
+    const allStudents = await Student.find(studentFilter).populate('userId', 'name email').lean();
+    const studentIds = allStudents.map(s => s._id);
+
+    const pendingFilter: any = assignedYear ? { status: 'PENDING', studentId: { $in: studentIds } } : { status: 'PENDING' };
 
     // 2. Pending Verification Count
     const [
@@ -158,13 +167,13 @@ export const getFacultyDashboard = async (req: AuthenticatedRequest, res: Respon
       pendingExtraCurricularCount,
       pendingPhysicalFitnessCount,
     ] = await Promise.all([
-      Achievement.countDocuments({ status: 'PENDING' }),
-      Project.countDocuments({ status: 'PENDING' }),
-      CodingChallenge.countDocuments({ status: 'PENDING' }),
-      LeadershipActivity.countDocuments({ status: 'PENDING' }),
-      CoCurricularActivity.countDocuments({ status: 'PENDING' }),
-      ExtraCurricularActivity.countDocuments({ status: 'PENDING' }),
-      PhysicalFitnessActivity.countDocuments({ status: 'PENDING' }),
+      Achievement.countDocuments(pendingFilter),
+      Project.countDocuments(pendingFilter),
+      CodingChallenge.countDocuments(pendingFilter),
+      LeadershipActivity.countDocuments(pendingFilter),
+      CoCurricularActivity.countDocuments(pendingFilter),
+      ExtraCurricularActivity.countDocuments(pendingFilter),
+      PhysicalFitnessActivity.countDocuments(pendingFilter),
     ]);
     const pendingVerificationsCount =
       pendingAchievementsCount +
@@ -174,11 +183,6 @@ export const getFacultyDashboard = async (req: AuthenticatedRequest, res: Respon
       pendingCoCurricularCount +
       pendingExtraCurricularCount +
       pendingPhysicalFitnessCount;
-
-    // 3. Find at-risk students: Attendance < 75% or CGPA < 6.0
-    // We will aggregate records to find students who match this
-    const allStudents = await Student.find({}).populate('userId', 'name email').lean();
-    const studentIds = allStudents.map(s => s._id);
 
     // Bulk fetch all academics and attendance
     const allAcademics = await Academic.find({ studentId: { $in: studentIds } }).select('studentId sgpa activeBacklogs rGradeCount iGradeCount').lean();
@@ -3534,3 +3538,177 @@ export const getHODCgpaTrend = async (req: AuthenticatedRequest, res: Response):
     res.status(500).json({ message: error.message });
   }
 };
+
+// @desc    Get dedicated statistics and student metrics for Year Coordinators
+// @route   GET /api/analytics/year-coordinator
+// @access  Private (FACULTY, HOD, ADMIN)
+export const getYearCoordinatorStats = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ message: 'Unauthorized' });
+      return;
+    }
+
+    const currentUser = await User.findById(req.user.id);
+    const assignedYear = (currentUser as any)?.assignedYear || null;
+
+    // Determine target year (Coordinator is locked to assignedYear unless ADMIN/HOD specifies)
+    let targetYear = assignedYear;
+    if (!targetYear || req.user.role === 'ADMIN' || req.user.role === 'HOD') {
+      targetYear = req.query.year ? Number(req.query.year) : (assignedYear || 2);
+    }
+    if (![1, 2, 3, 4].includes(targetYear)) {
+      targetYear = 2;
+    }
+
+    const targetSection = req.query.section ? String(req.query.section).trim() : '';
+
+    const filter: any = { year: targetYear };
+    if (targetSection) {
+      filter.section = targetSection;
+    }
+
+    // Fetch all matching students
+    const students = await Student.find(filter).lean();
+    const studentIds = students.map(s => s._id);
+
+    // Get available sections for section dropdown filter
+    const allSections = await Student.distinct('section', { year: targetYear });
+    const sortedSections = allSections.map(s => String(s)).sort((a, b) => {
+      const na = Number(a), nb = Number(b);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      return a.localeCompare(b);
+    });
+
+    // Fetch profiles
+    const profiles = await Profile.find({ studentId: { $in: studentIds } }).lean();
+    const profileMap = new Map(profiles.map(p => [p.studentId.toString(), p]));
+
+    // Helper for achievement counts
+    const getCountMap = async (Model: any) => {
+      const counts = await Model.aggregate([
+        { $match: { studentId: { $in: studentIds } } },
+        { $group: { _id: '$studentId', count: { $sum: 1 } } }
+      ]);
+      return new Map<string, number>(counts.map((c: any) => [c._id.toString(), c.count]));
+    };
+
+    const [
+      certCounts,
+      cambCounts,
+      projCounts,
+      codeCounts,
+      leadCounts,
+      coCounts,
+      extraCounts,
+      sportsCounts,
+      actCertCounts,
+    ] = await Promise.all([
+      getCountMap(Certification),
+      getCountMap(CambridgeCertification),
+      getCountMap(Project),
+      getCountMap(CodingChallenge),
+      getCountMap(LeadershipActivity),
+      getCountMap(CoCurricularActivity),
+      getCountMap(ExtraCurricularActivity),
+      getCountMap(PhysicalFitnessActivity),
+      getCountMap(ActivityCertification),
+    ]);
+
+    let profileCompletedCount = 0;
+    let zeroAchievementCount = 0;
+    let oneAchievementCount = 0;
+    let multiAchievementCount = 0;
+
+    const studentList = students.map(s => {
+      const sId = s._id.toString();
+      const profile = profileMap.get(sId);
+      const profileCompletion = profile?.profileCompletion || 0;
+
+      const totalAchievements = (certCounts.get(sId) || 0)
+        + (cambCounts.get(sId) || 0)
+        + (projCounts.get(sId) || 0)
+        + (codeCounts.get(sId) || 0)
+        + (leadCounts.get(sId) || 0)
+        + (coCounts.get(sId) || 0)
+        + (extraCounts.get(sId) || 0)
+        + (sportsCounts.get(sId) || 0)
+        + (actCertCounts.get(sId) || 0);
+
+      const isProfileFilled = profileCompletion >= 40;
+      if (isProfileFilled) profileCompletedCount++;
+
+      if (totalAchievements === 0) {
+        zeroAchievementCount++;
+      } else if (totalAchievements === 1) {
+        oneAchievementCount++;
+      } else {
+        multiAchievementCount++;
+      }
+
+      return {
+        id: s._id,
+        rollNumber: s.rollNumber,
+        name: (s as any).name || (profile as any)?.name || s.rollNumber,
+        year: s.year,
+        section: s.section,
+        contactNumber: s.contactNumber || 'N/A',
+        department: s.department,
+        branch: s.branch,
+        profileCompletion,
+        isProfileFilled,
+        totalAchievements,
+        achievementCategoryBreakdown: {
+          certifications: certCounts.get(sId) || 0,
+          cambridge: cambCounts.get(sId) || 0,
+          projects: projCounts.get(sId) || 0,
+          codingChallenges: codeCounts.get(sId) || 0,
+          leadership: leadCounts.get(sId) || 0,
+          coCurricular: coCounts.get(sId) || 0,
+          extraCurricular: extraCounts.get(sId) || 0,
+          sports: sportsCounts.get(sId) || 0,
+        }
+      };
+    });
+
+    // Populate actual user names for students
+    const userIdsToFetch = students.map(s => s.userId).filter(Boolean);
+    const users = await User.find({ _id: { $in: userIdsToFetch } }, { name: 1 }).lean();
+    const userNameMap = new Map(users.map(u => [u._id.toString(), u.name]));
+
+    const enrichedStudentList = studentList.map(s => {
+      const originalStudent = students.find(st => st._id.toString() === s.id.toString());
+      const uName = originalStudent?.userId ? userNameMap.get(originalStudent.userId.toString()) : null;
+      return {
+        ...s,
+        name: uName || s.name,
+      };
+    });
+
+    const totalStudents = enrichedStudentList.length;
+    const avgProfileCompletion = totalStudents > 0
+      ? Number((enrichedStudentList.reduce((sum, s) => sum + s.profileCompletion, 0) / totalStudents).toFixed(1))
+      : 0;
+
+    res.status(200).json({
+      assignedYear,
+      targetYear,
+      targetSection,
+      availableSections: sortedSections,
+      summary: {
+        totalStudents,
+        avgProfileCompletion,
+        profileCompletedCount,
+        profileIncompleteCount: totalStudents - profileCompletedCount,
+        zeroAchievementCount,
+        oneAchievementCount,
+        multiAchievementCount,
+        atLeastOneAchievementCount: oneAchievementCount + multiAchievementCount,
+      },
+      students: enrichedStudentList,
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+

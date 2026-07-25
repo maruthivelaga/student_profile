@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getHODCgpaTrend = exports.getHODEnterpriseSearch = exports.getInstitutionKpiStudentProfile = exports.getInstitutionKpiStudents = exports.getInstitutionKpiDepartmentDetails = exports.getInstitutionKpiDepartments = exports.getInstitutionKpiSummary = exports.clearInstitutionKpiCache = exports.getInstitutionDrilldown = exports.getInstitutionDashboard = exports.getPlacementDashboard = exports.getHODDashboard = exports.getFacultyDashboard = exports.getStudentDashboard = void 0;
+exports.getYearCoordinatorStats = exports.getHODCgpaTrend = exports.getHODEnterpriseSearch = exports.getInstitutionKpiStudentProfile = exports.getInstitutionKpiStudents = exports.getInstitutionKpiDepartmentDetails = exports.getInstitutionKpiDepartments = exports.getInstitutionKpiSummary = exports.clearInstitutionKpiCache = exports.getInstitutionDrilldown = exports.getInstitutionDashboard = exports.getPlacementDashboard = exports.getHODDashboard = exports.getFacultyDashboard = exports.getStudentDashboard = void 0;
 const mongoose_1 = require("mongoose");
 const Student_1 = __importDefault(require("../models/Student"));
 const Academic_1 = __importDefault(require("../models/Academic"));
@@ -140,17 +140,23 @@ exports.getStudentDashboard = getStudentDashboard;
 // @access  Private (Faculty, HOD, Admin)
 const getFacultyDashboard = async (req, res) => {
     try {
+        const assignedYear = req.user?.assignedYear;
+        const studentFilter = assignedYear ? { year: Number(assignedYear) } : {};
         // 1. Total Student Count
-        const totalStudents = await Student_1.default.countDocuments({});
+        const totalStudents = await Student_1.default.countDocuments(studentFilter);
+        // 3. Find at-risk students
+        const allStudents = await Student_1.default.find(studentFilter).populate('userId', 'name email').lean();
+        const studentIds = allStudents.map(s => s._id);
+        const pendingFilter = assignedYear ? { status: 'PENDING', studentId: { $in: studentIds } } : { status: 'PENDING' };
         // 2. Pending Verification Count
         const [pendingAchievementsCount, pendingProjectsCount, pendingCodingChallengesCount, pendingLeadershipCount, pendingCoCurricularCount, pendingExtraCurricularCount, pendingPhysicalFitnessCount,] = await Promise.all([
-            Achievement_1.default.countDocuments({ status: 'PENDING' }),
-            Project_1.default.countDocuments({ status: 'PENDING' }),
-            CodingChallenge_1.default.countDocuments({ status: 'PENDING' }),
-            LeadershipActivity_1.default.countDocuments({ status: 'PENDING' }),
-            CoCurricularActivity_1.default.countDocuments({ status: 'PENDING' }),
-            ExtraCurricularActivity_1.default.countDocuments({ status: 'PENDING' }),
-            PhysicalFitnessActivity_1.default.countDocuments({ status: 'PENDING' }),
+            Achievement_1.default.countDocuments(pendingFilter),
+            Project_1.default.countDocuments(pendingFilter),
+            CodingChallenge_1.default.countDocuments(pendingFilter),
+            LeadershipActivity_1.default.countDocuments(pendingFilter),
+            CoCurricularActivity_1.default.countDocuments(pendingFilter),
+            ExtraCurricularActivity_1.default.countDocuments(pendingFilter),
+            PhysicalFitnessActivity_1.default.countDocuments(pendingFilter),
         ]);
         const pendingVerificationsCount = pendingAchievementsCount +
             pendingProjectsCount +
@@ -159,10 +165,6 @@ const getFacultyDashboard = async (req, res) => {
             pendingCoCurricularCount +
             pendingExtraCurricularCount +
             pendingPhysicalFitnessCount;
-        // 3. Find at-risk students: Attendance < 75% or CGPA < 6.0
-        // We will aggregate records to find students who match this
-        const allStudents = await Student_1.default.find({}).populate('userId', 'name email').lean();
-        const studentIds = allStudents.map(s => s._id);
         // Bulk fetch all academics and attendance
         const allAcademics = await Academic_1.default.find({ studentId: { $in: studentIds } }).select('studentId sgpa activeBacklogs rGradeCount iGradeCount').lean();
         const allAttendance = await Attendance_1.default.find({ studentId: { $in: studentIds } }).select('studentId attended total').lean();
@@ -3405,3 +3407,152 @@ const getHODCgpaTrend = async (req, res) => {
     }
 };
 exports.getHODCgpaTrend = getHODCgpaTrend;
+// @desc    Get dedicated statistics and student metrics for Year Coordinators
+// @route   GET /api/analytics/year-coordinator
+// @access  Private (FACULTY, HOD, ADMIN)
+const getYearCoordinatorStats = async (req, res) => {
+    try {
+        if (!req.user) {
+            res.status(401).json({ message: 'Unauthorized' });
+            return;
+        }
+        const currentUser = await User_1.default.findById(req.user.id);
+        const assignedYear = currentUser?.assignedYear || null;
+        // Determine target year (Coordinator is locked to assignedYear unless ADMIN/HOD specifies)
+        let targetYear = assignedYear;
+        if (!targetYear || req.user.role === 'ADMIN' || req.user.role === 'HOD') {
+            targetYear = req.query.year ? Number(req.query.year) : (assignedYear || 2);
+        }
+        if (![1, 2, 3, 4].includes(targetYear)) {
+            targetYear = 2;
+        }
+        const targetSection = req.query.section ? String(req.query.section).trim() : '';
+        const filter = { year: targetYear };
+        if (targetSection) {
+            filter.section = targetSection;
+        }
+        // Fetch all matching students
+        const students = await Student_1.default.find(filter).lean();
+        const studentIds = students.map(s => s._id);
+        // Get available sections for section dropdown filter
+        const allSections = await Student_1.default.distinct('section', { year: targetYear });
+        const sortedSections = allSections.map(s => String(s)).sort((a, b) => {
+            const na = Number(a), nb = Number(b);
+            if (!isNaN(na) && !isNaN(nb))
+                return na - nb;
+            return a.localeCompare(b);
+        });
+        // Fetch profiles
+        const profiles = await Profile_1.default.find({ studentId: { $in: studentIds } }).lean();
+        const profileMap = new Map(profiles.map(p => [p.studentId.toString(), p]));
+        // Helper for achievement counts
+        const getCountMap = async (Model) => {
+            const counts = await Model.aggregate([
+                { $match: { studentId: { $in: studentIds } } },
+                { $group: { _id: '$studentId', count: { $sum: 1 } } }
+            ]);
+            return new Map(counts.map((c) => [c._id.toString(), c.count]));
+        };
+        const [certCounts, cambCounts, projCounts, codeCounts, leadCounts, coCounts, extraCounts, sportsCounts, actCertCounts,] = await Promise.all([
+            getCountMap(Certification_1.default),
+            getCountMap(CambridgeCertification_1.default),
+            getCountMap(Project_1.default),
+            getCountMap(CodingChallenge_1.default),
+            getCountMap(LeadershipActivity_1.default),
+            getCountMap(CoCurricularActivity_1.default),
+            getCountMap(ExtraCurricularActivity_1.default),
+            getCountMap(PhysicalFitnessActivity_1.default),
+            getCountMap(ActivityCertification_1.default),
+        ]);
+        let profileCompletedCount = 0;
+        let zeroAchievementCount = 0;
+        let oneAchievementCount = 0;
+        let multiAchievementCount = 0;
+        const studentList = students.map(s => {
+            const sId = s._id.toString();
+            const profile = profileMap.get(sId);
+            const profileCompletion = profile?.profileCompletion || 0;
+            const totalAchievements = (certCounts.get(sId) || 0)
+                + (cambCounts.get(sId) || 0)
+                + (projCounts.get(sId) || 0)
+                + (codeCounts.get(sId) || 0)
+                + (leadCounts.get(sId) || 0)
+                + (coCounts.get(sId) || 0)
+                + (extraCounts.get(sId) || 0)
+                + (sportsCounts.get(sId) || 0)
+                + (actCertCounts.get(sId) || 0);
+            const isProfileFilled = profileCompletion >= 40;
+            if (isProfileFilled)
+                profileCompletedCount++;
+            if (totalAchievements === 0) {
+                zeroAchievementCount++;
+            }
+            else if (totalAchievements === 1) {
+                oneAchievementCount++;
+            }
+            else {
+                multiAchievementCount++;
+            }
+            return {
+                id: s._id,
+                rollNumber: s.rollNumber,
+                name: s.name || profile?.name || s.rollNumber,
+                year: s.year,
+                section: s.section,
+                contactNumber: s.contactNumber || 'N/A',
+                department: s.department,
+                branch: s.branch,
+                profileCompletion,
+                isProfileFilled,
+                totalAchievements,
+                achievementCategoryBreakdown: {
+                    certifications: certCounts.get(sId) || 0,
+                    cambridge: cambCounts.get(sId) || 0,
+                    projects: projCounts.get(sId) || 0,
+                    codingChallenges: codeCounts.get(sId) || 0,
+                    leadership: leadCounts.get(sId) || 0,
+                    coCurricular: coCounts.get(sId) || 0,
+                    extraCurricular: extraCounts.get(sId) || 0,
+                    sports: sportsCounts.get(sId) || 0,
+                }
+            };
+        });
+        // Populate actual user names for students
+        const userIdsToFetch = students.map(s => s.userId).filter(Boolean);
+        const users = await User_1.default.find({ _id: { $in: userIdsToFetch } }, { name: 1 }).lean();
+        const userNameMap = new Map(users.map(u => [u._id.toString(), u.name]));
+        const enrichedStudentList = studentList.map(s => {
+            const originalStudent = students.find(st => st._id.toString() === s.id.toString());
+            const uName = originalStudent?.userId ? userNameMap.get(originalStudent.userId.toString()) : null;
+            return {
+                ...s,
+                name: uName || s.name,
+            };
+        });
+        const totalStudents = enrichedStudentList.length;
+        const avgProfileCompletion = totalStudents > 0
+            ? Number((enrichedStudentList.reduce((sum, s) => sum + s.profileCompletion, 0) / totalStudents).toFixed(1))
+            : 0;
+        res.status(200).json({
+            assignedYear,
+            targetYear,
+            targetSection,
+            availableSections: sortedSections,
+            summary: {
+                totalStudents,
+                avgProfileCompletion,
+                profileCompletedCount,
+                profileIncompleteCount: totalStudents - profileCompletedCount,
+                zeroAchievementCount,
+                oneAchievementCount,
+                multiAchievementCount,
+                atLeastOneAchievementCount: oneAchievementCount + multiAchievementCount,
+            },
+            students: enrichedStudentList,
+        });
+    }
+    catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+exports.getYearCoordinatorStats = getYearCoordinatorStats;

@@ -4,6 +4,7 @@ const express_1 = require("express");
 const analyticsController_1 = require("../controllers/analyticsController");
 const auth_1 = require("../middleware/auth");
 const router = (0, express_1.Router)();
+router.get('/year-coordinator', auth_1.protect, (0, auth_1.restrictTo)('FACULTY', 'HOD', 'ADMIN'), analyticsController_1.getYearCoordinatorStats);
 router.get('/student/dashboard', auth_1.protect, (0, auth_1.restrictTo)('STUDENT'), analyticsController_1.getStudentDashboard);
 router.get('/faculty/dashboard', auth_1.protect, (0, auth_1.restrictTo)('FACULTY', 'HOD', 'ADMIN'), analyticsController_1.getFacultyDashboard);
 router.get('/hod/dashboard', auth_1.protect, (0, auth_1.restrictTo)('HOD', 'ADMIN'), analyticsController_1.getHODDashboard);

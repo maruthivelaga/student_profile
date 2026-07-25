@@ -13,6 +13,8 @@ const FacultyDashboard = lazy(() => import('./pages/FacultyDashboard'));
 const HODDashboard = lazy(() => import('./pages/HODDashboard'));
 const PlacementDashboard = lazy(() => import('./pages/PlacementDashboard'));
 const InstitutionDashboard = lazy(() => import('./pages/InstitutionDashboard'));
+const YearCoordinatorDashboard = lazy(() => import('./pages/YearCoordinatorDashboard'));
+const YearCoordinatorLogin = lazy(() => import('./pages/YearCoordinatorLogin'));
 const Search = lazy(() => import('./pages/Search'));
 
 export const App: React.FC = () => {
@@ -20,6 +22,8 @@ export const App: React.FC = () => {
     <Suspense fallback={<PageSkeleton />}>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/year_co-ordinator" element={<YearCoordinatorLogin />} />
+        <Route path="/year-coordinator" element={<YearCoordinatorLogin />} />
 
         {/* Role dashboard redirection router */}
         <Route
@@ -52,6 +56,14 @@ export const App: React.FC = () => {
             element={
               <ProtectedRoute allowedRoles={['STUDENT']}>
                 <StudentProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/coordinator/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['FACULTY', 'HOD', 'ADMIN']}>
+                <YearCoordinatorDashboard />
               </ProtectedRoute>
             }
           />

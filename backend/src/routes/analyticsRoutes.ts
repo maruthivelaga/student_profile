@@ -13,11 +13,13 @@ import {
   getInstitutionKpiDepartmentDetails,
   getInstitutionKpiStudents,
   getInstitutionKpiStudentProfile,
+  getYearCoordinatorStats,
 } from '../controllers/analyticsController';
 import { protect, restrictTo } from '../middleware/auth';
 
 const router = Router();
 
+router.get('/year-coordinator', protect, restrictTo('FACULTY', 'HOD', 'ADMIN'), getYearCoordinatorStats);
 router.get('/student/dashboard', protect, restrictTo('STUDENT'), getStudentDashboard);
 router.get('/faculty/dashboard', protect, restrictTo('FACULTY', 'HOD', 'ADMIN'), getFacultyDashboard);
 router.get('/hod/dashboard', protect, restrictTo('HOD', 'ADMIN'), getHODDashboard);

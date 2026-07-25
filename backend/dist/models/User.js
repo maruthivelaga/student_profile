@@ -37,6 +37,15 @@ const userSchema = new mongoose_1.Schema({
         type: Boolean,
         default: false,
     },
+    empCode: {
+        type: String,
+        trim: true,
+        default: '',
+    },
+    assignedYear: {
+        type: Number,
+        default: null,
+    },
 }, {
     timestamps: true,
 });

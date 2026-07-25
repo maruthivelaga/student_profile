@@ -128,7 +128,16 @@ export const getStudentExtraCurriculars = async (req: AuthenticatedRequest, res:
 
 export const getPendingExtraCurriculars = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const activities = await ExtraCurricularActivity.find({ status: 'PENDING' })
+    const assignedYear = (req.user as any)?.assignedYear;
+    let filter: any = { status: 'PENDING' };
+
+    if (assignedYear) {
+      const yearStudents = await Student.find({ year: Number(assignedYear) }).select('_id').lean();
+      const yearStudentIds = yearStudents.map(s => s._id);
+      filter.studentId = { $in: yearStudentIds };
+    }
+
+    const activities = await ExtraCurricularActivity.find(filter)
       .populate({
         path: 'studentId',
         populate: { path: 'userId', select: 'name email' }

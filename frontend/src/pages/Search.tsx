@@ -54,11 +54,14 @@ export const Search: React.FC = () => {
 
   // Advanced Filters
   const [department, setDepartment] = useState(user?.role === 'HOD' ? (user?.department || 'ALL') : 'ALL');
-  const [year, setYear] = useState('ALL');
+  const [year, setYear] = useState((user as any)?.assignedYear ? String((user as any).assignedYear) : 'ALL');
   const [verificationStatus, setVerificationStatus] = useState('ALL');
   const [achievementType, setAchievementType] = useState('ALL');
 
   useEffect(() => {
+    if ((user as any)?.assignedYear) {
+      setYear(String((user as any).assignedYear));
+    }
     if (user?.role === 'HOD' && user?.department) {
       setDepartment(user.department);
     }
@@ -99,8 +102,8 @@ export const Search: React.FC = () => {
 
   const handleResetFilters = () => {
     setQuery('');
-    setDepartment('ALL');
-    setYear('ALL');
+    setDepartment(user?.role === 'HOD' ? (user?.department || 'ALL') : 'ALL');
+    setYear((user as any)?.assignedYear ? String((user as any).assignedYear) : 'ALL');
     setVerificationStatus('ALL');
     setAchievementType('ALL');
   };
@@ -282,13 +285,22 @@ export const Search: React.FC = () => {
                   <select
                     value={year}
                     onChange={(e) => setYear(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:border-primary"
+                    disabled={!!(user as any)?.assignedYear}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 disabled:opacity-75 disabled:cursor-not-allowed focus:outline-none focus:border-primary font-semibold"
                   >
-                    <option value="ALL">All Years</option>
-                    <option value="1">1st Year</option>
-                    <option value="2">2nd Year</option>
-                    <option value="3">3rd Year</option>
-                    <option value="4">4th Year</option>
+                    {(user as any)?.assignedYear ? (
+                      <option value={String((user as any).assignedYear)}>
+                        {(user as any).assignedYear === 1 ? '1st' : (user as any).assignedYear === 2 ? '2nd' : (user as any).assignedYear === 3 ? '3rd' : '4th'} Year (Assigned Scope Only)
+                      </option>
+                    ) : (
+                      <>
+                        <option value="ALL">All Years</option>
+                        <option value="1">1st Year</option>
+                        <option value="2">2nd Year</option>
+                        <option value="3">3rd Year</option>
+                        <option value="4">4th Year</option>
+                      </>
+                    )}
                   </select>
                 </div>
               </>

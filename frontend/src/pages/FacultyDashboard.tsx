@@ -6,7 +6,6 @@ import { motion } from 'framer-motion';
 import {
   CheckSquare,
   AlertTriangle,
-  FileSpreadsheet,
   Check,
   X,
   FileText,
@@ -305,11 +304,6 @@ export const FacultyDashboard: React.FC = () => {
   const [sportsVerifying, setSportsVerifying] = useState(false);
   const [sportsActionMsg, setSportsActionMsg] = useState('');
   const [showSportsRejectRemarks, setShowSportsRejectRemarks] = useState(false);
-
-  // Bulk uploads states
-  const [attendanceJson, setAttendanceJson] = useState('');
-  const [marksJson, setMarksJson] = useState('');
-  const [bulkMsg, setBulkMsg] = useState('');
 
   const loadData = async (isInitial = false) => {
     try {
@@ -925,63 +919,6 @@ export const FacultyDashboard: React.FC = () => {
     }
   };
 
-  const handleBulkAttendance = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBulkMsg('');
-    try {
-      const records = JSON.parse(attendanceJson);
-      const res = await apiFetch('/academics/upload-attendance', {
-        method: 'POST',
-        bodyData: { attendanceRecords: records },
-      });
-      setBulkMsg(`✅ Success: ${res.message}`);
-      setAttendanceJson('');
-      loadData();
-    } catch (err: any) {
-      setBulkMsg(`❌ Failed: ${err.message}. Ensure valid JSON format.`);
-    }
-  };
-
-  const handleBulkMarks = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBulkMsg('');
-    try {
-      const records = JSON.parse(marksJson);
-      const res = await apiFetch('/academics/upload-marks', {
-        method: 'POST',
-        bodyData: { marksRecords: records },
-      });
-      setBulkMsg(`✅ Success: ${res.message}`);
-      setMarksJson('');
-      loadData();
-    } catch (err: any) {
-      setBulkMsg(`❌ Failed: ${err.message}. Ensure valid JSON format.`);
-    }
-  };
-
-  const handleQuickSeedAttendance = () => {
-    const mock = [
-      { rollNumber: '21CSE01', semester: 5, subjectCode: 'CS301', subjectName: 'Database Management Systems', attended: 38, total: 40 },
-      { rollNumber: '21ECE04', semester: 5, subjectCode: 'EC301', subjectName: 'Signals and Systems', attended: 26, total: 40 }
-    ];
-    setAttendanceJson(JSON.stringify(mock, null, 2));
-  };
-
-  const handleQuickSeedMarks = () => {
-    const mock = [
-      {
-        rollNumber: '21CSE01',
-        semester: 5,
-        sgpa: 9.6,
-        subjects: [
-          { code: 'CS301', name: 'Database Management Systems', internalMarks: 29, externalMarks: 67, totalMarks: 96, grade: 'O' }
-        ],
-        activeBacklogs: 0
-      }
-    ];
-    setMarksJson(JSON.stringify(mock, null, 2));
-  };
-
   if (loading && !dashboardData) {
     return <PageSkeleton />;
   }
@@ -1270,75 +1207,6 @@ export const FacultyDashboard: React.FC = () => {
                     </tbody>
                   </table>
                 )}
-              </div>
-            </div>
-
-            {/* Bulk Upload Section */}
-            <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-5">
-              <h3 className="text-xs font-bold text-slate-805 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
-                <FileSpreadsheet className="h-4.5 w-4.5 text-primary" /> Institutional Registry (Bulk Uploads)
-              </h3>
-
-              {bulkMsg && (
-                <div className="p-3 bg-slate-50 border border-border text-xs text-primary rounded-xl font-semibold">
-                  {bulkMsg}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {/* Bulk Attendance */}
-                <form onSubmit={handleBulkAttendance} className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-bold text-slate-605">Bulk Attendance (JSON)</span>
-                    <button
-                      type="button"
-                      onClick={handleQuickSeedAttendance}
-                      className="text-[10px] text-primary hover:underline font-semibold"
-                    >
-                      Demo Template
-                    </button>
-                  </div>
-                  <textarea
-                    value={attendanceJson}
-                    onChange={(e) => setAttendanceJson(e.target.value)}
-                    placeholder="Paste attendance JSON arrays..."
-                    className="w-full p-3 bg-slate-50 border border-border rounded-xl text-[10px] font-mono focus:outline-none text-slate-705"
-                    rows={4}
-                  />
-                  <button
-                    type="submit"
-                    className="w-full py-2 bg-primary hover:bg-primary/95 text-white font-semibold text-xs rounded-xl"
-                  >
-                    Process Attendance
-                  </button>
-                </form>
-
-                {/* Bulk Marks */}
-                <form onSubmit={handleBulkMarks} className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs font-bold text-slate-605">Bulk Grades (JSON)</span>
-                    <button
-                      type="button"
-                      onClick={handleQuickSeedMarks}
-                      className="text-[10px] text-primary hover:underline font-semibold"
-                    >
-                      Demo Template
-                    </button>
-                  </div>
-                  <textarea
-                    value={marksJson}
-                    onChange={(e) => setMarksJson(e.target.value)}
-                    placeholder="Paste marks JSON arrays..."
-                    className="w-full p-3 bg-slate-50 border border-border rounded-xl text-[10px] font-mono focus:outline-none text-slate-705"
-                    rows={4}
-                  />
-                  <button
-                    type="submit"
-                    className="w-full py-2 bg-primary hover:bg-primary/95 text-white font-semibold text-xs rounded-xl"
-                  >
-                    Process Grades
-                  </button>
-                </form>
               </div>
             </div>
           </div>

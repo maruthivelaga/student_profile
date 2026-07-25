@@ -38,7 +38,6 @@ export const Login: React.FC = () => {
     }
   };
 
-
   return (
     <div className="bg-slate-50 flex min-h-screen items-center justify-center p-4 relative overflow-hidden">
       {/* Decorative Background Glows */}
@@ -71,16 +70,16 @@ export const Login: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-600">Email Address</label>
+            <label className="text-xs font-semibold text-slate-600">Email Address / Roll No</label>
             <div className="relative">
               <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
               <input
-                type="email"
+                type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all placeholder:text-slate-400"
-                placeholder=""
+                placeholder="e.g. Reg.no@gmail.com"
               />
             </div>
           </div>
@@ -114,10 +113,6 @@ export const Login: React.FC = () => {
             )}
           </button>
         </form>
-
-
-
-
       </motion.div>
     </div>
   );

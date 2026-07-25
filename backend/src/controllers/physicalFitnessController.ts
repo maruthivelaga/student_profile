@@ -203,7 +203,16 @@ export const deletePhysicalFitnessActivity = async (req: AuthenticatedRequest, r
 // @access  Private (Faculty/HOD/Admin)
 export const getPendingPhysicalFitnessActivities = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const activities = await PhysicalFitnessActivity.find({ status: 'PENDING' } as any)
+    const assignedYear = (req.user as any)?.assignedYear;
+    let filter: any = { status: 'PENDING' };
+
+    if (assignedYear) {
+      const yearStudents = await Student.find({ year: Number(assignedYear) }).select('_id').lean();
+      const yearStudentIds = yearStudents.map(s => s._id);
+      filter.studentId = { $in: yearStudentIds };
+    }
+
+    const activities = await PhysicalFitnessActivity.find(filter)
       .populate({
         path: 'studentId',
         populate: { path: 'userId', select: 'name email' },

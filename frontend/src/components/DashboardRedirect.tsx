@@ -18,7 +18,11 @@ export const DashboardRedirect: React.FC = () => {
         navigate('/student/dashboard', { replace: true });
         break;
       case 'FACULTY':
-        navigate('/faculty/dashboard', { replace: true });
+        if ((user as any)?.assignedYear) {
+          navigate('/coordinator/dashboard', { replace: true });
+        } else {
+          navigate('/faculty/dashboard', { replace: true });
+        }
         break;
       case 'HOD':
         navigate('/hod/dashboard', { replace: true });

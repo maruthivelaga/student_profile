@@ -122,7 +122,16 @@ export const getStudentCambridgeCerts = async (req: AuthenticatedRequest, res: R
 // @access  Private (Faculty, HOD, Admin)
 export const getPendingCambridgeCerts = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const certifications = await CambridgeCertification.find({ status: 'PENDING' } as any)
+    const assignedYear = (req.user as any)?.assignedYear;
+    let filter: any = { status: 'PENDING' };
+
+    if (assignedYear) {
+      const yearStudents = await Student.find({ year: Number(assignedYear) }).select('_id').lean();
+      const yearStudentIds = yearStudents.map(s => s._id);
+      filter.studentId = { $in: yearStudentIds };
+    }
+
+    const certifications = await CambridgeCertification.find(filter)
       .populate({
         path: 'studentId',
         populate: { path: 'userId', select: 'name email' },

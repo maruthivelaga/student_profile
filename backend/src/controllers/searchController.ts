@@ -60,6 +60,7 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
     } = req.query;
 
     const userRole = req.user.role;
+    const userAssignedYear = (req.user as any)?.assignedYear;
     const queryStr = String(q).trim();
 
     let deptFilter = department ? String(department) : undefined;
@@ -92,7 +93,11 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
       } else {
         if (deptFilter) studentFilter.department = deptFilter;
         if (branch) studentFilter.branch = branch;
-        if (year) studentFilter.year = Number(year);
+        if (userAssignedYear) {
+          studentFilter.year = Number(userAssignedYear);
+        } else if (year) {
+          studentFilter.year = Number(year);
+        }
         if (queryStr) {
           // Also match roll number
           studentFilter.$or = [
@@ -504,12 +509,13 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
       let allAchievements = lists.flat();
 
       // If HOD/ADMIN/PLACEMENT/FACULTY filters achievements by student department/branch/year
-      if (userRole !== 'STUDENT' && (deptFilter || branch || year)) {
+      if (userRole !== 'STUDENT' && (deptFilter || branch || year || userAssignedYear)) {
         allAchievements = allAchievements.filter((ach: any) => {
           const student = ach.studentId;
           if (!student) return false;
           if (deptFilter && student.department !== deptFilter) return false;
           if (branch && student.branch !== branch) return false;
+          if (userAssignedYear && student.year !== Number(userAssignedYear)) return false;
           if (year && student.year !== Number(year)) return false;
           return true;
         });

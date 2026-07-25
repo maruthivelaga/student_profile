@@ -126,8 +126,10 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
     // Student login identifiers are stored in lowercase. Normalizing here also
     // keeps the existing staff login flow case-insensitive without changing it.
     const normalizedEmail = String(email).trim().toLowerCase();
+    const rawInput = String(email).trim();
     debug(`Email received: ${normalizedEmail}`);
     const user = await User.findOne({ email: normalizedEmail })
+      || await User.findOne({ empCode: rawInput })
       || await User.findOne({ email: { $regex: `^${escapeRegex(normalizedEmail)}$`, $options: 'i' } });
     debug(`User found: ${user ? 'YES' : 'NO'}`);
     if (!user) {
@@ -169,6 +171,8 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
         email: user.email,
         role: user.role,
         department: user.department,
+        empCode: (user as any).empCode || '',
+        assignedYear: (user as any).assignedYear || null,
         isProfileSetup: user.isProfileSetup,
       },
       studentInfo: studentInfo ? {

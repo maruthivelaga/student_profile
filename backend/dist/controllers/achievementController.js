@@ -261,8 +261,14 @@ exports.getStudentAchievements = getStudentAchievements;
 // @access  Private (Faculty, HOD, Admin)
 const getPendingAchievements = async (req, res) => {
     try {
-        // Populate student and user information
-        const achievements = await Achievement_1.default.find({ status: { $in: ['PENDING', 'UNDER_REVIEW'] } })
+        const assignedYear = req.user?.assignedYear;
+        let filter = { status: { $in: ['PENDING', 'UNDER_REVIEW'] } };
+        if (assignedYear) {
+            const yearStudents = await Student_1.default.find({ year: Number(assignedYear) }).select('_id').lean();
+            const yearStudentIds = yearStudents.map(s => s._id);
+            filter.studentId = { $in: yearStudentIds };
+        }
+        const achievements = await Achievement_1.default.find(filter)
             .populate({
             path: 'studentId',
             populate: { path: 'userId', select: 'name email' },
