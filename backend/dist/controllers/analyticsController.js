@@ -1951,13 +1951,13 @@ const getMetricRanges = (metric) => {
         case 'backlogs':
             return ['No Backlogs', '1 Backlog', '2 Backlogs', '3+ Critical'];
         case 'certifications':
-            return ['5+ Certifications', '3-4', '1-2', '0'];
+            return ['Uploaded (At Least 1)', '5+ Certifications', '3-4 Certifications', '1-2 Certifications', 'Not Uploaded (0 Certifications)'];
         case 'internships':
-            return ['Paid', 'Unpaid', 'Virtual', 'Onsite', 'None'];
+            return ['Uploaded (At Least 1)', 'Paid', 'Unpaid', 'Virtual', 'Onsite', 'Not Uploaded (0 Internships)'];
         case 'projects':
-            return ['Minor', 'Major', 'Research', 'Industry', 'None'];
+            return ['Uploaded (At Least 1)', 'Major Projects', 'Minor Projects', 'Research / Industry', 'Not Uploaded (0 Projects)'];
         case 'coding':
-            return ['LeetCode', 'CodeChef', 'HackerRank', 'GitHub', 'None'];
+            return ['Uploaded (At Least 1)', 'LeetCode', 'CodeChef', 'HackerRank', 'GitHub', 'Not Uploaded (0 Profiles)'];
         case 'placementDashboard':
             return ['Eligible Students', 'Placed Students', 'Multiple Offers'];
         case 'risk':
@@ -1967,11 +1967,34 @@ const getMetricRanges = (metric) => {
         case 'extracurricular':
         case 'cocurricular':
         case 'sports':
-            return ['National / International', 'State / Zonal', 'Inter-University', 'Institute Level', 'Department Level', 'None'];
+            return [
+                'Uploaded (At Least 1 Submission)',
+                'National / International',
+                'State / Zonal / District',
+                'Inter-University',
+                'Institute / Campus Level',
+                'Department / Event Level',
+                'Other Submissions',
+                'Not Uploaded (0 Submissions)'
+            ];
         case 'managerial':
-            return ['Club Lead / President', 'Event Coordinator', 'Core Member', 'Participant', 'None'];
+            return [
+                'Uploaded (At Least 1 Submission)',
+                'Club Lead / President',
+                'Event Coordinator',
+                'Core Member',
+                'Participant',
+                'Not Uploaded (0 Submissions)'
+            ];
         case 'nss':
-            return ['NSS Volunteer', 'NCC Cadet', 'Special Camp', 'Blood Donation', 'None'];
+            return [
+                'Uploaded (At Least 1 Submission)',
+                'NSS Volunteer',
+                'NCC Cadet',
+                'Special Camp',
+                'Blood Donation',
+                'Not Uploaded (0 Submissions)'
+            ];
         default:
             return [];
     }
@@ -2257,26 +2280,76 @@ const getInstitutionDrilldown = async (req, res) => {
                     return backlogs >= 3;
             }
             if (metricStr === 'certifications') {
-                const certs = value.certificationsCount;
-                if (targetRange === '5+ Certifications')
-                    return certs >= 5;
-                if (targetRange === '3-4')
-                    return certs >= 3 && certs <= 4;
-                if (targetRange === '1-2')
-                    return certs >= 1 && certs <= 2;
-                if (targetRange === '0')
-                    return certs === 0;
+                const sId = student._id.toString();
+                const dedicatedCerts = certificationsMap.get(sId) || [];
+                const achCerts = (achievementsMap.get(sId) || []).filter(a => String(a.type).toUpperCase() === 'CERTIFICATION');
+                const totalCertsCount = dedicatedCerts.length + achCerts.length;
+                if (targetRange.includes('Uploaded'))
+                    return totalCertsCount > 0;
+                if (targetRange.includes('Not Uploaded') || targetRange === '0')
+                    return totalCertsCount === 0;
+                if (targetRange.startsWith('5+'))
+                    return totalCertsCount >= 5;
+                if (targetRange.startsWith('3-4'))
+                    return totalCertsCount >= 3 && totalCertsCount <= 4;
+                if (targetRange.startsWith('1-2'))
+                    return totalCertsCount >= 1 && totalCertsCount <= 2;
             }
             if (metricStr === 'internships') {
-                return value.internshipType === targetRange;
+                const sId = student._id.toString();
+                const internships = (achievementsMap.get(sId) || []).filter(a => String(a.type).toUpperCase() === 'INTERNSHIP');
+                if (targetRange.includes('Uploaded'))
+                    return internships.length > 0;
+                if (targetRange.includes('Not Uploaded') || targetRange === 'None')
+                    return internships.length === 0;
+                if (internships.length === 0)
+                    return false;
+                const text = `${internships[0].title || ''} ${internships[0].description || ''}`.toLowerCase();
+                if (targetRange === 'Paid')
+                    return text.includes('paid');
+                if (targetRange === 'Unpaid')
+                    return text.includes('unpaid') || !text.includes('paid');
+                if (targetRange === 'Virtual')
+                    return text.includes('virtual') || text.includes('remote');
+                if (targetRange === 'Onsite')
+                    return text.includes('onsite') || text.includes('office');
             }
             if (metricStr === 'projects') {
-                return value.projectType === targetRange;
+                const sId = student._id.toString();
+                const dedicatedProjs = projectsMap.get(sId) || [];
+                const achProjs = (achievementsMap.get(sId) || []).filter(a => String(a.type).toUpperCase() === 'PROJECT');
+                const totalProjsCount = dedicatedProjs.length + achProjs.length;
+                if (targetRange.includes('Uploaded'))
+                    return totalProjsCount > 0;
+                if (targetRange.includes('Not Uploaded') || targetRange === 'None')
+                    return totalProjsCount === 0;
+                if (totalProjsCount === 0)
+                    return false;
+                const allProjsText = [...dedicatedProjs, ...achProjs].map(p => `${p.title || ''} ${p.description || ''}`).join(' ').toLowerCase();
+                if (targetRange.includes('Major'))
+                    return allProjsText.includes('major');
+                if (targetRange.includes('Minor'))
+                    return allProjsText.includes('minor');
+                if (targetRange.includes('Research'))
+                    return allProjsText.includes('research') || allProjsText.includes('industry');
             }
             if (metricStr === 'coding') {
-                if (targetRange === 'None')
-                    return value.codingPlatformsList.length === 0;
-                return value.codingPlatformsList.includes(targetRange);
+                const sId = student._id.toString();
+                const profile = profilesMap.get(sId);
+                const codingPlatformsList = [];
+                if (profile?.profiles?.leetcode)
+                    codingPlatformsList.push('LeetCode');
+                if (profile?.profiles?.codechef)
+                    codingPlatformsList.push('CodeChef');
+                if (profile?.profiles?.hackerrank)
+                    codingPlatformsList.push('HackerRank');
+                if (profile?.profiles?.github)
+                    codingPlatformsList.push('GitHub');
+                if (targetRange.includes('Uploaded'))
+                    return codingPlatformsList.length > 0;
+                if (targetRange.includes('Not Uploaded') || targetRange === 'None')
+                    return codingPlatformsList.length === 0;
+                return codingPlatformsList.includes(targetRange);
             }
             if (metricStr === 'placementDashboard') {
                 if (targetRange === 'Eligible Students')
@@ -2300,10 +2373,10 @@ const getInstitutionDrilldown = async (req, res) => {
             }
             if (metricStr === 'higherStudies') {
                 const sId = student._id.toString();
-                const approvedCerts = (certificationsMap.get(sId) || []).filter(c => ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()));
-                const matched = approvedCerts.some(c => String(c.title || c.issuer || '').match(new RegExp(targetRange, 'i')));
+                const approvedCerts = certificationsMap.get(sId) || [];
+                const matched = approvedCerts.some(c => String(c.title || c.issuer || c.certificateName || '').match(new RegExp(targetRange, 'i')));
                 if (targetRange === 'None') {
-                    return !approvedCerts.some(c => String(c.title || c.issuer || '').match(/gre|ielts|toefl|gate/i));
+                    return !approvedCerts.some(c => String(c.title || c.issuer || c.certificateName || '').match(/gre|ielts|toefl|gate/i));
                 }
                 return matched;
             }
@@ -2320,66 +2393,86 @@ const getInstitutionDrilldown = async (req, res) => {
                 else if (metricStr === 'managerial')
                     dedicatedItems = leadershipMap.get(sId) || [];
                 const typeMap = {
-                    extracurricular: 'EXTRA_CURRICULAR',
-                    cocurricular: 'CO_CURRICULAR',
-                    sports: 'SPORTS',
-                    managerial: 'MANAGERIAL',
-                    nss: 'NSS_NCC'
+                    extracurricular: ['EXTRA_CURRICULAR', 'SPORTS', 'CLUB', 'CULTURE', 'HACKATHON', 'WORKSHOP', 'COMPETITION', 'OTHER'],
+                    cocurricular: ['CO_CURRICULAR', 'WORKSHOP', 'HACKATHON', 'COMPETITION', 'PAPER', 'SEMINAR', 'PROJECT'],
+                    sports: ['SPORTS', 'PHYSICAL_FITNESS'],
+                    managerial: ['LEADERSHIP', 'MANAGERIAL', 'CLUB'],
+                    nss: ['NSS_NCC', 'NSS', 'NCC']
                 };
-                const targetType = typeMap[metricStr];
-                const matchedAchs = studentAch.filter(a => {
-                    const typeMatch = (a.type === targetType || a.category === targetType);
-                    const statusMatch = ['APPROVED', 'VERIFIED'].includes(String(a.status || '').toUpperCase());
-                    return typeMatch && statusMatch;
-                });
+                const targetTypes = typeMap[metricStr] || [];
+                const matchedAchs = studentAch.filter(a => targetTypes.includes(String(a.type || a.category || '').toUpperCase()));
                 const allStudentItems = [
-                    ...dedicatedItems.filter(item => ['APPROVED', 'VERIFIED'].includes(String(item.status || '').toUpperCase())),
+                    ...dedicatedItems,
                     ...matchedAchs,
                 ];
-                if (targetRange === 'None') {
+                // 1. Check Uploaded vs Not Uploaded
+                if (targetRange.includes('Uploaded') || targetRange === 'Uploaded (At Least 1 Submission)') {
+                    return allStudentItems.length > 0;
+                }
+                if (targetRange.includes('Not Uploaded') || targetRange === 'None') {
                     return allStudentItems.length === 0;
                 }
                 if (allStudentItems.length === 0)
                     return false;
-                return allStudentItems.some(a => {
-                    const combined = `${a.title || a.activityName || ''} ${a.level || a.category || ''} ${a.description || ''} ${a.role || ''}`.toLowerCase();
-                    if (targetRange === 'National / International') {
-                        return combined.includes('national') || combined.includes('international');
-                    }
-                    if (targetRange === 'State / Zonal') {
-                        return combined.includes('state') || combined.includes('zonal') || combined.includes('district');
-                    }
-                    if (targetRange === 'Inter-University') {
-                        return combined.includes('inter-university') || combined.includes('inter university') || combined.includes('university');
-                    }
-                    if (targetRange === 'Institute Level') {
-                        return combined.includes('institute') || combined.includes('college') || combined.includes('campus');
-                    }
-                    if (targetRange === 'Department Level') {
-                        return combined.includes('department') || combined.includes('dept') || combined.includes('branch');
-                    }
-                    if (targetRange === 'Club Lead / President') {
-                        return combined.includes('lead') || combined.includes('president') || combined.includes('head');
-                    }
-                    if (targetRange === 'Event Coordinator') {
-                        return combined.includes('coordinator') || combined.includes('organizer');
-                    }
-                    if (targetRange === 'Core Member') {
-                        return combined.includes('core') || combined.includes('member');
-                    }
-                    if (targetRange === 'Participant') {
-                        return combined.includes('participant') || combined.includes('participated') || combined.length > 0;
-                    }
-                    if (targetRange === 'NSS Volunteer')
-                        return combined.includes('nss') || combined.includes('volunteer');
-                    if (targetRange === 'NCC Cadet')
-                        return combined.includes('ncc') || combined.includes('cadet');
-                    if (targetRange === 'Special Camp')
-                        return combined.includes('camp');
-                    if (targetRange === 'Blood Donation')
-                        return combined.includes('blood') || combined.includes('donation');
-                    return combined.includes(targetRange.toLowerCase());
-                });
+                const getCombined = (a) => `${a.title || a.activityName || ''} ${a.level || a.category || ''} ${a.description || ''} ${a.role || ''} ${a.organizationName || ''}`.toLowerCase();
+                if (targetRange.includes('National')) {
+                    return allStudentItems.some(a => {
+                        const combined = getCombined(a);
+                        return combined.includes('national') || combined.includes('international') || combined.includes('world') || combined.includes('globe');
+                    });
+                }
+                if (targetRange.includes('State') || targetRange.includes('Zonal')) {
+                    return allStudentItems.some(a => {
+                        const combined = getCombined(a);
+                        return combined.includes('state') || combined.includes('zonal') || combined.includes('district') || combined.includes('region');
+                    });
+                }
+                if (targetRange.includes('University')) {
+                    return allStudentItems.some(a => {
+                        const combined = getCombined(a);
+                        return combined.includes('inter-university') || combined.includes('inter university') || combined.includes('university') || combined.includes('inter-college');
+                    });
+                }
+                if (targetRange.includes('Institute')) {
+                    return allStudentItems.some(a => {
+                        const combined = getCombined(a);
+                        return combined.includes('institute') || combined.includes('college') || combined.includes('campus') || combined.includes('vignan') || combined.includes('vfstr') || combined.includes('annual');
+                    });
+                }
+                if (targetRange.includes('Department')) {
+                    return allStudentItems.some(a => {
+                        const combined = getCombined(a);
+                        return combined.includes('department') || combined.includes('dept') || combined.includes('branch') || combined.includes('class') || combined.includes('fest');
+                    });
+                }
+                if (targetRange === 'Other Submissions') {
+                    const hasSpecificLevel = allStudentItems.some(a => {
+                        const combined = getCombined(a);
+                        return combined.match(/national|international|world|state|zonal|district|university|institute|college|campus|department|dept/i);
+                    });
+                    return !hasSpecificLevel;
+                }
+                if (targetRange.includes('Lead') || targetRange.includes('President')) {
+                    return allStudentItems.some(a => getCombined(a).match(/lead|president|head|founder/i));
+                }
+                if (targetRange.includes('Coordinator')) {
+                    return allStudentItems.some(a => getCombined(a).match(/coordinator|organizer|convener/i));
+                }
+                if (targetRange.includes('Core Member')) {
+                    return allStudentItems.some(a => getCombined(a).match(/core|member|secretary|executive/i));
+                }
+                if (targetRange.includes('Participant')) {
+                    return allStudentItems.some(a => getCombined(a).match(/participant|participated/i) || getCombined(a).length > 0);
+                }
+                if (targetRange.includes('NSS'))
+                    return allStudentItems.some(a => getCombined(a).match(/nss|volunteer/i));
+                if (targetRange.includes('NCC'))
+                    return allStudentItems.some(a => getCombined(a).match(/ncc|cadet/i));
+                if (targetRange.includes('Camp'))
+                    return allStudentItems.some(a => getCombined(a).includes('camp'));
+                if (targetRange.includes('Blood'))
+                    return allStudentItems.some(a => getCombined(a).match(/blood|donation/i));
+                return allStudentItems.some(a => getCombined(a).includes(targetRange.toLowerCase()));
             }
             return false;
         };
