@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+// Trigger reload
 const express_1 = __importDefault(require("express"));
 const cors_1 = __importDefault(require("cors"));
 const dotenv_1 = __importDefault(require("dotenv"));
@@ -28,8 +29,8 @@ const extraCurricularRoutes_1 = __importDefault(require("./routes/extraCurricula
 const physicalFitnessRoutes_1 = __importDefault(require("./routes/physicalFitnessRoutes"));
 const facultyRoutes_1 = __importDefault(require("./routes/facultyRoutes"));
 const rateLimiter_1 = require("./middleware/rateLimiter");
-// Load environment variables
-dotenv_1.default.config();
+// Load environment variables using absolute path
+dotenv_1.default.config({ path: path_1.default.join(__dirname, '../.env') });
 // Initialize express app
 const app = (0, express_1.default)();
 const PORT = process.env.PORT || 6002;

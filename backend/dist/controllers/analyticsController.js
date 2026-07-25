@@ -3,7 +3,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getHODCgpaTrend = exports.getHODEnterpriseSearch = exports.getInstitutionKpiStudentProfile = exports.getInstitutionKpiStudents = exports.getInstitutionKpiDepartmentDetails = exports.getInstitutionKpiDepartments = exports.getInstitutionKpiSummary = exports.getInstitutionDrilldown = exports.getInstitutionDashboard = exports.getPlacementDashboard = exports.getHODDashboard = exports.getFacultyDashboard = exports.getStudentDashboard = void 0;
+exports.getHODCgpaTrend = exports.getHODEnterpriseSearch = exports.getInstitutionKpiStudentProfile = exports.getInstitutionKpiStudents = exports.getInstitutionKpiDepartmentDetails = exports.getInstitutionKpiDepartments = exports.getInstitutionKpiSummary = exports.clearInstitutionKpiCache = exports.getInstitutionDrilldown = exports.getInstitutionDashboard = exports.getPlacementDashboard = exports.getHODDashboard = exports.getFacultyDashboard = exports.getStudentDashboard = void 0;
+const mongoose_1 = require("mongoose");
 const Student_1 = __importDefault(require("../models/Student"));
 const Academic_1 = __importDefault(require("../models/Academic"));
 const Attendance_1 = __importDefault(require("../models/Attendance"));
@@ -19,6 +20,7 @@ const ExtraCurricularActivity_1 = __importDefault(require("../models/ExtraCurric
 const PhysicalFitnessActivity_1 = __importDefault(require("../models/PhysicalFitnessActivity"));
 const CambridgeCertification_1 = __importDefault(require("../models/CambridgeCertification"));
 const Certification_1 = __importDefault(require("../models/Certification"));
+const ActivityCertification_1 = __importDefault(require("../models/ActivityCertification"));
 const CertificationScore_1 = __importDefault(require("../models/CertificationScore"));
 const CodingChallengeScore_1 = __importDefault(require("../models/CodingChallengeScore"));
 const ProjectScore_1 = __importDefault(require("../models/ProjectScore"));
@@ -251,9 +253,9 @@ exports.getFacultyDashboard = getFacultyDashboard;
 const getHODDashboard = async (req, res) => {
     try {
         const { department, year } = req.query;
-        const filter = {};
-        if (department)
-            filter.department = department;
+        const filter = {
+            ...buildDeptQuery(department ? String(department) : undefined)
+        };
         if (year)
             filter.year = Number(year);
         const students = await Student_1.default.find(filter).populate('userId', 'name email').lean();
@@ -1936,6 +1938,8 @@ exports.getInstitutionDashboard = getInstitutionDashboard;
 // Helper for drilldown metric ranges
 const getMetricRanges = (metric) => {
     switch (metric) {
+        case 'year':
+            return ['1st Year', '2nd Year', '3rd Year', '4th Year'];
         case 'placementReady':
             return ['100% Ready', '90-99%', '80-89%', '70-79%', 'Below 70%'];
         case 'cgpa':
@@ -1958,6 +1962,14 @@ const getMetricRanges = (metric) => {
             return ['Low Attendance', 'High Backlogs', 'Low Academic Performance', 'No Certifications', 'No Projects'];
         case 'higherStudies':
             return ['GRE', 'IELTS', 'TOEFL', 'GATE', 'None'];
+        case 'extracurricular':
+        case 'cocurricular':
+        case 'sports':
+            return ['National / International', 'State / Zonal', 'Inter-University', 'Institute Level', 'Department Level', 'None'];
+        case 'managerial':
+            return ['Club Lead / President', 'Event Coordinator', 'Core Member', 'Participant', 'None'];
+        case 'nss':
+            return ['NSS Volunteer', 'NCC Cadet', 'Special Camp', 'Blood Donation', 'None'];
         default:
             return [];
     }
@@ -1974,22 +1986,26 @@ const getInstitutionDrilldown = async (req, res) => {
         }
         const metricStr = String(metric);
         // Initial student filter (optimized by applying query filters at DB level)
-        const studentFilter = {};
-        if (department)
-            studentFilter.department = String(department);
+        const studentFilter = {
+            ...buildDeptQuery(department ? String(department) : undefined)
+        };
         if (year)
             studentFilter.year = Number(year);
         const students = await Student_1.default.find(studentFilter).populate('userId', 'name email').lean();
         const studentIds = students.map(s => s._id);
         // Fetch related collections for student subset
-        const [academics, attendance, profiles, achievements, certifications, projects, companies] = await Promise.all([
+        const [academics, attendance, profiles, achievements, certifications, projects, companies, extraCurriculars, coCurriculars, sportsActivities, leadershipActivities] = await Promise.all([
             Academic_1.default.find({ studentId: { $in: studentIds } }).lean(),
             Attendance_1.default.find({ studentId: { $in: studentIds } }).lean(),
             Profile_1.default.find({ studentId: { $in: studentIds } }).lean(),
             Achievement_1.default.find({ studentId: { $in: studentIds } }).lean(),
             Certification_1.default.find({ studentId: { $in: studentIds } }).lean(),
             Project_1.default.find({ studentId: { $in: studentIds } }).lean(),
-            Company_1.default.find({}).lean()
+            Company_1.default.find({}).lean(),
+            ExtraCurricularActivity_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            CoCurricularActivity_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            PhysicalFitnessActivity_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            LeadershipActivity_1.default.find({ studentId: { $in: studentIds } }).lean(),
         ]);
         // Build index maps
         const academicsMap = new Map();
@@ -2014,6 +2030,34 @@ const getInstitutionDrilldown = async (req, res) => {
             if (!achievementsMap.has(sid))
                 achievementsMap.set(sid, []);
             achievementsMap.get(sid).push(ach);
+        });
+        const extraCurricularsMap = new Map();
+        extraCurriculars.forEach(e => {
+            const sid = e.studentId.toString();
+            if (!extraCurricularsMap.has(sid))
+                extraCurricularsMap.set(sid, []);
+            extraCurricularsMap.get(sid).push(e);
+        });
+        const coCurricularsMap = new Map();
+        coCurriculars.forEach(c => {
+            const sid = c.studentId.toString();
+            if (!coCurricularsMap.has(sid))
+                coCurricularsMap.set(sid, []);
+            coCurricularsMap.get(sid).push(c);
+        });
+        const sportsMap = new Map();
+        sportsActivities.forEach(s => {
+            const sid = s.studentId.toString();
+            if (!sportsMap.has(sid))
+                sportsMap.set(sid, []);
+            sportsMap.get(sid).push(s);
+        });
+        const leadershipMap = new Map();
+        leadershipActivities.forEach(l => {
+            const sid = l.studentId.toString();
+            if (!leadershipMap.has(sid))
+                leadershipMap.set(sid, []);
+            leadershipMap.get(sid).push(l);
         });
         const certificationsMap = new Map();
         certifications.forEach(c => {
@@ -2150,6 +2194,16 @@ const getInstitutionDrilldown = async (req, res) => {
         };
         const studentMatchesRange = (student, targetRange) => {
             const { value } = getStudentMetricValue(student);
+            if (metricStr === 'year') {
+                if (targetRange === '1st Year')
+                    return Number(student.year) === 1;
+                if (targetRange === '2nd Year')
+                    return Number(student.year) === 2;
+                if (targetRange === '3rd Year')
+                    return Number(student.year) === 3;
+                if (targetRange === '4th Year')
+                    return Number(student.year) === 4;
+            }
             if (metricStr === 'placementReady') {
                 const score = value.overallScore;
                 if (targetRange === '100% Ready')
@@ -2251,6 +2305,80 @@ const getInstitutionDrilldown = async (req, res) => {
                 }
                 return matched;
             }
+            if (['extracurricular', 'cocurricular', 'sports', 'managerial', 'nss'].includes(metricStr)) {
+                const sId = student._id.toString();
+                const studentAch = achievementsMap.get(sId) || [];
+                let dedicatedItems = [];
+                if (metricStr === 'extracurricular')
+                    dedicatedItems = extraCurricularsMap.get(sId) || [];
+                else if (metricStr === 'cocurricular')
+                    dedicatedItems = coCurricularsMap.get(sId) || [];
+                else if (metricStr === 'sports')
+                    dedicatedItems = sportsMap.get(sId) || [];
+                else if (metricStr === 'managerial')
+                    dedicatedItems = leadershipMap.get(sId) || [];
+                const typeMap = {
+                    extracurricular: 'EXTRA_CURRICULAR',
+                    cocurricular: 'CO_CURRICULAR',
+                    sports: 'SPORTS',
+                    managerial: 'MANAGERIAL',
+                    nss: 'NSS_NCC'
+                };
+                const targetType = typeMap[metricStr];
+                const matchedAchs = studentAch.filter(a => {
+                    const typeMatch = (a.type === targetType || a.category === targetType);
+                    const statusMatch = ['APPROVED', 'VERIFIED'].includes(String(a.status || '').toUpperCase());
+                    return typeMatch && statusMatch;
+                });
+                const allStudentItems = [
+                    ...dedicatedItems.filter(item => ['APPROVED', 'VERIFIED'].includes(String(item.status || '').toUpperCase())),
+                    ...matchedAchs,
+                ];
+                if (targetRange === 'None') {
+                    return allStudentItems.length === 0;
+                }
+                if (allStudentItems.length === 0)
+                    return false;
+                return allStudentItems.some(a => {
+                    const combined = `${a.title || a.activityName || ''} ${a.level || a.category || ''} ${a.description || ''} ${a.role || ''}`.toLowerCase();
+                    if (targetRange === 'National / International') {
+                        return combined.includes('national') || combined.includes('international');
+                    }
+                    if (targetRange === 'State / Zonal') {
+                        return combined.includes('state') || combined.includes('zonal') || combined.includes('district');
+                    }
+                    if (targetRange === 'Inter-University') {
+                        return combined.includes('inter-university') || combined.includes('inter university') || combined.includes('university');
+                    }
+                    if (targetRange === 'Institute Level') {
+                        return combined.includes('institute') || combined.includes('college') || combined.includes('campus');
+                    }
+                    if (targetRange === 'Department Level') {
+                        return combined.includes('department') || combined.includes('dept') || combined.includes('branch');
+                    }
+                    if (targetRange === 'Club Lead / President') {
+                        return combined.includes('lead') || combined.includes('president') || combined.includes('head');
+                    }
+                    if (targetRange === 'Event Coordinator') {
+                        return combined.includes('coordinator') || combined.includes('organizer');
+                    }
+                    if (targetRange === 'Core Member') {
+                        return combined.includes('core') || combined.includes('member');
+                    }
+                    if (targetRange === 'Participant') {
+                        return combined.includes('participant') || combined.includes('participated') || combined.length > 0;
+                    }
+                    if (targetRange === 'NSS Volunteer')
+                        return combined.includes('nss') || combined.includes('volunteer');
+                    if (targetRange === 'NCC Cadet')
+                        return combined.includes('ncc') || combined.includes('cadet');
+                    if (targetRange === 'Special Camp')
+                        return combined.includes('camp');
+                    if (targetRange === 'Blood Donation')
+                        return combined.includes('blood') || combined.includes('donation');
+                    return combined.includes(targetRange.toLowerCase());
+                });
+            }
             return false;
         };
         // Filter students array based on target range
@@ -2331,12 +2459,29 @@ const getInstitutionDrilldown = async (req, res) => {
     }
 };
 exports.getInstitutionDrilldown = getInstitutionDrilldown;
+const buildDeptQuery = (department) => {
+    if (!department)
+        return {};
+    const dStr = String(department).trim();
+    if (!dStr || dStr.toUpperCase() === 'ALL' || dStr.toUpperCase() === 'ALL BRANCHES')
+        return {};
+    const escaped = dStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return {
+        $or: [
+            { branch: { $regex: new RegExp(`^${escaped}$`, 'i') } },
+            { department: { $regex: new RegExp(`^${escaped}$`, 'i') } },
+            { branch: { $regex: escaped, $options: 'i' } },
+            { department: { $regex: escaped, $options: 'i' } },
+        ]
+    };
+};
 const buildInstitutionKpiStudentFilter = (filters) => {
     const studentFilter = {};
     if (filters.studentId)
         studentFilter._id = filters.studentId;
-    if (filters.department)
-        studentFilter.department = String(filters.department);
+    if (filters.department) {
+        Object.assign(studentFilter, buildDeptQuery(filters.department));
+    }
     if (filters.year)
         studentFilter.year = Number(filters.year);
     return studentFilter;
@@ -2359,7 +2504,22 @@ const buildInstitutionKpiPlacementMap = (companies) => {
     }
     return placementMap;
 };
+const kpiRecordsCache = new Map();
+const kpiSummaryCache = new Map();
+const kpiDeptsCache = new Map();
+const CACHE_TTL_MS = 60000;
+const clearInstitutionKpiCache = () => {
+    kpiRecordsCache.clear();
+    kpiSummaryCache.clear();
+    kpiDeptsCache.clear();
+};
+exports.clearInstitutionKpiCache = clearInstitutionKpiCache;
 const hydrateInstitutionKpiRecords = async (filters) => {
+    const cacheKey = JSON.stringify(filters || {});
+    const cached = kpiRecordsCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+        return cached.data;
+    }
     const studentFilter = buildInstitutionKpiStudentFilter(filters);
     const pipeline = [
         { $match: studentFilter },
@@ -2410,6 +2570,7 @@ const hydrateInstitutionKpiRecords = async (filters) => {
                 year: 1,
                 gender: 1,
                 overallScore: 1,
+                yearScores: 1,
                 academics: 1,
                 attendances: 1,
                 profile: { $first: '$profile' },
@@ -2421,7 +2582,7 @@ const hydrateInstitutionKpiRecords = async (filters) => {
         Company_1.default.find({}).lean(),
     ]);
     const placementMap = buildInstitutionKpiPlacementMap(companies);
-    return students.map((student) => {
+    const result = students.map((student) => {
         const academics = Array.isArray(student.academics) ? student.academics : [];
         const attendances = Array.isArray(student.attendances) ? student.attendances : [];
         const profile = student.profile || null;
@@ -2440,6 +2601,19 @@ const hydrateInstitutionKpiRecords = async (filters) => {
         const subjectsCount = academics.reduce((sum, record) => sum + (Array.isArray(record.subjects) ? record.subjects.length : 0), 0);
         const placement = placementMap.get(student._id.toString()) || { placedCompany: '', salaryPackage: 0 };
         const placementReady = cgpa >= 7 && attendancePct >= 75 && activeBacklogs === 0 && profileScore >= 70;
+        const yearScores = Array.isArray(student.yearScores) ? student.yearScores : [];
+        const avgBreakdown = (key) => {
+            if (yearScores.length === 0)
+                return 0;
+            const vals = yearScores.map((y) => y.breakdown?.[key] || 0);
+            return Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2));
+        };
+        const cgpaScore = avgBreakdown('cgpa');
+        const attendanceScore = avgBreakdown('attendance');
+        const codingScore = avgBreakdown('coding');
+        const certScore = Number((avgBreakdown('certifications') + avgBreakdown('projects')).toFixed(2));
+        const crtScore = Number((avgBreakdown('crtAttendance') + avgBreakdown('crtPerformance') + avgBreakdown('placementPrep')).toFixed(2));
+        const extraScore = Number((avgBreakdown('extracurricular') + avgBreakdown('cocurricular') + avgBreakdown('communication') + avgBreakdown('leadership') + avgBreakdown('sports')).toFixed(2));
         return {
             id: student._id.toString(),
             studentId: student._id.toString(),
@@ -2465,14 +2639,28 @@ const hydrateInstitutionKpiRecords = async (filters) => {
             latestSemester,
             skillsCount,
             subjectsCount,
+            cgpaScore,
+            attendanceScore,
+            codingScore,
+            certScore,
+            crtScore,
+            extraScore,
             academics,
             attendances,
             profile,
         };
     });
+    kpiRecordsCache.set(cacheKey, { data: result, timestamp: Date.now() });
+    return result;
 };
 const getInstitutionKpiSummary = async (req, res) => {
     try {
+        const cacheKey = JSON.stringify(req.query || {});
+        const cached = kpiSummaryCache.get(cacheKey);
+        if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+            res.status(200).json(cached.data);
+            return;
+        }
         const filters = {
             department: req.query.department ? String(req.query.department) : undefined,
             year: req.query.year ? Number(req.query.year) : undefined,
@@ -2483,17 +2671,43 @@ const getInstitutionKpiSummary = async (req, res) => {
         const avgAttendance = totalStudents > 0 ? Number((records.reduce((sum, record) => sum + record.attendancePct, 0) / totalStudents).toFixed(1)) : 0;
         const avgProfileScore = totalStudents > 0 ? Number((records.reduce((sum, record) => sum + record.profileScore, 0) / totalStudents).toFixed(2)) : 0;
         const studentsWithBacklogs = records.filter((record) => record.activeBacklogs > 0).length;
-        res.status(200).json({
+        const studentIdStrings = records.map((r) => r.id);
+        const studentObjectIds = records.map((r) => {
+            try {
+                return new mongoose_1.Types.ObjectId(r.id);
+            }
+            catch {
+                return null;
+            }
+        }).filter(Boolean);
+        const idFilter = { $in: [...studentIdStrings, ...studentObjectIds] };
+        const [c1, c2, c3, c4] = await Promise.all([
+            Certification_1.default.distinct('studentId', { studentId: idFilter }),
+            CambridgeCertification_1.default.distinct('studentId', { studentId: idFilter }),
+            ActivityCertification_1.default.distinct('studentId', { studentId: idFilter }),
+            Achievement_1.default.distinct('studentId', { studentId: idFilter }),
+        ]);
+        const certStudentSet = new Set([
+            ...c1.map((id) => id?.toString()),
+            ...c2.map((id) => id?.toString()),
+            ...c3.map((id) => id?.toString()),
+            ...c4.map((id) => id?.toString()),
+        ].filter(Boolean));
+        const certifiedStudentsCount = certStudentSet.size;
+        const responseData = {
             summary: {
                 totalStudents,
                 avgCgpa,
                 avgAttendance,
                 avgProfileScore,
                 studentsWithBacklogs,
+                certifiedStudentsCount,
             },
             filters,
             lastUpdated: new Date(),
-        });
+        };
+        kpiSummaryCache.set(cacheKey, { data: responseData, timestamp: Date.now() });
+        res.status(200).json(responseData);
     }
     catch (error) {
         res.status(500).json({ message: error.message });
@@ -2510,7 +2724,7 @@ const getInstitutionKpiDepartments = async (req, res) => {
         const records = await hydrateInstitutionKpiRecords(filters);
         const departmentMap = new Map();
         for (const record of records) {
-            const key = record.department || 'Unknown';
+            const key = record.branch || record.department || 'Unknown';
             if (!departmentMap.has(key)) {
                 departmentMap.set(key, {
                     department: key,
@@ -2523,6 +2737,11 @@ const getInstitutionKpiDepartments = async (req, res) => {
                     femaleStudents: 0,
                     placementReadyStudents: 0,
                     topPerformer: null,
+                    attendanceBuckets: { '95-100%': 0, '90-95%': 0, '85-90%': 0, '75-85%': 0, '<75%': 0 },
+                    cgpaBuckets: { '9-10': 0, '8-9': 0, '7-8': 0, '6-7': 0, '<6': 0 },
+                    backlogBuckets: { '0 Backlogs': 0, '1 Backlog': 0, '2+ Backlogs': 0 },
+                    scoreBuckets: { '90-100': 0, '75-89': 0, '50-74': 0, '<50': 0 },
+                    yearBuckets: { '1st Year': 0, '2nd Year': 0, '3rd Year': 0, '4th Year': 0 },
                 });
             }
             const dept = departmentMap.get(key);
@@ -2534,6 +2753,48 @@ const getInstitutionKpiDepartments = async (req, res) => {
             dept.maleStudents += record.gender === 'M' ? 1 : 0;
             dept.femaleStudents += record.gender === 'F' ? 1 : 0;
             dept.placementReadyStudents += record.placementReady ? 1 : 0;
+            if (record.year === 1)
+                dept.yearBuckets['1st Year']++;
+            else if (record.year === 2)
+                dept.yearBuckets['2nd Year']++;
+            else if (record.year === 3)
+                dept.yearBuckets['3rd Year']++;
+            else if (record.year === 4)
+                dept.yearBuckets['4th Year']++;
+            if (record.attendancePct >= 95)
+                dept.attendanceBuckets['95-100%']++;
+            else if (record.attendancePct >= 90)
+                dept.attendanceBuckets['90-95%']++;
+            else if (record.attendancePct >= 85)
+                dept.attendanceBuckets['85-90%']++;
+            else if (record.attendancePct >= 75)
+                dept.attendanceBuckets['75-85%']++;
+            else
+                dept.attendanceBuckets['<75%']++;
+            if (record.cgpa >= 9)
+                dept.cgpaBuckets['9-10']++;
+            else if (record.cgpa >= 8)
+                dept.cgpaBuckets['8-9']++;
+            else if (record.cgpa >= 7)
+                dept.cgpaBuckets['7-8']++;
+            else if (record.cgpa >= 6)
+                dept.cgpaBuckets['6-7']++;
+            else
+                dept.cgpaBuckets['<6']++;
+            if (record.activeBacklogs === 0)
+                dept.backlogBuckets['0 Backlogs']++;
+            else if (record.activeBacklogs === 1)
+                dept.backlogBuckets['1 Backlog']++;
+            else
+                dept.backlogBuckets['2+ Backlogs']++;
+            if (record.profileScore >= 90)
+                dept.scoreBuckets['90-100']++;
+            else if (record.profileScore >= 75)
+                dept.scoreBuckets['75-89']++;
+            else if (record.profileScore >= 50)
+                dept.scoreBuckets['50-74']++;
+            else
+                dept.scoreBuckets['<50']++;
             if (!dept.topPerformer || record.profileScore > dept.topPerformer.profileScore) {
                 dept.topPerformer = {
                     studentId: record.studentId,
@@ -2544,18 +2805,34 @@ const getInstitutionKpiDepartments = async (req, res) => {
                 };
             }
         }
-        const departments = Array.from(departmentMap.values()).map((dept) => ({
-            department: dept.department,
-            totalStudents: dept.totalStudents,
-            avgCgpa: dept.totalStudents > 0 ? Number((dept.avgCgpaSum / dept.totalStudents).toFixed(2)) : 0,
-            avgAttendance: dept.totalStudents > 0 ? Number((dept.avgAttendanceSum / dept.totalStudents).toFixed(1)) : 0,
-            avgProfileScore: dept.totalStudents > 0 ? Number((dept.avgProfileScoreSum / dept.totalStudents).toFixed(2)) : 0,
-            studentsWithBacklogs: dept.backlogsCount,
-            maleStudents: dept.maleStudents,
-            femaleStudents: dept.femaleStudents,
-            placementReadyStudents: dept.placementReadyStudents,
-            topPerformer: dept.topPerformer,
-        })).sort((left, right) => {
+        const departments = Array.from(departmentMap.values()).map((dept) => {
+            let buckets = dept.yearBuckets;
+            if (metric === 'avgCgpa')
+                buckets = dept.cgpaBuckets;
+            else if (metric === 'studentsWithBacklogs')
+                buckets = dept.backlogBuckets;
+            else if (metric === 'avgProfileScore')
+                buckets = dept.scoreBuckets;
+            else if (metric === 'avgAttendance')
+                buckets = dept.attendanceBuckets;
+            const distribution = Object.entries(buckets).map(([label, count]) => ({
+                label,
+                count: count,
+            }));
+            return {
+                department: dept.department,
+                totalStudents: dept.totalStudents,
+                avgCgpa: dept.totalStudents > 0 ? Number((dept.avgCgpaSum / dept.totalStudents).toFixed(2)) : 0,
+                avgAttendance: dept.totalStudents > 0 ? Number((dept.avgAttendanceSum / dept.totalStudents).toFixed(1)) : 0,
+                avgProfileScore: dept.totalStudents > 0 ? Number((dept.avgProfileScoreSum / dept.totalStudents).toFixed(2)) : 0,
+                studentsWithBacklogs: dept.backlogsCount,
+                maleStudents: dept.maleStudents,
+                femaleStudents: dept.femaleStudents,
+                placementReadyStudents: dept.placementReadyStudents,
+                topPerformer: dept.topPerformer,
+                distribution,
+            };
+        }).sort((left, right) => {
             if (metric === 'avgCgpa')
                 return right.avgCgpa - left.avgCgpa;
             if (metric === 'avgAttendance')
@@ -2682,6 +2959,7 @@ const getInstitutionKpiStudents = async (req, res) => {
     try {
         const metric = String(req.query.metric || 'totalStudents');
         const search = String(req.query.search || '').trim().toLowerCase();
+        const range = req.query.range ? String(req.query.range).trim() : undefined;
         const placementStatus = String(req.query.placementStatus || 'ALL').toUpperCase();
         const backlogsOnly = String(req.query.backlogsOnly || '').toLowerCase() === 'true' || metric === 'studentsWithBacklogs';
         const sortBy = String(req.query.sortBy || (metric === 'avgCgpa' ? 'cgpa' : metric === 'avgAttendance' ? 'attendancePct' : metric === 'avgProfileScore' ? 'profileScore' : metric === 'studentsWithBacklogs' ? 'activeBacklogs' : 'rollNumber'));
@@ -2694,6 +2972,67 @@ const getInstitutionKpiStudents = async (req, res) => {
             year: req.query.year ? Number(req.query.year) : undefined,
         };
         let records = await hydrateInstitutionKpiRecords(filters);
+        if (range) {
+            records = records.filter((record) => {
+                if (metric === 'avgAttendance' || metric === 'attendance') {
+                    const att = record.attendancePct;
+                    if (range === '95-100%')
+                        return att >= 95;
+                    if (range === '90-95%')
+                        return att >= 90 && att < 95;
+                    if (range === '85-90%')
+                        return att >= 85 && att < 90;
+                    if (range === '75-85%')
+                        return att >= 75 && att < 85;
+                    if (range === '<75%' || range === 'Below 75%')
+                        return att < 75;
+                }
+                if (metric === 'avgCgpa' || metric === 'cgpa') {
+                    const gpa = record.cgpa;
+                    if (range === '9-10')
+                        return gpa >= 9.0;
+                    if (range === '8-9')
+                        return gpa >= 8.0 && gpa < 9.0;
+                    if (range === '7-8')
+                        return gpa >= 7.0 && gpa < 8.0;
+                    if (range === '6-7')
+                        return gpa >= 6.0 && gpa < 7.0;
+                    if (range === '<6' || range === 'Below 6')
+                        return gpa < 6.0;
+                }
+                if (metric === 'totalStudents' || metric === 'year') {
+                    if (range === '1st Year')
+                        return Number(record.year) === 1;
+                    if (range === '2nd Year')
+                        return Number(record.year) === 2;
+                    if (range === '3rd Year')
+                        return Number(record.year) === 3;
+                    if (range === '4th Year')
+                        return Number(record.year) === 4;
+                }
+                if (metric === 'studentsWithBacklogs' || metric === 'backlogs') {
+                    const backlogs = record.activeBacklogs;
+                    if (range === '0 Backlogs' || range === 'No Backlogs')
+                        return backlogs === 0;
+                    if (range === '1 Backlog')
+                        return backlogs === 1;
+                    if (range === '2 Backlogs' || range === '2+ Backlogs' || range === '3+ Critical')
+                        return backlogs >= 2;
+                }
+                if (metric === 'avgProfileScore' || metric === 'scores') {
+                    const score = record.profileScore;
+                    if (range === '90-100')
+                        return score >= 90;
+                    if (range === '75-89')
+                        return score >= 75 && score < 90;
+                    if (range === '50-74')
+                        return score >= 50 && score < 75;
+                    if (range === '<50' || range === 'Below 50')
+                        return score < 50;
+                }
+                return true;
+            });
+        }
         if (search) {
             records = records.filter((record) => record.rollNumber.toLowerCase().includes(search) ||
                 record.name.toLowerCase().includes(search) ||
@@ -2826,6 +3165,8 @@ const getInstitutionKpiStudentProfile = async (req, res) => {
                 attendancePct,
                 activeBacklogs,
                 profileScore: Number(student.overallScore || 0),
+                overallScore: Number(student.overallScore || 0),
+                yearScores: student.yearScores || [],
                 profileCompletion: Number(profile?.profileCompletion || 0),
                 resumeUrl: profile?.resumeUrl || '',
                 skills: profile?.skills || { technical: [], soft: [] },

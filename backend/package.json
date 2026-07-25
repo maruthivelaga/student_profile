@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "seed": "npm run seed:students",
     "seed:students": "ts-node-dev --transpile-only src/utils/seed-students.ts",
+    "import:2nd-year": "ts-node src/utils/import-second-year.ts",
     "debug:student-login": "ts-node-dev --transpile-only src/utils/debug-student-login.ts",
     "migrate:student-credentials": "ts-node-dev --transpile-only src/utils/update-student-credentials.ts",
     "test-api": "ts-node-dev src/utils/test-api.ts",
