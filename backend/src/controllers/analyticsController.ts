@@ -2119,14 +2119,18 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
     const studentIds = students.map(s => s._id);
 
     // Fetch related collections for student subset
-    const [academics, attendance, profiles, achievements, certifications, projects, companies] = await Promise.all([
+    const [academics, attendance, profiles, achievements, certifications, projects, companies, extraCurriculars, coCurriculars, sportsActivities, leadershipActivities] = await Promise.all([
       Academic.find({ studentId: { $in: studentIds } } as any).lean(),
       Attendance.find({ studentId: { $in: studentIds } } as any).lean(),
       Profile.find({ studentId: { $in: studentIds } } as any).lean(),
       Achievement.find({ studentId: { $in: studentIds } } as any).lean(),
       Certification.find({ studentId: { $in: studentIds } } as any).lean(),
       Project.find({ studentId: { $in: studentIds } } as any).lean(),
-      Company.find({}).lean()
+      Company.find({}).lean(),
+      ExtraCurricularActivity.find({ studentId: { $in: studentIds } } as any).lean(),
+      CoCurricularActivity.find({ studentId: { $in: studentIds } } as any).lean(),
+      PhysicalFitnessActivity.find({ studentId: { $in: studentIds } } as any).lean(),
+      LeadershipActivity.find({ studentId: { $in: studentIds } } as any).lean(),
     ]);
 
     // Build index maps
@@ -2152,6 +2156,34 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
       const sid = ach.studentId.toString();
       if (!achievementsMap.has(sid)) achievementsMap.set(sid, []);
       achievementsMap.get(sid)!.push(ach);
+    });
+
+    const extraCurricularsMap = new Map<string, any[]>();
+    extraCurriculars.forEach(e => {
+      const sid = e.studentId.toString();
+      if (!extraCurricularsMap.has(sid)) extraCurricularsMap.set(sid, []);
+      extraCurricularsMap.get(sid)!.push(e);
+    });
+
+    const coCurricularsMap = new Map<string, any[]>();
+    coCurriculars.forEach(c => {
+      const sid = c.studentId.toString();
+      if (!coCurricularsMap.has(sid)) coCurricularsMap.set(sid, []);
+      coCurricularsMap.get(sid)!.push(c);
+    });
+
+    const sportsMap = new Map<string, any[]>();
+    sportsActivities.forEach(s => {
+      const sid = s.studentId.toString();
+      if (!sportsMap.has(sid)) sportsMap.set(sid, []);
+      sportsMap.get(sid)!.push(s);
+    });
+
+    const leadershipMap = new Map<string, any[]>();
+    leadershipActivities.forEach(l => {
+      const sid = l.studentId.toString();
+      if (!leadershipMap.has(sid)) leadershipMap.set(sid, []);
+      leadershipMap.get(sid)!.push(l);
     });
 
     const certificationsMap = new Map<string, any[]>();
@@ -2359,6 +2391,12 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
       if (['extracurricular', 'cocurricular', 'sports', 'managerial', 'nss'].includes(metricStr)) {
         const sId = student._id.toString();
         const studentAch = achievementsMap.get(sId) || [];
+        let dedicatedItems: any[] = [];
+        if (metricStr === 'extracurricular') dedicatedItems = extraCurricularsMap.get(sId) || [];
+        else if (metricStr === 'cocurricular') dedicatedItems = coCurricularsMap.get(sId) || [];
+        else if (metricStr === 'sports') dedicatedItems = sportsMap.get(sId) || [];
+        else if (metricStr === 'managerial') dedicatedItems = leadershipMap.get(sId) || [];
+
         const typeMap: Record<string, string> = {
           extracurricular: 'EXTRA_CURRICULAR',
           cocurricular: 'CO_CURRICULAR',
@@ -2372,11 +2410,52 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
           const statusMatch = ['APPROVED', 'VERIFIED'].includes(String(a.status || '').toUpperCase());
           return typeMatch && statusMatch;
         });
+
+        const allStudentItems = [
+          ...dedicatedItems.filter(item => ['APPROVED', 'VERIFIED'].includes(String(item.status || '').toUpperCase())),
+          ...matchedAchs,
+        ];
+
         if (targetRange === 'None') {
-          return matchedAchs.length === 0;
+          return allStudentItems.length === 0;
         }
-        return matchedAchs.some(a => {
-          const combined = `${a.title || ''} ${a.level || ''} ${a.description || ''} ${a.role || ''}`.toLowerCase();
+        if (allStudentItems.length === 0) return false;
+
+        return allStudentItems.some(a => {
+          const combined = `${a.title || a.activityName || ''} ${a.level || a.category || ''} ${a.description || ''} ${a.role || ''}`.toLowerCase();
+          
+          if (targetRange === 'National / International') {
+            return combined.includes('national') || combined.includes('international');
+          }
+          if (targetRange === 'State / Zonal') {
+            return combined.includes('state') || combined.includes('zonal') || combined.includes('district');
+          }
+          if (targetRange === 'Inter-University') {
+            return combined.includes('inter-university') || combined.includes('inter university') || combined.includes('university');
+          }
+          if (targetRange === 'Institute Level') {
+            return combined.includes('institute') || combined.includes('college') || combined.includes('campus');
+          }
+          if (targetRange === 'Department Level') {
+            return combined.includes('department') || combined.includes('dept') || combined.includes('branch');
+          }
+          if (targetRange === 'Club Lead / President') {
+            return combined.includes('lead') || combined.includes('president') || combined.includes('head');
+          }
+          if (targetRange === 'Event Coordinator') {
+            return combined.includes('coordinator') || combined.includes('organizer');
+          }
+          if (targetRange === 'Core Member') {
+            return combined.includes('core') || combined.includes('member');
+          }
+          if (targetRange === 'Participant') {
+            return combined.includes('participant') || combined.includes('participated') || combined.length > 0;
+          }
+          if (targetRange === 'NSS Volunteer') return combined.includes('nss') || combined.includes('volunteer');
+          if (targetRange === 'NCC Cadet') return combined.includes('ncc') || combined.includes('cadet');
+          if (targetRange === 'Special Camp') return combined.includes('camp');
+          if (targetRange === 'Blood Donation') return combined.includes('blood') || combined.includes('donation');
+
           return combined.includes(targetRange.toLowerCase());
         });
       }
