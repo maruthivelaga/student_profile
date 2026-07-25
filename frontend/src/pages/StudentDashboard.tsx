@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, getCachedData } from '../utils/api';
 import StudentAchievementCenter from '../components/StudentAchievementCenter';
+import SubmittedAchievementsModal from '../components/SubmittedAchievementsModal';
 
 const SGPAProgressionChart: React.FC<{ data: any[] }> = React.memo(({ data }) => {
   return (
@@ -101,6 +102,7 @@ export const StudentDashboard: React.FC = () => {
   const [scoreData, setScoreData] = useState<any>(cachedScore || null);
   const [loading, setLoading] = useState(!cachedData);
   const [showAchievementCenter, setShowAchievementCenter] = useState(false);
+  const [showSubmittedModal, setShowSubmittedModal] = useState(false);
 
   const fetchDashboardData = async (isInitial = false) => {
     try {
@@ -180,8 +182,14 @@ export const StudentDashboard: React.FC = () => {
             <span className="text-xs text-white font-semibold uppercase tracking-wider">Active Year: Year {currentAcademicYear}</span>
           </div>
           <button
+            onClick={() => setShowSubmittedModal(true)}
+            className="flex items-center gap-2 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg transition-all active:scale-[0.98] shadow-sm cursor-pointer"
+          >
+            <Award className="h-3.5 w-3.5" /> Submitted Achievements
+          </button>
+          <button
             onClick={() => setShowAchievementCenter((value) => !value)}
-            className="flex items-center gap-2 px-3 py-1.5 bg-primary hover:bg-primary/95 text-white font-semibold text-xs rounded-lg transition-all active:scale-[0.98]"
+            className="flex items-center gap-2 px-3 py-1.5 bg-primary hover:bg-primary/95 text-white font-semibold text-xs rounded-lg transition-all active:scale-[0.98] cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" /> Submit Achievement
           </button>
@@ -344,18 +352,22 @@ export const StudentDashboard: React.FC = () => {
         </div>
 
         {/* Total Achievements */}
-        <div className="bg-white p-4 rounded-xl border border-purple-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
+        <div
+          onClick={() => setShowSubmittedModal(true)}
+          className="bg-white p-4 rounded-xl border border-purple-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-all cursor-pointer group"
+        >
           <div className="flex items-start justify-between">
             <div className="space-y-1">
               <span className="text-[9px] font-bold text-purple-755 uppercase tracking-wider block">Achievements Logged</span>
               <p className="text-2xl font-black text-slate-800">{summary.achievementsCount || 0}</p>
             </div>
-            <div className="bg-purple-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+            <div className="bg-purple-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
               <Award className="h-4.5 w-4.5" />
             </div>
           </div>
-          <div className="text-[9px] text-slate-400 mt-2">
-            Verified: <span className="text-slate-600 font-bold">{summary.verifiedAchievementsCount || 0}</span>
+          <div className="flex items-center justify-between text-[9px] text-slate-400 mt-2 border-t border-purple-100 pt-2">
+            <span>Verified: <strong className="text-slate-700">{summary.verifiedAchievementsCount || 0}</strong></span>
+            <span className="text-purple-600 font-bold group-hover:underline">View All →</span>
           </div>
         </div>
 
@@ -481,6 +493,10 @@ export const StudentDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+      <SubmittedAchievementsModal
+        isOpen={showSubmittedModal}
+        onClose={() => setShowSubmittedModal(false)}
+      />
     </div>
   );
 };

@@ -11,7 +11,7 @@ interface CacheEntry {
 }
 
 const apiCache = new Map<string, CacheEntry>();
-const CACHE_TTL = 15000; // 15 seconds cache lifetime
+const CACHE_TTL = 60000; // 60 seconds cache lifetime
 const inflightRequests = new Map<string, Promise<any>>();
 
 export const clearApiCache = (): void => {

@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import { Types } from 'mongoose';
 import Student from '../models/Student';
 import Academic from '../models/Academic';
 import Attendance from '../models/Attendance';
@@ -14,6 +15,7 @@ import ExtraCurricularActivity from '../models/ExtraCurricularActivity';
 import PhysicalFitnessActivity from '../models/PhysicalFitnessActivity';
 import CambridgeCertification from '../models/CambridgeCertification';
 import Certification from '../models/Certification';
+import ActivityCertification from '../models/ActivityCertification';
 import CertificationScore from '../models/CertificationScore';
 import CodingChallengeScore from '../models/CodingChallengeScore';
 import ProjectScore from '../models/ProjectScore';
@@ -2056,6 +2058,8 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
 // Helper for drilldown metric ranges
 const getMetricRanges = (metric: string): string[] => {
   switch (metric) {
+    case 'year':
+      return ['1st Year', '2nd Year', '3rd Year', '4th Year'];
     case 'placementReady':
       return ['100% Ready', '90-99%', '80-89%', '70-79%', 'Below 70%'];
     case 'cgpa':
@@ -2277,6 +2281,12 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
     const studentMatchesRange = (student: any, targetRange: string): boolean => {
       const { value } = getStudentMetricValue(student);
       
+      if (metricStr === 'year') {
+        if (targetRange === '1st Year') return Number(student.year) === 1;
+        if (targetRange === '2nd Year') return Number(student.year) === 2;
+        if (targetRange === '3rd Year') return Number(student.year) === 3;
+        if (targetRange === '4th Year') return Number(student.year) === 4;
+      }
       if (metricStr === 'placementReady') {
         const score = value.overallScore;
         if (targetRange === '100% Ready') return score === 100;
@@ -2534,7 +2544,27 @@ const buildInstitutionKpiPlacementMap = (companies: any[]): Map<string, { placed
   return placementMap;
 };
 
+interface CacheItem<T> {
+  data: T;
+  timestamp: number;
+}
+const kpiRecordsCache = new Map<string, CacheItem<InstitutionKpiRecord[]>>();
+const kpiSummaryCache = new Map<string, CacheItem<any>>();
+const kpiDeptsCache = new Map<string, CacheItem<any>>();
+const CACHE_TTL_MS = 60000;
+
+export const clearInstitutionKpiCache = () => {
+  kpiRecordsCache.clear();
+  kpiSummaryCache.clear();
+  kpiDeptsCache.clear();
+};
+
 const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Promise<InstitutionKpiRecord[]> => {
+  const cacheKey = JSON.stringify(filters || {});
+  const cached = kpiRecordsCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+    return cached.data;
+  }
   const studentFilter = buildInstitutionKpiStudentFilter(filters);
 
   const pipeline: any[] = [
@@ -2601,7 +2631,7 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
 
   const placementMap = buildInstitutionKpiPlacementMap(companies as any[]);
 
-  return students.map((student: any) => {
+  const result = students.map((student: any) => {
     const academics = Array.isArray(student.academics) ? student.academics : [];
     const attendances = Array.isArray(student.attendances) ? student.attendances : [];
     const profile = student.profile || null;
@@ -2671,10 +2701,20 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
       profile,
     };
   });
+
+  kpiRecordsCache.set(cacheKey, { data: result, timestamp: Date.now() });
+  return result;
 };
 
 export const getInstitutionKpiSummary = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
+    const cacheKey = JSON.stringify(req.query || {});
+    const cached = kpiSummaryCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+      res.status(200).json(cached.data);
+      return;
+    }
+
     const filters: InstitutionKpiFilters = {
       department: req.query.department ? String(req.query.department) : undefined,
       year: req.query.year ? Number(req.query.year) : undefined,
@@ -2687,17 +2727,41 @@ export const getInstitutionKpiSummary = async (req: AuthenticatedRequest, res: R
     const avgProfileScore = totalStudents > 0 ? Number((records.reduce((sum, record) => sum + record.profileScore, 0) / totalStudents).toFixed(2)) : 0;
     const studentsWithBacklogs = records.filter((record) => record.activeBacklogs > 0).length;
 
-    res.status(200).json({
+    const studentIdStrings = records.map((r) => r.id);
+    const studentObjectIds = records.map((r) => {
+      try { return new Types.ObjectId(r.id); } catch { return null; }
+    }).filter(Boolean);
+    const idFilter = { $in: [...studentIdStrings, ...studentObjectIds] };
+
+    const [c1, c2, c3, c4] = await Promise.all([
+      Certification.distinct('studentId', { studentId: idFilter } as any),
+      CambridgeCertification.distinct('studentId', { studentId: idFilter } as any),
+      ActivityCertification.distinct('studentId', { studentId: idFilter } as any),
+      Achievement.distinct('studentId', { studentId: idFilter } as any),
+    ]);
+    const certStudentSet = new Set([
+      ...c1.map((id: any) => id?.toString()),
+      ...c2.map((id: any) => id?.toString()),
+      ...c3.map((id: any) => id?.toString()),
+      ...c4.map((id: any) => id?.toString()),
+    ].filter(Boolean));
+    const certifiedStudentsCount = certStudentSet.size;
+
+    const responseData = {
       summary: {
         totalStudents,
         avgCgpa,
         avgAttendance,
         avgProfileScore,
         studentsWithBacklogs,
+        certifiedStudentsCount,
       },
       filters,
       lastUpdated: new Date(),
-    });
+    };
+
+    kpiSummaryCache.set(cacheKey, { data: responseData, timestamp: Date.now() });
+    res.status(200).json(responseData);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -2732,6 +2796,7 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
           cgpaBuckets: { '9-10': 0, '8-9': 0, '7-8': 0, '6-7': 0, '<6': 0 },
           backlogBuckets: { '0 Backlogs': 0, '1 Backlog': 0, '2+ Backlogs': 0 },
           scoreBuckets: { '90-100': 0, '75-89': 0, '50-74': 0, '<50': 0 },
+          yearBuckets: { '1st Year': 0, '2nd Year': 0, '3rd Year': 0, '4th Year': 0 },
         });
       }
 
@@ -2744,6 +2809,11 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
       dept.maleStudents += record.gender === 'M' ? 1 : 0;
       dept.femaleStudents += record.gender === 'F' ? 1 : 0;
       dept.placementReadyStudents += record.placementReady ? 1 : 0;
+
+      if (record.year === 1) dept.yearBuckets['1st Year']++;
+      else if (record.year === 2) dept.yearBuckets['2nd Year']++;
+      else if (record.year === 3) dept.yearBuckets['3rd Year']++;
+      else if (record.year === 4) dept.yearBuckets['4th Year']++;
 
       if (record.attendancePct >= 95) dept.attendanceBuckets['95-100%']++;
       else if (record.attendancePct >= 90) dept.attendanceBuckets['90-95%']++;
@@ -2778,10 +2848,11 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
     }
 
     const departments = Array.from(departmentMap.values()).map((dept) => {
-      let buckets = dept.attendanceBuckets;
+      let buckets = dept.yearBuckets;
       if (metric === 'avgCgpa') buckets = dept.cgpaBuckets;
       else if (metric === 'studentsWithBacklogs') buckets = dept.backlogBuckets;
       else if (metric === 'avgProfileScore') buckets = dept.scoreBuckets;
+      else if (metric === 'avgAttendance') buckets = dept.attendanceBuckets;
 
       const distribution = Object.entries(buckets).map(([label, count]) => ({
         label,
@@ -2932,6 +3003,7 @@ export const getInstitutionKpiStudents = async (req: AuthenticatedRequest, res: 
   try {
     const metric = String(req.query.metric || 'totalStudents');
     const search = String(req.query.search || '').trim().toLowerCase();
+    const range = req.query.range ? String(req.query.range).trim() : undefined;
     const placementStatus = String(req.query.placementStatus || 'ALL').toUpperCase();
     const backlogsOnly = String(req.query.backlogsOnly || '').toLowerCase() === 'true' || metric === 'studentsWithBacklogs';
     const sortBy = String(req.query.sortBy || (metric === 'avgCgpa' ? 'cgpa' : metric === 'avgAttendance' ? 'attendancePct' : metric === 'avgProfileScore' ? 'profileScore' : metric === 'studentsWithBacklogs' ? 'activeBacklogs' : 'rollNumber'));
@@ -2946,6 +3018,47 @@ export const getInstitutionKpiStudents = async (req: AuthenticatedRequest, res: 
     };
 
     let records = await hydrateInstitutionKpiRecords(filters);
+
+    if (range) {
+      records = records.filter((record) => {
+        if (metric === 'avgAttendance' || metric === 'attendance') {
+          const att = record.attendancePct;
+          if (range === '95-100%') return att >= 95;
+          if (range === '90-95%') return att >= 90 && att < 95;
+          if (range === '85-90%') return att >= 85 && att < 90;
+          if (range === '75-85%') return att >= 75 && att < 85;
+          if (range === '<75%' || range === 'Below 75%') return att < 75;
+        }
+        if (metric === 'avgCgpa' || metric === 'cgpa') {
+          const gpa = record.cgpa;
+          if (range === '9-10') return gpa >= 9.0;
+          if (range === '8-9') return gpa >= 8.0 && gpa < 9.0;
+          if (range === '7-8') return gpa >= 7.0 && gpa < 8.0;
+          if (range === '6-7') return gpa >= 6.0 && gpa < 7.0;
+          if (range === '<6' || range === 'Below 6') return gpa < 6.0;
+        }
+        if (metric === 'totalStudents' || metric === 'year') {
+          if (range === '1st Year') return Number(record.year) === 1;
+          if (range === '2nd Year') return Number(record.year) === 2;
+          if (range === '3rd Year') return Number(record.year) === 3;
+          if (range === '4th Year') return Number(record.year) === 4;
+        }
+        if (metric === 'studentsWithBacklogs' || metric === 'backlogs') {
+          const backlogs = record.activeBacklogs;
+          if (range === '0 Backlogs' || range === 'No Backlogs') return backlogs === 0;
+          if (range === '1 Backlog') return backlogs === 1;
+          if (range === '2 Backlogs' || range === '2+ Backlogs' || range === '3+ Critical') return backlogs >= 2;
+        }
+        if (metric === 'avgProfileScore' || metric === 'scores') {
+          const score = record.profileScore;
+          if (range === '90-100') return score >= 90;
+          if (range === '75-89') return score >= 75 && score < 90;
+          if (range === '50-74') return score >= 50 && score < 75;
+          if (range === '<50' || range === 'Below 50') return score < 50;
+        }
+        return true;
+      });
+    }
 
     if (search) {
       records = records.filter((record) =>
@@ -3092,6 +3205,8 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
         attendancePct,
         activeBacklogs,
         profileScore: Number(student.overallScore || 0),
+        overallScore: Number(student.overallScore || 0),
+        yearScores: (student as any).yearScores || [],
         profileCompletion: Number((profile as any)?.profileCompletion || 0),
         resumeUrl: (profile as any)?.resumeUrl || '',
         skills: (profile as any)?.skills || { technical: [], soft: [] },

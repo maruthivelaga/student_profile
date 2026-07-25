@@ -24,6 +24,7 @@ import {
   FileText,
   GraduationCap,
   Search,
+  Sparkles,
   Target,
   TrendingUp,
   Users,
@@ -47,6 +48,7 @@ interface SummaryState {
   avgAttendance: number;
   avgProfileScore: number;
   studentsWithBacklogs: number;
+  certifiedStudentsCount?: number;
 }
 
 interface DepartmentRow {
@@ -130,46 +132,56 @@ interface StudentProfileState {
   analytics: any;
 }
 
-const KPI_META: Record<KpiKey, { title: string; subtitle: string; icon: React.ElementType; iconBg: string; accent: string; valueClass: string }> = {
+const KPI_META: Record<KpiKey, { title: string; subtitle: string; icon: React.ElementType; iconBg: string; cardBg: string; titleClass: string; subtitleClass: string; badgeBg: string }> = {
   totalStudents: {
     title: 'Total Students',
     subtitle: 'Active student records from MongoDB',
     icon: Users,
-    iconBg: 'bg-sky-50 text-sky-600',
-    accent: 'border-sky-200',
-    valueClass: 'text-slate-900',
+    iconBg: 'bg-white/20 text-white backdrop-blur-md',
+    cardBg: 'bg-gradient-to-br from-sky-500 via-sky-600 to-blue-700 text-white border-sky-400 shadow-md hover:shadow-sky-500/20',
+    titleClass: 'text-white/95',
+    subtitleClass: 'text-sky-100',
+    badgeBg: 'bg-white/20 text-white border-white/30 backdrop-blur-md',
   },
   avgCgpa: {
     title: 'Average CGPA',
     subtitle: 'Institution-wide cumulative GPA',
     icon: GraduationCap,
-    iconBg: 'bg-violet-50 text-violet-600',
-    accent: 'border-violet-200',
-    valueClass: 'text-slate-900',
+    iconBg: 'bg-white/20 text-white backdrop-blur-md',
+    cardBg: 'bg-gradient-to-br from-purple-600 via-indigo-600 to-violet-700 text-white border-purple-400 shadow-md hover:shadow-purple-500/20',
+    titleClass: 'text-white/95',
+    subtitleClass: 'text-purple-100',
+    badgeBg: 'bg-white/20 text-white border-white/30 backdrop-blur-md',
   },
   avgAttendance: {
     title: 'Average Attendance',
     subtitle: 'Filtered attendance percentage',
     icon: TrendingUp,
-    iconBg: 'bg-emerald-50 text-emerald-600',
-    accent: 'border-emerald-200',
-    valueClass: 'text-slate-900',
+    iconBg: 'bg-white/20 text-white backdrop-blur-md',
+    cardBg: 'bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 text-white border-emerald-400 shadow-md hover:shadow-emerald-500/20',
+    titleClass: 'text-white/95',
+    subtitleClass: 'text-emerald-100',
+    badgeBg: 'bg-white/20 text-white border-white/30 backdrop-blur-md',
   },
   avgProfileScore: {
     title: 'Average Profile Score',
     subtitle: 'Overall profile strength score',
     icon: Award,
-    iconBg: 'bg-amber-50 text-amber-600',
-    accent: 'border-amber-200',
-    valueClass: 'text-slate-900',
+    iconBg: 'bg-white/20 text-white backdrop-blur-md',
+    cardBg: 'bg-gradient-to-br from-amber-500 via-orange-600 to-amber-700 text-white border-amber-400 shadow-md hover:shadow-amber-500/20',
+    titleClass: 'text-white/95',
+    subtitleClass: 'text-amber-100',
+    badgeBg: 'bg-white/20 text-white border-white/30 backdrop-blur-md',
   },
   studentsWithBacklogs: {
     title: 'Students with Backlogs',
     subtitle: 'Active backlog count from academics',
     icon: AlertTriangle,
-    iconBg: 'bg-rose-50 text-rose-600',
-    accent: 'border-rose-200',
-    valueClass: 'text-slate-900',
+    iconBg: 'bg-white/20 text-white backdrop-blur-md',
+    cardBg: 'bg-gradient-to-br from-rose-500 via-rose-600 to-pink-700 text-white border-rose-400 shadow-md hover:shadow-rose-500/20',
+    titleClass: 'text-white/95',
+    subtitleClass: 'text-rose-100',
+    badgeBg: 'bg-white/20 text-white border-white/30 backdrop-blur-md',
   },
 };
 
@@ -251,6 +263,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
   const [selectedStudent, setSelectedStudent] = useState<StudentRow | null>(null);
 
   const [studentSearch, setStudentSearch] = useState('');
+  const [selectedRange, setSelectedRange] = useState('');
   const [placementStatus, setPlacementStatus] = useState('ALL');
   const [backlogsOnly, setBacklogsOnly] = useState(false);
   const [sortBy, setSortBy] = useState('rollNumber');
@@ -264,7 +277,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
 
   const fetchSummary = async () => {
     try {
-      setSummaryLoading(true);
+      if (!summary) setSummaryLoading(true);
       setSummaryError('');
       const params = buildBaseParams(filters, modalYear, modalBranch);
       const res = await apiFetch(`/analytics/institution/kpi-summary?${params.toString()}`);
@@ -301,7 +314,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
       });
 
       const metricMap: Record<KpiKey, string> = {
-        totalStudents: 'placementReady',
+        totalStudents: 'year',
         avgCgpa: 'cgpa',
         avgAttendance: 'attendance',
         avgProfileScore: 'scores',
@@ -321,12 +334,13 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     }
   };
 
-  const fetchStudents = async (overridePage = page, overrideExport = false) => {
+  const fetchStudents = async (overridePage = page, overrideExport = false, overrideRange = selectedRange) => {
     try {
       setStudentLoading(true);
       const params = buildBaseParams(filters, modalYear, modalBranch);
       params.set('metric', activeKpi);
       if (selectedDepartment?.department) params.set('department', selectedDepartment.department);
+      if (overrideRange) params.set('range', overrideRange);
       params.set('search', studentSearch);
       params.set('placementStatus', placementStatus);
       params.set('backlogsOnly', String(backlogsOnly));
@@ -361,6 +375,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     setSelectedStudent(null);
     setStudentProfile(null);
     setStudentSearch('');
+    setSelectedRange('');
     setPlacementStatus('ALL');
     setBacklogsOnly(!!metricDefaultSort[kpi].backlogsOnly);
     setSortBy(metricDefaultSort[kpi].sortBy);
@@ -389,8 +404,9 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     setStep('students');
     setSelectedStudent(null);
     setStudentProfile(null);
-    setStudentSearch(rangeName);
-    await fetchStudents(1);
+    setSelectedRange(rangeName);
+    setStudentSearch('');
+    await fetchStudents(1, false, rangeName);
   };
 
   const openProfile = async (student: StudentRow) => {
@@ -405,6 +421,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     setSelectedDepartment(null);
     setSelectedStudent(null);
     setStudentProfile(null);
+    setSelectedRange('');
   };
 
   const exportStudents = async (format: 'xlsx' | 'csv') => {
@@ -489,7 +506,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
   }, [summary]);
 
   const breadcrumbItems = useMemo(() => {
-    const items = [{ label: 'Executive KPI Summary', onClick: () => setStep('departments'), active: step === 'departments' }];
+    const items = [{ label: 'Dashboard Summary', onClick: () => setStep('departments'), active: step === 'departments' }];
     if (selectedDepartment && (step === 'departmentDetails' || step === 'students' || step === 'profile')) {
       items.push({ label: selectedDepartment.department, onClick: () => setStep('departmentDetails'), active: step === 'departmentDetails' });
     }
@@ -504,11 +521,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h2 className="text-sm font-black text-slate-800 uppercase tracking-wider">Executive KPI Summary</h2>
-          <p className="text-[10px] text-slate-500">Live MongoDB-backed KPIs that update with the existing filters.</p>
-        </div>
+      <div className="flex items-center justify-between gap-4">
         {(filters.year || filters.branch) && (
           <div className="text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 rounded-full px-3 py-1">
             Filters: {filters.year || 'All'} / {filters.branch || 'All'}
@@ -528,23 +541,30 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
               key={item.key}
               type="button"
               onClick={() => void openKpi(item.key)}
-              className={`group w-full text-left h-full min-h-[150px] rounded-2xl border bg-white shadow-sm hover:shadow-md cursor-pointer transition-all p-4 flex flex-col justify-between ${meta.accent} ${isActive ? 'ring-2 ring-primary/30' : ''}`}
+              className={`group w-full text-left h-full min-h-[155px] rounded-2xl border cursor-pointer transition-all p-4.5 flex flex-col justify-between ${meta.cardBg} ${isActive ? 'ring-4 ring-white/50 scale-[1.02]' : 'hover:scale-[1.01]'}`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
+              <div className="flex items-start justify-between gap-3 w-full">
+                <div className="space-y-2.5 w-full">
+                  <div className="flex items-center justify-between w-full">
                     <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${meta.iconBg}`}>
-                      <Icon className="h-4.5 w-4.5" />
+                      <Icon className="h-4.5 w-4.5 text-white" />
                     </span>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">KPI</span>
+                    <ChevronRight className="h-4.5 w-4.5 text-white/70 group-hover:text-white group-hover:translate-x-1 transition-all" />
                   </div>
                   <div>
-                    <div className="text-2xl font-black text-slate-900 leading-none">{summaryLoading ? '—' : formatKpiValue(item.key, item.value)}</div>
-                    <div className="mt-1 text-xs font-bold text-slate-700">{meta.title}</div>
-                    <div className="mt-1 text-[10px] text-slate-500">{meta.subtitle}</div>
+                    <div className="text-2xl md:text-3xl font-black text-white leading-none tracking-tight">
+                      {summaryLoading ? '—' : formatKpiValue(item.key, item.value)}
+                    </div>
+                    <div className={`mt-1.5 text-xs font-black uppercase tracking-wider ${meta.titleClass}`}>{meta.title}</div>
+                    <div className={`mt-0.5 text-[10px] font-medium ${meta.subtitleClass}`}>{meta.subtitle}</div>
+                    {item.key === 'totalStudents' && summary?.certifiedStudentsCount !== undefined && (
+                      <div className={`mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${meta.badgeBg} border text-[10px] font-bold shadow-xs`}>
+                        <Award className="h-3.5 w-3.5 text-white shrink-0" />
+                        <span>{summary.certifiedStudentsCount.toLocaleString()} members filled certifications</span>
+                      </div>
+                    )}
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-slate-500 transition-colors" />
               </div>
             </button>
           );
@@ -833,6 +853,21 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                             ? 'Showing exact score breakdowns (CGPA, Attendance, Skills, Backlogs, Certifications) for each student'
                             : (selectedDepartment?.department || 'All Departments')}
                         </div>
+                        {selectedRange && (
+                          <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 bg-primary/10 text-primary border border-primary/20 rounded-xl text-xs font-bold">
+                            <span>Range Filter: {selectedRange}</span>
+                            <button
+                              onClick={() => {
+                                setSelectedRange('');
+                                void fetchStudents(1, false, '');
+                              }}
+                              className="hover:text-rose-600 transition-colors"
+                              title="Clear range filter"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <button onClick={() => void exportStudents('xlsx')} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700">
@@ -1045,18 +1080,86 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                          {[
-                            ['CGPA', formatDecimal(studentProfile.student.cgpa, 2)],
-                            ['Attendance', `${formatDecimal(studentProfile.student.attendancePct, 1)}%`],
-                            ['Profile Score', formatDecimal(studentProfile.student.profileScore, 2)],
-                            ['Profile Completion', `${studentProfile.student.profileCompletion || 0}%`],
-                          ].map(([label, value]) => (
-                            <div key={String(label)} className="rounded-xl bg-slate-50 p-4">
-                              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</div>
-                              <div className="mt-1 text-base font-black text-slate-900">{value}</div>
+                        {/* QUANTIFIED PROFILE SCORE Banner & 4 Year Cards Grid */}
+                        <div className="bg-gradient-to-r from-slate-900 to-[#1e1b4b] text-white p-5 rounded-2xl border border-indigo-900/50 shadow-md space-y-4">
+                          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <Sparkles className="h-5 w-5 text-indigo-400 animate-pulse" />
+                                <h3 className="text-xs font-black uppercase tracking-wider text-white">QUANTIFIED PROFILE SCORE</h3>
+                              </div>
+                              <p className="text-[10px] text-indigo-200 mt-1">Rule-based scoring calculation out of 100 based on CGPA, attendance, and verified achievements.</p>
                             </div>
-                          ))}
+                            <div className="flex gap-3 shrink-0 flex-wrap items-center">
+                              <div className="bg-[#122b7d] px-4 py-1.5 rounded-xl border border-indigo-500/30 flex items-center gap-3">
+                                <span className="text-[9px] text-indigo-300 font-bold uppercase tracking-wider">Year {selectedStudent.year || 1} Score</span>
+                                <span className="text-xl font-black text-white">
+                                  {studentProfile.student.yearScores?.find((y: any) => y.year === selectedStudent.year)?.score ?? 0}
+                                  <span className="text-[10px] text-indigo-400 font-normal"> / 100</span>
+                                </span>
+                              </div>
+                              <div className="bg-indigo-900/60 px-5 py-2 rounded-xl border border-indigo-400/50 flex items-center gap-3 shadow-[0_0_15px_rgba(99,102,241,0.25)]">
+                                <span className="text-[10px] text-indigo-300 font-extrabold uppercase tracking-wider">Overall Profile Score</span>
+                                <span className="text-3xl font-black text-white">
+                                  {formatDecimal(studentProfile.student.profileScore || studentProfile.student.overallScore || 0, 2)}
+                                  <span className="text-xs text-indigo-400 font-normal"> / 100</span>
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* 4 Year Cards Grid */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+                            {[1, 2, 3, 4].map((yr) => {
+                              const yrScoreObj = studentProfile.student.yearScores?.find((y: any) => y.year === yr);
+                              const scoreVal = yrScoreObj ? yrScoreObj.score : null;
+                              const isActive = selectedStudent.year === yr;
+
+                              return (
+                                <div
+                                  key={yr}
+                                  className={`p-3.5 rounded-xl border transition-all select-none ${
+                                    isActive
+                                      ? 'bg-indigo-950/80 border-primary ring-2 ring-primary/40 shadow-md scale-[1.01]'
+                                      : scoreVal !== null
+                                        ? 'bg-indigo-950/40 border-indigo-500/25 shadow-sm'
+                                        : 'bg-slate-900/40 border-slate-800 opacity-65'
+                                  }`}
+                                >
+                                  <div className="flex justify-between items-center mb-1.5">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400">Year {yr}</span>
+                                      {isActive && <span className="h-1.5 w-1.5 bg-primary rounded-full animate-ping"></span>}
+                                    </div>
+                                    {scoreVal !== null && (
+                                      <span className="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-lg font-bold">{scoreVal} / 100</span>
+                                    )}
+                                  </div>
+
+                                  {scoreVal !== null && yrScoreObj ? (
+                                    <div className="space-y-1.5 mt-2.5">
+                                      {Object.keys(yrScoreObj.breakdown || {}).map((cat) => {
+                                        const val = yrScoreObj.breakdown[cat];
+                                        if (val > 0) {
+                                          return (
+                                            <div key={cat} className="flex justify-between text-[10px] text-indigo-100">
+                                              <span className="capitalize font-medium">{cat.replace(/([A-Z])/g, ' $1')}</span>
+                                              <span className="font-bold text-emerald-400">+{val}</span>
+                                            </div>
+                                          );
+                                        }
+                                        return null;
+                                      })}
+                                    </div>
+                                  ) : (
+                                    <div className="text-[10px] text-slate-400 italic mt-4 text-center py-2">
+                                      Academic Year Pending
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
 
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
