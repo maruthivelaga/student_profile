@@ -58,7 +58,7 @@ const uploadAttendanceBulk = async (req, res) => {
                 subjectName: record.subjectName,
                 attended: record.attended,
                 total: record.total,
-            }, { upsert: true, new: true });
+            }, { upsert: true, returnDocument: 'after' });
             // Trigger notification if attendance drops below 75%
             const percentage = (record.attended / record.total) * 100;
             if (percentage < 75) {

@@ -44,7 +44,7 @@ export const calculateAndStoreCodingChallengeScore = async (
   await CodingChallengeScore.findOneAndUpdate(
     { studentId, academicYear } as any,
     { totalPoints, score },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
 
   scoreEvents.emit('recalculateScore', studentId);

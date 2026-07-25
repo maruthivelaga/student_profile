@@ -62,7 +62,7 @@ export const uploadAttendanceBulk = async (req: AuthenticatedRequest, res: Respo
           attended: record.attended,
           total: record.total,
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
 
       // Trigger notification if attendance drops below 75%
