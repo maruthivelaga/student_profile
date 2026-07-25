@@ -19,6 +19,8 @@ const excelFiles = [
     filePaths: [
       'c:\\Users\\banda\\Desktop\\student_profile\\II B.Tech attendance.xls',
       path.join(process.cwd(), 'II B.Tech attendance.xls'),
+      path.join(process.cwd(), '..', 'II B.Tech attendance.xls'),
+      path.join(__dirname, '../../../II B.Tech attendance.xls'),
     ]
   },
   {
@@ -28,6 +30,8 @@ const excelFiles = [
     filePaths: [
       'c:\\Users\\banda\\Desktop\\student_profile\\III B.Tech attendance.xls',
       path.join(process.cwd(), 'III B.Tech attendance.xls'),
+      path.join(process.cwd(), '..', 'III B.Tech attendance.xls'),
+      path.join(__dirname, '../../../III B.Tech attendance.xls'),
     ]
   },
   {
@@ -37,6 +41,8 @@ const excelFiles = [
     filePaths: [
       'c:\\Users\\banda\\Desktop\\student_profile\\IV B.Tech Attendance.xls',
       path.join(process.cwd(), 'IV B.Tech Attendance.xls'),
+      path.join(process.cwd(), '..', 'IV B.Tech Attendance.xls'),
+      path.join(__dirname, '../../../IV B.Tech Attendance.xls'),
     ]
   }
 ];
