@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import PageSkeleton from '../components/PageSkeleton';
 import * as XLSX from 'xlsx';
 import {
@@ -37,7 +37,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { apiFetch } from '../utils/api';
+import { apiFetch, getCachedData } from '../utils/api';
 import InstitutionExecutiveKpiSummary from '../components/InstitutionExecutiveKpiSummary';
 
 // Sparkline SVG generator with gradient area fills
@@ -194,8 +194,10 @@ export const InstitutionDashboard: React.FC = () => {
   const [sortField, setSortField] = useState('rollNumber');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<any>(null);
+  const cachedInstData = useMemo(() => getCachedData('/analytics/institution/dashboard?'), []);
+
+  const [loading, setLoading] = useState(!cachedInstData);
+  const [data, setData] = useState<any>(cachedInstData || null);
 
   // Student detail modal state
   const [activeStudent, setActiveStudent] = useState<any | null>(null);
@@ -302,10 +304,18 @@ export const InstitutionDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchInstData(true);
+    const cached = getCachedData(`/analytics/institution/dashboard?${new URLSearchParams({...(filterYear ? {year: filterYear} : {}), ...(filterDept ? {department: filterDept} : {})}).toString()}`);
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+      fetchInstData(false); // refresh in background
+    } else {
+      fetchInstData(true);
+    }
     const interval = setInterval(() => fetchInstData(false), 60000);
     return () => clearInterval(interval);
   }, [filterYear, filterDept]);
+
 
   const handleSort = (field: string) => {
     if (sortField === field) {

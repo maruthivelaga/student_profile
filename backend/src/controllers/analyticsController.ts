@@ -26,6 +26,29 @@ import ExtraCurricularScore from '../models/ExtraCurricularScore';
 import PhysicalFitnessScore from '../models/PhysicalFitnessScore';
 import { AuthenticatedRequest } from '../middleware/auth';
 
+// ─── In-Memory Cache ──────────────────────────────────────────────────────────
+interface CacheEntry { data: any; expiresAt: number; }
+const _cache = new Map<string, CacheEntry>();
+const TTL_5MIN  = 5  * 60 * 1000;
+const TTL_10MIN = 10 * 60 * 1000;
+const TTL_1MIN  = 1  * 60 * 1000;
+function cacheGet(key: string): any | null {
+  const entry = _cache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) { _cache.delete(key); return null; }
+  return entry.data;
+}
+function cacheSet(key: string, data: any, ttlMs: number): void {
+  _cache.set(key, { data, expiresAt: Date.now() + ttlMs });
+}
+/** Call this to bust admin dashboard cache (e.g. after approving an achievement) */
+export function bustInstitutionCache(): void {
+  for (const key of _cache.keys()) {
+    if (key.startsWith('inst:')) _cache.delete(key);
+  }
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 // Helper to calculate CGPA
 const calculateCGPA = (academics: any[]): number => {
   if (!academics || academics.length === 0) return 0;
@@ -62,10 +85,50 @@ export const getStudentDashboard = async (req: AuthenticatedRequest, res: Respon
     const academicYear = academicYearHeader ? Number(academicYearHeader) : (student.year || 1);
     const semestersOfActiveYear = [(academicYear * 2) - 1, academicYear * 2];
 
-    const profile = await Profile.findOne({ studentId: student._id });
-    const academics = await Academic.find({ studentId: student._id }).sort({ semester: 1 });
-    const attendance = await Attendance.find({ studentId: student._id });
-    const achievements = await Achievement.find({ studentId: student._id }).sort({ date: -1 });
+    const [
+      profile,
+      academics,
+      attendance,
+      achievements,
+      certifications,
+      cambridgeCerts,
+      extraCurriculars,
+      coCurriculars,
+      sports,
+      leadership,
+      projects,
+      coding
+    ] = await Promise.all([
+      Profile.findOne({ studentId: student._id as any }),
+      Academic.find({ studentId: student._id as any }).sort({ semester: 1 }),
+      Attendance.find({ studentId: student._id as any }),
+      Achievement.find({ studentId: student._id as any }).sort({ date: -1 }),
+      Certification.find({ studentId: student._id as any }),
+      CambridgeCertification.find({ studentId: student._id as any }),
+      ExtraCurricularActivity.find({ studentId: student._id as any }),
+      CoCurricularActivity.find({ studentId: student._id as any }),
+      PhysicalFitnessActivity.find({ studentId: student._id as any }),
+      LeadershipActivity.find({ studentId: student._id as any }),
+      Project.find({ studentId: student._id as any }),
+      CodingChallenge.find({ studentId: student._id as any }),
+    ]);
+
+    const allSubmissions = [
+      ...achievements,
+      ...certifications,
+      ...cambridgeCerts,
+      ...extraCurriculars,
+      ...coCurriculars,
+      ...sports,
+      ...leadership,
+      ...projects,
+      ...coding,
+    ];
+
+    const isVerifiedStatus = (status: any) => ['VERIFIED', 'APPROVED'].includes(String(status || '').toUpperCase());
+
+    const totalAchievementsCount = allSubmissions.length;
+    const verifiedAchievementsCount = allSubmissions.filter((item: any) => isVerifiedStatus(item.status)).length;
 
     const cgpa = calculateCGPA(academics);
     
@@ -124,8 +187,8 @@ export const getStudentDashboard = async (req: AuthenticatedRequest, res: Respon
         attendancePct,
         activeBacklogs,
         profileCompletion: profile?.profileCompletion || 0,
-        achievementsCount: achievements.length,
-        verifiedAchievementsCount: achievements.filter(a => a.status === 'VERIFIED').length,
+        achievementsCount: totalAchievementsCount,
+        verifiedAchievementsCount,
         hasResume: !!profile?.resumeUrl,
       },
       charts: {
@@ -330,6 +393,17 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
       PhysicalFitnessScore.find({ studentId: { $in: studentIds } } as any).lean(),
       Company.find({}).lean()
     ]);
+
+    const placedStudentIdsSet = new Set<string>();
+    for (const comp of companies) {
+      if (comp.applicants) {
+        for (const applicant of comp.applicants) {
+          if (applicant.status === 'SELECTED' && applicant.studentId) {
+            placedStudentIdsSet.add(applicant.studentId.toString());
+          }
+        }
+      }
+    }
 
     const extraCurricularList = allExtraCurricular as any[];
     const leadershipList = allLeadership as any[];
@@ -620,14 +694,7 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
         }
       }
 
-      let isPlaced = false;
-      for (const comp of companies) {
-        const applicant = comp.applicants?.find((a: any) => a.studentId.toString() === sIdStr);
-        if (applicant && applicant.status === 'SELECTED') {
-          isPlaced = true;
-          break;
-        }
-      }
+      const isPlaced = placedStudentIdsSet.has(sIdStr);
       if (isPlaced) placedCount++;
 
       const overallProfileScore = computeOverallScoreVal(sIdStr, student.rollNumber);
@@ -1115,6 +1182,16 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
   try {
     const { department, year, type } = req.query;
 
+    // ── Cache check ────────────────────────────────────────────────────────
+    const cacheKey = `inst:dashboard:${department || ''}:${year || ''}:${type || ''}`;
+    const cached = cacheGet(cacheKey);
+    if (cached) {
+      res.status(200).json(cached);
+      return;
+    }
+    // ────────────────────────────────────────────────────────────────────────
+
+
     if (type === 'registry' || (department && year && !type)) {
       // 1. DRILLDOWN REGISTRY QUERY
       const filter: any = {
@@ -1195,7 +1272,9 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
         };
       });
 
-      res.status(200).json({ drilldownStudents });
+      const registryResult = { drilldownStudents };
+      cacheSet(cacheKey, registryResult, 2 * 60 * 1000); // 2-min cache for registry
+      res.status(200).json(registryResult);
       return;
     }
 
@@ -2006,7 +2085,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       '4': studentCountByYear[4] || 0
     };
 
-    res.status(200).json({
+    const overviewResult = {
       summary: {
         totalStudents,
         avgCGPA,
@@ -2053,7 +2132,9 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       crtPerformanceDistribution,
       riskAnalysis,
       lastUpdated: new Date()
-    });
+    };
+    cacheSet(cacheKey, overviewResult, TTL_5MIN); // 5-min cache for overview
+    res.status(200).json(overviewResult);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
@@ -2133,6 +2214,15 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
       res.status(400).json({ message: 'Metric parameter is required.' });
       return;
     }
+
+    // ── Cache check ─────────────────────────────────────────────────────────
+    const drillCacheKey = `inst:drilldown:${metric || ''}:${range || ''}:${department || ''}:${year || ''}`;
+    const drillCached = cacheGet(drillCacheKey);
+    if (drillCached) {
+      res.status(200).json(drillCached);
+      return;
+    }
+    // ────────────────────────────────────────────────────────────────────────
 
     const metricStr = String(metric);
 
@@ -2562,7 +2652,9 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         const pct = students.length > 0 ? Number(((count / students.length) * 100).toFixed(1)) : 0;
         return { name: r, count, pct };
       });
-      res.status(200).json({ level: 'distribution', data });
+      const drillResult1 = { level: 'distribution', data };
+      cacheSet(drillCacheKey, drillResult1, TTL_5MIN);
+      res.status(200).json(drillResult1);
       return;
     }
 
@@ -2577,7 +2669,9 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         count: deptMap[d],
         pct: filtered.length > 0 ? Number(((deptMap[d] / filtered.length) * 100).toFixed(1)) : 0
       })).sort((a, b) => b.count - a.count);
-      res.status(200).json({ level: 'department', data });
+      const drillResult2 = { level: 'department', data };
+      cacheSet(drillCacheKey, drillResult2, TTL_5MIN);
+      res.status(200).json(drillResult2);
       return;
     }
 
@@ -2595,7 +2689,9 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         count: yearMap[y],
         pct: filtered.length > 0 ? Number(((yearMap[y] / filtered.length) * 100).toFixed(1)) : 0
       }));
-      res.status(200).json({ level: 'year', data });
+      const drillResult3 = { level: 'year', data };
+      cacheSet(drillCacheKey, drillResult3, TTL_5MIN);
+      res.status(200).json(drillResult3);
       return;
     }
 
@@ -2622,7 +2718,10 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         certifications: (certificationsMap.get(sIdStr) || []).filter(c => c.status === 'VERIFIED')
       };
     });
-    res.status(200).json({ level: 'student', data });
+    const drillResult4 = { level: 'student', data };
+    cacheSet(drillCacheKey, drillResult4, 2 * 60 * 1000); // 2 min for student-level
+    res.status(200).json(drillResult4);
+
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }

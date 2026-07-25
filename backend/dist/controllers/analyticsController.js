@@ -63,10 +63,34 @@ const getStudentDashboard = async (req, res) => {
         const academicYearHeader = req.headers['x-academic-year'];
         const academicYear = academicYearHeader ? Number(academicYearHeader) : (student.year || 1);
         const semestersOfActiveYear = [(academicYear * 2) - 1, academicYear * 2];
-        const profile = await Profile_1.default.findOne({ studentId: student._id });
-        const academics = await Academic_1.default.find({ studentId: student._id }).sort({ semester: 1 });
-        const attendance = await Attendance_1.default.find({ studentId: student._id });
-        const achievements = await Achievement_1.default.find({ studentId: student._id }).sort({ date: -1 });
+        const [profile, academics, attendance, achievements, certifications, cambridgeCerts, extraCurriculars, coCurriculars, sports, leadership, projects, coding] = await Promise.all([
+            Profile_1.default.findOne({ studentId: student._id }),
+            Academic_1.default.find({ studentId: student._id }).sort({ semester: 1 }),
+            Attendance_1.default.find({ studentId: student._id }),
+            Achievement_1.default.find({ studentId: student._id }).sort({ date: -1 }),
+            Certification_1.default.find({ studentId: student._id }),
+            CambridgeCertification_1.default.find({ studentId: student._id }),
+            ExtraCurricularActivity_1.default.find({ studentId: student._id }),
+            CoCurricularActivity_1.default.find({ studentId: student._id }),
+            PhysicalFitnessActivity_1.default.find({ studentId: student._id }),
+            LeadershipActivity_1.default.find({ studentId: student._id }),
+            Project_1.default.find({ studentId: student._id }),
+            CodingChallenge_1.default.find({ studentId: student._id }),
+        ]);
+        const allSubmissions = [
+            ...achievements,
+            ...certifications,
+            ...cambridgeCerts,
+            ...extraCurriculars,
+            ...coCurriculars,
+            ...sports,
+            ...leadership,
+            ...projects,
+            ...coding,
+        ];
+        const isVerifiedStatus = (status) => ['VERIFIED', 'APPROVED'].includes(String(status || '').toUpperCase());
+        const totalAchievementsCount = allSubmissions.length;
+        const verifiedAchievementsCount = allSubmissions.filter((item) => isVerifiedStatus(item.status)).length;
         const cgpa = calculateCGPA(academics);
         // Calculate attendance percentage for the active academic year semesters
         const activeYearAttendance = attendance.filter((a) => semestersOfActiveYear.includes(a.semester));
@@ -118,8 +142,8 @@ const getStudentDashboard = async (req, res) => {
                 attendancePct,
                 activeBacklogs,
                 profileCompletion: profile?.profileCompletion || 0,
-                achievementsCount: achievements.length,
-                verifiedAchievementsCount: achievements.filter(a => a.status === 'VERIFIED').length,
+                achievementsCount: totalAchievementsCount,
+                verifiedAchievementsCount,
                 hasResume: !!profile?.resumeUrl,
             },
             charts: {
@@ -286,6 +310,16 @@ const getHODDashboard = async (req, res) => {
             PhysicalFitnessScore_1.default.find({ studentId: { $in: studentIds } }).lean(),
             Company_1.default.find({}).lean()
         ]);
+        const placedStudentIdsSet = new Set();
+        for (const comp of companies) {
+            if (comp.applicants) {
+                for (const applicant of comp.applicants) {
+                    if (applicant.status === 'SELECTED' && applicant.studentId) {
+                        placedStudentIdsSet.add(applicant.studentId.toString());
+                    }
+                }
+            }
+        }
         const extraCurricularList = allExtraCurricular;
         const leadershipList = allLeadership;
         const certificationsList = allCertifications;
@@ -571,14 +605,7 @@ const getHODDashboard = async (req, res) => {
                     });
                 }
             }
-            let isPlaced = false;
-            for (const comp of companies) {
-                const applicant = comp.applicants?.find((a) => a.studentId.toString() === sIdStr);
-                if (applicant && applicant.status === 'SELECTED') {
-                    isPlaced = true;
-                    break;
-                }
-            }
+            const isPlaced = placedStudentIdsSet.has(sIdStr);
             if (isPlaced)
                 placedCount++;
             const overallProfileScore = computeOverallScoreVal(sIdStr, student.rollNumber);
