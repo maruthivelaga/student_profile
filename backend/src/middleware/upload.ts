@@ -1,6 +1,7 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { Request, Response, NextFunction } from 'express';
 
 // Ensure uploads directory exists
 const uploadDir = path.join(__dirname, '../../uploads');
@@ -23,13 +24,13 @@ const storage = multer.diskStorage({
 
 // File filter to restrict uploads to PDF, images, and documents
 const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-  const allowedExtensions = ['.pdf', '.jpg', '.jpeg', '.png', '.doc', '.docx'];
+  const allowedExtensions = ['.pdf', '.jpg', '.jpeg', '.png', '.doc', '.docx', '.webp', '.heic', '.heif'];
   const ext = path.extname(file.originalname).toLowerCase();
   
   if (allowedExtensions.includes(ext)) {
     cb(null, true);
   } else {
-    cb(new Error('Invalid file type. Only PDFs, images (PNG, JPG, JPEG), and documents (DOC, DOCX) are allowed.'));
+    cb(new Error('Invalid file type. Allowed formats: PDF, PNG, JPG, JPEG, WEBP, HEIC, DOC, DOCX.'));
   }
 };
 
@@ -37,7 +38,7 @@ export const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit
+    fileSize: 10 * 1024 * 1024, // 10MB limit per file
   },
 });
 

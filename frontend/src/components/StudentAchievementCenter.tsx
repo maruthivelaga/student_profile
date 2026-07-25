@@ -553,6 +553,11 @@ const StudentAchievementCenter: React.FC = () => {
       formData.append('completionDate', completionDate);
     }
     if (certFile) {
+      if (certFile.size > 10 * 1024 * 1024) {
+        setCertError('❌ File size exceeds limit. Maximum allowed file size is 10MB only.');
+        setCertSubmitting(false);
+        return;
+      }
       formData.append('proofFile', certFile);
     }
 
@@ -608,6 +613,11 @@ const StudentAchievementCenter: React.FC = () => {
     formData.append('issueDate', cambIssueDate);
     formData.append('academicYear', cambAcademicYear.toString());
     if (cambFile) {
+      if (cambFile.size > 10 * 1024 * 1024) {
+        setCambError('❌ File size exceeds limit. Maximum allowed file size is 10MB only.');
+        setCambSubmitting(false);
+        return;
+      }
       formData.append('proofFile', cambFile);
     }
 
@@ -664,6 +674,11 @@ const StudentAchievementCenter: React.FC = () => {
     formData.append('issueDate', coIssueDate);
     formData.append('academicYear', coAcademicYear.toString());
     if (coFile) {
+      if (coFile.size > 10 * 1024 * 1024) {
+        setCoError('❌ File size exceeds limit. Maximum allowed file size is 10MB only.');
+        setCoSubmitting(false);
+        return;
+      }
       formData.append('proofFile', coFile);
     }
 
@@ -720,6 +735,11 @@ const StudentAchievementCenter: React.FC = () => {
     formData.append('issueDate', extraIssueDate);
     formData.append('academicYear', extraAcademicYear.toString());
     if (extraFile) {
+      if (extraFile.size > 10 * 1024 * 1024) {
+        setExtraError('❌ File size exceeds limit. Maximum allowed file size is 10MB only.');
+        setExtraSubmitting(false);
+        return;
+      }
       formData.append('proofFile', extraFile);
     }
 
@@ -780,6 +800,11 @@ const StudentAchievementCenter: React.FC = () => {
       formData.append('description', sportsDescription);
     }
     if (sportsFile) {
+      if (sportsFile.size > 10 * 1024 * 1024) {
+        setSportsError('❌ File size exceeds limit. Maximum allowed file size is 10MB only.');
+        setSportsSubmitting(false);
+        return;
+      }
       formData.append('proofFile', sportsFile);
     }
 

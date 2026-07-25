@@ -26,20 +26,20 @@ const storage = multer_1.default.diskStorage({
 });
 // File filter to restrict uploads to PDF, images, and documents
 const fileFilter = (req, file, cb) => {
-    const allowedExtensions = ['.pdf', '.jpg', '.jpeg', '.png', '.doc', '.docx'];
+    const allowedExtensions = ['.pdf', '.jpg', '.jpeg', '.png', '.doc', '.docx', '.webp', '.heic', '.heif'];
     const ext = path_1.default.extname(file.originalname).toLowerCase();
     if (allowedExtensions.includes(ext)) {
         cb(null, true);
     }
     else {
-        cb(new Error('Invalid file type. Only PDFs, images (PNG, JPG, JPEG), and documents (DOC, DOCX) are allowed.'));
+        cb(new Error('Invalid file type. Allowed formats: PDF, PNG, JPG, JPEG, WEBP, HEIC, DOC, DOCX.'));
     }
 };
 exports.upload = (0, multer_1.default)({
     storage,
     fileFilter,
     limits: {
-        fileSize: 10 * 1024 * 1024, // 10MB limit
+        fileSize: 10 * 1024 * 1024, // 10MB limit per file
     },
 });
 exports.default = exports.upload;

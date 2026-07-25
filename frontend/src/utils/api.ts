@@ -133,6 +133,9 @@ export const apiFetch = async (endpoint: string, options: FetchOptions = {}): Pr
       return data;
     } catch (error: any) {
       console.error(`API Fetch Error [${endpoint}]:`, error);
+      if (error?.name === 'TypeError' && error?.message === 'Failed to fetch') {
+        throw new Error('Network error: Connection dropped or file size exceeds the 10MB limit.');
+      }
       throw error;
     } finally {
       if (method === 'GET') {

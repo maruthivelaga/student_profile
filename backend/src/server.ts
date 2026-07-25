@@ -75,8 +75,8 @@ app.use(cors({
   origin: '*', // For development, allow all origins
   credentials: true,
 }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Serve Uploads statically (bypasses rate limiting)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
@@ -113,7 +113,14 @@ app.get('/health', (req: Request, res: Response) => {
 // Global Error Handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
   console.error(`❌ Server Error: ${err.message}`);
-  res.status(err.status || 500).json({
+  
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({
+      message: 'File size exceeds limit. Maximum allowed file size is 10MB only.',
+    });
+  }
+
+  res.status(err.status || 400).json({
     message: err.message || 'Internal Server Error',
     error: process.env.NODE_ENV === 'development' ? err.stack : {},
   });
