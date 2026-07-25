@@ -94,28 +94,33 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
         if ((user as any)?.assignedYear) {
           return [
             { name: `Year ${(user as any).assignedYear} Portal`, path: '/coordinator/dashboard', icon: LayoutDashboard },
+            { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
             { name: 'Verification Queue', path: '/faculty/dashboard', icon: CheckSquare },
             { name: 'Enterprise Search', path: '/search', icon: Search },
           ];
         }
         return [
           { name: 'Dashboard', path: '/faculty/dashboard', icon: LayoutDashboard },
+          { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Enterprise Search', path: '/search', icon: Search },
         ];
       case 'HOD':
         return [
           { name: 'HOD Analytics', path: '/hod/dashboard', icon: TrendingUp },
+          { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Verification Queue', path: '/faculty/dashboard', icon: CheckSquare },
           { name: 'Enterprise Search', path: '/search', icon: Search },
         ];
       case 'PLACEMENT_OFFICER':
         return [
           { name: 'Placement Analytics', path: '/placement/dashboard', icon: Building },
+          { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Enterprise Search', path: '/search', icon: Search },
         ];
       case 'ADMIN':
         return [
           { name: 'Executive Insights', path: '/institution/dashboard', icon: TrendingUp },
+          { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Verification Engine', path: '/faculty/dashboard', icon: CheckSquare },
           { name: 'Placement Analytics', path: '/placement/dashboard', icon: Building },
           { name: 'HOD Analytics', path: '/hod/dashboard', icon: FileText },

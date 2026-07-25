@@ -3418,16 +3418,23 @@ const getYearCoordinatorStats = async (req, res) => {
         }
         const currentUser = await User_1.default.findById(req.user.id);
         const assignedYear = currentUser?.assignedYear || null;
-        // Determine target year (Coordinator is locked to assignedYear unless ADMIN/HOD specifies)
+        // Determine target year (Support 'ALL' or specific numeric year 1..4)
         let targetYear = assignedYear;
-        if (!targetYear || req.user.role === 'ADMIN' || req.user.role === 'HOD') {
-            targetYear = req.query.year ? Number(req.query.year) : (assignedYear || 2);
+        const reqYearStr = String(req.query.year || '').toUpperCase();
+        if (reqYearStr === 'ALL') {
+            targetYear = 'ALL';
         }
-        if (![1, 2, 3, 4].includes(targetYear)) {
-            targetYear = 2;
+        else if (req.query.year) {
+            const parsed = Number(req.query.year);
+            if ([1, 2, 3, 4].includes(parsed)) {
+                targetYear = parsed;
+            }
         }
-        const targetSection = req.query.section ? String(req.query.section).trim() : '';
-        const filter = { year: targetYear };
+        const targetSection = req.query.section && req.query.section !== 'ALL' ? String(req.query.section).trim() : '';
+        const filter = {};
+        if (targetYear && targetYear !== 'ALL') {
+            filter.year = Number(targetYear);
+        }
         if (targetSection) {
             filter.section = targetSection;
         }
@@ -3435,7 +3442,8 @@ const getYearCoordinatorStats = async (req, res) => {
         const students = await Student_1.default.find(filter).lean();
         const studentIds = students.map(s => s._id);
         // Get available sections for section dropdown filter
-        const allSections = await Student_1.default.distinct('section', { year: targetYear });
+        const sectionQuery = (targetYear && targetYear !== 'ALL') ? { year: Number(targetYear) } : {};
+        const allSections = await Student_1.default.distinct('section', sectionQuery);
         const sortedSections = allSections.map(s => String(s)).sort((a, b) => {
             const na = Number(a), nb = Number(b);
             if (!isNaN(na) && !isNaN(nb))

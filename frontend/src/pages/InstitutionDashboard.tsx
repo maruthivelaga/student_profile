@@ -17,7 +17,6 @@ import {
 } from 'recharts';
 import {
   Building2,
-  Layers,
   Eye,
   GraduationCap,
   PlusCircle,
@@ -38,7 +37,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { apiFetch, getCachedData } from '../utils/api';
+import { apiFetch } from '../utils/api';
 import InstitutionExecutiveKpiSummary from '../components/InstitutionExecutiveKpiSummary';
 
 // Sparkline SVG generator with gradient area fills
@@ -198,12 +197,6 @@ export const InstitutionDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
 
-  // Drilldown states
-  const [selectedDept, setSelectedDept] = useState('');
-  const [selectedYear, setSelectedYear] = useState('');
-  const [drilldownStudents, setDrilldownStudents] = useState<any[]>([]);
-  const [drilldownLoading, setDrilldownLoading] = useState(false);
-
   // Student detail modal state
   const [activeStudent, setActiveStudent] = useState<any | null>(null);
 
@@ -301,10 +294,6 @@ export const InstitutionDashboard: React.FC = () => {
       }
       const res = await apiFetch(query);
       setData(res);
-      // Select first department as default if available and not already selected
-      if (res.departmentsComparison && res.departmentsComparison.length > 0 && !selectedDept) {
-        setSelectedDept(res.departmentsComparison[0].department);
-      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -410,44 +399,6 @@ export const InstitutionDashboard: React.FC = () => {
 
     XLSX.writeFile(workbook, `Placement_Readiness_${categoryName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
-
-  const handleDrilldownQuery = async (isInitial = false) => {
-    if (!selectedDept || !selectedYear) return;
-    const drilldownQuery = `/analytics/institution/dashboard?department=${encodeURIComponent(selectedDept)}&year=${selectedYear}`;
-    const cachedDrilldown = getCachedData(drilldownQuery);
-    if (isInitial && !cachedDrilldown && drilldownStudents.length === 0) {
-      setDrilldownLoading(true);
-    }
-    try {
-      const res = await apiFetch(drilldownQuery);
-      setDrilldownStudents(res.drilldownStudents || []);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setDrilldownLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (selectedDept && selectedYear) {
-      const drilldownQuery = `/analytics/institution/dashboard?department=${encodeURIComponent(selectedDept)}&year=${selectedYear}`;
-      const cachedDrilldown = getCachedData(drilldownQuery);
-      if (cachedDrilldown) {
-        setDrilldownStudents(cachedDrilldown.drilldownStudents || []);
-        setDrilldownLoading(false);
-        handleDrilldownQuery(false);
-      } else {
-        if (drilldownStudents.length === 0) {
-          setDrilldownLoading(true);
-        }
-        handleDrilldownQuery(true);
-      }
-      const interval = setInterval(() => handleDrilldownQuery(false), 60000);
-      return () => clearInterval(interval);
-    } else {
-      setDrilldownStudents([]);
-    }
-  }, [selectedDept, selectedYear]);
 
   const handleCreateUserSubmit = async (newUser: any) => {
     setCreateUserLoading(true);
@@ -1399,107 +1350,6 @@ export const InstitutionDashboard: React.FC = () => {
             </div>
           </div>
 
-          {/* Drilldown Area */}
-          <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-6">
-            <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
-              <Layers className="h-4.5 w-4.5 text-primary" /> Class Drill-Down Registry (Dept → Year → Student)
-            </h3>
-
-            {/* Drilldown Dropdown Selectors */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
-              <div className="flex flex-col gap-1">
-                <span className="text-[9px] font-bold text-slate-400 uppercase">1. Department</span>
-                <select
-                  value={selectedDept}
-                  onChange={(e) => {
-                    setSelectedDept(e.target.value);
-                    setDrilldownStudents([]);
-                  }}
-                  className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none"
-                >
-                  <option value="">Choose Department</option>
-                  <option value="Computer Science & Engineering">Computer Science & Engineering</option>
-                  <option value="Electronics & Communication Engineering">Electronics & Communication Engineering</option>
-                  <option value="Information Technology">Information Technology</option>
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <span className="text-[9px] font-bold text-slate-400 uppercase">2. Year</span>
-                <select
-                  value={selectedYear}
-                  onChange={(e) => {
-                    setSelectedYear(e.target.value);
-                    setDrilldownStudents([]);
-                  }}
-                  className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none"
-                >
-                  <option value="">Choose Year</option>
-                  <option value="1">1st Year</option>
-                  <option value="2">2nd Year</option>
-                  <option value="3">3rd Year</option>
-                  <option value="4">4th Year</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Drilldown results */}
-            <div className="pt-2">
-              {drilldownLoading ? (
-                <div className="flex justify-center py-8">
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
-                </div>
-              ) : drilldownStudents.length === 0 ? (
-                <p className="text-xs text-slate-500 italic py-4 text-center">
-                  Select a Department and Year to load the drilldown student registry.
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-slate-400 font-bold">
-                        <th className="py-2.5">Roll Number</th>
-                        <th className="py-2.5">Name</th>
-                        <th className="py-2.5">CGPA</th>
-                        <th className="py-2.5">Attendance</th>
-                        <th className="py-2.5">Eligibility</th>
-                        <th className="py-2.5 text-right">View Detail</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-slate-700">
-                      {drilldownStudents.map((stud) => (
-                        <tr key={stud._id} className="hover:bg-slate-50">
-                          <td className="py-3 font-semibold text-slate-650">{stud.rollNumber}</td>
-                          <td className="py-3 text-slate-800 font-bold">{stud.name}</td>
-                          <td className="py-3 text-slate-600">{stud.cgpa}</td>
-                          <td className="py-3 text-slate-600">{stud.attendancePct}%</td>
-                          <td className="py-3">
-                            {stud.isEligible ? (
-                              <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                Eligible
-                              </span>
-                            ) : (
-                              <span className="text-[9px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-                                Ineligible
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3 text-right">
-                            <button
-                              onClick={() => setActiveStudent(stud)}
-                              className="p-1 hover:bg-slate-100 text-slate-400 hover:text-slate-700 rounded-lg transition-all"
-                            >
-                              <Eye className="h-4.5 w-4.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </div>
         </>
       )}
 
@@ -1519,7 +1369,7 @@ export const InstitutionDashboard: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-800">{activeStudent.name}</h3>
-                <span className="text-[10px] text-slate-400">Roll No: {activeStudent.rollNumber} | Year: {selectedYear}</span>
+                <span className="text-[10px] text-slate-400">Roll No: {activeStudent.rollNumber} | Year: {activeStudent.year || 'N/A'}</span>
               </div>
             </div>
 

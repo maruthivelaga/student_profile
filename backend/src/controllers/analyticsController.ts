@@ -3552,18 +3552,25 @@ export const getYearCoordinatorStats = async (req: AuthenticatedRequest, res: Re
     const currentUser = await User.findById(req.user.id);
     const assignedYear = (currentUser as any)?.assignedYear || null;
 
-    // Determine target year (Coordinator is locked to assignedYear unless ADMIN/HOD specifies)
-    let targetYear = assignedYear;
-    if (!targetYear || req.user.role === 'ADMIN' || req.user.role === 'HOD') {
-      targetYear = req.query.year ? Number(req.query.year) : (assignedYear || 2);
-    }
-    if (![1, 2, 3, 4].includes(targetYear)) {
-      targetYear = 2;
+    // Determine target year (Support 'ALL' or specific numeric year 1..4)
+    let targetYear: any = assignedYear;
+    const reqYearStr = String(req.query.year || '').toUpperCase();
+
+    if (reqYearStr === 'ALL') {
+      targetYear = 'ALL';
+    } else if (req.query.year) {
+      const parsed = Number(req.query.year);
+      if ([1, 2, 3, 4].includes(parsed)) {
+        targetYear = parsed;
+      }
     }
 
-    const targetSection = req.query.section ? String(req.query.section).trim() : '';
+    const targetSection = req.query.section && req.query.section !== 'ALL' ? String(req.query.section).trim() : '';
 
-    const filter: any = { year: targetYear };
+    const filter: any = {};
+    if (targetYear && targetYear !== 'ALL') {
+      filter.year = Number(targetYear);
+    }
     if (targetSection) {
       filter.section = targetSection;
     }
@@ -3573,7 +3580,8 @@ export const getYearCoordinatorStats = async (req: AuthenticatedRequest, res: Re
     const studentIds = students.map(s => s._id);
 
     // Get available sections for section dropdown filter
-    const allSections = await Student.distinct('section', { year: targetYear });
+    const sectionQuery: any = (targetYear && targetYear !== 'ALL') ? { year: Number(targetYear) } : {};
+    const allSections = await Student.distinct('section', sectionQuery);
     const sortedSections = allSections.map(s => String(s)).sort((a, b) => {
       const na = Number(a), nb = Number(b);
       if (!isNaN(na) && !isNaN(nb)) return na - nb;

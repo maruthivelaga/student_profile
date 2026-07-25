@@ -536,30 +536,71 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
           const meta = KPI_META[item.key];
           const Icon = meta.icon;
           const isActive = isOpen && activeKpi === item.key;
+
+          // Card colors logic: Light Blue for all cards except Average Profile Score
+          // Average Profile Score: Light Red (<40), Light Orange (40-50), Light Green (>50), always blinking
+          let cardBg = 'bg-blue-50/90 border-blue-200 text-blue-950 shadow-sm hover:border-blue-300 hover:shadow-md';
+          let iconBg = 'bg-blue-100 border border-blue-200 text-blue-700';
+          let iconColor = 'text-blue-700';
+          let titleClass = 'text-blue-900';
+          let subtitleClass = 'text-blue-600';
+          let valueClass = 'text-blue-950';
+          let chevronClass = 'text-blue-400 group-hover:text-blue-700';
+          let badgeBg = 'bg-blue-100 text-blue-800 border-blue-200';
+
+          if (item.key === 'avgProfileScore') {
+            const score = Number(item.value || 0);
+            if (score < 40) {
+              cardBg = 'bg-rose-50/95 border-2 text-rose-950 shadow-sm animate-border-blink-red';
+              iconBg = 'bg-rose-100 border border-rose-200 text-rose-700';
+              iconColor = 'text-rose-700';
+              titleClass = 'text-rose-900';
+              subtitleClass = 'text-rose-600';
+              valueClass = 'text-rose-950';
+              chevronClass = 'text-rose-400 group-hover:text-rose-700';
+            } else if (score >= 40 && score < 50) {
+              cardBg = 'bg-amber-50/95 border-2 text-amber-950 shadow-sm animate-border-blink-orange';
+              iconBg = 'bg-amber-100 border border-amber-200 text-amber-700';
+              iconColor = 'text-amber-700';
+              titleClass = 'text-amber-900';
+              subtitleClass = 'text-amber-600';
+              valueClass = 'text-amber-950';
+              chevronClass = 'text-amber-400 group-hover:text-amber-700';
+            } else {
+              cardBg = 'bg-emerald-50/95 border-2 text-emerald-950 shadow-sm animate-border-blink-green';
+              iconBg = 'bg-emerald-100 border border-emerald-200 text-emerald-700';
+              iconColor = 'text-emerald-700';
+              titleClass = 'text-emerald-900';
+              subtitleClass = 'text-emerald-600';
+              valueClass = 'text-emerald-950';
+              chevronClass = 'text-emerald-400 group-hover:text-emerald-700';
+            }
+          }
+
           return (
             <button
               key={item.key}
               type="button"
               onClick={() => void openKpi(item.key)}
-              className={`group w-full text-left h-full min-h-[155px] rounded-2xl border cursor-pointer transition-all p-4.5 flex flex-col justify-between ${meta.cardBg} ${isActive ? 'ring-4 ring-white/50 scale-[1.02]' : 'hover:scale-[1.01]'}`}
+              className={`group w-full text-left h-full min-h-[155px] rounded-2xl border cursor-pointer transition-all p-4.5 flex flex-col justify-between ${cardBg} ${isActive ? 'ring-4 ring-blue-400/50 scale-[1.02]' : 'hover:scale-[1.01]'}`}
             >
               <div className="flex items-start justify-between gap-3 w-full">
                 <div className="space-y-2.5 w-full">
                   <div className="flex items-center justify-between w-full">
-                    <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${meta.iconBg}`}>
-                      <Icon className="h-4.5 w-4.5 text-white" />
+                    <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${iconBg}`}>
+                      <Icon className={`h-4.5 w-4.5 ${iconColor}`} />
                     </span>
-                    <ChevronRight className="h-4.5 w-4.5 text-white/70 group-hover:text-white group-hover:translate-x-1 transition-all" />
+                    <ChevronRight className={`h-4.5 w-4.5 ${chevronClass} group-hover:translate-x-1 transition-all`} />
                   </div>
                   <div>
-                    <div className="text-2xl md:text-3xl font-black text-white leading-none tracking-tight">
+                    <div className={`text-2xl md:text-3xl font-black leading-none tracking-tight ${valueClass}`}>
                       {summaryLoading ? '—' : formatKpiValue(item.key, item.value)}
                     </div>
-                    <div className={`mt-1.5 text-xs font-black uppercase tracking-wider ${meta.titleClass}`}>{meta.title}</div>
-                    <div className={`mt-0.5 text-[10px] font-medium ${meta.subtitleClass}`}>{meta.subtitle}</div>
+                    <div className={`mt-1.5 text-xs font-black uppercase tracking-wider ${titleClass}`}>{meta.title}</div>
+                    <div className={`mt-0.5 text-[10px] font-medium ${subtitleClass}`}>{meta.subtitle}</div>
                     {item.key === 'totalStudents' && summary?.certifiedStudentsCount !== undefined && (
-                      <div className={`mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${meta.badgeBg} border text-[10px] font-bold shadow-xs`}>
-                        <Award className="h-3.5 w-3.5 text-white shrink-0" />
+                      <div className={`mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${badgeBg} border text-[10px] font-bold shadow-xs`}>
+                        <Award className="h-3.5 w-3.5 text-blue-700 shrink-0" />
                         <span>{summary.certifiedStudentsCount.toLocaleString()} members filled certifications</span>
                       </div>
                     )}
@@ -671,7 +712,15 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                             <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                               <span>{KPI_META[activeKpi].title} Graph</span>
                               <span className="text-primary font-black">
-                                Avg {activeKpi === 'avgAttendance' ? `${formatDecimal(department.avgAttendance, 1)}%` : activeKpi === 'avgCgpa' ? formatDecimal(department.avgCgpa, 2) : activeKpi === 'avgProfileScore' ? formatDecimal(department.avgProfileScore, 2) : department.studentsWithBacklogs}
+                                {activeKpi === 'totalStudents'
+                                  ? `Total ${department.totalStudents}`
+                                  : activeKpi === 'avgAttendance'
+                                  ? `Avg ${formatDecimal(department.avgAttendance, 1)}%`
+                                  : activeKpi === 'avgCgpa'
+                                  ? `Avg ${formatDecimal(department.avgCgpa, 2)}`
+                                  : activeKpi === 'avgProfileScore'
+                                  ? `Avg ${formatDecimal(department.avgProfileScore, 2)}`
+                                  : `Backlogs: ${department.studentsWithBacklogs}`}
                               </span>
                             </div>
                             <div className="h-32 w-full">
