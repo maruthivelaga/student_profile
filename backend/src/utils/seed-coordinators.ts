@@ -10,19 +10,19 @@ const MONGODB_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/vfstr_ae
 
 const coordinators = [
   // 2nd Year Coordinators
-  { empCode: '3059', name: 'Year 2 Coordinator (3059)', rawPassword: '8096465667', assignedYear: 2 },
-  { empCode: '1238', name: 'Year 2 Coordinator (1238)', rawPassword: '8074308730', assignedYear: 2 },
-  { empCode: '1201', name: 'Year 2 Coordinator (1201)', rawPassword: '7095812130', assignedYear: 2 },
+  { empCode: '3059', name: 'Dr. Phanindra Thota', rawPassword: '8096465667', assignedYear: 2 },
+  { empCode: '1238', name: 'Mrs. Sd. Shareefunnisa', rawPassword: '8074308730', assignedYear: 2 },
+  { empCode: '1201', name: 'Mrs. M. Bhargavi', rawPassword: '7095812130', assignedYear: 2 },
 
   // 3rd Year Coordinators
-  { empCode: '2472', name: 'Year 3 Coordinator (2472)', rawPassword: '9751489857', assignedYear: 3 },
-  { empCode: '2495', name: 'Year 3 Coordinator (2495)', rawPassword: '9342247173', assignedYear: 3 },
-  { empCode: '1920', name: 'Year 3 Coordinator (1920)', rawPassword: '9704754065', assignedYear: 3 },
+  { empCode: '2472', name: 'Dr. Vinoj J', rawPassword: '9751489857', assignedYear: 3 },
+  { empCode: '2495', name: 'Dr. R. Renugadevi', rawPassword: '9342247173', assignedYear: 3 },
+  { empCode: '1920', name: 'Mrs. Anusha Viswanadapalli', rawPassword: '9704754065', assignedYear: 3 },
 
   // 4th Year Coordinators
-  { empCode: '646',  name: 'Year 4 Coordinator (646)',  rawPassword: '9177649711', assignedYear: 4 },
-  { empCode: '1913', name: 'Year 4 Coordinator (1913)', rawPassword: '8019419813', assignedYear: 4 },
-  { empCode: '1988', name: 'Year 4 Coordinator (1988)', rawPassword: '7780112971', assignedYear: 4 },
+  { empCode: '646',  name: 'Ms. G. Parimala',  rawPassword: '9177649711', assignedYear: 4 },
+  { empCode: '1913', name: 'Mr. Kirankumar Kaveti', rawPassword: '8019419813', assignedYear: 4 },
+  { empCode: '1988', name: 'Ms. Ch. Pushya', rawPassword: '7780112971', assignedYear: 4 },
 ];
 
 const seedCoordinators = async () => {
@@ -66,7 +66,7 @@ const seedCoordinators = async () => {
             }
           }
         );
-        console.log(`✅ Updated Coordinator cleanly: Emp ${coord.empCode} (Year ${coord.assignedYear})`);
+        console.log(`✅ Updated Coordinator cleanly: ${coord.name} - Emp ${coord.empCode} (Year ${coord.assignedYear})`);
       } else {
         await usersCol.insertOne({
           name: coord.name,
@@ -80,7 +80,7 @@ const seedCoordinators = async () => {
           createdAt: new Date(),
           updatedAt: new Date(),
         });
-        console.log(`✨ Created Coordinator cleanly: Emp ${coord.empCode} (Year ${coord.assignedYear})`);
+        console.log(`✨ Created Coordinator cleanly: ${coord.name} - Emp ${coord.empCode} (Year ${coord.assignedYear})`);
       }
     }
 

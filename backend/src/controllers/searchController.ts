@@ -53,6 +53,7 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
       department,
       branch,
       year,
+      section,
       semester,
       status, // Verification status for achievements (PENDING, UNDER_REVIEW, etc.)
       placementStatus, // PLACED or UNPLACED
@@ -95,8 +96,11 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
         if (branch) studentFilter.branch = branch;
         if (userAssignedYear) {
           studentFilter.year = Number(userAssignedYear);
-        } else if (year) {
+        } else if (year && year !== 'ALL') {
           studentFilter.year = Number(year);
+        }
+        if (section && section !== 'ALL') {
+          studentFilter.section = String(section).toUpperCase();
         }
         if (queryStr) {
           // Also match roll number
@@ -215,6 +219,20 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
         studentIdFilter = student._id;
       }
 
+      // If text query exists, also search students by rollNumber or name
+      let textMatchedStudentIds: any[] = [];
+      if (queryStr && userRole !== 'STUDENT') {
+        const matchingUsers = await User.find({ name: { $regex: queryStr, $options: 'i' } }).select('_id');
+        const matchingUserIds = matchingUsers.map((u) => u._id);
+        const matchingStudents = await Student.find({
+          $or: [
+            { rollNumber: { $regex: queryStr, $options: 'i' } },
+            { userId: { $in: matchingUserIds } },
+          ],
+        }).select('_id');
+        textMatchedStudentIds = matchingStudents.map((s) => s._id);
+      }
+
       const buildFilter = (
         studentId: any,
         queryStr: string,
@@ -239,6 +257,9 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
           }
           if (descField) {
             orArray.push({ [descField]: { $regex: queryStr, $options: 'i' } });
+          }
+          if (textMatchedStudentIds.length > 0) {
+            orArray.push({ studentId: { $in: textMatchedStudentIds } });
           }
           filter.$or = orArray;
         }
@@ -266,11 +287,15 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
           achievementFilter.status = (status === 'APPROVED' || status === 'VERIFIED') ? 'VERIFIED' : status;
         }
         if (queryStr) {
-          achievementFilter.$or = [
+          const achOrArray: any[] = [
             { title: { $regex: queryStr, $options: 'i' } },
             { issuer: { $regex: queryStr, $options: 'i' } },
             { description: { $regex: queryStr, $options: 'i' } },
           ];
+          if (textMatchedStudentIds.length > 0) {
+            achOrArray.push({ studentId: { $in: textMatchedStudentIds } });
+          }
+          achievementFilter.$or = achOrArray;
         }
         queries.push(
           Achievement.find(achievementFilter)
@@ -508,15 +533,16 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
       const lists = await Promise.all(queries);
       let allAchievements = lists.flat();
 
-      // If HOD/ADMIN/PLACEMENT/FACULTY filters achievements by student department/branch/year
-      if (userRole !== 'STUDENT' && (deptFilter || branch || year || userAssignedYear)) {
+      // If HOD/ADMIN/PLACEMENT/FACULTY filters achievements by student department/branch/year/section
+      if (userRole !== 'STUDENT' && (deptFilter || branch || year || userAssignedYear || section)) {
         allAchievements = allAchievements.filter((ach: any) => {
           const student = ach.studentId;
           if (!student) return false;
           if (deptFilter && student.department !== deptFilter) return false;
           if (branch && student.branch !== branch) return false;
           if (userAssignedYear && student.year !== Number(userAssignedYear)) return false;
-          if (year && student.year !== Number(year)) return false;
+          if (year && year !== 'ALL' && student.year !== Number(year)) return false;
+          if (section && section !== 'ALL' && String(student.section || '').toUpperCase() !== String(section).toUpperCase()) return false;
           return true;
         });
       }

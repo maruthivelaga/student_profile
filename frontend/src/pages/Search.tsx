@@ -55,6 +55,7 @@ export const Search: React.FC = () => {
   // Advanced Filters
   const [department, setDepartment] = useState(user?.role === 'HOD' ? (user?.department || 'ALL') : 'ALL');
   const [year, setYear] = useState((user as any)?.assignedYear ? String((user as any).assignedYear) : 'ALL');
+  const [section, setSection] = useState('ALL');
   const [verificationStatus, setVerificationStatus] = useState('ALL');
   const [achievementType, setAchievementType] = useState('ALL');
 
@@ -75,6 +76,7 @@ export const Search: React.FC = () => {
       if (query.trim()) params.append('q', query.trim());
       if (department !== 'ALL') params.append('department', department);
       if (year !== 'ALL') params.append('year', year);
+      if (section !== 'ALL') params.append('section', section);
       if (verificationStatus !== 'ALL') params.append('status', verificationStatus);
       if (achievementType !== 'ALL') params.append('achievementType', achievementType);
 
@@ -93,7 +95,7 @@ export const Search: React.FC = () => {
     }, 300);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [query, searchType, department, year, verificationStatus, achievementType]);
+  }, [query, searchType, department, year, section, verificationStatus, achievementType]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,6 +106,7 @@ export const Search: React.FC = () => {
     setQuery('');
     setDepartment(user?.role === 'HOD' ? (user?.department || 'ALL') : 'ALL');
     setYear((user as any)?.assignedYear ? String((user as any).assignedYear) : 'ALL');
+    setSection('ALL');
     setVerificationStatus('ALL');
     setAchievementType('ALL');
   };
@@ -301,6 +304,23 @@ export const Search: React.FC = () => {
                         <option value="4">4th Year</option>
                       </>
                     )}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Section</label>
+                  <select
+                    value={section}
+                    onChange={(e) => setSection(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:border-primary font-semibold"
+                  >
+                    <option value="ALL">All Sections</option>
+                    <option value="A">Section A</option>
+                    <option value="B">Section B</option>
+                    <option value="C">Section C</option>
+                    <option value="D">Section D</option>
+                    <option value="E">Section E</option>
+                    <option value="F">Section F</option>
                   </select>
                 </div>
               </>

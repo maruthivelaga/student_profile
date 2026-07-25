@@ -50,7 +50,7 @@ const globalSearch = async (req, res) => {
             return;
         }
         const { q = '', type = 'students', // 'students' or 'achievements'
-        department, branch, year, semester, status, // Verification status for achievements (PENDING, UNDER_REVIEW, etc.)
+        department, branch, year, section, semester, status, // Verification status for achievements (PENDING, UNDER_REVIEW, etc.)
         placementStatus, // PLACED or UNPLACED
         achievementType, // CERTIFICATION, PROJECT, etc.
          } = req.query;
@@ -91,8 +91,11 @@ const globalSearch = async (req, res) => {
                 if (userAssignedYear) {
                     studentFilter.year = Number(userAssignedYear);
                 }
-                else if (year) {
+                else if (year && year !== 'ALL') {
                     studentFilter.year = Number(year);
+                }
+                if (section && section !== 'ALL') {
+                    studentFilter.section = String(section).toUpperCase();
                 }
                 if (queryStr) {
                     // Also match roll number
@@ -200,6 +203,19 @@ const globalSearch = async (req, res) => {
                 }
                 studentIdFilter = student._id;
             }
+            // If text query exists, also search students by rollNumber or name
+            let textMatchedStudentIds = [];
+            if (queryStr && userRole !== 'STUDENT') {
+                const matchingUsers = await User_1.default.find({ name: { $regex: queryStr, $options: 'i' } }).select('_id');
+                const matchingUserIds = matchingUsers.map((u) => u._id);
+                const matchingStudents = await Student_1.default.find({
+                    $or: [
+                        { rollNumber: { $regex: queryStr, $options: 'i' } },
+                        { userId: { $in: matchingUserIds } },
+                    ],
+                }).select('_id');
+                textMatchedStudentIds = matchingStudents.map((s) => s._id);
+            }
             const buildFilter = (studentId, queryStr, statusVal, titleField, issuerField, descField) => {
                 const filter = {};
                 if (studentId) {
@@ -217,6 +233,9 @@ const globalSearch = async (req, res) => {
                     }
                     if (descField) {
                         orArray.push({ [descField]: { $regex: queryStr, $options: 'i' } });
+                    }
+                    if (textMatchedStudentIds.length > 0) {
+                        orArray.push({ studentId: { $in: textMatchedStudentIds } });
                     }
                     filter.$or = orArray;
                 }
@@ -243,11 +262,15 @@ const globalSearch = async (req, res) => {
                     achievementFilter.status = (status === 'APPROVED' || status === 'VERIFIED') ? 'VERIFIED' : status;
                 }
                 if (queryStr) {
-                    achievementFilter.$or = [
+                    const achOrArray = [
                         { title: { $regex: queryStr, $options: 'i' } },
                         { issuer: { $regex: queryStr, $options: 'i' } },
                         { description: { $regex: queryStr, $options: 'i' } },
                     ];
+                    if (textMatchedStudentIds.length > 0) {
+                        achOrArray.push({ studentId: { $in: textMatchedStudentIds } });
+                    }
+                    achievementFilter.$or = achOrArray;
                 }
                 queries.push(Achievement_1.default.find(achievementFilter)
                     .populate({
@@ -434,8 +457,8 @@ const globalSearch = async (req, res) => {
             }
             const lists = await Promise.all(queries);
             let allAchievements = lists.flat();
-            // If HOD/ADMIN/PLACEMENT/FACULTY filters achievements by student department/branch/year
-            if (userRole !== 'STUDENT' && (deptFilter || branch || year || userAssignedYear)) {
+            // If HOD/ADMIN/PLACEMENT/FACULTY filters achievements by student department/branch/year/section
+            if (userRole !== 'STUDENT' && (deptFilter || branch || year || userAssignedYear || section)) {
                 allAchievements = allAchievements.filter((ach) => {
                     const student = ach.studentId;
                     if (!student)
@@ -446,7 +469,9 @@ const globalSearch = async (req, res) => {
                         return false;
                     if (userAssignedYear && student.year !== Number(userAssignedYear))
                         return false;
-                    if (year && student.year !== Number(year))
+                    if (year && year !== 'ALL' && student.year !== Number(year))
+                        return false;
+                    if (section && section !== 'ALL' && String(student.section || '').toUpperCase() !== String(section).toUpperCase())
                         return false;
                     return true;
                 });
