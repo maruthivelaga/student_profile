@@ -186,27 +186,6 @@ const InstAttendanceTrendChart: React.FC<{ data: any[] }> = React.memo(({ data }
   </ResponsiveContainer>
 ));
 
-const InstEmployabilityPieChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
-  <ResponsiveContainer width="100%" height="100%">
-    <PieChart>
-      <Pie
-        data={data}
-        innerRadius={38}
-        outerRadius={52}
-        paddingAngle={4}
-        dataKey="value"
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      >
-        {data.map((entry: any, index: number) => (
-          <Cell key={`cell-${index}`} fill={entry.color} />
-        ))}
-      </Pie>
-    </PieChart>
-  </ResponsiveContainer>
-));
-
 export const InstitutionDashboard: React.FC = () => {
   const [filterYear, setFilterYear] = useState('');
   const [filterDept, setFilterDept] = useState('');
@@ -495,8 +474,6 @@ export const InstitutionDashboard: React.FC = () => {
 
   const cgpaDistribution = data?.cgpaDistribution || [];
   const attendanceTrend = data?.attendanceTrend || [];
-  const employabilityBreakdown = data?.employabilityBreakdown || [];
-  const participationOverview = data?.participationOverview || [];
   const activityPercentage = data?.activityPercentage || [];
   const academicPerformanceMix = data?.academicPerformanceMix || [];
   const crtPerformanceDistribution = data?.crtPerformanceDistribution || [];
@@ -833,66 +810,35 @@ export const InstitutionDashboard: React.FC = () => {
                 </div>
               </div>
               
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Comparison Bar Chart */}
-                <div className="lg:col-span-2 h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={comparison} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-                      <XAxis dataKey="department" stroke="#64748b" fontSize={9} tickFormatter={(d) => d.length > 20 ? d.split(' ').map((w: string) => w[0]).join('') : d} />
-                      <YAxis stroke="#64748b" fontSize={10} domain={compareMetric === 'CGPA' ? [0, 10] : compareMetric === 'Attendance' || compareMetric === 'Placement Rate' ? [0, 100] : [0, 'auto']} />
-                      <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px' }} />
-                      <Bar
-                        dataKey={
-                          compareMetric === 'CGPA' ? 'avgCGPA' :
-                          compareMetric === 'Attendance' ? 'avgAttendance' :
-                          compareMetric === 'Placement Rate' ? 'placementRatePct' :
-                          compareMetric === 'Projects' ? 'avgProjects' :
-                          compareMetric === 'Certifications' ? 'avgCertifications' :
-                          'avgResearch'
-                        }
-                        name={compareMetric}
-                        fill={
-                          compareMetric === 'CGPA' ? '#8b5cf6' :
-                          compareMetric === 'Attendance' ? '#3b82f6' :
-                          compareMetric === 'Placement Rate' ? '#10b981' :
-                          compareMetric === 'Projects' ? '#f59e0b' :
-                          compareMetric === 'Certifications' ? '#ec4899' :
-                          '#06b6d4'
-                        }
-                        radius={[4, 4, 0, 0]}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                {/* Tabular details */}
-                <div className="overflow-x-auto border border-slate-100 rounded-xl font-semibold">
-                  <table className="w-full text-left text-[11px] border-collapse">
-                    <thead>
-                      <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold">
-                        <th className="py-2 px-2.5">Dept</th>
-                        <th className="py-2 px-2.5 text-right">Value</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-slate-700 font-semibold">
-                      {comparison.map((dept: any, idx: number) => {
-                        const val = 
-                          compareMetric === 'CGPA' ? `${dept.avgCGPA?.toFixed(2)} CGPA` :
-                          compareMetric === 'Attendance' ? `${dept.avgAttendance}% Att` :
-                          compareMetric === 'Placement Rate' ? `${dept.placementRatePct}% Placed` :
-                          compareMetric === 'Projects' ? `${dept.avgProjects?.toFixed(1)} Proj` :
-                          compareMetric === 'Certifications' ? `${dept.avgCertifications?.toFixed(1)} Cert` :
-                          `${dept.avgResearch?.toFixed(1)} Papers`;
-                        return (
-                          <tr key={idx} className="hover:bg-slate-50">
-                            <td className="py-2 px-2.5 font-bold truncate max-w-[120px]" title={dept.department}>{dept.department}</td>
-                            <td className="py-2 px-2.5 text-right font-extrabold text-slate-900">{val}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={comparison} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
+                    <XAxis dataKey="department" stroke="#64748b" fontSize={9} tickFormatter={(d) => d.length > 20 ? d.split(' ').map((w: string) => w[0]).join('') : d} />
+                    <YAxis stroke="#64748b" fontSize={10} domain={compareMetric === 'CGPA' ? [0, 10] : compareMetric === 'Attendance' || compareMetric === 'Placement Rate' ? [0, 100] : [0, 'auto']} />
+                    <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px' }} />
+                    <Bar
+                      dataKey={
+                        compareMetric === 'CGPA' ? 'avgCGPA' :
+                        compareMetric === 'Attendance' ? 'avgAttendance' :
+                        compareMetric === 'Placement Rate' ? 'placementRatePct' :
+                        compareMetric === 'Projects' ? 'avgProjects' :
+                        compareMetric === 'Certifications' ? 'avgCertifications' :
+                        'avgResearch'
+                      }
+                      name={compareMetric}
+                      fill={
+                        compareMetric === 'CGPA' ? '#8b5cf6' :
+                        compareMetric === 'Attendance' ? '#3b82f6' :
+                        compareMetric === 'Placement Rate' ? '#10b981' :
+                        compareMetric === 'Projects' ? '#f59e0b' :
+                        compareMetric === 'Certifications' ? '#ec4899' :
+                        '#06b6d4'
+                      }
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
           </div>
 
@@ -1185,7 +1131,7 @@ export const InstitutionDashboard: React.FC = () => {
           </div>
 
           {/* Main Charts Area */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
             {/* CGPA Distribution */}
             <div className="bg-white p-5 rounded-xl border border-purple-100 shadow-sm hover:shadow-md transition-shadow">
               <h3 className="text-xs font-bold text-[#8b5cf6] uppercase tracking-wider mb-4 text-center">CGPA Distribution</h3>
@@ -1201,59 +1147,10 @@ export const InstitutionDashboard: React.FC = () => {
                 <InstAttendanceTrendChart data={attendanceTrend} />
               </div>
             </div>
-
-            {/* Employability Index Breakdown */}
-            <div className="bg-white p-5 rounded-xl border border-emerald-100 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
-              <h3 className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-2 text-center">Employability Index Breakdown</h3>
-              <div className="flex items-center justify-between gap-2 h-40">
-                <div className="w-[55%] h-full relative flex items-center justify-center">
-                  <InstEmployabilityPieChart data={employabilityBreakdown} />
-                  <div className="absolute text-center">
-                    <span className="text-[15px] font-black text-slate-800">{summary.employabilityIndex || 0}%</span>
-                    <p className="text-[8px] text-slate-400 font-bold uppercase">Index</p>
-                  </div>
-                </div>
-                <div className="w-[45%] space-y-1.5 text-[9px]">
-                  {employabilityBreakdown.map((item: any, idx: number) => (
-                    <div key={idx} className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
-                      <span className="text-slate-600 truncate font-semibold" title={item.name}>{item.name}</span>
-                      <span className="font-extrabold text-slate-800 ml-auto">{item.value}%</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Row 2 of Charts */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 my-6">
-            {/* Participation Overview */}
-            <div className="bg-white p-5 rounded-xl border border-purple-100 shadow-sm hover:shadow-md transition-shadow">
-              <h3 className="text-xs font-bold text-purple-600 uppercase tracking-wider mb-4 text-center">Participation Overview</h3>
-              <div className="h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={participationOverview} layout="vertical" margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-                    <XAxis type="number" stroke="#64748b" fontSize={9} />
-                    <YAxis dataKey="name" type="category" stroke="#64748b" fontSize={8} width={65} />
-                    <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
-                    <Bar
-                      dataKey="count"
-                      fill="#8b5cf6"
-                      radius={[0, 6, 6, 0]}
-                      isAnimationActive={true}
-                      animationDuration={2000}
-                      animationEasing="ease-in-out"
-                    >
-                      {participationOverview.map((_: any, index: number) => (
-                        <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#a78bfa' : '#c084fc'} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-6">
 
             {/* Activity Percentage */}
             <div className="bg-white p-5 rounded-xl border border-blue-100 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">

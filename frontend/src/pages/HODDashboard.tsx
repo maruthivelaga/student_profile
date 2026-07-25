@@ -175,50 +175,6 @@ const HODAttendanceTrendChart: React.FC<{ data: any[] }> = React.memo(({ data })
   </ResponsiveContainer>
 ));
 
-const HODEmployabilityPieChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
-  <ResponsiveContainer width="100%" height="100%">
-    <PieChart>
-      <Pie
-        data={data}
-        innerRadius={38}
-        outerRadius={52}
-        paddingAngle={4}
-        dataKey="value"
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      >
-        {data.map((entry: any, index: number) => (
-          <Cell key={`cell-${index}`} fill={entry.color} />
-        ))}
-      </Pie>
-    </PieChart>
-  </ResponsiveContainer>
-));
-
-const HODParticipationChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
-  <ResponsiveContainer width="100%" height="100%">
-    <BarChart data={data} layout="vertical" margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-      <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" />
-      <XAxis type="number" stroke="#64748b" fontSize={9} />
-      <YAxis dataKey="name" type="category" stroke="#64748b" fontSize={8} width={65} />
-      <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
-      <Bar
-        dataKey="count"
-        fill="#8b5cf6"
-        radius={[0, 6, 6, 0]}
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      >
-        {data.map((_: any, index: number) => (
-          <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#a78bfa' : '#c084fc'} />
-        ))}
-      </Bar>
-    </BarChart>
-  </ResponsiveContainer>
-));
-
 const HODActivityPieChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
   <ResponsiveContainer width="100%" height="100%">
     <PieChart>
@@ -433,8 +389,6 @@ export const HODDashboard: React.FC = () => {
 
   const cgpaDistribution = charts.cgpaDistribution || [];
   const attendanceTrend = charts.attendanceTrend || [];
-  const employabilityBreakdown = charts.employabilityBreakdown || [];
-  const participationOverview = charts.participationOverview || [];
   const activityPercentage = charts.activityPercentage || [];
   const academicPerformanceMix = charts.academicPerformanceMix || [];
   const crtPerformanceDistribution = charts.crtPerformanceDistribution || [];
@@ -1112,7 +1066,7 @@ export const HODDashboard: React.FC = () => {
           </div>
 
           {/* Main Charts Area */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
             {/* CGPA Distribution */}
             <div className="bg-white p-5 rounded-xl border border-purple-100 shadow-sm hover:shadow-md transition-shadow">
               <h3 className="text-xs font-bold text-[#8b5cf6] uppercase tracking-wider mb-4 text-center">CGPA Distribution</h3>
@@ -1128,40 +1082,10 @@ export const HODDashboard: React.FC = () => {
                 <HODAttendanceTrendChart data={attendanceTrend} />
               </div>
             </div>
-
-            {/* Employability Index Breakdown */}
-            <div className="bg-white p-5 rounded-xl border border-emerald-100 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
-              <h3 className="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-2 text-center">Employability Index Breakdown</h3>
-              <div className="flex items-center justify-between gap-2 h-40">
-                <div className="w-[55%] h-full relative flex items-center justify-center">
-                  <HODEmployabilityPieChart data={employabilityBreakdown} />
-                  <div className="absolute text-center">
-                    <span className="text-[15px] font-black text-slate-800">82%</span>
-                    <p className="text-[8px] text-slate-400 font-bold uppercase">Index</p>
-                  </div>
-                </div>
-                <div className="w-[45%] space-y-1.5 text-[9px]">
-                  {employabilityBreakdown.map((item: any, idx: number) => (
-                    <div key={idx} className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
-                      <span className="text-slate-600 truncate font-semibold" title={item.name}>{item.name}</span>
-                      <span className="font-extrabold text-slate-800 ml-auto">{item.value}%</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Row 2 of Charts */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 my-6">
-            {/* Participation Overview */}
-            <div className="bg-white p-5 rounded-xl border border-purple-100 shadow-sm hover:shadow-md transition-shadow">
-              <h3 className="text-xs font-bold text-purple-600 uppercase tracking-wider mb-4 text-center">Participation Overview</h3>
-              <div className="h-48 w-full">
-                <HODParticipationChart data={participationOverview} />
-              </div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-6">
 
             {/* Activity Percentage */}
             <div className="bg-white p-5 rounded-xl border border-blue-100 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
