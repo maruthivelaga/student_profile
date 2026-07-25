@@ -274,6 +274,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
   const [studentLoading, setStudentLoading] = useState(false);
   const [departmentLoading, setDepartmentLoading] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [docPreview, setDocPreview] = useState<{ url: string; title: string } | null>(null);
 
   const fetchSummary = async () => {
     try {
@@ -1295,20 +1296,59 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                           </div>
 
                           <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-                            <div className="text-xs font-black uppercase tracking-widest text-slate-400 mb-3">Academic Certifications</div>
-                            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                              {(studentProfile.analytics.certifications || []).length === 0 ? (
-                                <div className="text-xs text-slate-500">No approved certifications found.</div>
+                            <div className="flex items-center justify-between mb-3">
+                              <div className="text-xs font-black uppercase tracking-widest text-slate-700">Certifications & Achievements ({((studentProfile.analytics.certifications || []).length + (studentProfile.analytics.achievements || []).length)})</div>
+                            </div>
+                            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                              {((studentProfile.analytics.certifications || []).length === 0 && (studentProfile.analytics.achievements || []).length === 0) ? (
+                                <div className="text-xs text-slate-500 py-3 text-center">No certifications or uploaded achievements found.</div>
                               ) : (
-                                studentProfile.analytics.certifications.map((cert: any, index: number) => (
-                                  <div key={`${cert.name}-${index}`} className="rounded-xl bg-white p-3 flex items-center justify-between gap-3">
-                                    <div>
-                                      <div className="text-[11px] font-bold text-slate-900">{cert.name}</div>
-                                      <div className="text-[10px] text-slate-500">{cert.issuer} {cert.category ? `• ${cert.category}` : ''}</div>
+                                <>
+                                  {(studentProfile.analytics.certifications || []).map((cert: any, index: number) => (
+                                    <div key={`cert-${index}`} className="rounded-xl bg-white border border-slate-200/80 p-2.5 flex items-center justify-between gap-3 shadow-xs">
+                                      <div>
+                                        <div className="text-[11px] font-bold text-slate-900">{cert.name}</div>
+                                        <div className="text-[10px] text-slate-500">{cert.issuer} {cert.category ? `• ${cert.category}` : ''}</div>
+                                      </div>
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        {cert.fileUrl ? (
+                                          <button
+                                            onClick={() => setDocPreview({ url: cert.fileUrl, title: cert.name })}
+                                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-700 shadow-xs transition-colors"
+                                          >
+                                            <Eye className="h-3 w-3" /> Preview Document
+                                          </button>
+                                        ) : (
+                                          <span className="text-[10px] text-slate-400 italic">No File</span>
+                                        )}
+                                      </div>
                                     </div>
-                                    <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-black text-amber-700">+{cert.score || 0}</span>
-                                  </div>
-                                ))
+                                  ))}
+
+                                  {(studentProfile.analytics.achievements || []).map((ach: any, index: number) => (
+                                    <div key={`ach-${index}`} className="rounded-xl bg-white border border-slate-200/80 p-2.5 flex items-center justify-between gap-3 shadow-xs">
+                                      <div>
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="text-[11px] font-bold text-slate-900">{ach.title}</span>
+                                          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[9px] font-bold text-emerald-700">{ach.type || 'ACHIEVEMENT'}</span>
+                                        </div>
+                                        <div className="text-[10px] text-slate-500 mt-0.5">{ach.issuer} {ach.description ? `• ${ach.description}` : ''}</div>
+                                      </div>
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        {ach.fileUrl ? (
+                                          <button
+                                            onClick={() => setDocPreview({ url: ach.fileUrl, title: ach.title })}
+                                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-700 shadow-xs transition-colors"
+                                          >
+                                            <Eye className="h-3 w-3" /> Preview Document
+                                          </button>
+                                        ) : (
+                                          <span className="text-[10px] text-slate-400 italic">No File</span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </>
                               )}
                             </div>
                           </div>
@@ -1345,6 +1385,43 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
               )}
             </div>
           </motion.div>
+        </div>
+      )}
+
+      {/* Document Lightbox Preview Modal */}
+      {docPreview && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-sm">
+          <div className="relative flex h-[85vh] w-full max-w-4xl flex-col rounded-2xl bg-white shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 bg-slate-900 text-white">
+              <div className="flex items-center gap-2">
+                <Eye className="h-4 w-4 text-indigo-400" />
+                <h3 className="text-sm font-bold truncate max-w-md">{docPreview.title}</h3>
+              </div>
+              <div className="flex items-center gap-3">
+                <a
+                  href={docPreview.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 shadow-xs transition-colors"
+                >
+                  Open Fullscreen ↗
+                </a>
+                <button
+                  onClick={() => setDocPreview(null)}
+                  className="rounded-xl bg-slate-800 p-2 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-slate-100 p-3 overflow-hidden flex items-center justify-center">
+              {docPreview.url.match(/\.(jpg|jpeg|png|webp|gif)$/i) ? (
+                <img src={docPreview.url} alt={docPreview.title} className="max-h-full max-w-full object-contain rounded-xl shadow-md" />
+              ) : (
+                <iframe src={docPreview.url} title={docPreview.title} className="h-full w-full rounded-xl border border-slate-200 bg-white" />
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

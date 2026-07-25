@@ -2467,10 +2467,12 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
           nss: ['NSS_NCC', 'NSS', 'NCC']
         };
         const targetTypes = typeMap[metricStr] || [];
-        const matchedAchs = studentAch.filter(a => targetTypes.includes(String(a.type || a.category || '').toUpperCase()));
+        const isApproved = (item: any) => ['APPROVED', 'VERIFIED'].includes(String(item?.status || '').toUpperCase());
+
+        const matchedAchs = studentAch.filter(a => isApproved(a) && targetTypes.includes(String(a.type || a.category || '').toUpperCase()));
 
         const allStudentItems = [
-          ...dedicatedItems,
+          ...dedicatedItems.filter(isApproved),
           ...matchedAchs,
         ];
 
@@ -3279,13 +3281,31 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
       return;
     }
 
-    const [academics, attendance, profile, achievements, certifications, cambridgeCertifications, companies] = await Promise.all([
+    const [
+      academics,
+      attendance,
+      profile,
+      achievements,
+      certifications,
+      cambridgeCertifications,
+      projects,
+      extraCurriculars,
+      coCurriculars,
+      sportsActivities,
+      leadershipActivities,
+      companies
+    ] = await Promise.all([
       Academic.find({ studentId } as any).sort({ semester: 1 }).lean(),
       Attendance.find({ studentId } as any).lean(),
       Profile.findOne({ studentId } as any).lean(),
       Achievement.find({ studentId } as any).sort({ date: -1 }).lean(),
       Certification.find({ studentId } as any).lean(),
       CambridgeCertification.find({ studentId } as any).lean(),
+      Project.find({ studentId } as any).lean(),
+      ExtraCurricularActivity.find({ studentId } as any).lean(),
+      CoCurricularActivity.find({ studentId } as any).lean(),
+      PhysicalFitnessActivity.find({ studentId } as any).lean(),
+      LeadershipActivity.find({ studentId } as any).lean(),
       Company.find({}).lean(),
     ]);
 
@@ -3338,16 +3358,70 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
 
     const certificationEntries = [
       ...(certifications as any[]).map((cert) => ({
-        name: cert.certificateName,
-        issuer: cert.provider,
-        category: cert.certificateCategory,
+        name: cert.certificateName || cert.title,
+        issuer: cert.provider || cert.issuer,
+        category: cert.certificateCategory || 'Certification',
         score: cert.facultyApprovedScore || 0,
+        fileUrl: cert.certificateUrl || cert.fileUrl || cert.proofDocument || '',
+        status: cert.status || 'APPROVED',
+        issueDate: cert.issueDate || cert.createdAt,
       })),
       ...(cambridgeCertifications as any[]).map((cert) => ({
         name: cert.certificateName,
-        issuer: cert.provider,
-        category: cert.certificateLevel,
+        issuer: cert.provider || 'Cambridge',
+        category: cert.certificateLevel || 'Cambridge Certification',
         score: cert.facultyApprovedScore || 0,
+        fileUrl: cert.certificateUrl || cert.fileUrl || '',
+        status: cert.status || 'APPROVED',
+        issueDate: cert.createdAt,
+      })),
+    ];
+
+    const unifiedAchievements = [
+      ...(achievements as any[]).map((a) => ({
+        title: a.title,
+        type: a.type || a.category,
+        issuer: a.issuer || a.organizationName || 'N/A',
+        description: a.description || '',
+        fileUrl: a.certificateUrl || a.fileUrl || a.appointmentLetter || a.proofDocument || '',
+        status: a.status || 'APPROVED',
+        date: a.date || a.createdAt,
+      })),
+      ...(extraCurriculars as any[]).map((a) => ({
+        title: a.activityName || a.title || 'Extra-Curricular Activity',
+        type: 'EXTRA_CURRICULAR',
+        issuer: a.level || a.category || 'N/A',
+        description: a.description || '',
+        fileUrl: a.certificateUrl || a.fileUrl || a.proofDocument || '',
+        status: a.status || 'APPROVED',
+        date: a.createdAt,
+      })),
+      ...(coCurriculars as any[]).map((a) => ({
+        title: a.activityName || a.title || 'Co-Curricular Activity',
+        type: 'CO_CURRICULAR',
+        issuer: a.level || a.category || 'N/A',
+        description: a.description || '',
+        fileUrl: a.certificateUrl || a.fileUrl || a.proofDocument || '',
+        status: a.status || 'APPROVED',
+        date: a.createdAt,
+      })),
+      ...(sportsActivities as any[]).map((a) => ({
+        title: a.activityName || a.title || 'Sports Activity',
+        type: 'SPORTS',
+        issuer: a.level || a.category || 'N/A',
+        description: a.description || '',
+        fileUrl: a.certificateUrl || a.fileUrl || a.proofDocument || '',
+        status: a.status || 'APPROVED',
+        date: a.createdAt,
+      })),
+      ...(projects as any[]).map((p) => ({
+        title: p.title || 'Project',
+        type: 'PROJECT',
+        issuer: p.projectLink || 'Project',
+        description: p.description || '',
+        fileUrl: p.fileUrl || p.proofDocument || '',
+        status: p.status || 'APPROVED',
+        date: p.createdAt,
       })),
     ];
 
@@ -3383,7 +3457,7 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
         overallRisk,
         subjectAttendance,
         academicTrend: (academics as any[]).map((record) => ({ semester: record.semester, sgpa: record.sgpa })),
-        achievements: (achievements as any[]).slice(0, 10),
+        achievements: unifiedAchievements,
         certifications: certificationEntries,
         codingAccounts,
       },
