@@ -28,6 +28,7 @@ interface AchievementItem {
   description?: string;
   date?: string;
   fileUrl?: string;
+  isProofMissing?: boolean;
   status: 'VERIFIED' | 'APPROVED' | 'PENDING' | 'REJECTED' | string;
   remarks?: string;
 }

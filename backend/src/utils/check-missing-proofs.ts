@@ -31,7 +31,7 @@ async function checkMissingProofs() {
     let totalChecked = 0;
     let totalMissing = 0;
 
-    const collections = [
+    const collections: Array<{ name: string; model: mongoose.Model<any> }> = [
       { name: 'Certifications', model: Certification },
       { name: 'Projects', model: Project },
       { name: 'CodingChallenges', model: CodingChallenge },
