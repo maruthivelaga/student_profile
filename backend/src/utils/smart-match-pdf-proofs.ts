@@ -25,16 +25,17 @@ async function smartMatchPDFProofs() {
     await mongoose.connect(MONGO_URI);
     console.log('Connected to MongoDB.');
 
-    // Fetch all students to build roll number & name map
-    const students = await Student.find({}, 'rollNumber name').lean();
-    const studentByRoll: Record<string, any> = {};
-    for (const s of students) {
-      const roll = (s as any).rollNumber || (s as any).rollNo;
-      if (roll) {
-        studentByRoll[String(roll).toUpperCase()] = s;
-      }
-    }
-    console.log(`Loaded ${students.length} student profiles for exact roll number matching.`);
+    // Fetch all students to build roll number & name list
+    const rawStudents = await Student.find({}, 'rollNumber rollNo name').lean();
+    const studentList = rawStudents
+      .map(s => ({
+        doc: s,
+        roll: String((s as any).rollNumber || (s as any).rollNo || '').trim(),
+        name: String((s as any).name || '').trim()
+      }))
+      .filter(s => s.roll || (s.name && s.name.length > 3));
+
+    console.log(`Loaded ${studentList.length} student profiles for Roll Number & Name matching.`);
 
     // Find all recup directories
     const rootDir = '/root';
@@ -42,6 +43,18 @@ async function smartMatchPDFProofs() {
     console.log(`Found ${recupDirs.length} PhotoRec recovery directories in /root.`);
 
     let matchedCount = 0;
+
+    const collections: Array<{ name: string; model: mongoose.Model<any> }> = [
+      { name: 'Certifications', model: Certification },
+      { name: 'CodingChallenges', model: CodingChallenge },
+      { name: 'Projects', model: Project },
+      { name: 'CambridgeCertifications', model: CambridgeCertification },
+      { name: 'CoCurricularActivities', model: CoCurricularActivity },
+      { name: 'ExtraCurricularActivities', model: ExtraCurricularActivity },
+      { name: 'PhysicalFitnessActivities', model: PhysicalFitnessActivity },
+      { name: 'LeadershipActivities', model: LeadershipActivity },
+      { name: 'Achievements', model: Achievement }
+    ];
 
     // Scan recup dirs for PDFs
     for (const recupDir of recupDirs) {
@@ -51,29 +64,20 @@ async function smartMatchPDFProofs() {
       for (const file of files) {
         const filePath = path.join(dirPath, file);
         try {
-          // Read raw file buffer to check for roll numbers in plain text stream
           const content = fs.readFileSync(filePath, 'utf8');
+          const contentUpper = content.toUpperCase();
 
-          for (const rollNo of Object.keys(studentByRoll)) {
-            if (content.includes(rollNo)) {
-              const student = studentByRoll[rollNo];
-              console.log(`[MATCH FOUND] PDF ${file} contains Roll No: ${rollNo} (${student.name})`);
+          for (const student of studentList) {
+            const rollMatch = student.roll && student.roll.length > 3 && contentUpper.includes(student.roll.toUpperCase());
+            const nameMatch = student.name && student.name.length > 3 && contentUpper.includes(student.name.toUpperCase());
+
+            if (rollMatch || nameMatch) {
+              const matchType = rollMatch ? 'Roll Number' : 'Student Name';
+              console.log(`[MATCH FOUND] PDF ${file} matched: ${student.name} (${student.roll}) via ${matchType}`);
 
               // Copy file to target student uploads if matching record exists
-              const collections: Array<{ name: string; model: mongoose.Model<any> }> = [
-                { name: 'Certifications', model: Certification },
-                { name: 'CodingChallenges', model: CodingChallenge },
-                { name: 'Projects', model: Project },
-                { name: 'CambridgeCertifications', model: CambridgeCertification },
-                { name: 'CoCurricularActivities', model: CoCurricularActivity },
-                { name: 'ExtraCurricularActivities', model: ExtraCurricularActivity },
-                { name: 'PhysicalFitnessActivities', model: PhysicalFitnessActivity },
-                { name: 'LeadershipActivities', model: LeadershipActivity },
-                { name: 'Achievements', model: Achievement }
-              ];
-
               for (const { model } of collections) {
-                const docs = await model.find({ studentId: student._id });
+                const docs = await model.find({ studentId: student.doc._id });
                 for (const doc of docs) {
                   const rawField = (doc as any).certificateFile || (doc as any).proofFile || (doc as any).appointmentLetter;
                   if (rawField && typeof rawField === 'string') {
@@ -96,7 +100,7 @@ async function smartMatchPDFProofs() {
       }
     }
 
-    console.log(`\nSmart Match Complete! Exactly matched and restored ${matchedCount} student certificate PDFs by Roll Number.`);
+    console.log(`\nSmart Match Complete! Matched and restored ${matchedCount} student certificate PDFs by Roll Number & Name.`);
   } catch (error) {
     console.error('Error during smart matching:', error);
   } finally {
