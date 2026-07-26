@@ -6,6 +6,7 @@ import CertificationScore from '../models/CertificationScore';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreCertificationScore } from '../services/certificationScoringService';
 import { getUploadUrl } from '../utils/uploadUrl';
+import { deleteOldProofFile } from '../utils/deleteOldProofFile';
 
 const categoryScoreMap: Record<string, number> = {
   'Normal Certificate': 2,
@@ -313,7 +314,11 @@ export const updateCertification = async (req: AuthenticatedRequest, res: Respon
     }
 
     if (req.file) {
+      if (certification.certificateFile) {
+        deleteOldProofFile(certification.certificateFile);
+      }
       certification.certificateFile = getUploadUrl(req.file.filename);
+      (certification as any).isProofMissing = false;
     }
 
     // Reset status to PENDING

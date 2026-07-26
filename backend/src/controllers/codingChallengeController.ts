@@ -6,6 +6,7 @@ import CodingChallengeScore from '../models/CodingChallengeScore';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreCodingChallengeScore } from '../services/codingChallengeScoringService';
 import { getUploadUrl } from '../utils/uploadUrl';
+import { deleteOldProofFile } from '../utils/deleteOldProofFile';
 
 const categoryScoreMap: Record<string, number> = {
   'Hackathon Participation': 2,
@@ -352,7 +353,11 @@ export const updateCodingChallenge = async (req: AuthenticatedRequest, res: Resp
     challenge.certificateNumber = certificateNumber !== undefined ? certificateNumber : challenge.certificateNumber;
 
     if (req.file) {
+      if (challenge.certificateFile) {
+        deleteOldProofFile(challenge.certificateFile);
+      }
       challenge.certificateFile = getUploadUrl(req.file.filename);
+      (challenge as any).isProofMissing = false;
     }
 
     // Reset status to PENDING

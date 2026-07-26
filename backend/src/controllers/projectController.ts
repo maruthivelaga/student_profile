@@ -6,6 +6,7 @@ import ProjectScore from '../models/ProjectScore';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { calculateAndStoreProjectScore, getProjectLevelScore } from '../services/projectScoringService';
 import { getUploadUrl } from '../utils/uploadUrl';
+import { deleteOldProofFile } from '../utils/deleteOldProofFile';
 
 const buildUploadedFiles = (req: AuthenticatedRequest): string[] => {
   const files = req.files as Express.Multer.File[] | undefined;
@@ -334,7 +335,11 @@ export const updateProject = async (req: AuthenticatedRequest, res: Response): P
 
     const supportingDocuments = buildUploadedFiles(req);
     if (supportingDocuments.length > 0) {
+      if (project.supportingDocuments && project.supportingDocuments.length > 0) {
+        project.supportingDocuments.forEach((docUrl: string) => deleteOldProofFile(docUrl));
+      }
       project.supportingDocuments = supportingDocuments;
+      (project as any).isProofMissing = false;
     }
 
     project.status = 'PENDING';
