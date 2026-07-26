@@ -12,52 +12,63 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      # ── 1. Pull latest code ────────────────────────────────────────────────────
-      - name: Pull latest code
-        run: |
-          echo "=== Pulling latest code ==="
-          git pull origin master
+      # ── 1. Checkout repository code ───────────────────────────────────────────
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-      # ── 2. Install backend dependencies ───────────────────────────────────────
-      - name: Install backend dependencies
+      # ── 2. Setup Node.js Environment ──────────────────────────────────────────
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # ── 3. Install & Build Backend ────────────────────────────────────────────
+      - name: Build Backend
         run: |
-          echo "=== Installing backend dependencies ==="
+          echo "=== Building Backend ==="
           cd backend
-          npm ci --omit=dev
+          npm install
+          npm run build
 
-      # ── 3. Install & Build Frontend (Vite) ────────────────────────────────────
-      - name: Install frontend dependencies
+      # ── 4. Install & Build Frontend (Vite) ────────────────────────────────────
+      - name: Build Frontend
         run: |
-          echo "=== Installing frontend dependencies ==="
+          echo "=== Building Frontend ==="
           cd frontend
-          npm ci
-
-      - name: Build frontend
-        run: |
-          echo "=== Building frontend ==="
-          cd frontend
+          npm install
           npm run build
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
-      # ── 4. Copy frontend dist to Nginx serving folder ─────────────────────────
-      - name: Deploy frontend dist
+      # ── 5. Copy frontend dist to web root ─────────────────────────────────────
+      - name: Deploy Frontend Static Files
         run: |
-          echo "=== Copying dist to ${{ secrets.FRONTEND_DIST_DIR }} ==="
-          rm -rf ${{ secrets.FRONTEND_DIST_DIR }}/*
-          mkdir -p ${{ secrets.FRONTEND_DIST_DIR }}
-          cp -r frontend/dist/* ${{ secrets.FRONTEND_DIST_DIR }}/
-          echo "=== Frontend deployed! ==="
-
-      # ── 5. Restart backend with PM2 ───────────────────────────────────────────
-      - name: Restart backend with PM2
-        run: |
-          echo "=== Restarting backend with PM2 ==="
-          if pm2 show ${{ secrets.PM2_APP_NAME }} > /dev/null 2>&1; then
-            pm2 restart ${{ secrets.PM2_APP_NAME }}
+          DIST_PATH="${{ secrets.FRONTEND_DIST_DIR }}"
+          if [ -n "$DIST_PATH" ]; then
+            echo "=== Copying dist to $DIST_PATH ==="
+            mkdir -p "$DIST_PATH"
+            rm -rf "$DIST_PATH"/*
+            cp -r frontend/dist/* "$DIST_PATH"/
+            echo "=== Frontend deployed to $DIST_PATH ==="
           else
-            echo "PM2 app not found, starting fresh..."
-            pm2 start backend/dist/server.js --name ${{ secrets.PM2_APP_NAME }}
+            echo "⚠️ FRONTEND_DIST_DIR secret not set. Skipping static copy."
           fi
-          pm2 save
-          echo "=== Done! Backend is running. ==="
+
+      # ── 6. Restart backend service with PM2 ───────────────────────────────────
+      - name: Restart Backend PM2 Service
+        run: |
+          APP_NAME="${{ secrets.PM2_APP_NAME }}"
+          if [ -z "$APP_NAME" ]; then
+            APP_NAME="student-profile-backend"
+          fi
+
+          echo "=== Managing PM2 Service: $APP_NAME ==="
+          cd backend
+          if pm2 describe "$APP_NAME" > /dev/null 2>&1; then
+            pm2 restart "$APP_NAME"
+          else
+            echo "Starting new PM2 instance: $APP_NAME"
+            pm2 start dist/server.js --name "$APP_NAME"
+          fi
+          pm2 save || true
+          echo "=== Backend successfully started! ==="
