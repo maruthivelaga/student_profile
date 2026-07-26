@@ -40,17 +40,21 @@ jobs:
       - name: Sync Permanent Uploads Backup
         run: |
           BACKUP_DIR="/data/backups/student_profile_uploads"
+          NGINX_UPLOADS_DIR="/data/projects/docker-apps/student_profile/backend/uploads"
           echo "=== Syncing Uploads with Permanent Backup: $BACKUP_DIR ==="
           mkdir -p "$BACKUP_DIR"
+          mkdir -p "$NGINX_UPLOADS_DIR"
           mkdir -p backend/uploads
 
           # Restore files from permanent backup folder to backend uploads if any exist
           cp -rn "$BACKUP_DIR"/* backend/uploads/ 2>/dev/null || true
 
-          # Backup any new backend uploads to permanent backup folder
+          # Backup any new backend uploads to permanent backup folder and Nginx folder
           cp -rn backend/uploads/* "$BACKUP_DIR"/ 2>/dev/null || true
+          cp -rn backend/uploads/* "$NGINX_UPLOADS_DIR"/ 2>/dev/null || true
 
           chmod -R 755 "$BACKUP_DIR"
+          chmod -R 755 "$NGINX_UPLOADS_DIR"
           chmod -R 755 backend/uploads
 
       # ── 5. Install & Build Backend ────────────────────────────────────────────
