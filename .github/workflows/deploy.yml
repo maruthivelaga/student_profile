@@ -22,7 +22,19 @@ jobs:
         with:
           node-version: '20'
 
-      # ── 3. Install & Build Backend ────────────────────────────────────────────
+      # ── 3. Restore / Copy Server .env ─────────────────────────────────────────
+      - name: Restore Server .env
+        run: |
+          echo "=== Preserving server .env file ==="
+          if [ -f "/data/projects/docker-apps/student_profile/backend/.env" ]; then
+            cp "/data/projects/docker-apps/student_profile/backend/.env" backend/.env
+            echo "Copied .env from /data/projects/docker-apps/student_profile/backend/.env"
+          elif [ -f "/data/projects/docker-apps/student_profile/.env" ]; then
+            cp "/data/projects/docker-apps/student_profile/.env" backend/.env
+            echo "Copied .env from /data/projects/docker-apps/student_profile/.env"
+          fi
+
+      # ── 4. Install & Build Backend ────────────────────────────────────────────
       - name: Build Backend
         run: |
           echo "=== Building Backend ==="
