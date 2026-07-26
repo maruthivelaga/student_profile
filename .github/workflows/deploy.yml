@@ -8,7 +8,7 @@ on:
 jobs:
   deploy:
     name: Build & Deploy
-    runs-on: self-hosted        # ← Your Windows self-hosted runner
+    runs-on: self-hosted
     timeout-minutes: 20
 
     steps:
@@ -23,7 +23,7 @@ jobs:
       - name: Install backend dependencies
         run: |
           Write-Host "=== Installing backend dependencies ==="
-          cd backend
+          Set-Location backend
           npm ci --omit=dev
         shell: powershell
 
@@ -31,14 +31,14 @@ jobs:
       - name: Install frontend dependencies
         run: |
           Write-Host "=== Installing frontend dependencies ==="
-          cd frontend
+          Set-Location frontend
           npm ci
         shell: powershell
 
       - name: Build frontend
         run: |
           Write-Host "=== Building frontend ==="
-          cd frontend
+          Set-Location frontend
           npm run build
         shell: powershell
         env:
@@ -47,13 +47,14 @@ jobs:
       # ── 4. Copy frontend dist to Nginx serving folder ─────────────────────────
       - name: Deploy frontend dist
         run: |
-          Write-Host "=== Copying frontend dist to ${{ secrets.FRONTEND_DIST_DIR }} ==="
-          if (Test-Path "${{ secrets.FRONTEND_DIST_DIR }}") {
-            Remove-Item -Recurse -Force "${{ secrets.FRONTEND_DIST_DIR }}\*"
+          $dest = "${{ secrets.FRONTEND_DIST_DIR }}"
+          Write-Host "=== Copying dist to $dest ==="
+          if (Test-Path $dest) {
+            Remove-Item -Recurse -Force "$dest\*"
           } else {
-            New-Item -ItemType Directory -Force -Path "${{ secrets.FRONTEND_DIST_DIR }}"
+            New-Item -ItemType Directory -Force -Path $dest | Out-Null
           }
-          Copy-Item -Recurse -Force "frontend\dist\*" "${{ secrets.FRONTEND_DIST_DIR }}\"
+          Copy-Item -Recurse -Force "frontend\dist\*" "$dest\"
           Write-Host "=== Frontend deployed! ==="
         shell: powershell
 
@@ -61,7 +62,14 @@ jobs:
       - name: Restart backend with PM2
         run: |
           Write-Host "=== Restarting backend with PM2 ==="
-          pm2 restart ${{ secrets.PM2_APP_NAME }}
+          $appName = "${{ secrets.PM2_APP_NAME }}"
+          $status = pm2 show $appName 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "PM2 app not found, starting fresh..."
+            pm2 start backend\dist\server.js --name $appName
+          } else {
+            pm2 restart $appName
+          }
           pm2 save
-          Write-Host "=== Backend restarted! ==="
+          Write-Host "=== Done! Backend is running. ==="
         shell: powershell
