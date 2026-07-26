@@ -26,12 +26,11 @@ jobs:
       - name: Restore Server .env
         run: |
           echo "=== Preserving server .env file ==="
-          if [ -f "/data/projects/docker-apps/student_profile/backend/.env" ]; then
+          if [ -f "/root/student_profile_server.env" ]; then
+            cp "/root/student_profile_server.env" backend/.env
+            echo "Copied .env from /root/student_profile_server.env"
+          elif [ -f "/data/projects/docker-apps/student_profile/backend/.env" ]; then
             cp "/data/projects/docker-apps/student_profile/backend/.env" backend/.env
-            echo "Copied .env from /data/projects/docker-apps/student_profile/backend/.env"
-          elif [ -f "/data/projects/docker-apps/student_profile/.env" ]; then
-            cp "/data/projects/docker-apps/student_profile/.env" backend/.env
-            echo "Copied .env from /data/projects/docker-apps/student_profile/.env"
           fi
 
       # ── 4. Install & Build Backend ────────────────────────────────────────────
