@@ -24,19 +24,18 @@ async function smartMatchPDFProofs() {
     await mongoose.connect(MONGO_URI);
     console.log('Connected to MongoDB.');
 
-    // 1. Fetch all students
+    // 1. Map student Roll Numbers to Student ID
     const rawStudents = await Student.find({}, 'rollNumber rollNo name').lean();
-    const studentList = rawStudents
-      .map(s => ({
-        id: String(s._id),
-        roll: String((s as any).rollNumber || (s as any).rollNo || '').trim(),
-        name: String((s as any).name || '').trim()
-      }))
-      .filter(s => s.roll || (s.name && s.name.length > 3));
+    const rollToStudentMap: Record<string, any> = {};
+    for (const s of rawStudents) {
+      const roll = String((s as any).rollNumber || (s as any).rollNo || '').trim().toUpperCase();
+      if (roll) {
+        rollToStudentMap[roll] = s;
+      }
+    }
+    console.log(`Loaded ${Object.keys(rollToStudentMap).length} student roll numbers into O(1) hashmap.`);
 
-    console.log(`Loaded ${studentList.length} student profiles.`);
-
-    // 2. Pre-fetch all records from all 9 collections into memory ONCE
+    // 2. Pre-fetch all submission documents from 9 collections into memory
     const collections: Array<{ name: string; model: mongoose.Model<any> }> = [
       { name: 'Certifications', model: Certification },
       { name: 'CodingChallenges', model: CodingChallenge },
@@ -49,7 +48,6 @@ async function smartMatchPDFProofs() {
     ];
 
     const studentDocsMap: Record<string, any[]> = {};
-
     for (const { model } of collections) {
       const docs = await model.find({}).lean();
       for (const doc of docs) {
@@ -60,11 +58,12 @@ async function smartMatchPDFProofs() {
     }
     console.log(`Pre-loaded all submission documents into memory.`);
 
-    // 3. Find recup dirs
+    // 3. Scan PhotoRec recup dirs using instant Regex O(1) lookup
     const rootDir = '/root';
     const recupDirs = fs.readdirSync(rootDir).filter(d => d.startsWith('recup_dir'));
     console.log(`Scanning ${recupDirs.length} PhotoRec directories...`);
 
+    const rollRegex = /\b([0-9]{2}[A-Za-z]{2}[0-9A-Za-z]{4,6})\b/g;
     let matchedCount = 0;
 
     for (const recupDir of recupDirs) {
@@ -75,25 +74,30 @@ async function smartMatchPDFProofs() {
       for (const file of files) {
         const filePath = path.join(dirPath, file);
         try {
-          const content = fs.readFileSync(filePath, 'utf8').toUpperCase();
+          const content = fs.readFileSync(filePath, 'utf8');
+          const matches = content.match(rollRegex);
 
-          for (const student of studentList) {
-            const rollMatch = student.roll && student.roll.length > 3 && content.includes(student.roll.toUpperCase());
-            const nameMatch = student.name && student.name.length > 3 && content.includes(student.name.toUpperCase());
+          if (matches) {
+            for (const rawRoll of matches) {
+              const rollUpper = rawRoll.toUpperCase();
+              const student = rollToStudentMap[rollUpper];
 
-            if (rollMatch || nameMatch) {
-              const userDocs = studentDocsMap[student.id] || [];
-              for (const doc of userDocs) {
-                const rawField = (doc as any).certificateFile || (doc as any).proofFile || (doc as any).appointmentLetter;
-                if (rawField && typeof rawField === 'string') {
-                  const targetFilename = path.basename(rawField.replace(/\\/g, '/'));
-                  const targetPath = path.join(uploadsDir, targetFilename);
+              if (student) {
+                console.log(`[MATCH FOUND] PDF ${file} -> Roll No: ${rollUpper} (${(student as any).name})`);
+                const userDocs = studentDocsMap[String(student._id)] || [];
+                
+                for (const doc of userDocs) {
+                  const rawField = (doc as any).certificateFile || (doc as any).proofFile || (doc as any).appointmentLetter;
+                  if (rawField && typeof rawField === 'string') {
+                    const targetFilename = path.basename(rawField.replace(/\\/g, '/'));
+                    const targetPath = path.join(uploadsDir, targetFilename);
 
-                  fs.copyFileSync(filePath, targetPath);
-                  matchedCount++;
+                    fs.copyFileSync(filePath, targetPath);
+                    matchedCount++;
+                  }
                 }
+                break;
               }
-              break;
             }
           }
         } catch (e) {
@@ -102,9 +106,9 @@ async function smartMatchPDFProofs() {
       }
     }
 
-    console.log(`\nFast Smart Match Complete! Matched & restored ${matchedCount} PDFs in seconds.`);
+    console.log(`\nFast Regex Match Complete! Matched & restored ${matchedCount} PDFs in seconds.`);
   } catch (error) {
-    console.error('Error during fast smart matching:', error);
+    console.error('Error during fast regex matching:', error);
   } finally {
     await mongoose.disconnect();
     console.log('Disconnected from MongoDB.');
