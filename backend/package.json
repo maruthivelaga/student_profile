@@ -16,6 +16,7 @@
     "update:past-attendance": "ts-node src/utils/update-past-attendance-from-excel.ts",
     "update:3rd-year-past-attendance": "ts-node src/utils/update-3rd-year-past-attendance.ts",
     "update:2nd-year-past-attendance": "ts-node src/utils/update-2nd-year-past-attendance.ts",
+    "update:all-past-attendance": "ts-node src/utils/update-past-attendance-from-excel.ts && ts-node src/utils/update-3rd-year-past-attendance.ts && ts-node src/utils/update-2nd-year-past-attendance.ts",
     "test-api": "ts-node-dev src/utils/test-api.ts",
     "test-login-load": "ts-node-dev src/utils/test-login-load.ts",
     "test-faculty-history": "ts-node-dev src/utils/test-faculty-history.ts"
