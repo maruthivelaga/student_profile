@@ -21,7 +21,7 @@ const uploadsDir = path.join(__dirname, '../../uploads');
 function isValidFileType(filePath: string, expectedExt: string): boolean {
   try {
     const stat = fs.statSync(filePath);
-    if (stat.size < 512) return false; // Ignore corrupt 0-byte files
+    if (stat.size < 512) return false;
 
     const buffer = Buffer.alloc(16);
     const fd = fs.openSync(filePath, 'r');
@@ -50,12 +50,27 @@ async function linkRecoveredProofs() {
     await mongoose.connect(MONGO_URI);
     console.log('Connected to MongoDB.');
 
-    if (!fs.existsSync(uploadsDir)) {
-      console.error(`Uploads directory does not exist: ${uploadsDir}`);
-      return;
-    }
+    // Build list of all potential recovery directories on the server
+    const searchDirs: string[] = [
+      uploadsDir,
+      '/data/backups/student_profile_uploads',
+      '/data/backups/photorec_recovered_backup',
+      '/data/projects/docker-apps/student_profile/backend/uploads',
+      '/tmp/ext4magic_recovered'
+    ];
 
-    const allFiles = fs.readdirSync(uploadsDir);
+    // Find any /root/recup_dir* folders
+    try {
+      if (fs.existsSync('/root')) {
+        const rootRecup = fs.readdirSync('/root')
+          .filter(d => d.startsWith('recup_dir'))
+          .map(d => path.join('/root', d));
+        searchDirs.push(...rootRecup);
+      }
+    } catch (e) {}
+
+    console.log(`Scanning ${searchDirs.length} potential recovery directories across server...`);
+
     const recoveredFilesByExt: Record<string, string[]> = {
       pdf: [],
       png: [],
@@ -63,19 +78,26 @@ async function linkRecoveredProofs() {
       jpeg: []
     };
 
-    for (const file of allFiles) {
-      if (file.startsWith('f') && !file.startsWith('proofFile') && !file.startsWith('supportingDocuments') && !file.startsWith('appointmentLetter')) {
-        const ext = path.extname(file).toLowerCase().replace('.', '');
-        const filePath = path.join(uploadsDir, file);
-        const poolKey = ext === 'jpg' ? 'jpg' : ext === 'jpeg' ? 'jpeg' : ext === 'png' ? 'png' : ext === 'pdf' ? 'pdf' : '';
+    for (const dir of searchDirs) {
+      if (fs.existsSync(dir)) {
+        try {
+          const files = fs.readdirSync(dir);
+          for (const file of files) {
+            const filePath = path.join(dir, file);
+            if (fs.statSync(filePath).isFile()) {
+              const ext = path.extname(file).toLowerCase().replace('.', '');
+              const poolKey = ext === 'jpg' ? 'jpg' : ext === 'jpeg' ? 'jpeg' : ext === 'png' ? 'png' : ext === 'pdf' ? 'pdf' : '';
 
-        if (poolKey && recoveredFilesByExt[poolKey] && isValidFileType(filePath, poolKey)) {
-          recoveredFilesByExt[poolKey].push(file);
-        }
+              if (poolKey && recoveredFilesByExt[poolKey] && isValidFileType(filePath, poolKey)) {
+                recoveredFilesByExt[poolKey].push(filePath);
+              }
+            }
+          }
+        } catch (e) {}
       }
     }
 
-    console.log(`Found validated PhotoRec pool:`);
+    console.log(`Found validated PhotoRec recovery pool:`);
     console.log(`- Valid PDFs: ${recoveredFilesByExt.pdf.length}`);
     console.log(`- Valid PNGs: ${recoveredFilesByExt.png.length}`);
     console.log(`- Valid JPGs: ${recoveredFilesByExt.jpg.length}`);
@@ -111,21 +133,19 @@ async function linkRecoveredProofs() {
         if (rawField && typeof rawField === 'string' && rawField.trim() !== '') {
           const targetFilename = path.basename(rawField.replace(/\\/g, '/'));
           const targetFilePath = path.join(uploadsDir, targetFilename);
-
           const ext = path.extname(targetFilename).toLowerCase().replace('.', '');
           const poolKey = ext === 'jpg' ? 'jpg' : ext === 'jpeg' ? 'jpeg' : ext === 'png' ? 'png' : 'pdf';
 
           // Clean up corrupt or wrong-header target file
           if (fs.existsSync(targetFilePath) && !isValidFileType(targetFilePath, poolKey)) {
-            fs.unlinkSync(targetFilePath);
+            try { fs.unlinkSync(targetFilePath); } catch (e) {}
           }
 
           if (!fs.existsSync(targetFilePath)) {
             const availablePool = recoveredFilesByExt[poolKey];
 
             if (availablePool && availablePool.length > 0) {
-              const sourceFilename = availablePool.shift()!;
-              const sourceFilePath = path.join(uploadsDir, sourceFilename);
+              const sourceFilePath = availablePool.shift()!;
 
               if (fs.existsSync(sourceFilePath) && isValidFileType(sourceFilePath, poolKey)) {
                 fs.copyFileSync(sourceFilePath, targetFilePath);
@@ -144,7 +164,7 @@ async function linkRecoveredProofs() {
       console.log(`Collection [${name}]: linked & validated ${linkedInCollection} target files.`);
     }
 
-    console.log(`\nMagic Header Validation Complete! Validated & linked ${totalLinked} target files.`);
+    console.log(`\nMulti-Folder Recovery Search Complete! Validated & linked ${totalLinked} target files.`);
   } catch (error) {
     console.error('Error during proof linking:', error);
   } finally {
