@@ -44,22 +44,21 @@ jobs:
       - name: Deploy Frontend Static Files
         run: |
           DIST_PATH="${{ secrets.FRONTEND_DIST_DIR }}"
-          if [ -n "$DIST_PATH" ]; then
-            echo "=== Copying dist to $DIST_PATH ==="
-            mkdir -p "$DIST_PATH"
-            rm -rf "$DIST_PATH"/*
-            cp -r frontend/dist/* "$DIST_PATH"/
-            echo "=== Frontend deployed to $DIST_PATH ==="
-          else
-            echo "⚠️ FRONTEND_DIST_DIR secret not set. Skipping static copy."
+          if [ -z "$DIST_PATH" ]; then
+            DIST_PATH="/data/projects/docker-apps/student_profile"
           fi
+          echo "=== Copying dist to $DIST_PATH ==="
+          mkdir -p "$DIST_PATH"
+          rm -rf "$DIST_PATH"/*
+          cp -r frontend/dist/* "$DIST_PATH"/
+          echo "=== Frontend deployed to $DIST_PATH ==="
 
       # ── 6. Restart backend service with PM2 ───────────────────────────────────
       - name: Restart Backend PM2 Service
         run: |
           APP_NAME="${{ secrets.PM2_APP_NAME }}"
           if [ -z "$APP_NAME" ]; then
-            APP_NAME="student-profile-backend"
+            APP_NAME="profile"
           fi
 
           echo "=== Managing PM2 Service: $APP_NAME ==="
