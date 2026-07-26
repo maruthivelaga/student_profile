@@ -335,24 +335,78 @@ export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose })
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-[10px] font-medium text-slate-400">
-                      <span>Submitted: {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}</span>
-                      {item.isProofMissing ? (
-                        <span className="inline-flex items-center gap-1 text-amber-700 font-extrabold bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
-                          ⚠️ Proof File Missing
-                        </span>
-                      ) : item.fileUrl ? (
-                        <a
-                          href={item.fileUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-bold text-primary hover:underline"
-                        >
-                          View Certificate <ExternalLink className="h-3 w-3" />
-                        </a>
-                      ) : (
-                        <span className="text-slate-400 italic">No document attached</span>
-                      )}
+                    <div className="pt-3 border-t border-slate-100 space-y-2">
+                      <div className="flex items-center justify-between text-[10px] font-medium text-slate-400">
+                        <span>Submitted: {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}</span>
+                        {item.isProofMissing ? (
+                          <span className="inline-flex items-center gap-1 text-amber-700 font-extrabold bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
+                            ⚠️ Proof File Missing
+                          </span>
+                        ) : item.fileUrl ? (
+                          <a
+                            href={item.fileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-bold text-primary hover:underline"
+                          >
+                            View Certificate <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <span className="text-slate-400 italic">No document attached</span>
+                        )}
+                      </div>
+
+                      {/* Inline Re-Upload / Update Proof Component */}
+                      <div className="pt-2 flex items-center justify-between border-t border-dashed border-slate-200">
+                        <label className="text-[10px] font-bold text-slate-600 flex items-center gap-1 cursor-pointer hover:text-primary transition-all">
+                          <RefreshCw className="h-3 w-3 text-slate-400" />
+                          <span>Update / Re-upload Proof File:</span>
+                          <input
+                            type="file"
+                            accept=".pdf,image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              try {
+                                const formData = new FormData();
+                                formData.append('proofFile', file);
+                                
+                                // Determine endpoint based on item type
+                                const typeUpper = String(item.type || '').toUpperCase();
+                                let endpoint = '/certifications';
+                                if (typeUpper === 'PROJECT') endpoint = '/projects';
+                                else if (typeUpper === 'HACKATHON' || typeUpper === 'CODING') endpoint = '/coding-challenges';
+                                else if (typeUpper.includes('CAMBRIDGE')) endpoint = '/cambridge';
+                                else if (typeUpper.includes('CO_CURRICULAR')) endpoint = '/co-curricular';
+                                else if (typeUpper.includes('EXTRA')) endpoint = '/extra-curricular';
+                                else if (typeUpper.includes('LEADERSHIP')) endpoint = '/leadership-activities';
+
+                                const token = localStorage.getItem('token');
+                                const res = await fetch(`/student_profile/mad/api${endpoint}/${item._id}`, {
+                                  method: 'PUT',
+                                  headers: {
+                                    Authorization: `Bearer ${token}`
+                                  },
+                                  body: formData
+                                });
+
+                                if (res.ok) {
+                                  alert('Proof file updated successfully! Refreshing view...');
+                                  window.location.reload();
+                                } else {
+                                  alert('Failed to update proof file. Please try again.');
+                                }
+                              } catch (err) {
+                                alert('Error uploading file. Please try again.');
+                              }
+                            }}
+                          />
+                          <span className="ml-1 px-2.5 py-1 bg-primary text-white font-bold rounded-lg text-[9px] hover:bg-primary/90 transition-all shadow-sm">
+                            📁 Choose File & Replace
+                          </span>
+                        </label>
+                      </div>
                     </div>
                   </div>
                 ))}
