@@ -176,9 +176,11 @@ const StudentAchievementCenter: React.FC = () => {
 
   const [challengeEventName, setChallengeEventName] = useState('');
   const [challengeEventType, setChallengeEventType] = useState('Hackathon');
+  const [customEventType, setCustomEventType] = useState('');
   const [challengeOrganizer, setChallengeOrganizer] = useState('');
   const [challengeEventDate, setChallengeEventDate] = useState('');
   const [challengePlatform, setChallengePlatform] = useState('LeetCode');
+  const [customPlatform, setCustomPlatform] = useState('');
   const [challengeCategory, setChallengeCategory] = useState('Hackathon Participation');
   const [challengeRank, setChallengeRank] = useState('');
   const [challengeTeamName, setChallengeTeamName] = useState('');
@@ -901,9 +903,11 @@ const StudentAchievementCenter: React.FC = () => {
     setEditingChallengeId(null);
     setChallengeEventName('');
     setChallengeEventType('Hackathon');
+    setCustomEventType('');
     setChallengeOrganizer('');
     setChallengeEventDate('');
     setChallengePlatform('LeetCode');
+    setCustomPlatform('');
     setChallengeCategory('Hackathon Participation');
     setChallengeRank('');
     setChallengeTeamName('');
@@ -921,10 +925,28 @@ const StudentAchievementCenter: React.FC = () => {
     setIsEditingChallenge(true);
     setEditingChallengeId(chal._id);
     setChallengeEventName(chal.eventName);
-    setChallengeEventType(chal.eventType);
+
+    const standardEventTypes = ['Hackathon', 'Coding Challenge', 'Competitive Programming', 'Programming Contest', 'Algorithm Competition', 'Innovation Challenge', 'Technical Coding Event'];
+    if (standardEventTypes.includes(chal.eventType)) {
+      setChallengeEventType(chal.eventType);
+      setCustomEventType('');
+    } else {
+      setChallengeEventType('Other');
+      setCustomEventType(chal.eventType || '');
+    }
+
     setChallengeOrganizer(chal.organizer);
     setChallengeEventDate(chal.eventDate ? new Date(chal.eventDate).toISOString().split('T')[0] : '');
-    setChallengePlatform(chal.platform);
+
+    const standardPlatforms = ['LeetCode', 'CodeChef', 'Codeforces', 'GeeksForGeeks', 'HackerRank', 'HackerEarth', 'Google', 'Microsoft', 'Amazon', 'TCS CodeVita', 'Infosys', 'IBM', 'Smart India Hackathon', 'University Coding Events', 'Department Coding Contests'];
+    if (standardPlatforms.includes(chal.platform)) {
+      setChallengePlatform(chal.platform);
+      setCustomPlatform('');
+    } else {
+      setChallengePlatform('Other');
+      setCustomPlatform(chal.platform || '');
+    }
+
     setChallengeCategory(chal.studentSelectedCategory || chal.achievementCategory);
     setChallengeRank(chal.rank || '');
     setChallengeTeamName(chal.teamName || '');
@@ -946,7 +968,10 @@ const StudentAchievementCenter: React.FC = () => {
 
   const handleChallengeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!challengeEventName.trim() || !challengeEventType.trim() || !challengeOrganizer.trim() || !challengeEventDate || !challengePlatform.trim() || !challengeCategory) {
+    const finalEventType = challengeEventType === 'Other' ? customEventType.trim() : challengeEventType;
+    const finalPlatform = challengePlatform === 'Other' ? customPlatform.trim() : challengePlatform;
+
+    if (!challengeEventName.trim() || !finalEventType || !challengeOrganizer.trim() || !challengeEventDate || !finalPlatform || !challengeCategory) {
       setChallengeError('Please fill in all required fields.');
       return;
     }
@@ -957,10 +982,10 @@ const StudentAchievementCenter: React.FC = () => {
 
     const formData = new FormData();
     formData.append('eventName', challengeEventName);
-    formData.append('eventType', challengeEventType);
+    formData.append('eventType', finalEventType);
     formData.append('organizer', challengeOrganizer);
     formData.append('eventDate', challengeEventDate);
-    formData.append('platform', challengePlatform);
+    formData.append('platform', finalPlatform);
     formData.append('achievementCategory', challengeCategory);
     formData.append('rank', challengeRank);
     formData.append('teamName', challengeTeamName);
@@ -1845,7 +1870,7 @@ const StudentAchievementCenter: React.FC = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Event Type *</label>
-                  <select aria-label="Event Type" value={challengeEventType} onChange={(e) => setChallengeEventType(e.target.value)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary">
+                  <select aria-label="Event Type" value={challengeEventType} onChange={(e) => { setChallengeEventType(e.target.value); if (e.target.value !== 'Other') setCustomEventType(''); }} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary">
                     <option value="Hackathon">Hackathon</option>
                     <option value="Coding Challenge">Coding Challenge</option>
                     <option value="Competitive Programming">Competitive Programming</option>
@@ -1870,7 +1895,7 @@ const StudentAchievementCenter: React.FC = () => {
               {challengeEventType === 'Other' && (
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Custom Event Type Name *</label>
-                  <input type="text" placeholder="Specify custom event type" title="Custom Event Type" onChange={(e) => setChallengeEventType(e.target.value)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary" />
+                  <input type="text" value={customEventType} placeholder="Specify custom event type" title="Custom Event Type" onChange={(e) => setCustomEventType(e.target.value)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary" />
                 </div>
               )}
 
@@ -1881,7 +1906,7 @@ const StudentAchievementCenter: React.FC = () => {
                 </div>
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Platform *</label>
-                  <select aria-label="Platform" value={challengePlatform} onChange={(e) => setChallengePlatform(e.target.value)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary">
+                  <select aria-label="Platform" value={challengePlatform} onChange={(e) => { setChallengePlatform(e.target.value); if (e.target.value !== 'Other') setCustomPlatform(''); }} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary">
                     <option value="LeetCode">LeetCode</option>
                     <option value="CodeChef">CodeChef</option>
                     <option value="Codeforces">Codeforces</option>
@@ -1905,7 +1930,7 @@ const StudentAchievementCenter: React.FC = () => {
               {challengePlatform === 'Other' && (
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Custom Platform Name *</label>
-                  <input type="text" placeholder="Specify custom platform" title="Custom Platform" onChange={(e) => setChallengePlatform(e.target.value)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary" />
+                  <input type="text" value={customPlatform} placeholder="Specify custom platform" title="Custom Platform" onChange={(e) => setCustomPlatform(e.target.value)} required className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-805 focus:outline-none focus:border-primary" />
                 </div>
               )}
 
