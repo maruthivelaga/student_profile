@@ -50,7 +50,7 @@ async function checkMissingProofs() {
       for (const doc of records) {
         totalChecked++;
         const proofField = (doc as any).proofFile || (doc as any).certificateUrl || (doc as any).proofDocument;
-        
+
         if (proofField && typeof proofField === 'string') {
           // Extract filename from URL or path
           const filename = path.basename(proofField);
