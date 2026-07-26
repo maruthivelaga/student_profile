@@ -40,19 +40,19 @@ jobs:
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
-      # ── 5. Copy frontend dist to web root with Nginx permissions ──────────────
+      # ── 5. Copy frontend dist to Nginx web root ───────────────────────────────
       - name: Deploy Frontend Static Files
         run: |
           DIST_PATH="${{ secrets.FRONTEND_DIST_DIR }}"
           if [ -z "$DIST_PATH" ]; then
-            DIST_PATH="/data/projects/docker-apps/student_profile"
+            DIST_PATH="/data/projects/docker-apps/student_profile/frontend/dist"
           fi
           echo "=== Copying dist to $DIST_PATH ==="
           mkdir -p "$DIST_PATH"
           rm -rf "$DIST_PATH"/*
           cp -r frontend/dist/* "$DIST_PATH"/
           chmod -R 755 "$DIST_PATH"
-          echo "=== Frontend deployed to $DIST_PATH with 755 permissions ==="
+          echo "=== Frontend deployed to $DIST_PATH ==="
 
       # ── 6. Restart backend service with PM2 ───────────────────────────────────
       - name: Restart Backend PM2 Service
