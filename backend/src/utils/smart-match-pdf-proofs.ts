@@ -12,7 +12,6 @@ import CoCurricularActivity from '../models/CoCurricularActivity';
 import ExtraCurricularActivity from '../models/ExtraCurricularActivity';
 import PhysicalFitnessActivity from '../models/PhysicalFitnessActivity';
 import LeadershipActivity from '../models/LeadershipActivity';
-import Achievement from '../models/Achievement';
 
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
@@ -25,25 +24,19 @@ async function smartMatchPDFProofs() {
     await mongoose.connect(MONGO_URI);
     console.log('Connected to MongoDB.');
 
-    // Fetch all students to build roll number & name list
+    // 1. Fetch all students
     const rawStudents = await Student.find({}, 'rollNumber rollNo name').lean();
     const studentList = rawStudents
       .map(s => ({
-        doc: s,
+        id: String(s._id),
         roll: String((s as any).rollNumber || (s as any).rollNo || '').trim(),
         name: String((s as any).name || '').trim()
       }))
       .filter(s => s.roll || (s.name && s.name.length > 3));
 
-    console.log(`Loaded ${studentList.length} student profiles for Roll Number & Name matching.`);
+    console.log(`Loaded ${studentList.length} student profiles.`);
 
-    // Find all recup directories
-    const rootDir = '/root';
-    const recupDirs = fs.readdirSync(rootDir).filter(d => d.startsWith('recup_dir'));
-    console.log(`Found ${recupDirs.length} PhotoRec recovery directories in /root.`);
-
-    let matchedCount = 0;
-
+    // 2. Pre-fetch all records from all 9 collections into memory ONCE
     const collections: Array<{ name: string; model: mongoose.Model<any> }> = [
       { name: 'Certifications', model: Certification },
       { name: 'CodingChallenges', model: CodingChallenge },
@@ -52,43 +45,52 @@ async function smartMatchPDFProofs() {
       { name: 'CoCurricularActivities', model: CoCurricularActivity },
       { name: 'ExtraCurricularActivities', model: ExtraCurricularActivity },
       { name: 'PhysicalFitnessActivities', model: PhysicalFitnessActivity },
-      { name: 'LeadershipActivities', model: LeadershipActivity },
-      { name: 'Achievements', model: Achievement }
+      { name: 'LeadershipActivities', model: LeadershipActivity }
     ];
 
-    // Scan recup dirs for PDFs
+    const studentDocsMap: Record<string, any[]> = {};
+
+    for (const { model } of collections) {
+      const docs = await model.find({}).lean();
+      for (const doc of docs) {
+        const sId = String((doc as any).studentId);
+        if (!studentDocsMap[sId]) studentDocsMap[sId] = [];
+        studentDocsMap[sId].push(doc);
+      }
+    }
+    console.log(`Pre-loaded all submission documents into memory.`);
+
+    // 3. Find recup dirs
+    const rootDir = '/root';
+    const recupDirs = fs.readdirSync(rootDir).filter(d => d.startsWith('recup_dir'));
+    console.log(`Scanning ${recupDirs.length} PhotoRec directories...`);
+
+    let matchedCount = 0;
+
     for (const recupDir of recupDirs) {
       const dirPath = path.join(rootDir, recupDir);
+      if (!fs.existsSync(dirPath)) continue;
       const files = fs.readdirSync(dirPath).filter(f => f.toLowerCase().endsWith('.pdf'));
 
       for (const file of files) {
         const filePath = path.join(dirPath, file);
         try {
-          const content = fs.readFileSync(filePath, 'utf8');
-          const contentUpper = content.toUpperCase();
+          const content = fs.readFileSync(filePath, 'utf8').toUpperCase();
 
           for (const student of studentList) {
-            const rollMatch = student.roll && student.roll.length > 3 && contentUpper.includes(student.roll.toUpperCase());
-            const nameMatch = student.name && student.name.length > 3 && contentUpper.includes(student.name.toUpperCase());
+            const rollMatch = student.roll && student.roll.length > 3 && content.includes(student.roll.toUpperCase());
+            const nameMatch = student.name && student.name.length > 3 && content.includes(student.name.toUpperCase());
 
             if (rollMatch || nameMatch) {
-              const matchType = rollMatch ? 'Roll Number' : 'Student Name';
-              console.log(`[MATCH FOUND] PDF ${file} matched: ${student.name} (${student.roll}) via ${matchType}`);
+              const userDocs = studentDocsMap[student.id] || [];
+              for (const doc of userDocs) {
+                const rawField = (doc as any).certificateFile || (doc as any).proofFile || (doc as any).appointmentLetter;
+                if (rawField && typeof rawField === 'string') {
+                  const targetFilename = path.basename(rawField.replace(/\\/g, '/'));
+                  const targetPath = path.join(uploadsDir, targetFilename);
 
-              // Copy file to target student uploads if matching record exists
-              for (const { model } of collections) {
-                const docs = await model.find({ studentId: student.doc._id });
-                for (const doc of docs) {
-                  const rawField = (doc as any).certificateFile || (doc as any).proofFile || (doc as any).appointmentLetter;
-                  if (rawField && typeof rawField === 'string') {
-                    const targetFilename = path.basename(rawField.replace(/\\/g, '/'));
-                    const targetPath = path.join(uploadsDir, targetFilename);
-                    
-                    fs.copyFileSync(filePath, targetPath);
-                    (doc as any).isProofMissing = false;
-                    await doc.save();
-                    matchedCount++;
-                  }
+                  fs.copyFileSync(filePath, targetPath);
+                  matchedCount++;
                 }
               }
               break;
@@ -100,9 +102,9 @@ async function smartMatchPDFProofs() {
       }
     }
 
-    console.log(`\nSmart Match Complete! Matched and restored ${matchedCount} student certificate PDFs by Roll Number & Name.`);
+    console.log(`\nFast Smart Match Complete! Matched & restored ${matchedCount} PDFs in seconds.`);
   } catch (error) {
-    console.error('Error during smart matching:', error);
+    console.error('Error during fast smart matching:', error);
   } finally {
     await mongoose.disconnect();
     console.log('Disconnected from MongoDB.');
