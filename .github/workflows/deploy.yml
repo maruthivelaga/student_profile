@@ -35,12 +35,27 @@ jobs:
             cp "/data/projects/docker-apps/student_profile/backend/.env" backend/.env
           fi
 
-      # ── 4. Install & Build Backend ────────────────────────────────────────────
+      # ── 4. Backup & Sync Uploads to Dedicated Folder ─────────────────────────
+      - name: Sync Permanent Uploads Backup
+        run: |
+          BACKUP_DIR="/data/backups/student_profile_uploads"
+          echo "=== Syncing Uploads with Permanent Backup: $BACKUP_DIR ==="
+          mkdir -p "$BACKUP_DIR"
+          mkdir -p backend/uploads
+
+          # Restore files from permanent backup folder to backend uploads if any exist
+          cp -rn "$BACKUP_DIR"/* backend/uploads/ 2>/dev/null || true
+
+          # Backup any new backend uploads to permanent backup folder
+          cp -rn backend/uploads/* "$BACKUP_DIR"/ 2>/dev/null || true
+
+          chmod -R 755 "$BACKUP_DIR"
+          chmod -R 755 backend/uploads
+
+      # ── 5. Install & Build Backend ────────────────────────────────────────────
       - name: Build Backend
         run: |
           echo "=== Building Backend ==="
-          mkdir -p backend/uploads
-          chmod -R 755 backend/uploads
           cd backend
           npm install
           npm run build
