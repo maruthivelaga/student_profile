@@ -389,8 +389,8 @@ export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose })
                                 });
 
                                 if (res) {
-                                  alert('Proof file updated successfully! Refreshing view...');
-                                  window.location.reload();
+                                  // Re-fetch submitted list silently in background without closing modal or reloading page
+                                  await fetchAchievements();
                                 } else {
                                   alert('Failed to update proof file. Please try again.');
                                 }
