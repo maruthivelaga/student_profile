@@ -76,7 +76,8 @@ async function linkRecoveredProofs() {
           (doc as any).proofFile || 
           (doc as any).certificateUrl || 
           (doc as any).appointmentLetter ||
-          (doc as any).proofDocument;
+          (doc as any).proofDocument ||
+          (Array.isArray((doc as any).supportingDocuments) ? (doc as any).supportingDocuments[0] : (doc as any).supportingDocuments);
 
         if (rawField && typeof rawField === 'string' && rawField.trim() !== '') {
           const targetFilename = path.basename(rawField.replace(/\\/g, '/'));
