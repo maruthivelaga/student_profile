@@ -40,7 +40,7 @@ jobs:
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
-      # ── 5. Copy frontend dist to web root ─────────────────────────────────────
+      # ── 5. Copy frontend dist to web root with Nginx permissions ──────────────
       - name: Deploy Frontend Static Files
         run: |
           DIST_PATH="${{ secrets.FRONTEND_DIST_DIR }}"
@@ -51,7 +51,8 @@ jobs:
           mkdir -p "$DIST_PATH"
           rm -rf "$DIST_PATH"/*
           cp -r frontend/dist/* "$DIST_PATH"/
-          echo "=== Frontend deployed to $DIST_PATH ==="
+          chmod -R 755 "$DIST_PATH"
+          echo "=== Frontend deployed to $DIST_PATH with 755 permissions ==="
 
       # ── 6. Restart backend service with PM2 ───────────────────────────────────
       - name: Restart Backend PM2 Service
@@ -63,11 +64,7 @@ jobs:
 
           echo "=== Managing PM2 Service: $APP_NAME ==="
           cd backend
-          if pm2 describe "$APP_NAME" > /dev/null 2>&1; then
-            pm2 restart "$APP_NAME"
-          else
-            echo "Starting new PM2 instance: $APP_NAME"
-            pm2 start dist/server.js --name "$APP_NAME"
-          fi
+          pm2 delete "$APP_NAME" > /dev/null 2>&1 || true
+          pm2 start dist/server.js --name "$APP_NAME"
           pm2 save || true
           echo "=== Backend successfully started! ==="
