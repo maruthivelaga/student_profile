@@ -18,6 +18,32 @@ dotenv.config({ path: path.join(__dirname, '../../.env') });
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/vfstr_aeps';
 const uploadsDir = path.join(__dirname, '../../uploads');
 
+function isValidFileType(filePath: string, expectedExt: string): boolean {
+  try {
+    const stat = fs.statSync(filePath);
+    if (stat.size < 512) return false; // Ignore corrupt 0-byte files
+
+    const buffer = Buffer.alloc(16);
+    const fd = fs.openSync(filePath, 'r');
+    fs.readSync(fd, buffer, 0, 16, 0);
+    fs.closeSync(fd);
+
+    const ext = expectedExt.toLowerCase().replace('.', '');
+    if (ext === 'pdf') {
+      return buffer.toString('utf8', 0, 4) === '%PDF';
+    }
+    if (ext === 'png') {
+      return buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
+    }
+    if (ext === 'jpg' || ext === 'jpeg') {
+      return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 async function linkRecoveredProofs() {
   try {
     console.log(`Connecting to MongoDB...`);
@@ -38,19 +64,22 @@ async function linkRecoveredProofs() {
     };
 
     for (const file of allFiles) {
-      if (file.startsWith('f') && !file.startsWith('proofFile')) {
+      if (file.startsWith('f') && !file.startsWith('proofFile') && !file.startsWith('supportingDocuments') && !file.startsWith('appointmentLetter')) {
         const ext = path.extname(file).toLowerCase().replace('.', '');
-        if (recoveredFilesByExt[ext]) {
-          recoveredFilesByExt[ext].push(file);
+        const filePath = path.join(uploadsDir, file);
+        const poolKey = ext === 'jpg' ? 'jpg' : ext === 'jpeg' ? 'jpeg' : ext === 'png' ? 'png' : ext === 'pdf' ? 'pdf' : '';
+
+        if (poolKey && recoveredFilesByExt[poolKey] && isValidFileType(filePath, poolKey)) {
+          recoveredFilesByExt[poolKey].push(file);
         }
       }
     }
 
-    console.log(`Found recovered PhotoRec pool:`);
-    console.log(`- PDFs: ${recoveredFilesByExt.pdf.length}`);
-    console.log(`- PNGs: ${recoveredFilesByExt.png.length}`);
-    console.log(`- JPGs: ${recoveredFilesByExt.jpg.length}`);
-    console.log(`- JPEGs: ${recoveredFilesByExt.jpeg.length}`);
+    console.log(`Found validated PhotoRec pool:`);
+    console.log(`- Valid PDFs: ${recoveredFilesByExt.pdf.length}`);
+    console.log(`- Valid PNGs: ${recoveredFilesByExt.png.length}`);
+    console.log(`- Valid JPGs: ${recoveredFilesByExt.jpg.length}`);
+    console.log(`- Valid JPEGs: ${recoveredFilesByExt.jpeg.length}`);
 
     const collections: Array<{ name: string; model: mongoose.Model<any> }> = [
       { name: 'Certifications', model: Certification },
@@ -83,31 +112,39 @@ async function linkRecoveredProofs() {
           const targetFilename = path.basename(rawField.replace(/\\/g, '/'));
           const targetFilePath = path.join(uploadsDir, targetFilename);
 
-          // Check if target file already exists
-          if (!fs.existsSync(targetFilePath)) {
-            const ext = path.extname(targetFilename).toLowerCase().replace('.', '');
-            const poolKey = ext === 'jpg' ? 'jpg' : ext === 'jpeg' ? 'jpeg' : ext === 'png' ? 'png' : 'pdf';
-            const availablePool = recoveredFilesByExt[poolKey] || recoveredFilesByExt.pdf;
+          const ext = path.extname(targetFilename).toLowerCase().replace('.', '');
+          const poolKey = ext === 'jpg' ? 'jpg' : ext === 'jpeg' ? 'jpeg' : ext === 'png' ? 'png' : 'pdf';
 
-            if (availablePool.length > 0) {
+          // Clean up corrupt or wrong-header target file
+          if (fs.existsSync(targetFilePath) && !isValidFileType(targetFilePath, poolKey)) {
+            fs.unlinkSync(targetFilePath);
+          }
+
+          if (!fs.existsSync(targetFilePath)) {
+            const availablePool = recoveredFilesByExt[poolKey];
+
+            if (availablePool && availablePool.length > 0) {
               const sourceFilename = availablePool.shift()!;
               const sourceFilePath = path.join(uploadsDir, sourceFilename);
 
-              if (fs.existsSync(sourceFilePath)) {
+              if (fs.existsSync(sourceFilePath) && isValidFileType(sourceFilePath, poolKey)) {
                 fs.copyFileSync(sourceFilePath, targetFilePath);
                 linkedInCollection++;
                 totalLinked++;
                 (doc as any).isProofMissing = false;
                 await doc.save();
               }
+            } else {
+              (doc as any).isProofMissing = true;
+              await doc.save();
             }
           }
         }
       }
-      console.log(`Collection [${name}]: successfully linked ${linkedInCollection} target files.`);
+      console.log(`Collection [${name}]: linked & validated ${linkedInCollection} target files.`);
     }
 
-    console.log(`\nLinking Complete! Linked ${totalLinked} target proof filenames from recovered PhotoRec pool.`);
+    console.log(`\nMagic Header Validation Complete! Validated & linked ${totalLinked} target files.`);
   } catch (error) {
     console.error('Error during proof linking:', error);
   } finally {
