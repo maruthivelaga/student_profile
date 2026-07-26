@@ -65,6 +65,14 @@ jobs:
           npm install
           npm run build
 
+      # ── 5.1 Sync Student CGPA & Backlogs from Excel Spreadsheet ───────────────
+      - name: Update Student CGPA & Backlogs
+        run: |
+          echo "=== Syncing Student CGPA & Backlogs from Excel ==="
+          cd backend
+          npx ts-node src/utils/update-cgpa-backlogs.ts || echo "⚠️ Warning: CGPA update step encountered non-fatal issue or excel file skipped."
+
+
       # ── 4. Install & Build Frontend (Vite) ────────────────────────────────────
       - name: Build Frontend
         run: |

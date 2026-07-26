@@ -10,7 +10,28 @@ import { calculateOverallScore } from '../services/scoringEngine';
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 const MONGODB_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/vfstr_aeps';
 
-const EXCEL_PATH = path.resolve('C:\\Users\\banda\\Desktop\\student_profile\\CSE students data.xls');
+function getExcelPath(): string {
+  const cliPath = process.argv.find(arg => !arg.startsWith('--') && (arg.endsWith('.xls') || arg.endsWith('.xlsx')));
+  if (cliPath && fs.existsSync(cliPath)) {
+    return path.resolve(cliPath);
+  }
+
+  const candidates = [
+    path.join(__dirname, '../../../CSE students data.xls'),
+    path.join(process.cwd(), '../CSE students data.xls'),
+    path.join(process.cwd(), 'CSE students data.xls'),
+    path.join(__dirname, '../../CSE students data.xls'),
+    'C:\\Users\\banda\\Desktop\\student_profile\\CSE students data.xls',
+  ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return path.resolve(candidate);
+    }
+  }
+
+  throw new Error(`Could not locate CSE students data.xls spreadsheet.`);
+}
 
 interface StudentExcelRecord {
   rollNumber: string;
@@ -40,19 +61,16 @@ const cleanString = (val: any): string => {
 };
 
 async function updateCgpaAndBacklogs() {
+  const excelPath = getExcelPath();
   console.log(`\n==================================================`);
   console.log(`🚀 Robust Bulk CGPA & Backlogs Update Script`);
   console.log(`==================================================`);
-  console.log(`📄 Spreadsheet Path: ${EXCEL_PATH}`);
-
-  if (!fs.existsSync(EXCEL_PATH)) {
-    throw new Error(`Excel file not found at ${EXCEL_PATH}`);
-  }
+  console.log(`📄 Spreadsheet Path: ${excelPath}`);
 
   await mongoose.connect(MONGODB_URI);
   console.log(`✅ Connected to MongoDB.`);
 
-  const workbook = XLSX.readFile(EXCEL_PATH);
+  const workbook = XLSX.readFile(excelPath);
   const parsedRecords: StudentExcelRecord[] = [];
 
   for (const sheetName of workbook.SheetNames) {
