@@ -336,7 +336,11 @@ export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose })
 
                     <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-[10px] font-medium text-slate-400">
                       <span>Submitted: {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}</span>
-                      {item.fileUrl ? (
+                      {item.isProofMissing ? (
+                        <span className="inline-flex items-center gap-1 text-amber-700 font-extrabold bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
+                          ⚠️ Proof File Missing
+                        </span>
+                      ) : item.fileUrl ? (
                         <a
                           href={item.fileUrl}
                           target="_blank"

@@ -542,7 +542,9 @@ export const Search: React.FC = () => {
                         <p className="font-bold text-slate-700">{ach.studentName}</p>
                         <span className="text-[9px] text-slate-400">{ach.studentRoll} | {ach.studentBranch}</span>
                       </div>
-                      {ach.fileUrl ? (
+                      {ach.isProofMissing ? (
+                        <span className="text-amber-700 font-extrabold bg-amber-50 px-2 py-0.5 rounded border border-amber-200 text-[10px]">⚠️ Proof Missing</span>
+                      ) : ach.fileUrl ? (
                         <a
                           href={ach.fileUrl}
                           target="_blank"
