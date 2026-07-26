@@ -26,11 +26,12 @@ async function smartMatchPDFProofs() {
     console.log('Connected to MongoDB.');
 
     // Fetch all students to build roll number & name map
-    const students = await Student.find({}, 'rollNo name').lean();
+    const students = await Student.find({}, 'rollNumber name').lean();
     const studentByRoll: Record<string, any> = {};
     for (const s of students) {
-      if (s.rollNo) {
-        studentByRoll[s.rollNo.toUpperCase()] = s;
+      const roll = (s as any).rollNumber || (s as any).rollNo;
+      if (roll) {
+        studentByRoll[String(roll).toUpperCase()] = s;
       }
     }
     console.log(`Loaded ${students.length} student profiles for exact roll number matching.`);
