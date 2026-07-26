@@ -38,6 +38,8 @@ jobs:
       - name: Build Backend
         run: |
           echo "=== Building Backend ==="
+          mkdir -p backend/uploads
+          chmod -R 755 backend/uploads
           cd backend
           npm install
           npm run build
