@@ -8,65 +8,60 @@ on:
 jobs:
   deploy:
     name: Build & Deploy
-    runs-on: ubuntu-latest
+    runs-on: self-hosted        # ← Your Windows self-hosted runner
     timeout-minutes: 20
 
     steps:
-      # ── 1. Checkout code ───────────────────────────────────────────────────────
-      - name: Checkout
-        uses: actions/checkout@v4
+      # ── 1. Pull latest code ────────────────────────────────────────────────────
+      - name: Pull latest code
+        run: |
+          Write-Host "=== Pulling latest code ==="
+          git pull origin master
+        shell: powershell
 
-      # ── 2. Setup Node.js ───────────────────────────────────────────────────────
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
+      # ── 2. Install backend dependencies ───────────────────────────────────────
+      - name: Install backend dependencies
+        run: |
+          Write-Host "=== Installing backend dependencies ==="
+          cd backend
+          npm ci --omit=dev
+        shell: powershell
 
-      # ── 3. Build Frontend (Vite) ───────────────────────────────────────────────
+      # ── 3. Install & Build Frontend (Vite) ────────────────────────────────────
       - name: Install frontend dependencies
-        run: npm ci
-        working-directory: frontend
+        run: |
+          Write-Host "=== Installing frontend dependencies ==="
+          cd frontend
+          npm ci
+        shell: powershell
 
       - name: Build frontend
-        run: npm run build
-        working-directory: frontend
+        run: |
+          Write-Host "=== Building frontend ==="
+          cd frontend
+          npm run build
+        shell: powershell
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
-      # ── 4. SSH into server — git pull + npm ci + pm2 restart ──────────────────
-      - name: Deploy backend via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SSH_PORT }}
-          script: |
-            set -e
-            echo "=== Pulling latest code ==="
-            cd ${{ secrets.APP_DIR }}
-            git pull origin master
+      # ── 4. Copy frontend dist to Nginx serving folder ─────────────────────────
+      - name: Deploy frontend dist
+        run: |
+          Write-Host "=== Copying frontend dist to ${{ secrets.FRONTEND_DIST_DIR }} ==="
+          if (Test-Path "${{ secrets.FRONTEND_DIST_DIR }}") {
+            Remove-Item -Recurse -Force "${{ secrets.FRONTEND_DIST_DIR }}\*"
+          } else {
+            New-Item -ItemType Directory -Force -Path "${{ secrets.FRONTEND_DIST_DIR }}"
+          }
+          Copy-Item -Recurse -Force "frontend\dist\*" "${{ secrets.FRONTEND_DIST_DIR }}\"
+          Write-Host "=== Frontend deployed! ==="
+        shell: powershell
 
-            echo "=== Installing backend dependencies ==="
-            cd backend
-            npm ci --omit=dev
-
-            echo "=== Restarting backend with PM2 ==="
-            pm2 restart ${{ secrets.PM2_APP_NAME }} || pm2 start dist/server.js --name ${{ secrets.PM2_APP_NAME }}
-            pm2 save
-
-            echo "=== Backend deployment complete! ==="
-
-      # ── 5. Copy built frontend dist/ to server via SCP ────────────────────────
-      - name: Copy frontend dist to server
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SSH_PORT }}
-          source: "frontend/dist/"
-          target: ${{ secrets.FRONTEND_DIST_DIR }}
-          strip_components: 2
+      # ── 5. Restart backend with PM2 ───────────────────────────────────────────
+      - name: Restart backend with PM2
+        run: |
+          Write-Host "=== Restarting backend with PM2 ==="
+          pm2 restart ${{ secrets.PM2_APP_NAME }}
+          pm2 save
+          Write-Host "=== Backend restarted! ==="
+        shell: powershell
