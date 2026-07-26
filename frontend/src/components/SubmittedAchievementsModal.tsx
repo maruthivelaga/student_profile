@@ -378,20 +378,17 @@ export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose })
                                 if (typeUpper === 'PROJECT') endpoint = '/projects';
                                 else if (typeUpper === 'HACKATHON' || typeUpper === 'CODING') endpoint = '/coding-challenges';
                                 else if (typeUpper.includes('CAMBRIDGE')) endpoint = '/cambridge';
-                                else if (typeUpper.includes('CO_CURRICULAR')) endpoint = '/co-curricular';
+                                else if (typeUpper.includes('CO_CURRICULAR') || typeUpper.includes('CO-CURRICULAR')) endpoint = '/co-curricular';
                                 else if (typeUpper.includes('EXTRA')) endpoint = '/extra-curricular';
                                 else if (typeUpper.includes('LEADERSHIP')) endpoint = '/leadership-activities';
+                                else if (typeUpper.includes('SPORTS') || typeUpper.includes('FITNESS')) endpoint = '/physical-fitness';
 
-                                const token = localStorage.getItem('token');
-                                const res = await fetch(`/student_profile/mad/api${endpoint}/${item._id}`, {
+                                const res = await apiFetch(`${endpoint}/${item._id}`, {
                                   method: 'PUT',
-                                  headers: {
-                                    Authorization: `Bearer ${token}`
-                                  },
                                   body: formData
                                 });
 
-                                if (res.ok) {
+                                if (res) {
                                   alert('Proof file updated successfully! Refreshing view...');
                                   window.location.reload();
                                 } else {
