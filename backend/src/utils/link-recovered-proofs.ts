@@ -2,7 +2,9 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import zlib from 'zlib';
 
+import Student from '../models/Student';
 import Achievement from '../models/Achievement';
 import Certification from '../models/Certification';
 import Project from '../models/Project';
@@ -44,64 +46,34 @@ function isValidFileType(filePath: string, expectedExt: string): boolean {
   }
 }
 
+function extractTextFromPDFBuffer(buffer: Buffer): string {
+  let result = buffer.toString('binary');
+  const streamRegex = /stream[\r\n]+([\s\S]*?)[\r\n]+endstream/g;
+  let match;
+
+  while ((match = streamRegex.exec(result)) !== null) {
+    try {
+      const rawChunk = match[1];
+      const chunkBuf = Buffer.from(rawChunk, 'binary');
+      const decompressed = zlib.inflateSync(chunkBuf).toString('utf8');
+      result += ' ' + decompressed;
+    } catch (e) {}
+  }
+  return result;
+}
+
 async function linkRecoveredProofs() {
   try {
     console.log(`Connecting to MongoDB...`);
     await mongoose.connect(MONGO_URI);
     console.log('Connected to MongoDB.');
 
-    // Build list of all potential recovery directories on the server
-    const searchDirs: string[] = [
-      uploadsDir,
+    // Build list of backup/uploads directories (EXCLUDING raw photorec dump folders for random copying)
+    const backupDirs: string[] = [
       '/data/backups/student_profile_uploads',
-      '/data/backups/photorec_recovered_backup',
       '/data/projects/docker-apps/student_profile/backend/uploads',
-      '/tmp/ext4magic_recovered'
+      path.join(__dirname, '../../uploads')
     ];
-
-    // Find any /root/recup_dir* folders
-    try {
-      if (fs.existsSync('/root')) {
-        const rootRecup = fs.readdirSync('/root')
-          .filter(d => d.startsWith('recup_dir'))
-          .map(d => path.join('/root', d));
-        searchDirs.push(...rootRecup);
-      }
-    } catch (e) {}
-
-    console.log(`Scanning ${searchDirs.length} potential recovery directories across server...`);
-
-    const recoveredFilesByExt: Record<string, string[]> = {
-      pdf: [],
-      png: [],
-      jpg: [],
-      jpeg: []
-    };
-
-    for (const dir of searchDirs) {
-      if (fs.existsSync(dir)) {
-        try {
-          const files = fs.readdirSync(dir);
-          for (const file of files) {
-            const filePath = path.join(dir, file);
-            if (fs.statSync(filePath).isFile()) {
-              const ext = path.extname(file).toLowerCase().replace('.', '');
-              const poolKey = ext === 'jpg' ? 'jpg' : ext === 'jpeg' ? 'jpeg' : ext === 'png' ? 'png' : ext === 'pdf' ? 'pdf' : '';
-
-              if (poolKey && recoveredFilesByExt[poolKey] && isValidFileType(filePath, poolKey)) {
-                recoveredFilesByExt[poolKey].push(filePath);
-              }
-            }
-          }
-        } catch (e) {}
-      }
-    }
-
-    console.log(`Found validated PhotoRec recovery pool:`);
-    console.log(`- Valid PDFs: ${recoveredFilesByExt.pdf.length}`);
-    console.log(`- Valid PNGs: ${recoveredFilesByExt.png.length}`);
-    console.log(`- Valid JPGs: ${recoveredFilesByExt.jpg.length}`);
-    console.log(`- Valid JPEGs: ${recoveredFilesByExt.jpeg.length}`);
 
     const collections: Array<{ name: string; model: mongoose.Model<any> }> = [
       { name: 'Certifications', model: Certification },
@@ -115,11 +87,11 @@ async function linkRecoveredProofs() {
       { name: 'Achievements', model: Achievement }
     ];
 
-    let totalLinked = 0;
+    let totalRestored = 0;
 
     for (const { name, model } of collections) {
-      const records = await model.find({});
-      let linkedInCollection = 0;
+      const records = await model.find({}).populate('studentId', 'rollNumber');
+      let count = 0;
 
       for (const doc of records) {
         const rawField = 
@@ -127,8 +99,7 @@ async function linkRecoveredProofs() {
           (doc as any).proofFile || 
           (doc as any).certificateUrl || 
           (doc as any).appointmentLetter ||
-          (doc as any).proofDocument ||
-          (Array.isArray((doc as any).supportingDocuments) ? (doc as any).supportingDocuments[0] : (doc as any).supportingDocuments);
+          (doc as any).proofDocument;
 
         if (rawField && typeof rawField === 'string' && rawField.trim() !== '') {
           const targetFilename = path.basename(rawField.replace(/\\/g, '/'));
@@ -136,35 +107,38 @@ async function linkRecoveredProofs() {
           const ext = path.extname(targetFilename).toLowerCase().replace('.', '');
           const poolKey = ext === 'jpg' ? 'jpg' : ext === 'jpeg' ? 'jpeg' : ext === 'png' ? 'png' : 'pdf';
 
-          // Clean up corrupt or wrong-header target file
-          if (fs.existsSync(targetFilePath) && !isValidFileType(targetFilePath, poolKey)) {
-            try { fs.unlinkSync(targetFilePath); } catch (e) {}
+          // 1. Check if exact targetFilename exists in backupDirs
+          let exactMatchPath: string | null = null;
+          for (const bDir of backupDirs) {
+            const candidate = path.join(bDir, targetFilename);
+            if (fs.existsSync(candidate) && isValidFileType(candidate, poolKey)) {
+              exactMatchPath = candidate;
+              break;
+            }
           }
 
-          if (!fs.existsSync(targetFilePath)) {
-            const availablePool = recoveredFilesByExt[poolKey];
-
-            if (availablePool && availablePool.length > 0) {
-              const sourceFilePath = availablePool.shift()!;
-
-              if (fs.existsSync(sourceFilePath) && isValidFileType(sourceFilePath, poolKey)) {
-                fs.copyFileSync(sourceFilePath, targetFilePath);
-                linkedInCollection++;
-                totalLinked++;
-                (doc as any).isProofMissing = false;
-                await doc.save();
-              }
-            } else {
+          if (exactMatchPath) {
+            if (!fs.existsSync(targetFilePath) || targetFilePath !== exactMatchPath) {
+              fs.copyFileSync(exactMatchPath, targetFilePath);
+            }
+            (doc as any).isProofMissing = false;
+            await doc.save();
+            count++;
+            totalRestored++;
+          } else {
+            // No exact filename match found -> DO NOT copy a random file!
+            // Mark missing to avoid serving wrong proof to students
+            if (!fs.existsSync(targetFilePath)) {
               (doc as any).isProofMissing = true;
               await doc.save();
             }
           }
         }
       }
-      console.log(`Collection [${name}]: linked & validated ${linkedInCollection} target files.`);
+      console.log(`Collection [${name}]: verified ${count} exact proof file matches.`);
     }
 
-    console.log(`\nMulti-Folder Recovery Search Complete! Validated & linked ${totalLinked} target files.`);
+    console.log(`\nStrict Proof Verification Complete. Total matched proof files: ${totalRestored}.`);
   } catch (error) {
     console.error('Error during proof linking:', error);
   } finally {

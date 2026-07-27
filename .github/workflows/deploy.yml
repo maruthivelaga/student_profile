@@ -65,11 +65,13 @@ jobs:
           npm install
           npm run build
 
-      # ── 5.0 Auto-Link & Restore Recovered Proof Files ─────────────────────────
+      # ── 5.0 Strict Proof Verification & Smart Roll-Number Matching ────────────
       - name: Auto-Link & Restore Proof Files
         run: |
-          echo "=== Auto-linking & Restoring Recovered Proof Files ==="
+          echo "=== Cleaning Mismatched Proof Files & Running Strict Smart Match ==="
           cd backend
+          npx ts-node src/utils/clean-mismatched-proofs.ts || true
+          npx ts-node src/utils/smart-match-pdf-proofs.ts || true
           npx ts-node src/utils/link-recovered-proofs.ts || true
           
           echo "=== Syncing Uploads with Nginx & Permanent Backup ==="
