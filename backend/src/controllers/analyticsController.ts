@@ -3116,21 +3116,36 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
     const extraScore = Number((avgBreakdown('extracurricular') + avgBreakdown('cocurricular') + avgBreakdown('communication') + avgBreakdown('leadership') + avgBreakdown('sports')).toFixed(2));
 
     const backlogSubjects: Array<{ code: string; name: string; grade: string; semester: number }> = [];
+    const PASSING_GRADES = new Set(['O', 'A+', 'A', 'B+', 'B', 'C', 'P', 'PASS', 'PASSED', 'S', 'EX', 'COMPLETED']);
+
     academics.forEach((ac: any) => {
       if (Array.isArray(ac.subjects)) {
         ac.subjects.forEach((sub: any) => {
-          const g = String(sub.grade || '').toUpperCase();
-          if (['F', 'R', 'I', 'FAIL'].includes(g) || g.startsWith('F') || g.startsWith('R') || g.startsWith('I')) {
+          const g = String(sub.grade || '').trim().toUpperCase();
+          const isFailed = !PASSING_GRADES.has(g) || g.includes('F') || g.includes('R') || g.includes('I') || g.includes('AB') || g.includes('FAIL');
+          if (isFailed) {
             backlogSubjects.push({
               code: sub.code || 'N/A',
-              name: sub.name || 'Subject',
-              grade: g,
+              name: sub.name || sub.code || 'Subject',
+              grade: g || 'F',
               semester: Number(ac.semester || 0),
             });
           }
         });
       }
     });
+
+    if (activeBacklogs > backlogSubjects.length) {
+      const diff = activeBacklogs - backlogSubjects.length;
+      for (let i = 1; i <= diff; i++) {
+        backlogSubjects.push({
+          code: `BACKLOG-${i}`,
+          name: `Backlog Subject ${i}`,
+          grade: 'F',
+          semester: 0,
+        });
+      }
+    }
 
     return {
       id: student._id.toString(),
@@ -3246,6 +3261,25 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
     const records = await hydrateInstitutionKpiRecords(filters);
     const departmentMap = new Map<string, any>();
 
+    const studentIdStrings = records.map((r) => r.id);
+    const studentObjectIds = records.map((r) => {
+      try { return new Types.ObjectId(r.id); } catch { return null; }
+    }).filter(Boolean);
+    const idFilter = { $in: [...studentIdStrings, ...studentObjectIds] };
+
+    const [c1, c2, c3, c4] = await Promise.all([
+      Certification.distinct('studentId', { studentId: idFilter } as any),
+      CambridgeCertification.distinct('studentId', { studentId: idFilter } as any),
+      ActivityCertification.distinct('studentId', { studentId: idFilter } as any),
+      Achievement.distinct('studentId', { studentId: idFilter } as any),
+    ]);
+    const certStudentSet = new Set([
+      ...c1.map((id: any) => id?.toString()),
+      ...c2.map((id: any) => id?.toString()),
+      ...c3.map((id: any) => id?.toString()),
+      ...c4.map((id: any) => id?.toString()),
+    ].filter(Boolean));
+
     for (const record of records) {
       const key = record.branch || record.department || 'Unknown';
       if (!departmentMap.has(key)) {
@@ -3282,7 +3316,7 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
       const yrKey = `${record.year}${record.year === 1 ? 'st' : record.year === 2 ? 'nd' : record.year === 3 ? 'rd' : 'th'} Year`;
       if (dept.yearBuckets[yrKey] !== undefined) {
         dept.yearBuckets[yrKey]++;
-        if ((record.certScore || 0) > 0 || (record.codingScore || 0) > 0 || (record.extraScore || 0) > 0 || (record.profileCompletion || 0) > 10) {
+        if (certStudentSet.has(record.id) || certStudentSet.has(record.studentId)) {
           dept.yearUploadedBuckets[yrKey]++;
         }
       }

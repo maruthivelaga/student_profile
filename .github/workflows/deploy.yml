@@ -106,7 +106,14 @@ jobs:
           cd backend
           node update-admin-password.js || true
 
-      # ── 10. Restart backend service with PM2 ───────────────────────────────────
+      # ── 10. Import CSE Backlog Courses & R/I Grades Data ─────────────────────
+      - name: Import CSE Backlog Courses Data
+        run: |
+          echo "=== Importing CSE Backlog Courses & R/I Grades Data ==="
+          cd backend
+          npx ts-node src/utils/import-cse-backlogs-from-excel.ts || true
+
+      # ── 11. Restart backend service with PM2 ───────────────────────────────────
       - name: Restart Backend PM2 Service
         run: |
           APP_NAME="${{ secrets.PM2_APP_NAME }}"

@@ -678,17 +678,14 @@ export const InstitutionDashboard: React.FC = () => {
                                   </span>
                                 )}
                                 {(stud.backlogSubjects && stud.backlogSubjects.length > 0) && (
-                                  <div className="flex flex-wrap gap-1 mt-0.5 max-w-[200px]">
-                                    {stud.backlogSubjects.slice(0, 3).map((sub: any, idx: number) => (
-                                      <span key={idx} className="text-[8.5px] font-extrabold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
-                                        {sub.name || sub.code} ({sub.grade})
-                                      </span>
-                                    ))}
-                                    {stud.backlogSubjects.length > 3 && (
-                                      <span className="text-[8.5px] font-bold text-slate-500">+{stud.backlogSubjects.length - 3} more</span>
-                                    )}
-                                  </div>
-                                )}
+                                   <div className="flex flex-wrap gap-1 mt-1 max-w-[240px] max-h-[120px] overflow-y-auto">
+                                     {stud.backlogSubjects.map((sub: any, idx: number) => (
+                                       <span key={idx} className="text-[8.5px] font-extrabold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                                         {sub.name || sub.code} ({sub.grade})
+                                       </span>
+                                     ))}
+                                   </div>
+                                 )}
                               </div>
                             </td>
                             <td className="py-3 px-4 text-right">
