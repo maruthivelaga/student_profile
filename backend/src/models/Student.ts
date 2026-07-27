@@ -46,6 +46,11 @@ const studentSchema = new Schema(
       type: String,
       default: '',
     },
+    counselorEmpCode: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     intermediatePercentage: {
       type: Number,
       default: 0,

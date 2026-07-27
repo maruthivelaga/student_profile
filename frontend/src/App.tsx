@@ -15,6 +15,8 @@ const PlacementDashboard = lazy(() => import('./pages/PlacementDashboard'));
 const InstitutionDashboard = lazy(() => import('./pages/InstitutionDashboard'));
 const YearCoordinatorDashboard = lazy(() => import('./pages/YearCoordinatorDashboard'));
 const YearCoordinatorLogin = lazy(() => import('./pages/YearCoordinatorLogin'));
+const CounsellorLogin = lazy(() => import('./pages/CounsellorLogin'));
+const CounsellorDashboard = lazy(() => import('./pages/CounsellorDashboard'));
 const StudentAchievementMonitor = lazy(() => import('./pages/StudentAchievementMonitor'));
 const Search = lazy(() => import('./pages/Search'));
 
@@ -25,6 +27,8 @@ export const App: React.FC = () => {
         <Route path="/login" element={<Login />} />
         <Route path="/year_co-ordinator" element={<YearCoordinatorLogin />} />
         <Route path="/year-coordinator" element={<YearCoordinatorLogin />} />
+        <Route path="/counsellor" element={<CounsellorLogin />} />
+        <Route path="/counsellor/login" element={<CounsellorLogin />} />
 
         {/* Role dashboard redirection router */}
         <Route
@@ -89,6 +93,14 @@ export const App: React.FC = () => {
             element={
               <ProtectedRoute allowedRoles={['PLACEMENT_OFFICER', 'ADMIN']}>
                 <PlacementDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/counsellor/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['COUNSELLOR', 'HOD', 'ADMIN']}>
+                <CounsellorDashboard />
               </ProtectedRoute>
             }
           />

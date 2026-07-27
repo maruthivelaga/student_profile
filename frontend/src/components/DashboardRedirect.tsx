@@ -30,6 +30,9 @@ export const DashboardRedirect: React.FC = () => {
       case 'PLACEMENT_OFFICER':
         navigate('/placement/dashboard', { replace: true });
         break;
+      case 'COUNSELLOR':
+        navigate('/counsellor/dashboard', { replace: true });
+        break;
       case 'ADMIN':
         navigate('/institution/dashboard', { replace: true });
         break;

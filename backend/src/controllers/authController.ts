@@ -160,6 +160,12 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
       }
     }
 
+    let counsellorInfo = null;
+    if (user.role === 'COUNSELLOR') {
+      const Counsellor = require('../models/Counsellor').default;
+      counsellorInfo = await Counsellor.findOne({ userId: user._id });
+    }
+
     const { accessToken, refreshToken } = generateTokens(user._id.toString(), user.role);
     debug('JWT generated: YES');
 
@@ -182,6 +188,13 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
         department: studentInfo.department,
         year: studentInfo.year,
         section: studentInfo.section,
+      } : null,
+      counsellorInfo: counsellorInfo ? {
+        id: counsellorInfo._id,
+        empCode: counsellorInfo.empCode,
+        name: counsellorInfo.name,
+        phone: counsellorInfo.phone,
+        totalAssigned: counsellorInfo.assignedRollNumbers ? counsellorInfo.assignedRollNumbers.length : 0,
       } : null,
       accessToken,
       refreshToken,
