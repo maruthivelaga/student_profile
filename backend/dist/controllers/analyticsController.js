@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getYearCoordinatorStats = exports.getHODCgpaTrend = exports.getHODEnterpriseSearch = exports.getInstitutionKpiStudentProfile = exports.getInstitutionKpiStudents = exports.getInstitutionKpiDepartmentDetails = exports.getInstitutionKpiDepartments = exports.getInstitutionKpiSummary = exports.clearInstitutionKpiCache = exports.getInstitutionDrilldown = exports.getInstitutionDashboard = exports.getPlacementDashboard = exports.getHODDashboard = exports.getFacultyDashboard = exports.getStudentDashboard = void 0;
+exports.bustInstitutionCache = bustInstitutionCache;
 const mongoose_1 = require("mongoose");
 const Student_1 = __importDefault(require("../models/Student"));
 const Academic_1 = __importDefault(require("../models/Academic"));
@@ -29,6 +30,31 @@ const CommunicationScore_1 = __importDefault(require("../models/CommunicationSco
 const CoCurricularScore_1 = __importDefault(require("../models/CoCurricularScore"));
 const ExtraCurricularScore_1 = __importDefault(require("../models/ExtraCurricularScore"));
 const PhysicalFitnessScore_1 = __importDefault(require("../models/PhysicalFitnessScore"));
+const _cache = new Map();
+const TTL_5MIN = 5 * 60 * 1000;
+const TTL_10MIN = 10 * 60 * 1000;
+const TTL_1MIN = 1 * 60 * 1000;
+function cacheGet(key) {
+    const entry = _cache.get(key);
+    if (!entry)
+        return null;
+    if (Date.now() > entry.expiresAt) {
+        _cache.delete(key);
+        return null;
+    }
+    return entry.data;
+}
+function cacheSet(key, data, ttlMs) {
+    _cache.set(key, { data, expiresAt: Date.now() + ttlMs });
+}
+/** Call this to bust admin dashboard cache (e.g. after approving an achievement) */
+function bustInstitutionCache() {
+    for (const key of _cache.keys()) {
+        if (key.startsWith('inst:'))
+            _cache.delete(key);
+    }
+}
+// ─────────────────────────────────────────────────────────────────────────────
 // Helper to calculate CGPA
 const calculateCGPA = (academics) => {
     if (!academics || academics.length === 0)
@@ -1076,6 +1102,14 @@ exports.getPlacementDashboard = getPlacementDashboard;
 const getInstitutionDashboard = async (req, res) => {
     try {
         const { department, year, type } = req.query;
+        // ── Cache check ────────────────────────────────────────────────────────
+        const cacheKey = `inst:dashboard:${department || ''}:${year || ''}:${type || ''}`;
+        const cached = cacheGet(cacheKey);
+        if (cached) {
+            res.status(200).json(cached);
+            return;
+        }
+        // ────────────────────────────────────────────────────────────────────────
         if (type === 'registry' || (department && year && !type)) {
             // 1. DRILLDOWN REGISTRY QUERY
             const filter = {
@@ -1145,7 +1179,9 @@ const getInstitutionDashboard = async (req, res) => {
                     skillsCount
                 };
             });
-            res.status(200).json({ drilldownStudents });
+            const registryResult = { drilldownStudents };
+            cacheSet(cacheKey, registryResult, 2 * 60 * 1000); // 2-min cache for registry
+            res.status(200).json(registryResult);
             return;
         }
         // 2. OVERVIEW METRICS QUERY
@@ -1910,7 +1946,7 @@ const getInstitutionDashboard = async (req, res) => {
             '3': studentCountByYear[3] || 0,
             '4': studentCountByYear[4] || 0
         };
-        res.status(200).json({
+        const overviewResult = {
             summary: {
                 totalStudents,
                 avgCGPA,
@@ -1957,7 +1993,9 @@ const getInstitutionDashboard = async (req, res) => {
             crtPerformanceDistribution,
             riskAnalysis,
             lastUpdated: new Date()
-        });
+        };
+        cacheSet(cacheKey, overviewResult, TTL_5MIN); // 5-min cache for overview
+        res.status(200).json(overviewResult);
     }
     catch (error) {
         res.status(500).json({ message: error.message });
@@ -2036,6 +2074,14 @@ const getInstitutionDrilldown = async (req, res) => {
             res.status(400).json({ message: 'Metric parameter is required.' });
             return;
         }
+        // ── Cache check ─────────────────────────────────────────────────────────
+        const drillCacheKey = `inst:drilldown:${metric || ''}:${range || ''}:${department || ''}:${year || ''}`;
+        const drillCached = cacheGet(drillCacheKey);
+        if (drillCached) {
+            res.status(200).json(drillCached);
+            return;
+        }
+        // ────────────────────────────────────────────────────────────────────────
         const metricStr = String(metric);
         // Initial student filter (optimized by applying query filters at DB level)
         const studentFilter = {
@@ -2518,7 +2564,9 @@ const getInstitutionDrilldown = async (req, res) => {
                 const pct = students.length > 0 ? Number(((count / students.length) * 100).toFixed(1)) : 0;
                 return { name: r, count, pct };
             });
-            res.status(200).json({ level: 'distribution', data });
+            const drillResult1 = { level: 'distribution', data };
+            cacheSet(drillCacheKey, drillResult1, TTL_5MIN);
+            res.status(200).json(drillResult1);
             return;
         }
         if (!department) {
@@ -2532,7 +2580,9 @@ const getInstitutionDrilldown = async (req, res) => {
                 count: deptMap[d],
                 pct: filtered.length > 0 ? Number(((deptMap[d] / filtered.length) * 100).toFixed(1)) : 0
             })).sort((a, b) => b.count - a.count);
-            res.status(200).json({ level: 'department', data });
+            const drillResult2 = { level: 'department', data };
+            cacheSet(drillCacheKey, drillResult2, TTL_5MIN);
+            res.status(200).json(drillResult2);
             return;
         }
         if (!year) {
@@ -2549,7 +2599,9 @@ const getInstitutionDrilldown = async (req, res) => {
                 count: yearMap[y],
                 pct: filtered.length > 0 ? Number(((yearMap[y] / filtered.length) * 100).toFixed(1)) : 0
             }));
-            res.status(200).json({ level: 'year', data });
+            const drillResult3 = { level: 'year', data };
+            cacheSet(drillCacheKey, drillResult3, TTL_5MIN);
+            res.status(200).json(drillResult3);
             return;
         }
         const data = filtered.map(s => {
@@ -2575,7 +2627,9 @@ const getInstitutionDrilldown = async (req, res) => {
                 certifications: (certificationsMap.get(sIdStr) || []).filter(c => c.status === 'VERIFIED')
             };
         });
-        res.status(200).json({ level: 'student', data });
+        const drillResult4 = { level: 'student', data };
+        cacheSet(drillCacheKey, drillResult4, 2 * 60 * 1000); // 2 min for student-level
+        res.status(200).json(drillResult4);
     }
     catch (error) {
         res.status(500).json({ message: error.message });
