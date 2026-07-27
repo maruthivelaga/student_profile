@@ -16,8 +16,11 @@ export const YearCoordinatorLogin: React.FC = () => {
 
   useEffect(() => {
     if (accessToken && user) {
-      localStorage.setItem('activePortal', 'YEAR_COORDINATOR');
-      navigate('/coordinator/dashboard', { replace: true });
+      const isCoordinator = !!(user as any)?.assignedYear || user.role === 'HOD' || user.role === 'ADMIN';
+      if (isCoordinator) {
+        localStorage.setItem('activePortal', 'YEAR_COORDINATOR');
+        navigate('/coordinator/dashboard', { replace: true });
+      }
     }
     dispatch(clearError());
   }, [accessToken, user, navigate, dispatch]);
@@ -32,6 +35,13 @@ export const YearCoordinatorLogin: React.FC = () => {
         method: 'POST',
         bodyData: { email: empCode.trim(), password: password.trim() },
       });
+
+      const isCoordinator = !!data.user?.assignedYear || data.user?.role === 'HOD' || data.user?.role === 'ADMIN';
+      if (!isCoordinator) {
+        dispatch(authFailure('Access Denied. You are not registered as an authorized Year Coordinator.'));
+        return;
+      }
+
       localStorage.setItem('activePortal', 'YEAR_COORDINATOR');
       dispatch(authSuccess(data));
       navigate('/coordinator/dashboard');
