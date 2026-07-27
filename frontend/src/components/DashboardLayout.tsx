@@ -91,8 +91,17 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           { name: 'Dashboard', path: '/student/dashboard', icon: LayoutDashboard },
           { name: 'Profile Details', path: '/student/profile', icon: User },
         ];
-      case 'FACULTY':
       case 'COUNSELLOR':
+        if ((user as any)?.assignedYear) {
+          return [
+            { name: `Year ${(user as any).assignedYear} Portal`, path: '/coordinator/dashboard', icon: LayoutDashboard },
+            { name: 'Counsellor Portal', path: '/counsellor/dashboard', icon: UserCheck },
+          ];
+        }
+        return [
+          { name: 'Counsellor Portal', path: '/counsellor/dashboard', icon: UserCheck },
+        ];
+      case 'FACULTY':
         if ((user as any)?.assignedYear) {
           return [
             { name: `Year ${(user as any).assignedYear} Portal`, path: '/coordinator/dashboard', icon: LayoutDashboard },
@@ -103,8 +112,8 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           ];
         }
         return [
-          { name: 'Counsellor Portal', path: '/counsellor/dashboard', icon: UserCheck },
           { name: 'Faculty Dashboard', path: '/faculty/dashboard', icon: LayoutDashboard },
+          { name: 'Verification Queue', path: '/faculty/dashboard', icon: CheckSquare },
           { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Enterprise Search', path: '/search', icon: Search },
         ];
