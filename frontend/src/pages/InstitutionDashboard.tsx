@@ -376,7 +376,38 @@ export const InstitutionDashboard: React.FC = () => {
   const getFilteredAndSortedData = () => {
     let result = [...pbData];
 
-    if (searchText) {
+    if (pbMetric === 'attendance') {
+      const lower = searchText.trim().toLowerCase();
+      const belowMatch = lower.match(/(?:below|<)\s*(\d+(?:\.\d+)?)/i);
+      const numericBelowMatch = lower.match(/^(\d+(?:\.\d+)?)$/);
+      const rangeMatch = lower.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+
+      if (belowMatch) {
+        const maxVal = parseFloat(belowMatch[1]);
+        result = result.filter(stud => (stud.attendancePct || 0) < maxVal);
+      } else if (rangeMatch) {
+        const minVal = parseFloat(rangeMatch[1]);
+        const maxVal = parseFloat(rangeMatch[2]);
+        result = result.filter(stud => (stud.attendancePct || 0) >= minVal && (stud.attendancePct || 0) <= maxVal);
+      } else if (numericBelowMatch && !lower.includes('roll')) {
+        const maxVal = parseFloat(numericBelowMatch[1]);
+        if (maxVal <= 100) {
+          result = result.filter(stud => (stud.attendancePct || 0) < maxVal);
+        } else if (searchText) {
+          result = result.filter(stud => 
+            stud.rollNumber?.toLowerCase().includes(lower) ||
+            stud.name?.toLowerCase().includes(lower) ||
+            stud.email?.toLowerCase().includes(lower)
+          );
+        }
+      } else if (searchText) {
+        result = result.filter(stud => 
+          stud.rollNumber?.toLowerCase().includes(lower) ||
+          stud.name?.toLowerCase().includes(lower) ||
+          stud.email?.toLowerCase().includes(lower)
+        );
+      }
+    } else if (searchText) {
       const lower = searchText.toLowerCase();
       result = result.filter(stud => 
         stud.rollNumber?.toLowerCase().includes(lower) ||
@@ -392,6 +423,9 @@ export const InstitutionDashboard: React.FC = () => {
       if (sortField === 'cgpa') {
         aVal = a.cgpa || 0;
         bVal = b.cgpa || 0;
+      } else if (sortField === 'attendancePct') {
+        aVal = a.attendancePct || 0;
+        bVal = b.attendancePct || 0;
       } else if (sortField === 'overallScore') {
         aVal = a.overallScore || 0;
         bVal = b.overallScore || 0;
@@ -593,6 +627,135 @@ export const InstitutionDashboard: React.FC = () => {
             </div>
           ) : pbLevel === 'student' ? (
             <div className="space-y-4">
+              {/* Distribution Graphs for Attendance Drill-Down */}
+              {pbMetric === 'attendance' && pbData.length > 0 && (
+                <div className="bg-slate-50/70 p-4 border border-slate-200 rounded-2xl space-y-3">
+                  <div className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4 text-blue-600" />
+                    Current Semester Attendance Overview Graphs
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Doughnut Chart */}
+                    <div className="bg-white p-3 rounded-xl border border-slate-200 h-56 flex flex-col justify-between">
+                      <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">
+                        Doughnut Share
+                      </h4>
+                      <div className="h-44 w-full relative flex items-center justify-center">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={pbData}
+                              cx="50%"
+                              cy="50%"
+                              innerRadius={45}
+                              outerRadius={65}
+                              paddingAngle={3}
+                              dataKey="count"
+                            >
+                              {pbData.map((_, index) => {
+                                const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
+                                return <Cell key={`cell-${index}`} fill={hexColors[index % hexColors.length]} />;
+                              })}
+                            </Pie>
+                            <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
+                          </PieChart>
+                        </ResponsiveContainer>
+                        <div className="absolute text-center flex flex-col items-center justify-center">
+                          <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Total</span>
+                          <span className="text-lg font-black text-slate-800 leading-none">
+                            {pbData.reduce((acc, curr) => acc + curr.count, 0)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Bar Chart */}
+                    <div className="bg-white p-3 rounded-xl border border-slate-200 h-56 flex flex-col justify-between">
+                      <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">
+                        Bar Distribution
+                      </h4>
+                      <div className="h-44 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={pbData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                            <XAxis dataKey="name" stroke="#64748b" fontSize={9} />
+                            <YAxis stroke="#64748b" fontSize={9} />
+                            <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
+                            <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                              {pbData.map((_, index) => {
+                                const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
+                                return <Cell key={`cell-${index}`} fill={hexColors[index % hexColors.length]} />;
+                              })}
+                            </Bar>
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Dynamic Attendance Preset & Below Threshold Filter Bar */}
+              {pbMetric === 'attendance' && (
+                <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-4 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
+                      <Target className="h-4 w-4 text-blue-600" />
+                      Dynamic Attendance Range & Threshold Filter
+                    </span>
+                    <span className="text-[10px] text-blue-700 font-bold">
+                      Select preset range or type any custom threshold (e.g. Below 65%)
+                    </span>
+                  </div>
+
+                  {/* Preset Pills */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {[
+                      { label: 'All Students', val: '' },
+                      { label: '95-100%', val: '95-100%' },
+                      { label: '90-95%', val: '90-95%' },
+                      { label: '85-90%', val: '85-90%' },
+                      { label: '75-85%', val: '75-85%' },
+                      { label: 'Below 75%', val: 'Below 75%' },
+                      { label: 'Below 65%', val: 'Below 65%' },
+                      { label: 'Below 50%', val: 'Below 50%' },
+                    ].map(pill => (
+                      <button
+                        key={pill.label}
+                        onClick={() => setSearchText(pill.val)}
+                        className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${
+                          searchText === pill.val
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                            : 'bg-white text-blue-900 border-blue-200 hover:bg-blue-100'
+                        }`}
+                      >
+                        {pill.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Custom Threshold Input */}
+                  <div className="flex flex-col sm:flex-row items-center gap-2 pt-1">
+                    <label className="text-[11px] font-bold text-slate-700 whitespace-nowrap">Custom Threshold / Range:</label>
+                    <input
+                      type="text"
+                      value={searchText}
+                      onChange={(e) => setSearchText(e.target.value)}
+                      placeholder="Type e.g. Below 60%, <65, 80-90% or Roll No..."
+                      className="w-full sm:w-80 px-3 py-1.5 bg-white border border-blue-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                    />
+                    {searchText && (
+                      <button
+                        onClick={() => setSearchText('')}
+                        className="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-all"
+                      >
+                        Reset Filter
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Search & Excel Export Controls */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
                 <div className="relative flex-1 max-w-md">
@@ -617,7 +780,9 @@ export const InstitutionDashboard: React.FC = () => {
               <div className="flex items-center gap-2 px-1 mb-1">
                 <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Showing</span>
                 <span className="px-2 py-0.5 bg-primary/10 text-primary font-black text-xs rounded-full">{sortedStudents.length} Students</span>
-              </div>              {/* Student registry drill-down table */}
+              </div>
+
+              {/* Student registry drill-down table */}
               <div className="overflow-x-auto border border-slate-150 rounded-xl bg-white shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
@@ -627,6 +792,7 @@ export const InstitutionDashboard: React.FC = () => {
                       <th className="py-3.5 px-4 font-bold text-slate-500">Dept</th>
                       <th className="py-3.5 px-4 font-bold text-slate-500">Year</th>
                       <th className="py-3.5 px-4">{renderSortHeader('cgpa', 'CGPA')}</th>
+                      <th className="py-3.5 px-4">{renderSortHeader('attendancePct', 'Current Sem Attendance')}</th>
                       <th className="py-3.5 px-4">{renderSortHeader('overallScore', 'Placement %')}</th>
                       <th className="py-3.5 px-4 font-bold text-slate-500">Section</th>
                       <th className="py-3.5 px-4 font-bold text-slate-500">Status / Backlogs</th>
@@ -636,7 +802,7 @@ export const InstitutionDashboard: React.FC = () => {
                   <tbody className="divide-y divide-slate-100 text-slate-700 font-semibold">
                     {paginatedStudents.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="py-12 text-center text-slate-400 italic font-medium">No students match the current filters or search term.</td>
+                        <td colSpan={10} className="py-12 text-center text-slate-400 italic font-medium">No students match the current filters or search term.</td>
                       </tr>
                     ) : (
                       paginatedStudents.map((stud) => {
@@ -647,6 +813,15 @@ export const InstitutionDashboard: React.FC = () => {
                             <td className="py-3 px-4 text-slate-600 font-bold">{stud.department || '—'}</td>
                             <td className="py-3 px-4 text-slate-600 font-bold">{stud.year ? `Year ${stud.year}` : '—'}</td>
                             <td className="py-3 px-4 text-slate-850 font-bold">{stud.cgpa?.toFixed(2) || '0.00'}</td>
+                            <td className="py-3 px-4">
+                              <span className={`px-2.5 py-1 text-xs font-black rounded-lg border ${
+                                (stud.attendancePct || 0) >= 85 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                                (stud.attendancePct || 0) >= 75 ? 'bg-blue-50 text-blue-700 border-blue-200' :
+                                'bg-rose-50 text-rose-700 border-rose-200 font-extrabold'
+                              }`}>
+                                {(stud.attendancePct || 0).toFixed(1)}%
+                              </span>
+                            </td>
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-2">
                                 <span className="font-bold text-slate-750">{stud.overallScore || 0}%</span>

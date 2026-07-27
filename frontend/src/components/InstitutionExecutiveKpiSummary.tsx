@@ -90,6 +90,7 @@ interface DepartmentDetailsState {
   charts: {
     cgpaDistribution: Array<{ label: string; count: number }>;
     attendanceDistribution: Array<{ label: string; count: number }>;
+    semesterWiseAttendance: Array<{ name: string; semester: number; avgAttendance: number }>;
   };
   attentionStudents: any[];
 }
@@ -255,7 +256,8 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
   const [step, setStep] = useState<ModalStep>('departments');
 
   const [departments, setDepartments] = useState<DepartmentRow[]>([]);
-  const [, setDepartmentDetails] = useState<DepartmentDetailsState>({ department: null, charts: { cgpaDistribution: [], attendanceDistribution: [] }, attentionStudents: [] });
+  const [, setDepartmentDetails] = useState<DepartmentDetailsState>({ department: null, charts: { cgpaDistribution: [], attendanceDistribution: [], semesterWiseAttendance: [] }, attentionStudents: [] });
+  const [semWiseAtt, setSemWiseAtt] = useState<Array<{ name: string; semester: number; avgAttendance: number }>>([]);
   const [drilldownRanges, setDrilldownRanges] = useState<any[]>([]);
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [studentProfile, setStudentProfile] = useState<StudentProfileState | null>(null);
@@ -311,9 +313,10 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
       const res = await apiFetch(`/analytics/institution/kpi-department-details?${params.toString()}`);
       setDepartmentDetails({
         department: res.department || null,
-        charts: res.charts || { cgpaDistribution: [], attendanceDistribution: [] },
+        charts: res.charts || { cgpaDistribution: [], attendanceDistribution: [], semesterWiseAttendance: [] },
         attentionStudents: res.attentionStudents || [],
       });
+      setSemWiseAtt(res.charts?.semesterWiseAttendance || []);
 
       const metricMap: Record<KpiKey, string> = {
         totalStudents: 'year',
@@ -912,6 +915,47 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                               </div>
                             </div>
                           </div>
+
+                          {/* Semester-wise Attendance Line Chart — shown only for avgAttendance */}
+                          {activeKpi === 'avgAttendance' && semWiseAtt.length > 0 && (
+                            <div className="mt-4 bg-blue-50/60 border border-blue-200 rounded-xl p-4">
+                              <h3 className="text-[10px] font-bold text-blue-700 uppercase tracking-widest text-center mb-3">
+                                SEMESTER-WISE AVG ATTENDANCE (All Years)
+                              </h3>
+                              <div className="h-52 w-full">
+                                <ResponsiveContainer width="100%" height="100%">
+                                  <BarChart data={semWiseAtt} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#bfdbfe" vertical={false} />
+                                    <XAxis dataKey="name" stroke="#1e40af" fontSize={9} />
+                                    <YAxis domain={[0, 100]} stroke="#1e40af" fontSize={9} tickFormatter={(v) => `${v}%`} />
+                                    <Tooltip
+                                      formatter={(v: any) => [`${v}%`, 'Avg Attendance']}
+                                      contentStyle={{ fontSize: '10px', borderRadius: '8px', background: '#1e3a8a', color: '#fff', border: 'none' }}
+                                    />
+                                    <Bar dataKey="avgAttendance" name="Avg Attendance" radius={[4, 4, 0, 0]}>
+                                      {semWiseAtt.map((_: any, idx: number) => {
+                                        const semColors = ['#10b981','#0d9488','#3b82f6','#6366f1','#8b5cf6','#f59e0b','#ef4444','#ec4899'];
+                                        return <Cell key={`sem-${idx}`} fill={semColors[idx % semColors.length]} />;
+                                      })}
+                                    </Bar>
+                                  </BarChart>
+                                </ResponsiveContainer>
+                              </div>
+                              <div className="flex flex-wrap justify-center gap-2 mt-2">
+                                {semWiseAtt.map((s, idx) => {
+                                  const semColors = ['#10b981','#0d9488','#3b82f6','#6366f1','#8b5cf6','#f59e0b','#ef4444','#ec4899'];
+                                  return (
+                                    <div key={idx} className="flex items-center gap-1.5 text-[10px] font-bold text-slate-700">
+                                      <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: semColors[idx % semColors.length] }} />
+                                      {s.name}: <span className={`font-black ${
+                                        s.avgAttendance >= 85 ? 'text-emerald-700' : s.avgAttendance >= 75 ? 'text-blue-700' : 'text-rose-700'
+                                      }`}>{s.avgAttendance}%</span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </>
@@ -957,6 +1001,72 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                         </button>
                       </div>
                     </div>
+
+                    {activeKpi === 'avgAttendance' && (
+                      <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-black uppercase tracking-wider text-blue-900 flex items-center gap-1.5">
+                            <Target className="h-4 w-4 text-blue-600" /> Dynamic Attendance Filter
+                          </span>
+                          <span className="text-[10px] text-blue-700 font-bold">Preset range or custom below % (e.g. Below 65%)</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {[
+                            { label: 'All', val: '' },
+                            { label: '95-100%', val: '95-100%' },
+                            { label: '90-95%', val: '90-95%' },
+                            { label: '85-90%', val: '85-90%' },
+                            { label: '75-85%', val: '75-85%' },
+                            { label: 'Below 75%', val: 'Below 75%' },
+                            { label: 'Below 65%', val: 'Below 65%' },
+                            { label: 'Below 50%', val: 'Below 50%' },
+                          ].map((pill) => (
+                            <button
+                              key={pill.label}
+                              onClick={() => {
+                                setSelectedRange(pill.val);
+                                setPage(1);
+                                void fetchStudents(1, false, pill.val);
+                              }}
+                              className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${
+                                selectedRange === pill.val
+                                  ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                                  : 'bg-white text-blue-900 border-blue-200 hover:bg-blue-100'
+                              }`}
+                            >
+                              {pill.label}
+                            </button>
+                          ))}
+                        </div>
+                        {/* Custom Threshold Input */}
+                        <div className="flex flex-col sm:flex-row items-center gap-2 pt-1">
+                          <label className="text-[11px] font-bold text-slate-700 whitespace-nowrap">Custom Threshold / Range:</label>
+                          <input
+                            type="text"
+                            value={selectedRange}
+                            onChange={(e) => {
+                              setSelectedRange(e.target.value);
+                              setPage(1);
+                              void fetchStudents(1, false, e.target.value);
+                            }}
+                            placeholder="Type e.g. Below 60%, <65, 80-90%..."
+                            className="w-full sm:w-80 px-3 py-1.5 bg-white border border-blue-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
+                          />
+                          {selectedRange && (
+                            <button
+                              onClick={() => {
+                                setSelectedRange('');
+                                setPage(1);
+                                void fetchStudents(1, false, '');
+                              }}
+                              className="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-all"
+                            >
+                              Reset
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 xl:grid-cols-5 gap-3">
                       <div className="relative xl:col-span-2">
@@ -1034,7 +1144,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                               <th className="px-4 py-3 font-bold">Academic Year</th>
                               <th className="px-4 py-3 font-bold">Semester</th>
                               <th className="px-4 py-3 font-bold">CGPA</th>
-                              <th className="px-4 py-3 font-bold">Attendance</th>
+                              <th className="px-4 py-3 font-bold">Current Sem Attendance</th>
                               <th className="px-4 py-3 font-bold">Profile Score</th>
                               <th className="px-4 py-3 font-bold">Backlogs</th>
                               <th className="px-4 py-3 font-bold">Placement Status</th>
@@ -1103,7 +1213,17 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   <td className="px-4 py-3">Year {student.year}</td>
                                   <td className="px-4 py-3">{student.semester}</td>
                                   <td className="px-4 py-3 font-bold">{formatDecimal(student.cgpa, 2)}</td>
-                                  <td className="px-4 py-3 font-bold">{formatDecimal(student.attendancePct, 1)}%</td>
+                                   <td className="px-4 py-3">
+                                     <span className={`px-2.5 py-1 text-xs font-black rounded-lg border ${
+                                       (student.attendancePct || 0) >= 85
+                                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                         : (student.attendancePct || 0) >= 75
+                                         ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                         : 'bg-rose-50 text-rose-700 border-rose-200 font-extrabold'
+                                     }`}>
+                                       {(student.attendancePct || 0).toFixed(1)}%
+                                     </span>
+                                   </td>
                                   <td className="px-4 py-3 font-bold">{formatDecimal(student.profileScore, 2)}</td>
                                   <td className="px-4 py-3 font-bold">
                                     <span>{student.activeBacklogs || 0}</span>

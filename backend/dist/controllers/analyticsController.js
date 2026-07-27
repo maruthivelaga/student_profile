@@ -227,7 +227,7 @@ const getFacultyDashboard = async (req, res) => {
             pendingPhysicalFitnessCount;
         // Bulk fetch all academics and attendance
         const allAcademics = await Academic_1.default.find({ studentId: { $in: studentIds } }).select('studentId sgpa activeBacklogs rGradeCount iGradeCount').lean();
-        const allAttendance = await Attendance_1.default.find({ studentId: { $in: studentIds } }).select('studentId attended total').lean();
+        const allAttendance = await Attendance_1.default.find({ studentId: { $in: studentIds } }).select('studentId semester attended total').lean();
         const academicsMap = new Map();
         for (const ac of allAcademics) {
             const sid = ac.studentId.toString();
@@ -592,8 +592,11 @@ const getHODDashboard = async (req, res) => {
             totalRGrades += rGrades;
             totalIGrades += iGrades;
             const studentAtt = attendanceMap.get(sIdStr) || [];
-            const totalClasses = studentAtt.reduce((acc, curr) => acc + curr.total, 0);
-            const totalAttended = studentAtt.reduce((acc, curr) => acc + curr.attended, 0);
+            const curYearSems = [student.year * 2 - 1, student.year * 2];
+            const curYearAtt = studentAtt.filter((a) => curYearSems.includes(Number(a.semester)));
+            const curAttSrc = curYearAtt.length > 0 ? curYearAtt : studentAtt;
+            const totalClasses = curAttSrc.reduce((acc, curr) => acc + curr.total, 0);
+            const totalAttended = curAttSrc.reduce((acc, curr) => acc + curr.attended, 0);
             const attendancePct = totalClasses > 0 ? Number(((totalAttended / totalClasses) * 100).toFixed(1)) : null;
             studentAtt.forEach(att => {
                 if (!attendanceBySem[att.semester]) {
@@ -2410,6 +2413,21 @@ const getInstitutionDrilldown = async (req, res) => {
             }
             if (metricStr === 'attendance') {
                 const att = value.attendancePct;
+                if (!targetRange || targetRange === '' || targetRange === 'ALL' || targetRange === 'All Students')
+                    return true;
+                // Check dynamic "Below X%" or "< X%" or numeric below (e.g. "Below 65%" or "< 65" or "Below 65")
+                const belowMatch = String(targetRange).match(/(?:below|<)\s*(\d+(?:\.\d+)?)/i);
+                if (belowMatch) {
+                    const maxVal = parseFloat(belowMatch[1]);
+                    return att < maxVal;
+                }
+                // Check dynamic range "A-B%" or "A-B" (e.g. "80-90%" or "80-90")
+                const rangeMatch = String(targetRange).match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+                if (rangeMatch) {
+                    const minVal = parseFloat(rangeMatch[1]);
+                    const maxVal = parseFloat(rangeMatch[2]);
+                    return att >= minVal && att <= maxVal;
+                }
                 if (targetRange === '95-100%')
                     return att >= 95;
                 if (targetRange === '90-95%')
@@ -2418,8 +2436,9 @@ const getInstitutionDrilldown = async (req, res) => {
                     return att >= 85 && att < 90;
                 if (targetRange === '75-85%')
                     return att >= 75 && att < 85;
-                if (targetRange === 'Below 75%')
+                if (targetRange === '<75%' || targetRange === 'Below 75%')
                     return att < 75;
+                return true;
             }
             if (metricStr === 'backlogs') {
                 const backlogs = value.activeBacklogs;
@@ -2922,6 +2941,7 @@ const hydrateInstitutionKpiRecords = async (filters) => {
                 let: { studentId: '$_id' },
                 pipeline: [
                     { $match: { $expr: { $eq: ['$studentId', '$$studentId'] } } },
+                    { $project: { studentId: 1, semester: 1, attended: 1, total: 1 } },
                 ],
                 as: 'attendances',
             },
@@ -2962,8 +2982,11 @@ const hydrateInstitutionKpiRecords = async (filters) => {
         const profile = student.profile || null;
         const sgpas = academics.map((record) => record.sgpa).filter((value) => value !== undefined && value !== null);
         const cgpa = sgpas.length > 0 ? Number((sgpas.reduce((sum, value) => sum + value, 0) / sgpas.length).toFixed(2)) : 0;
-        const totalClasses = attendances.reduce((sum, record) => sum + (record.total || 0), 0);
-        const totalAttended = attendances.reduce((sum, record) => sum + (record.attended || 0), 0);
+        const currentYearSems = [student.year * 2 - 1, student.year * 2];
+        const currentYearAttendances = attendances.filter((a) => currentYearSems.includes(Number(a.semester)));
+        const attSource = currentYearAttendances.length > 0 ? currentYearAttendances : attendances;
+        const totalClasses = attSource.reduce((sum, record) => sum + (record.total || 0), 0);
+        const totalAttended = attSource.reduce((sum, record) => sum + (record.attended || 0), 0);
         const attendancePct = totalClasses > 0 ? Number(((totalAttended / totalClasses) * 100).toFixed(1)) : 0;
         const activeBacklogs = academics.reduce((sum, record) => sum + (record.activeBacklogs || 0), 0);
         const highestBacklogs = academics.length > 0 ? Math.max(...academics.map((record) => record.activeBacklogs || 0)) : 0;
@@ -3345,6 +3368,26 @@ const getInstitutionKpiDepartmentDetails = async (req, res) => {
             profileScore: record.profileScore,
             activeBacklogs: record.activeBacklogs,
         }));
+        // Semester-wise average attendance (for each semester, avg attended/total across all students with that sem)
+        const semAttMap = {};
+        for (const record of records) {
+            const allAtts = Array.isArray(record.attendances) ? record.attendances : [];
+            for (const att of allAtts) {
+                const s = Number(att.semester);
+                if (!semAttMap[s])
+                    semAttMap[s] = { attended: 0, total: 0, count: 0 };
+                semAttMap[s].attended += att.attended || 0;
+                semAttMap[s].total += att.total || 0;
+                semAttMap[s].count++;
+            }
+        }
+        const semesterWiseAttendance = Object.entries(semAttMap)
+            .map(([sem, { attended, total }]) => ({
+            name: `Sem ${sem}`,
+            semester: Number(sem),
+            avgAttendance: total > 0 ? Number(((attended / total) * 100).toFixed(1)) : 0,
+        }))
+            .sort((a, b) => a.semester - b.semester);
         res.status(200).json({
             department: {
                 department,
@@ -3370,6 +3413,7 @@ const getInstitutionKpiDepartmentDetails = async (req, res) => {
             charts: {
                 cgpaDistribution,
                 attendanceDistribution,
+                semesterWiseAttendance,
             },
             attentionStudents,
         });
@@ -3400,6 +3444,17 @@ const getInstitutionKpiStudents = async (req, res) => {
             records = records.filter((record) => {
                 if (metric === 'avgAttendance' || metric === 'attendance') {
                     const att = record.attendancePct;
+                    const belowMatch = String(range).match(/(?:below|<)\s*(\d+(?:\.\d+)?)/i);
+                    if (belowMatch) {
+                        const maxVal = parseFloat(belowMatch[1]);
+                        return att < maxVal;
+                    }
+                    const rangeMatch = String(range).match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+                    if (rangeMatch) {
+                        const minVal = parseFloat(rangeMatch[1]);
+                        const maxVal = parseFloat(rangeMatch[2]);
+                        return att >= minVal && att <= maxVal;
+                    }
                     if (range === '95-100%')
                         return att >= 95;
                     if (range === '90-95%')
@@ -3410,6 +3465,7 @@ const getInstitutionKpiStudents = async (req, res) => {
                         return att >= 75 && att < 85;
                     if (range === '<75%' || range === 'Below 75%')
                         return att < 75;
+                    return true;
                 }
                 if (metric === 'avgCgpa' || metric === 'cgpa') {
                     const gpa = record.cgpa;
