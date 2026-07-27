@@ -283,10 +283,22 @@ export const approveCounsellorItem = async (req: AuthenticatedRequest, res: Resp
     item.remarks = remarks || 'Approved by Counsellor';
     await item.save();
 
-    // Recalculate score for student
+    // Recalculate score for student & send approval notification
     const student = await Student.findById(item.studentId);
     if (student) {
       scoreEvents.emit('recalculateScore', student._id.toString());
+
+      if (student.userId) {
+        const itemTitle = item.title || item.certificateName || item.projectTitle || item.eventName || item.activityName || 'Submission';
+        const approvedScore = item.facultyApprovedScore !== undefined ? item.facultyApprovedScore : (item.calculatedScore || 2);
+        await Notification.create({
+          userId: student.userId,
+          title: 'Submission Approved',
+          message: `Your submission "${itemTitle}" was approved by your counsellor (Approved Score: ${approvedScore} pts).`,
+          type: 'VERIFICATION_UPDATE',
+          isRead: false,
+        });
+      }
     }
 
     res.status(200).json({ message: 'Item approved successfully by Counsellor.', item });

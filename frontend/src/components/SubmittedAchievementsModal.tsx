@@ -400,8 +400,9 @@ export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose })
                                 });
 
                                 if (res) {
-                                  // Re-fetch submitted list silently in background without closing modal or reloading page
+                                  // Re-fetch submitted list & trigger StudentDashboard refresh to clear rejected alert
                                   await fetchAchievements();
+                                  window.dispatchEvent(new Event('dashboard-refresh'));
                                 } else {
                                   alert('Failed to update proof file. Please try again.');
                                 }
