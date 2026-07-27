@@ -499,88 +499,55 @@ export const FacultyDashboard: React.FC = () => {
         const chunk = queueList.slice(i, i + 5);
         await Promise.all(
           chunk.map(async (item) => {
-            try {
-              if (moduleType === 'achievements' || item.type === 'ACHIEVEMENT') {
-                await apiFetch(`/achievements/${item._id}/verify`, {
-                  method: 'PUT',
-                  bodyData: { status: 'VERIFIED', remarks: 'Bulk approved by faculty' },
-                });
-              } else if (moduleType === 'certifications' || item.certificateName) {
-                await apiFetch(`/certifications/${item._id}/approve`, {
-                  method: 'PUT',
-                  bodyData: {
-                    certificateCategory: item.certificateCategory || 'Normal Certificate',
-                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (categoryPointsMap[item.certificateCategory] || 2),
-                    remarks: 'Bulk approved by faculty',
-                  },
-                });
-              } else if (moduleType === 'projects' || item.projectTitle) {
-                await apiFetch(`/projects/${item._id}/approve`, {
-                  method: 'PUT',
-                  bodyData: {
-                    projectLevel: item.projectLevel || 'Department',
-                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (projectPointsMap[item.projectLevel] || 2),
-                    remarks: 'Bulk approved by faculty',
-                  },
-                });
-              } else if (moduleType === 'cambridge' || item.certificateLevel) {
-                await apiFetch(`/cambridge/${item._id}/approve`, {
-                  method: 'PUT',
-                  bodyData: {
-                    certificateLevel: item.certificateLevel || 'B2 First',
-                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (cambPointsMap[item.certificateLevel] || 6),
-                    remarks: 'Bulk approved by faculty',
-                  },
-                });
-              } else if (moduleType === 'cocurricular') {
-                await apiFetch(`/co-curricular/${item._id}/approve`, {
-                  method: 'PUT',
-                  bodyData: {
-                    activityLevel: item.activityLevel || 'Institute Level',
-                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (coPointsMap[item.activityLevel] || 2),
-                    remarks: 'Bulk approved by faculty',
-                  },
-                });
-              } else if (moduleType === 'extracurricular') {
-                await apiFetch(`/extra-curricular/${item._id}/approve`, {
-                  method: 'PUT',
-                  bodyData: {
-                    activityLevel: item.activityLevel || 'Institute Level',
-                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (extraPointsMap[item.activityLevel] || 5),
-                    remarks: 'Bulk approved by faculty',
-                  },
-                });
-              } else if (moduleType === 'coding') {
-                await apiFetch(`/coding-challenges/${item._id}/approve`, {
-                  method: 'PUT',
-                  bodyData: {
-                    achievementCategory: item.achievementCategory || 'Hackathon Participation',
-                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (challengePointsMap[item.achievementCategory] || 2),
-                    remarks: 'Bulk approved by faculty',
-                  },
-                });
-              } else if (moduleType === 'leadership') {
-                await apiFetch(`/leadership-activities/${item._id}/approve`, {
-                  method: 'PUT',
-                  bodyData: {
-                    leadershipRole: item.leadershipRole || 'CR / LR / ARC / SAC – Members',
-                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (roleScoreMap[item.leadershipRole] || (item.leadershipRole === 'Coordinators' ? 5 : 3)),
-                    remarks: 'Bulk approved by faculty',
-                  },
-                });
-              } else if (moduleType === 'sports') {
-                await apiFetch(`/physical-fitness/${item._id}/approve`, {
-                  method: 'PUT',
-                  bodyData: {
-                    activityLevel: item.activityLevel || 'Institute Level',
-                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (coPointsMap[item.activityLevel] || 2),
-                    remarks: 'Bulk approved by faculty',
-                  },
-                });
+            const targetModule = item._moduleType || (moduleType !== 'all' ? moduleType : null) ||
+              (item.projectTitle ? 'projects' :
+               item.certificateLevel || item.studentSelectedLevel ? 'cambridge' :
+               item.leadershipRole ? 'leadership' :
+               item.eventName ? 'coding' :
+               item.organizer ? 'sports' :
+               item.certificateCategory || item.studentSelectedCategory ? 'certifications' :
+               item.type === 'ACHIEVEMENT' ? 'achievements' : 'cocurricular');
+
+            const endpointsToTry: string[] = [];
+            if (targetModule === 'cocurricular') endpointsToTry.push(`/co-curricular/${item._id}/approve`, `/extra-curricular/${item._id}/approve`, `/certifications/${item._id}/approve`);
+            else if (targetModule === 'extracurricular') endpointsToTry.push(`/extra-curricular/${item._id}/approve`, `/co-curricular/${item._id}/approve`, `/certifications/${item._id}/approve`);
+            else if (targetModule === 'certifications') endpointsToTry.push(`/certifications/${item._id}/approve`, `/co-curricular/${item._id}/approve`, `/extra-curricular/${item._id}/approve`);
+            else if (targetModule === 'projects') endpointsToTry.push(`/projects/${item._id}/approve`);
+            else if (targetModule === 'cambridge') endpointsToTry.push(`/cambridge/${item._id}/approve`);
+            else if (targetModule === 'coding') endpointsToTry.push(`/coding-challenges/${item._id}/approve`);
+            else if (targetModule === 'leadership') endpointsToTry.push(`/leadership-activities/${item._id}/approve`);
+            else if (targetModule === 'sports') endpointsToTry.push(`/physical-fitness/${item._id}/approve`);
+            else if (targetModule === 'achievements') endpointsToTry.push(`/achievements/${item._id}/verify`);
+            else endpointsToTry.push(`/certifications/${item._id}/approve`, `/co-curricular/${item._id}/approve`, `/extra-curricular/${item._id}/approve`);
+
+            let approved = false;
+            for (const ep of endpointsToTry) {
+              try {
+                const bodyData = ep.includes('/achievements/')
+                  ? { status: 'VERIFIED', remarks: 'Bulk approved by faculty' }
+                  : {
+                      facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : 2,
+                      remarks: 'Bulk approved by faculty',
+                      certificateCategory: item.certificateCategory || item.studentSelectedCategory || 'Normal Certificate',
+                      activityLevel: item.activityLevel || item.studentSelectedLevel || 'Institute Level',
+                      certificateLevel: item.certificateLevel || item.studentSelectedLevel || 'B2 First',
+                      projectLevel: item.projectLevel || 'Department',
+                      achievementCategory: item.achievementCategory || 'Hackathon Participation',
+                      leadershipRole: item.leadershipRole || 'CR / LR / ARC / SAC – Members'
+                    };
+
+                await apiFetch(ep, { method: 'PUT', bodyData });
+                approved = true;
+                break;
+              } catch (subErr) {
+                // Try next fallback route if endpoint returned 404
               }
+            }
+
+            if (approved) {
               successCount++;
-            } catch (err) {
-              console.error('Bulk approve item failed:', item, err);
+            } else {
+              console.error('Bulk approve item failed on all routes:', item);
               failCount++;
             }
           })
@@ -1196,15 +1163,15 @@ export const FacultyDashboard: React.FC = () => {
             {user?.role !== 'HOD' && user?.role !== 'ADMIN' && totalPending > 0 && (
               <button
                 onClick={() => handleBulkApprove('all', [
-                  ...pendingQueue,
-                  ...pendingCertsQueue,
-                  ...pendingProjectsQueue,
-                  ...pendingCambQueue,
-                  ...pendingCoQueue,
-                  ...pendingExtraQueue,
-                  ...pendingCodingQueue,
-                  ...pendingLeadershipQueue,
-                  ...pendingSportsQueue
+                  ...pendingQueue.map(i => ({ ...i, _moduleType: 'achievements' })),
+                  ...pendingCertsQueue.map(i => ({ ...i, _moduleType: 'certifications' })),
+                  ...pendingProjectsQueue.map(i => ({ ...i, _moduleType: 'projects' })),
+                  ...pendingCambQueue.map(i => ({ ...i, _moduleType: 'cambridge' })),
+                  ...pendingCoQueue.map(i => ({ ...i, _moduleType: 'cocurricular' })),
+                  ...pendingExtraQueue.map(i => ({ ...i, _moduleType: 'extracurricular' })),
+                  ...pendingCodingQueue.map(i => ({ ...i, _moduleType: 'coding' })),
+                  ...pendingLeadershipQueue.map(i => ({ ...i, _moduleType: 'leadership' })),
+                  ...pendingSportsQueue.map(i => ({ ...i, _moduleType: 'sports' }))
                 ])}
                 disabled={bulkApproving}
                 className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
