@@ -231,7 +231,7 @@ export const approveCounsellorItem = async (req: AuthenticatedRequest, res: Resp
       return;
     }
 
-    const { moduleType, itemId, facultyApprovedScore, remarks } = req.body;
+    const { moduleType, itemId, facultyApprovedScore, category, remarks } = req.body;
     if (!moduleType || !itemId) {
       res.status(400).json({ message: 'moduleType and itemId are required.' });
       return;
@@ -267,7 +267,7 @@ export const approveCounsellorItem = async (req: AuthenticatedRequest, res: Resp
       return;
     }
 
-    // Update item status & remarks
+    // Update item status, score, category & remarks
     if (moduleType === 'achievements') {
       item.status = 'VERIFIED';
     } else {
@@ -275,6 +275,10 @@ export const approveCounsellorItem = async (req: AuthenticatedRequest, res: Resp
       if (facultyApprovedScore !== undefined && facultyApprovedScore !== null) {
         item.facultyApprovedScore = Number(facultyApprovedScore);
       }
+    }
+    if (category) {
+      if (item.category !== undefined) item.category = category;
+      if (item.certificateType !== undefined) item.certificateType = category;
     }
     item.remarks = remarks || 'Approved by Counsellor';
     await item.save();

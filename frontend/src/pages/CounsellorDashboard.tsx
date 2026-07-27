@@ -10,10 +10,12 @@ import {
   ExternalLink,
   X,
   Clock,
-  MessageSquare,
   Download,
   TrendingUp,
-  BarChart3
+  BarChart3,
+  CheckSquare,
+  Award,
+  HelpCircle
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 
@@ -45,6 +47,11 @@ interface VerificationItem {
   projectTitle?: string;
   eventName?: string;
   activityName?: string;
+  issuer?: string;
+  provider?: string;
+  organization?: string;
+  category?: string;
+  certificateType?: string;
   status: string;
   remarks?: string;
   facultyApprovedScore?: number;
@@ -69,9 +76,12 @@ export const CounsellorDashboard: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'UPLOADED' | 'NO_UPLOADS' | 'AT_RISK'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Rejection Dialog State
-  const [actionItem, setActionItem] = useState<VerificationItem | null>(null);
-  const [rejectionRemarks, setRejectionRemarks] = useState('');
+  // Review & Inspect Modal State
+  const [reviewItem, setReviewItem] = useState<VerificationItem | null>(null);
+  const [reviewScore, setReviewScore] = useState<number>(2);
+  const [reviewCategory, setReviewCategory] = useState<string>('Normal Certificate');
+  const [reviewRemarks, setReviewRemarks] = useState<string>('');
+
   const [actionLoading, setActionLoading] = useState(false);
   const [actionMsg, setActionMsg] = useState('');
 
@@ -185,21 +195,50 @@ export const CounsellorDashboard: React.FC = () => {
     exportToCSV(`${counsellor?.empCode || 'Counsellor'}_Verification_History`, exportRows);
   };
 
-  // Approval Handler
-  const handleApprove = async (item: VerificationItem) => {
+  // Open Review & Inspect Modal
+  const openReviewModal = (item: VerificationItem) => {
+    setReviewItem(item);
+    const initialCategory = item.category || item.certificateType || 'Normal Certificate';
+    setReviewCategory(initialCategory);
+    const defaultScore = item.facultyApprovedScore !== undefined && item.facultyApprovedScore !== null 
+      ? item.facultyApprovedScore 
+      : (item.calculatedScore || 2);
+    setReviewScore(defaultScore);
+    setReviewRemarks(item.remarks || '');
+  };
+
+  // Handle Category Change & Auto Suggest Score
+  const handleCategorySelect = (category: string) => {
+    setReviewCategory(category);
+    if (category.includes('Normal')) setReviewScore(2);
+    else if (category.includes('Elite')) setReviewScore(3);
+    else if (category.includes('Silver')) setReviewScore(5);
+    else if (category.includes('Gold')) setReviewScore(5);
+    else if (category.includes('Topper')) setReviewScore(5);
+    else if (category.includes('Global')) setReviewScore(10);
+    else if (category.includes('High Impact')) setReviewScore(5);
+    else if (category.includes('Excellence')) setReviewScore(10);
+    else setReviewScore(2);
+  };
+
+  // Confirm Approval Handler
+  const handleApproveConfirm = async () => {
+    if (!reviewItem) return;
     setActionLoading(true);
     setActionMsg('');
     try {
       await apiFetch('/counsellor/approve', {
         method: 'PUT',
         bodyData: {
-          moduleType: item._moduleType,
-          itemId: item._id,
-          facultyApprovedScore: item.facultyApprovedScore !== undefined ? item.facultyApprovedScore : (item.calculatedScore || 2),
-          remarks: 'Approved by Counsellor',
+          moduleType: reviewItem._moduleType,
+          itemId: reviewItem._id,
+          facultyApprovedScore: Number(reviewScore),
+          category: reviewCategory,
+          remarks: reviewRemarks.trim() || 'Approved by Counsellor',
         },
       });
-      setActionMsg('✅ Item approved successfully.');
+      setActionMsg('✅ Submission approved successfully.');
+      setReviewItem(null);
       loadDashboardData();
     } catch (err: any) {
       setActionMsg(`❌ Approval failed: ${err.message}`);
@@ -208,10 +247,11 @@ export const CounsellorDashboard: React.FC = () => {
     }
   };
 
-  // Rejection / Revoke Handler
+  // Confirm Rejection Handler
   const handleRejectConfirm = async () => {
-    if (!actionItem || !rejectionRemarks.trim()) {
-      alert('Please provide rejection remarks/note.');
+    if (!reviewItem) return;
+    if (!reviewRemarks.trim()) {
+      alert('Please provide rejection remarks/note for the student.');
       return;
     }
     setActionLoading(true);
@@ -220,14 +260,13 @@ export const CounsellorDashboard: React.FC = () => {
       await apiFetch('/counsellor/reject', {
         method: 'PUT',
         bodyData: {
-          moduleType: actionItem._moduleType,
-          itemId: actionItem._id,
-          remarks: rejectionRemarks.trim(),
+          moduleType: reviewItem._moduleType,
+          itemId: reviewItem._id,
+          remarks: reviewRemarks.trim(),
         },
       });
-      setActionMsg('✅ Item rejected/revoked successfully.');
-      setActionItem(null);
-      setRejectionRemarks('');
+      setActionMsg('✅ Submission rejected with note. Notification sent to student.');
+      setReviewItem(null);
       loadDashboardData();
     } catch (err: any) {
       setActionMsg(`❌ Rejection failed: ${err.message}`);
@@ -365,7 +404,7 @@ export const CounsellorDashboard: React.FC = () => {
             activeTab === 'pending' ? 'border-primary text-primary' : 'border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
-          <Clock className="h-4 w-4" /> Pending Review Queues ({pendingQueue.length})
+          <Clock className="h-4 w-4 text-indigo-400" /> Pending Review Queues ({pendingQueue.length})
         </button>
         <button
           onClick={() => setActiveTab('history')}
@@ -560,10 +599,10 @@ export const CounsellorDashboard: React.FC = () => {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
-                      <th className="py-2.5">Student</th>
-                      <th className="py-2.5">Module & Submission Details</th>
-                      <th className="py-2.5">Proof Document</th>
-                      <th className="py-2.5 text-right">Action</th>
+                      <th className="py-2.5 px-3">Student</th>
+                      <th className="py-2.5 px-3">Module & Submission Details</th>
+                      <th className="py-2.5 px-3">Proof Document</th>
+                      <th className="py-2.5 px-3 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800 text-slate-300">
@@ -575,17 +614,17 @@ export const CounsellorDashboard: React.FC = () => {
 
                       return (
                         <tr key={item._id} className="hover:bg-slate-800/40">
-                          <td className="py-3">
+                          <td className="py-3 px-3">
                             <p className="font-bold text-white">{sName}</p>
                             <span className="font-mono text-[10px] text-slate-400">{sRoll}</span>
                           </td>
-                          <td className="py-3">
+                          <td className="py-3 px-3">
                             <p className="font-bold text-primary">{title}</p>
                             <span className="text-[10px] text-slate-400 uppercase tracking-wider">
                               Module: {item._moduleType}
                             </span>
                           </td>
-                          <td className="py-3">
+                          <td className="py-3 px-3">
                             {docUrl ? (
                               <a
                                 href={docUrl}
@@ -599,20 +638,12 @@ export const CounsellorDashboard: React.FC = () => {
                               <span className="text-[10px] text-slate-500 italic">No File</span>
                             )}
                           </td>
-                          <td className="py-3 text-right space-x-2">
+                          <td className="py-3 px-3 text-right">
                             <button
-                              onClick={() => handleApprove(item)}
-                              disabled={actionLoading}
-                              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+                              onClick={() => openReviewModal(item)}
+                              className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl transition-all cursor-pointer shadow-sm inline-flex items-center gap-1.5"
                             >
-                              Approve
-                            </button>
-                            <button
-                              onClick={() => setActionItem(item)}
-                              disabled={actionLoading}
-                              className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl transition-all cursor-pointer disabled:opacity-50 shadow-sm"
-                            >
-                              Reject with Note
+                              <CheckSquare className="h-3.5 w-3.5" /> Review Submission
                             </button>
                           </td>
                         </tr>
@@ -656,7 +687,7 @@ export const CounsellorDashboard: React.FC = () => {
                       <th className="py-2.5">Submission Details</th>
                       <th className="py-2.5">Proof Document</th>
                       <th className="py-2.5">Status & Remarks</th>
-                      <th className="py-2.5 text-right">Revoke / Change</th>
+                      <th className="py-2.5 text-right">Revoke / Re-evaluate</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800 text-slate-300">
@@ -693,19 +724,17 @@ export const CounsellorDashboard: React.FC = () => {
                           </td>
                           <td className="py-3 space-y-1">
                             <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold ${isApproved ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
-                              {item.status}
+                              {item.status} ({item.facultyApprovedScore !== undefined ? `${item.facultyApprovedScore} pts` : '2 pts'})
                             </span>
                             {item.remarks && <p className="text-[10px] text-slate-400 italic">"{item.remarks}"</p>}
                           </td>
                           <td className="py-3 text-right">
-                            {isApproved && (
-                              <button
-                                onClick={() => setActionItem(item)}
-                                className="px-2.5 py-1 bg-rose-500/20 hover:bg-rose-600 text-rose-300 hover:text-white text-[10px] font-bold rounded-xl transition-all"
-                              >
-                                Reject / Revoke
-                              </button>
-                            )}
+                            <button
+                              onClick={() => openReviewModal(item)}
+                              className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold rounded-lg transition-all"
+                            >
+                              Inspect / Edit
+                            </button>
                           </td>
                         </tr>
                       );
@@ -804,38 +833,191 @@ export const CounsellorDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Rejection Note Modal */}
-      {actionItem && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fadeIn">
-          <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl max-w-md w-full space-y-4 shadow-2xl">
-            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-rose-400" /> Rejection Feedback Note
-              </h3>
-              <button onClick={() => setActionItem(null)} className="text-slate-400 hover:text-white"><X className="h-4 w-4" /></button>
+      {/* INSPECT & VERIFY SUBMISSION MODAL */}
+      {reviewItem && (
+        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 z-50 animate-fadeIn overflow-y-auto">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-4xl w-full p-6 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
+            {/* Modal Top Header */}
+            <div className="flex justify-between items-center border-b border-slate-800 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-primary/10 border border-primary/20 text-primary rounded-xl">
+                  <Award className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-white">Inspect & Verify Submission</h3>
+                  <p className="text-xs text-slate-400">Review proof document, set score points, or reject with feedback note.</p>
+                </div>
+              </div>
+              <button onClick={() => setReviewItem(null)} className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-all">
+                <X className="h-5 w-5" />
+              </button>
             </div>
 
-            <p className="text-xs text-slate-400">
-              Please specify the rejection reason or feedback for submission <span className="font-bold text-white">"{actionItem.title || actionItem.certificateName || actionItem.projectTitle || 'Submission'}"</span>:
-            </p>
+            {/* Split Layout: Left Form + Right Reference Table */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Left Column: Inspection Form (2 Cols) */}
+              <div className="lg:col-span-2 space-y-4">
+                {/* Details Summary Banner */}
+                <div className="bg-slate-800/60 border border-slate-700/60 p-4 rounded-2xl grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Student Name & Roll No</span>
+                    <p className="font-bold text-white mt-0.5">{reviewItem.studentId?.userId?.name || 'Student'}</p>
+                    <p className="font-mono text-[10px] text-indigo-400 font-bold">{reviewItem.studentId?.rollNumber || ''}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Certificate Name & Provider</span>
+                    <p className="font-bold text-white mt-0.5">
+                      {reviewItem.title || reviewItem.certificateName || reviewItem.projectTitle || reviewItem.eventName || reviewItem.activityName || 'Submission'}
+                    </p>
+                    <p className="text-[10px] text-slate-400">{reviewItem.issuer || reviewItem.provider || reviewItem.organization || 'Issuer / Provider'}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Academic Year</span>
+                    <p className="font-bold text-slate-200 mt-0.5">Year {reviewItem.studentId?.year || 1}</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Completion / Event Date</span>
+                    <p className="font-bold text-slate-200 mt-0.5">
+                      {reviewItem.completionDate || reviewItem.issueDate || reviewItem.eventDate ? new Date(reviewItem.completionDate || reviewItem.issueDate || reviewItem.eventDate || '').toLocaleDateString() : 'N/A'}
+                    </p>
+                  </div>
+                </div>
 
-            <textarea
-              value={rejectionRemarks}
-              onChange={(e) => setRejectionRemarks(e.target.value)}
-              placeholder="e.g. Invalid proof document, certificate date missing..."
-              className="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500"
-              rows={3}
-            />
+                {/* Proof File Preview Button */}
+                {(reviewItem.certificateFile || reviewItem.projectDocument || reviewItem.proofDocument) ? (
+                  <div className="bg-indigo-950/40 border border-indigo-500/30 p-3.5 rounded-2xl flex justify-between items-center">
+                    <span className="text-xs font-bold text-indigo-200 flex items-center gap-1.5">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Proof Document Uploaded
+                    </span>
+                    <a
+                      href={reviewItem.certificateFile || reviewItem.projectDocument || reviewItem.proofDocument}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-all shadow-sm"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" /> Preview Document
+                    </a>
+                  </div>
+                ) : (
+                  <div className="bg-amber-500/10 border border-amber-500/20 p-3 rounded-2xl text-xs text-amber-300 flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
+                    <span>No proof document file attached to this submission.</span>
+                  </div>
+                )}
 
-            <div className="flex gap-3 justify-end pt-2">
-              <button onClick={() => setActionItem(null)} className="px-4 py-2 bg-slate-800 text-slate-300 font-bold text-xs rounded-xl">Cancel</button>
-              <button
-                onClick={handleRejectConfirm}
-                disabled={actionLoading || !rejectionRemarks.trim()}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl disabled:opacity-50 cursor-pointer shadow-sm"
-              >
-                {actionLoading ? 'Saving...' : 'Confirm Rejection'}
-              </button>
+                {/* Editable Approved Category */}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
+                    Editable Approved Category
+                  </label>
+                  <select
+                    value={reviewCategory}
+                    onChange={(e) => handleCategorySelect(e.target.value)}
+                    className="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-primary font-medium"
+                  >
+                    <option value="Normal Certificate">Normal Certificate (2 pts)</option>
+                    <option value="NPTEL Elite">NPTEL Elite (3 pts)</option>
+                    <option value="NPTEL Silver">NPTEL Silver (5 pts)</option>
+                    <option value="NPTEL Gold">NPTEL Gold (5 pts)</option>
+                    <option value="NPTEL Topper">NPTEL Topper (5 pts)</option>
+                    <option value="Global Certification">Global Certification (10 pts)</option>
+                    <option value="Project / Co-Curricular">Project / Co-Curricular Activity (2 pts)</option>
+                    <option value="High Impact Project / Activity">High Impact Project / Activity (5 pts)</option>
+                    <option value="National / Global Excellence">National / Global Excellence (10 pts)</option>
+                  </select>
+                </div>
+
+                {/* Editable Score Points */}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
+                    Editable Score Points
+                  </label>
+                  <input
+                    type="number"
+                    value={reviewScore}
+                    onChange={(e) => setReviewScore(Number(e.target.value))}
+                    className="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-primary font-bold"
+                    min={0}
+                    max={20}
+                  />
+                </div>
+
+                {/* Faculty Feedback / Remarks */}
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
+                    Faculty Feedback / Remarks (Optional on Approval, Required on Rejection)
+                  </label>
+                  <textarea
+                    value={reviewRemarks}
+                    onChange={(e) => setReviewRemarks(e.target.value)}
+                    placeholder="Add comments about this certification / submission..."
+                    rows={3}
+                    className="w-full p-3 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-primary"
+                  />
+                </div>
+
+                {/* Modal Actions Footer */}
+                <div className="flex items-center gap-3 pt-2">
+                  <button
+                    onClick={handleApproveConfirm}
+                    disabled={actionLoading}
+                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition-all shadow-md cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                  >
+                    <CheckCircle2 className="h-4 w-4" /> Approve Submission
+                  </button>
+                  <button
+                    onClick={handleRejectConfirm}
+                    disabled={actionLoading}
+                    className="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl transition-all shadow-md cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                  >
+                    <X className="h-4 w-4" /> Reject Submission
+                  </button>
+                  <button
+                    onClick={() => setReviewItem(null)}
+                    className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition-all cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Column: Reference Table (1 Col) */}
+              <div className="bg-slate-950/60 border border-slate-800/80 p-4.5 rounded-2xl space-y-4">
+                <h4 className="text-xs font-extrabold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <HelpCircle className="h-4 w-4 text-indigo-400" /> Reference Table
+                </h4>
+
+                <div className="space-y-2 text-xs">
+                  <div className="flex justify-between py-1 border-b border-slate-800 text-slate-300">
+                    <span>Normal Certificate</span>
+                    <span className="font-bold text-white">2</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-800 text-slate-300">
+                    <span>NPTEL Elite</span>
+                    <span className="font-bold text-white">3</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-800 text-slate-300">
+                    <span>NPTEL Silver</span>
+                    <span className="font-bold text-white">5</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-800 text-slate-300">
+                    <span>NPTEL Gold</span>
+                    <span className="font-bold text-white">5</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-800 text-slate-300">
+                    <span>NPTEL Topper</span>
+                    <span className="font-bold text-white">5</span>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-800 text-slate-300">
+                    <span>Global Certification</span>
+                    <span className="font-bold text-white">10</span>
+                  </div>
+                </div>
+
+                <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 text-[10px] text-slate-400 leading-relaxed italic">
+                  Note: Approved scores are capped year-wise: Max 5 for Year 1/2, Max 10 for Year 3/4. Recalculation is automatic upon approval or category change.
+                </div>
+              </div>
             </div>
           </div>
         </div>
