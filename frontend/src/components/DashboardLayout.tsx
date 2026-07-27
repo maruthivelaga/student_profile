@@ -92,16 +92,19 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           { name: 'Profile Details', path: '/student/profile', icon: User },
         ];
       case 'FACULTY':
+      case 'COUNSELLOR':
         if ((user as any)?.assignedYear) {
           return [
             { name: `Year ${(user as any).assignedYear} Portal`, path: '/coordinator/dashboard', icon: LayoutDashboard },
-            { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
+            { name: 'Counsellor Portal', path: '/counsellor/dashboard', icon: UserCheck },
             { name: 'Verification Queue', path: '/faculty/dashboard', icon: CheckSquare },
+            { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
             { name: 'Enterprise Search', path: '/search', icon: Search },
           ];
         }
         return [
-          { name: 'Dashboard', path: '/faculty/dashboard', icon: LayoutDashboard },
+          { name: 'Counsellor Portal', path: '/counsellor/dashboard', icon: UserCheck },
+          { name: 'Faculty Dashboard', path: '/faculty/dashboard', icon: LayoutDashboard },
           { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Enterprise Search', path: '/search', icon: Search },
         ];
@@ -117,10 +120,6 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           { name: 'Placement Analytics', path: '/placement/dashboard', icon: Building },
           { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Enterprise Search', path: '/search', icon: Search },
-        ];
-      case 'COUNSELLOR':
-        return [
-          { name: 'Counsellor Portal', path: '/counsellor/dashboard', icon: UserCheck },
         ];
       case 'ADMIN':
         return [

@@ -19,9 +19,9 @@ import { protect, restrictTo } from '../middleware/auth';
 
 const router = Router();
 
-router.get('/year-coordinator', protect, restrictTo('FACULTY', 'HOD', 'ADMIN'), getYearCoordinatorStats);
+router.get('/year-coordinator', protect, restrictTo('FACULTY', 'HOD', 'ADMIN', 'COUNSELLOR'), getYearCoordinatorStats);
 router.get('/student/dashboard', protect, restrictTo('STUDENT'), getStudentDashboard);
-router.get('/faculty/dashboard', protect, restrictTo('FACULTY', 'HOD', 'ADMIN'), getFacultyDashboard);
+router.get('/faculty/dashboard', protect, restrictTo('FACULTY', 'HOD', 'ADMIN', 'COUNSELLOR'), getFacultyDashboard);
 router.get('/hod/dashboard', protect, restrictTo('HOD', 'ADMIN'), getHODDashboard);
 router.get('/hod/enterprise-search', protect, restrictTo('HOD', 'ADMIN'), getHODEnterpriseSearch);
 router.get('/hod/cgpa-trend', protect, restrictTo('HOD', 'ADMIN'), getHODCgpaTrend);

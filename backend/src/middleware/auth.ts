@@ -66,9 +66,19 @@ export const restrictTo = (...roles: string[]) => {
       return;
     }
 
-    if (!roles.includes(req.user.role)) {
+    const userRole = req.user.role;
+    let isAuthorized = roles.includes(userRole);
+
+    // Treat FACULTY and COUNSELLOR as mutually compatible staff roles for authorization
+    if (!isAuthorized) {
+      if ((userRole === 'COUNSELLOR' || userRole === 'FACULTY') && (roles.includes('FACULTY') || roles.includes('COUNSELLOR'))) {
+        isAuthorized = true;
+      }
+    }
+
+    if (!isAuthorized) {
       res.status(403).json({
-        message: `Role '${req.user.role}' is not authorized to access this resource.`,
+        message: `Role '${userRole}' is not authorized to access this resource.`,
       });
       return;
     }
