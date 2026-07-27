@@ -2655,6 +2655,8 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
     }
 
     // Determine current level based on provided query parameters
+    const directStudents = req.query.directStudents === 'true';
+
     if (!range) {
       // LEVEL 1: Ranges / Distribution
       const ranges = getMetricRanges(metricStr);
@@ -2668,6 +2670,35 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
       res.status(200).json(drillResult1);
       return;
     }
+
+    // If directStudents=true, skip dept/year levels and return student list immediately
+    if (directStudents) {
+      const data = filtered.map(s => {
+        const { value } = getStudentMetricValue(s);
+        const sIdStr = s._id.toString();
+        return {
+          _id: s._id,
+          rollNumber: s.rollNumber,
+          name: (s.userId as any)?.name || 'Unknown',
+          email: (s.userId as any)?.email || '',
+          section: s.section,
+          department: s.department,
+          year: s.year,
+          cgpa: value.cgpa,
+          attendancePct: value.attendancePct,
+          activeBacklogs: value.activeBacklogs,
+          isEligible: value.isEligible,
+          isPlaced: value.isPlaced,
+          placedCompany: value.placedCompany,
+          salaryPackage: value.salaryPackage,
+          overallScore: value.overallScore,
+          profiles: profilesMap.get(sIdStr)?.profiles || {},
+        };
+      });
+      res.status(200).json({ level: 'student', data });
+      return;
+    }
+
 
     if (!department) {
       // LEVEL 2: Department-wise counts

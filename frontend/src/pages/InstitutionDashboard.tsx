@@ -234,6 +234,25 @@ export const InstitutionDashboard: React.FC = () => {
     }
   };
 
+  // Fetch student list directly from a distribution row (bypasses dept/year levels)
+  const fetchDirectStudentList = async (rangeValue: string) => {
+    if (!pbMetric) return;
+    setPbLoading(true);
+    try {
+      let query = `/analytics/institution/drilldown?metric=${pbMetric}&range=${encodeURIComponent(rangeValue)}&directStudents=true`;
+      if (filterYear) query += `&year=${filterYear}`;
+      if (filterDept) query += `&department=${encodeURIComponent(filterDept)}`;
+      const res = await apiFetch(query);
+      setPbData(res.data || []);
+      setPbLevel('student');
+      setPbPath([rangeValue, 'All Departments', 'All Years']);
+    } catch (err) {
+      console.error('Error fetching direct student list:', err);
+    } finally {
+      setPbLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (pbMetric) {
       fetchPbDrilldown(pbMetric, pbPath);
@@ -569,6 +588,12 @@ export const InstitutionDashboard: React.FC = () => {
                 </button>
               </div>
 
+              {/* Student count badge */}
+              <div className="flex items-center gap-2 px-1 mb-1">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Showing</span>
+                <span className="px-2 py-0.5 bg-primary/10 text-primary font-black text-xs rounded-full">{sortedStudents.length} Students</span>
+              </div>
+
               {/* Student registry drill-down table */}
               <div className="overflow-x-auto border border-slate-150 rounded-xl bg-white shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
@@ -576,24 +601,28 @@ export const InstitutionDashboard: React.FC = () => {
                     <tr className="bg-slate-50/75 border-b border-slate-200 text-slate-505 font-bold">
                       <th className="py-3.5 px-4">{renderSortHeader('rollNumber', 'Roll Number')}</th>
                       <th className="py-3.5 px-4">{renderSortHeader('name', 'Student Name')}</th>
+                      <th className="py-3.5 px-4 font-bold text-slate-500">Dept</th>
+                      <th className="py-3.5 px-4 font-bold text-slate-500">Year</th>
                       <th className="py-3.5 px-4">{renderSortHeader('cgpa', 'CGPA')}</th>
-                      <th className="py-3.5 px-4">{renderSortHeader('overallScore', 'Placement Readiness %')}</th>
+                      <th className="py-3.5 px-4">{renderSortHeader('overallScore', 'Placement %')}</th>
                       <th className="py-3.5 px-4">{renderSortHeader('email', 'Email')}</th>
                       <th className="py-3.5 px-4 font-bold text-slate-500">Section</th>
-                      <th className="py-3.5 px-4 font-bold text-slate-500">Current Status</th>
+                      <th className="py-3.5 px-4 font-bold text-slate-500">Status</th>
                       <th className="py-3.5 px-4 text-right font-bold text-slate-500">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-700 font-semibold">
                     {sortedStudents.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="py-12 text-center text-slate-400 italic font-medium">No students match the current filters or search term.</td>
+                        <td colSpan={10} className="py-12 text-center text-slate-400 italic font-medium">No students match the current filters or search term.</td>
                       </tr>
                     ) : (
                       sortedStudents.map((stud) => (
                         <tr key={stud._id} className="hover:bg-slate-50/50 transition-colors">
                           <td className="py-3 px-4 font-bold text-slate-700">{stud.rollNumber}</td>
                           <td className="py-3 px-4 font-extrabold text-slate-900">{stud.name}</td>
+                          <td className="py-3 px-4 text-slate-600 font-bold">{stud.department || '—'}</td>
+                          <td className="py-3 px-4 text-slate-600 font-bold">{stud.year ? `Year ${stud.year}` : '—'}</td>
                           <td className="py-3 px-4 text-slate-850 font-bold">{stud.cgpa?.toFixed(2) || '0.00'}</td>
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2">
@@ -639,6 +668,7 @@ export const InstitutionDashboard: React.FC = () => {
                     )}
                   </tbody>
                 </table>
+
               </div>
             </div>
           ) : (
@@ -667,7 +697,14 @@ export const InstitutionDashboard: React.FC = () => {
                       >
                         <div className="flex items-center justify-between">
                           <span className={`text-xs font-black uppercase tracking-wider ${design.text}`}>{item.name}</span>
-                          <span className={`text-xs font-black ${design.text}`}>{item.count} Students</span>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); fetchDirectStudentList(item.value || item.name); }}
+                            title="Click to view student list directly"
+                            className={`text-xs font-black ${design.text} underline underline-offset-2 decoration-dotted hover:opacity-70 transition-opacity focus:outline-none`}
+                          >
+                            {item.count} Students →
+                          </button>
                         </div>
                         <div className="space-y-1">
                           <div className="w-full bg-slate-200/60 h-2 rounded-full overflow-hidden">
