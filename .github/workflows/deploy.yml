@@ -46,7 +46,7 @@ jobs:
           mkdir -p "$NGINX_UPLOADS_DIR"
           mkdir -p backend/uploads
 
-          # Restore files from permanent backup folder to backend uploads if any exist
+          # Restore existing files from backup folder to backend uploads if needed
           cp -rn "$BACKUP_DIR"/* backend/uploads/ 2>/dev/null || true
 
           # Backup any new backend uploads to permanent backup folder and Nginx folder
@@ -65,34 +65,7 @@ jobs:
           npm install
           npm run build
 
-      # ── 5.0 Strict Proof Verification & Smart Roll-Number Matching ────────────
-      - name: Auto-Link & Restore Proof Files
-        run: |
-          echo "=== Cleaning Mismatched Proof Files & Running Strict Smart Match ==="
-          cd backend
-          npx ts-node src/utils/clean-mismatched-proofs.ts || true
-          npx ts-node src/utils/smart-match-pdf-proofs.ts || true
-          npx ts-node src/utils/link-recovered-proofs.ts || true
-          
-          echo "=== Syncing Uploads with Nginx & Permanent Backup ==="
-          mkdir -p /data/projects/docker-apps/student_profile/backend/uploads
-          mkdir -p /data/backups/student_profile_uploads
-          cp -rn uploads/* /data/projects/docker-apps/student_profile/backend/uploads/ 2>/dev/null || true
-          cp -rn uploads/* /data/backups/student_profile_uploads/ 2>/dev/null || true
-
-          chmod -R 755 /data/projects/docker-apps/student_profile/backend/uploads
-          chmod -R 755 /data/backups/student_profile_uploads
-          chmod -R 755 uploads
-
-      # ── 5.1 Sync Student CGPA & Backlogs from Excel Spreadsheet ───────────────
-      - name: Update Student CGPA & Backlogs
-        run: |
-          echo "=== Syncing Student CGPA & Backlogs from Excel ==="
-          cd backend
-          npx ts-node src/utils/update-cgpa-backlogs.ts || echo "⚠️ Warning: CGPA update step encountered non-fatal issue or excel file skipped."
-
-
-      # ── 4. Install & Build Frontend (Vite) ────────────────────────────────────
+      # ── 6. Install & Build Frontend (Vite) ────────────────────────────────────
       - name: Build Frontend
         run: |
           echo "=== Building Frontend ==="
@@ -105,7 +78,7 @@ jobs:
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
-      # ── 5. Copy frontend dist to Nginx web root ───────────────────────────────
+      # ── 7. Copy frontend dist to Nginx web root ───────────────────────────────
       - name: Deploy Frontend Static Files
         run: |
           DIST_PATH="${{ secrets.FRONTEND_DIST_DIR }}"
@@ -119,7 +92,7 @@ jobs:
           chmod -R 755 "$DIST_PATH"
           echo "=== Frontend deployed to $DIST_PATH ==="
 
-      # ── 6. Restart backend service with PM2 ───────────────────────────────────
+      # ── 8. Restart backend service with PM2 ───────────────────────────────────
       - name: Restart Backend PM2 Service
         run: |
           APP_NAME="${{ secrets.PM2_APP_NAME }}"
