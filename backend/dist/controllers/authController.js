@@ -110,9 +110,19 @@ const login = async (req, res) => {
         const normalizedEmail = String(email).trim().toLowerCase();
         const rawInput = String(email).trim();
         debug(`Email received: ${normalizedEmail}`);
-        const user = await User_1.default.findOne({ email: normalizedEmail })
+        let user = await User_1.default.findOne({ email: normalizedEmail })
             || await User_1.default.findOne({ empCode: rawInput })
             || await User_1.default.findOne({ email: { $regex: `^${escapeRegex(normalizedEmail)}$`, $options: 'i' } });
+        const CounsellorModel = require('../models/Counsellor').default;
+        let counsellorDoc = null;
+        if (!user) {
+            counsellorDoc = await CounsellorModel.findOne({
+                $or: [{ empCode: rawInput }, { empCode: normalizedEmail }, { phone: rawInput }]
+            });
+            if (counsellorDoc && counsellorDoc.userId) {
+                user = await User_1.default.findById(counsellorDoc.userId);
+            }
+        }
         debug(`User found: ${user ? 'YES' : 'NO'}`);
         if (!user) {
             res.status(401).json({ message: 'Invalid email or password.' });
@@ -122,6 +132,9 @@ const login = async (req, res) => {
         let isPasswordCorrect = await user.comparePassword(password);
         if (!isPasswordCorrect && user.role === 'STUDENT') {
             isPasswordCorrect = await user.comparePassword(password.toLowerCase());
+        }
+        if (!isPasswordCorrect && counsellorDoc && counsellorDoc.phone) {
+            isPasswordCorrect = (counsellorDoc.phone.trim() === password.trim());
         }
         debug(`Password comparison: ${isPasswordCorrect ? 'PASS' : 'FAIL'}`);
         if (!isPasswordCorrect) {
@@ -138,10 +151,10 @@ const login = async (req, res) => {
                 return;
             }
         }
-        let counsellorInfo = null;
-        if (user.role === 'COUNSELLOR') {
-            const Counsellor = require('../models/Counsellor').default;
-            counsellorInfo = await Counsellor.findOne({ userId: user._id });
+        if (!counsellorDoc) {
+            counsellorDoc = await CounsellorModel.findOne({
+                $or: [{ userId: user._id }, { empCode: user.empCode || '' }]
+            });
         }
         const { accessToken, refreshToken } = generateTokens(user._id.toString(), user.role);
         debug('JWT generated: YES');
@@ -153,7 +166,7 @@ const login = async (req, res) => {
                 email: user.email,
                 role: user.role,
                 department: user.department,
-                empCode: user.empCode || '',
+                empCode: user.empCode || (counsellorDoc ? counsellorDoc.empCode : ''),
                 assignedYear: user.assignedYear || null,
                 isProfileSetup: user.isProfileSetup,
             },
@@ -165,12 +178,12 @@ const login = async (req, res) => {
                 year: studentInfo.year,
                 section: studentInfo.section,
             } : null,
-            counsellorInfo: counsellorInfo ? {
-                id: counsellorInfo._id,
-                empCode: counsellorInfo.empCode,
-                name: counsellorInfo.name,
-                phone: counsellorInfo.phone,
-                totalAssigned: counsellorInfo.assignedRollNumbers ? counsellorInfo.assignedRollNumbers.length : 0,
+            counsellorInfo: counsellorDoc ? {
+                id: counsellorDoc._id,
+                empCode: counsellorDoc.empCode,
+                name: counsellorDoc.name,
+                phone: counsellorDoc.phone,
+                totalAssigned: counsellorDoc.assignedRollNumbers ? counsellorDoc.assignedRollNumbers.length : 0,
             } : null,
             accessToken,
             refreshToken,

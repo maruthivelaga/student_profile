@@ -128,9 +128,22 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
     const normalizedEmail = String(email).trim().toLowerCase();
     const rawInput = String(email).trim();
     debug(`Email received: ${normalizedEmail}`);
-    const user = await User.findOne({ email: normalizedEmail })
+    let user = await User.findOne({ email: normalizedEmail })
       || await User.findOne({ empCode: rawInput })
       || await User.findOne({ email: { $regex: `^${escapeRegex(normalizedEmail)}$`, $options: 'i' } });
+
+    const CounsellorModel = require('../models/Counsellor').default;
+    let counsellorDoc = null;
+
+    if (!user) {
+      counsellorDoc = await CounsellorModel.findOne({
+        $or: [{ empCode: rawInput }, { empCode: normalizedEmail }, { phone: rawInput }]
+      });
+      if (counsellorDoc && counsellorDoc.userId) {
+        user = await User.findById(counsellorDoc.userId);
+      }
+    }
+
     debug(`User found: ${user ? 'YES' : 'NO'}`);
     if (!user) {
       res.status(401).json({ message: 'Invalid email or password.' });
@@ -142,6 +155,10 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
     if (!isPasswordCorrect && user.role === 'STUDENT') {
       isPasswordCorrect = await (user as any).comparePassword(password.toLowerCase());
     }
+    if (!isPasswordCorrect && counsellorDoc && counsellorDoc.phone) {
+      isPasswordCorrect = (counsellorDoc.phone.trim() === password.trim());
+    }
+
     debug(`Password comparison: ${isPasswordCorrect ? 'PASS' : 'FAIL'}`);
 
     if (!isPasswordCorrect) {
@@ -160,10 +177,10 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
       }
     }
 
-    let counsellorInfo = null;
-    if (user.role === 'COUNSELLOR') {
-      const Counsellor = require('../models/Counsellor').default;
-      counsellorInfo = await Counsellor.findOne({ userId: user._id });
+    if (!counsellorDoc) {
+      counsellorDoc = await CounsellorModel.findOne({
+        $or: [{ userId: user._id }, { empCode: (user as any).empCode || '' }]
+      });
     }
 
     const { accessToken, refreshToken } = generateTokens(user._id.toString(), user.role);
@@ -177,7 +194,7 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
         email: user.email,
         role: user.role,
         department: user.department,
-        empCode: (user as any).empCode || '',
+        empCode: (user as any).empCode || (counsellorDoc ? counsellorDoc.empCode : ''),
         assignedYear: (user as any).assignedYear || null,
         isProfileSetup: user.isProfileSetup,
       },
@@ -189,12 +206,12 @@ export const login = async (req: AuthenticatedRequest, res: Response): Promise<v
         year: studentInfo.year,
         section: studentInfo.section,
       } : null,
-      counsellorInfo: counsellorInfo ? {
-        id: counsellorInfo._id,
-        empCode: counsellorInfo.empCode,
-        name: counsellorInfo.name,
-        phone: counsellorInfo.phone,
-        totalAssigned: counsellorInfo.assignedRollNumbers ? counsellorInfo.assignedRollNumbers.length : 0,
+      counsellorInfo: counsellorDoc ? {
+        id: counsellorDoc._id,
+        empCode: counsellorDoc.empCode,
+        name: counsellorDoc.name,
+        phone: counsellorDoc.phone,
+        totalAssigned: counsellorDoc.assignedRollNumbers ? counsellorDoc.assignedRollNumbers.length : 0,
       } : null,
       accessToken,
       refreshToken,

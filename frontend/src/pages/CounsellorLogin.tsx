@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { UserCheck, Shield, KeyRound, AlertCircle, ArrowRight } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { authSuccess } from '../store/authSlice';
@@ -12,6 +12,15 @@ export const CounsellorLogin: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const dispatch = useDispatch();
+
+  const { accessToken, user } = useSelector((state: any) => state.auth);
+
+  React.useEffect(() => {
+    if (accessToken && user) {
+      localStorage.setItem('activePortal', 'COUNSELLOR');
+      navigate('/counsellor/dashboard', { replace: true });
+    }
+  }, [accessToken, user, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,12 +41,13 @@ export const CounsellorLogin: React.FC = () => {
         },
       });
 
-      if (data.user.role !== 'COUNSELLOR' && data.user.role !== 'ADMIN' && data.user.role !== 'HOD') {
-        setError('Access denied. This portal is strictly reserved for Counsellor logins.');
+      if (data.user.role !== 'COUNSELLOR' && data.user.role !== 'ADMIN' && data.user.role !== 'HOD' && data.user.role !== 'FACULTY') {
+        setError('Access denied. This portal is strictly reserved for Counsellors & Staff.');
         setLoading(false);
         return;
       }
 
+      localStorage.setItem('activePortal', 'COUNSELLOR');
       dispatch(authSuccess(data));
       if (data.counsellorInfo) {
         localStorage.setItem('counsellorInfo', JSON.stringify(data.counsellorInfo));

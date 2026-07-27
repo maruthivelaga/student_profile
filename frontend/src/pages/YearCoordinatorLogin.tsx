@@ -16,11 +16,8 @@ export const YearCoordinatorLogin: React.FC = () => {
 
   useEffect(() => {
     if (accessToken && user) {
-      if ((user as any)?.assignedYear) {
-        navigate('/coordinator/dashboard', { replace: true });
-      } else {
-        navigate('/dashboard', { replace: true });
-      }
+      localStorage.setItem('activePortal', 'YEAR_COORDINATOR');
+      navigate('/coordinator/dashboard', { replace: true });
     }
     dispatch(clearError());
   }, [accessToken, user, navigate, dispatch]);
@@ -33,8 +30,9 @@ export const YearCoordinatorLogin: React.FC = () => {
     try {
       const data = await apiFetch('/auth/login', {
         method: 'POST',
-        bodyData: { email: empCode, password },
+        bodyData: { email: empCode.trim(), password: password.trim() },
       });
+      localStorage.setItem('activePortal', 'YEAR_COORDINATOR');
       dispatch(authSuccess(data));
       navigate('/coordinator/dashboard');
     } catch (err: any) {

@@ -67,7 +67,7 @@ export const App: React.FC = () => {
           <Route
             path="/coordinator/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['FACULTY', 'HOD', 'ADMIN']}>
+              <ProtectedRoute allowedRoles={['FACULTY', 'HOD', 'ADMIN', 'COUNSELLOR']}>
                 <YearCoordinatorDashboard />
               </ProtectedRoute>
             }
@@ -99,7 +99,7 @@ export const App: React.FC = () => {
           <Route
             path="/counsellor/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['COUNSELLOR', 'HOD', 'ADMIN']}>
+              <ProtectedRoute allowedRoles={['COUNSELLOR', 'FACULTY', 'HOD', 'ADMIN']}>
                 <CounsellorDashboard />
               </ProtectedRoute>
             }

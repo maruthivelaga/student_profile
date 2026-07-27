@@ -13,6 +13,16 @@ export const DashboardRedirect: React.FC = () => {
       return;
     }
 
+    const activePortal = localStorage.getItem('activePortal');
+    if (activePortal === 'YEAR_COORDINATOR') {
+      navigate('/coordinator/dashboard', { replace: true });
+      return;
+    }
+    if (activePortal === 'COUNSELLOR') {
+      navigate('/counsellor/dashboard', { replace: true });
+      return;
+    }
+
     switch (user.role) {
       case 'STUDENT':
         navigate('/student/dashboard', { replace: true });

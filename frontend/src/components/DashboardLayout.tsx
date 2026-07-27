@@ -214,7 +214,14 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
                 <Link
                   key={item.name}
                   to={item.path}
-                  onClick={() => setIsSidebarOpen(false)}
+                  onClick={() => {
+                    setIsSidebarOpen(false);
+                    if (item.path === '/coordinator/dashboard') {
+                      localStorage.setItem('activePortal', 'YEAR_COORDINATOR');
+                    } else if (item.path === '/counsellor/dashboard') {
+                      localStorage.setItem('activePortal', 'COUNSELLOR');
+                    }
+                  }}
                   className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group ${
                     isActive
                       ? 'bg-primary/10 border border-primary/20 text-primary font-semibold'
