@@ -2650,16 +2650,38 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
       return false;
     };
 
-    // Filter students array based on target range
+    const directStudents = req.query.directStudents === 'true';
+
+    // Filter students array based on target range or direct metric filter
     let filtered = students;
     if (range) {
       filtered = students.filter(student => studentMatchesRange(student, String(range)));
+    } else if (directStudents) {
+      const defaultRanges: Record<string, string> = {
+        extracurricular: 'Uploaded (At Least 1 Submission)',
+        cocurricular: 'Uploaded (At Least 1 Submission)',
+        sports: 'Uploaded (At Least 1 Submission)',
+        managerial: 'Uploaded (At Least 1 Submission)',
+        nss: 'Uploaded (At Least 1 Submission)',
+        coding: 'Star Coders',
+        certifications: 'Uploaded (At Least 1)',
+        projects: 'Uploaded (At Least 1)',
+        internships: 'Uploaded (At Least 1)',
+      };
+      const defaultR = defaultRanges[metricStr];
+      if (defaultR) {
+        filtered = students.filter(student => studentMatchesRange(student, defaultR));
+      } else {
+        filtered = students.filter(student => {
+          const { value } = getStudentMetricValue(student);
+          if (metricStr === 'backlogs') return value.activeBacklogs > 0;
+          if (metricStr === 'placementReady') return value.isEligible || value.overallScore >= 70;
+          return true;
+        });
+      }
     }
 
-    // Determine current level based on provided query parameters
-    const directStudents = req.query.directStudents === 'true';
-
-    if (!range) {
+    if (!range && !directStudents) {
       // LEVEL 1: Ranges / Distribution
       const ranges = getMetricRanges(metricStr);
       const data = ranges.map(r => {

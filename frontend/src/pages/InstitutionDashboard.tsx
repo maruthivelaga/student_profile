@@ -222,15 +222,18 @@ export const InstitutionDashboard: React.FC = () => {
   const fetchPbDrilldown = async (metric: string, path: string[]) => {
     setPbLoading(true);
     try {
-      let query = `/analytics/institution/drilldown?metric=${metric}`;
+      let query = `/analytics/institution/drilldown?metric=${metric}&directStudents=true`;
       
-      const pathYear = path.length > 2 ? path[2] : filterYear;
+      const pathRange = path.length > 0 ? path[0] : '';
+      if (pathRange) query += `&range=${encodeURIComponent(pathRange)}`;
 
+      const pathYear = path.length > 2 ? path[2] : filterYear;
       if (pathYear) query += `&year=${pathYear}`;
+      if (filterDept) query += `&department=${encodeURIComponent(filterDept)}`;
       
       const res = await apiFetch(query);
       setPbData(res.data || []);
-      setPbLevel(res.level || 'distribution');
+      setPbLevel('student');
     } catch (err) {
       console.error('Error fetching PB drilldown:', err);
     } finally {
@@ -596,9 +599,7 @@ export const InstitutionDashboard: React.FC = () => {
               <div className="flex items-center gap-2 px-1 mb-1">
                 <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Showing</span>
                 <span className="px-2 py-0.5 bg-primary/10 text-primary font-black text-xs rounded-full">{sortedStudents.length} Students</span>
-              </div>
-
-              {/* Student registry drill-down table */}
+              </div>              {/* Student registry drill-down table */}
               <div className="overflow-x-auto border border-slate-150 rounded-xl bg-white shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
@@ -609,7 +610,7 @@ export const InstitutionDashboard: React.FC = () => {
                       <th className="py-3.5 px-4 font-bold text-slate-500">Year</th>
                       <th className="py-3.5 px-4">{renderSortHeader('cgpa', 'CGPA')}</th>
                       <th className="py-3.5 px-4">{renderSortHeader('overallScore', 'Placement %')}</th>
-                      <th className="py-3.5 px-4">{renderSortHeader('email', 'Email')}</th>
+                      <th className="py-3.5 px-4">Proof / Certificate</th>
                       <th className="py-3.5 px-4 font-bold text-slate-500">Section</th>
                       <th className="py-3.5 px-4 font-bold text-slate-500">Status</th>
                       <th className="py-3.5 px-4 text-right font-bold text-slate-500">Action</th>
@@ -621,58 +622,84 @@ export const InstitutionDashboard: React.FC = () => {
                         <td colSpan={10} className="py-12 text-center text-slate-400 italic font-medium">No students match the current filters or search term.</td>
                       </tr>
                     ) : (
-                      sortedStudents.map((stud) => (
-                        <tr key={stud._id} className="hover:bg-slate-50/50 transition-colors">
-                          <td className="py-3 px-4 font-bold text-slate-700">{stud.rollNumber}</td>
-                          <td className="py-3 px-4 font-extrabold text-slate-900">{stud.name}</td>
-                          <td className="py-3 px-4 text-slate-600 font-bold">{stud.department || '—'}</td>
-                          <td className="py-3 px-4 text-slate-600 font-bold">{stud.year ? `Year ${stud.year}` : '—'}</td>
-                          <td className="py-3 px-4 text-slate-850 font-bold">{stud.cgpa?.toFixed(2) || '0.00'}</td>
-                          <td className="py-3 px-4">
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-slate-750">{stud.overallScore || 0}%</span>
-                              <div className="w-12 bg-slate-100 h-1.5 rounded-full overflow-hidden shrink-0">
-                                <div 
-                                  className="h-full rounded-full" 
-                                  style={{ 
-                                    width: `${stud.overallScore || 0}%`,
-                                    backgroundColor: 
-                                      (stud.overallScore || 0) === 100 ? '#10b981' :
-                                      (stud.overallScore || 0) >= 90 ? '#0d9488' :
-                                      (stud.overallScore || 0) >= 80 ? '#3b82f6' :
-                                      (stud.overallScore || 0) >= 70 ? '#f59e0b' : '#ef4444'
-                                  }} 
-                                />
+                      sortedStudents.map((stud) => {
+                        const docs = [
+                          ...(stud.certifications || []),
+                          ...(stud.extraCurriculars || []),
+                          ...(stud.coCurriculars || []),
+                          ...(stud.sportsActivities || []),
+                          ...(stud.projects || []),
+                          ...(stud.achievements || []),
+                          ...(stud.leadershipActivities || [])
+                        ];
+                        const firstDoc = docs.find((d: any) => d.proofDocument || d.certificateUrl || d.fileUrl || d.reportUrl || d.appointmentLetter);
+                        const docUrl = firstDoc ? (firstDoc.proofDocument || firstDoc.certificateUrl || firstDoc.fileUrl || firstDoc.reportUrl || firstDoc.appointmentLetter) : null;
+                        const docTitle = firstDoc ? (firstDoc.activityName || firstDoc.title || firstDoc.certificateName || 'Proof Document') : 'Certificate';
+
+                        return (
+                          <tr key={stud._id} className="hover:bg-slate-50/50 transition-colors">
+                            <td className="py-3 px-4 font-bold text-slate-700">{stud.rollNumber}</td>
+                            <td className="py-3 px-4 font-extrabold text-slate-900">{stud.name}</td>
+                            <td className="py-3 px-4 text-slate-600 font-bold">{stud.department || '—'}</td>
+                            <td className="py-3 px-4 text-slate-600 font-bold">{stud.year ? `Year ${stud.year}` : '—'}</td>
+                            <td className="py-3 px-4 text-slate-850 font-bold">{stud.cgpa?.toFixed(2) || '0.00'}</td>
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-slate-750">{stud.overallScore || 0}%</span>
+                                <div className="w-12 bg-slate-100 h-1.5 rounded-full overflow-hidden shrink-0">
+                                  <div 
+                                    className="h-full rounded-full" 
+                                    style={{ 
+                                      width: `${stud.overallScore || 0}%`,
+                                      backgroundColor: 
+                                        (stud.overallScore || 0) === 100 ? '#10b981' :
+                                        (stud.overallScore || 0) >= 90 ? '#0d9488' :
+                                        (stud.overallScore || 0) >= 80 ? '#3b82f6' :
+                                        (stud.overallScore || 0) >= 70 ? '#f59e0b' : '#ef4444'
+                                    }} 
+                                  />
+                                </div>
                               </div>
-                            </div>
-                          </td>
-                          <td className="py-3 px-4 text-slate-600 font-medium">{stud.email || 'N/A'}</td>
-                          <td className="py-3 px-4"><span className="px-2 py-0.5 bg-slate-100 rounded text-slate-650 font-bold">{stud.section}</span></td>
-                          <td className="py-3 px-4">
-                            {stud.isPlaced ? (
-                              <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.75 rounded-full border border-emerald-200">
-                                Placed ({stud.placedCompany})
-                              </span>
-                            ) : (
-                              <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.75 rounded-full border border-blue-200">
-                                Not Placed
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3 px-4 text-right">
-                            <button
-                              onClick={() => setActiveStudent(stud)}
-                              className="p-1.5 hover:bg-slate-100 text-slate-450 hover:text-primary rounded-lg transition-all"
-                            >
-                              <Eye className="h-4.5 w-4.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))
+                            </td>
+                            <td className="py-3 px-4">
+                              {docUrl ? (
+                                <button
+                                  onClick={() => setDocPreview({ url: docUrl, title: docTitle })}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold rounded-lg transition-colors shadow-sm"
+                                >
+                                  <Eye className="h-3 w-3" /> Preview Document
+                                </button>
+                              ) : (
+                                <span className="text-[10px] text-slate-400 italic">No File</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4"><span className="px-2 py-0.5 bg-slate-100 rounded text-slate-650 font-bold">{stud.section}</span></td>
+                            <td className="py-3 px-4">
+                              {stud.isPlaced ? (
+                                <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.75 rounded-full border border-emerald-200">
+                                  Placed ({stud.placedCompany})
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.75 rounded-full border border-blue-200">
+                                  Not Placed
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <button
+                                onClick={() => setActiveStudent(stud)}
+                                title="View Student Full Profile & Details"
+                                className="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] rounded-lg transition-all"
+                              >
+                                <Eye className="h-3.5 w-3.5" /> Full Profile
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
-
               </div>
             </div>
           ) : (
