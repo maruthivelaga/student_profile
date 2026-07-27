@@ -681,7 +681,7 @@ export const InstitutionDashboard: React.FC = () => {
                                   <div className="flex flex-wrap gap-1 mt-0.5 max-w-[200px]">
                                     {stud.backlogSubjects.slice(0, 3).map((sub: any, idx: number) => (
                                       <span key={idx} className="text-[8.5px] font-extrabold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
-                                        {sub.code} ({sub.grade})
+                                        {sub.name || sub.code} ({sub.grade})
                                       </span>
                                     ))}
                                     {stud.backlogSubjects.length > 3 && (

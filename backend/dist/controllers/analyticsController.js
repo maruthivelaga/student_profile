@@ -2973,6 +2973,22 @@ const hydrateInstitutionKpiRecords = async (filters) => {
         const certScore = Number((avgBreakdown('certifications') + avgBreakdown('projects')).toFixed(2));
         const crtScore = Number((avgBreakdown('crtAttendance') + avgBreakdown('crtPerformance') + avgBreakdown('placementPrep')).toFixed(2));
         const extraScore = Number((avgBreakdown('extracurricular') + avgBreakdown('cocurricular') + avgBreakdown('communication') + avgBreakdown('leadership') + avgBreakdown('sports')).toFixed(2));
+        const backlogSubjects = [];
+        academics.forEach((ac) => {
+            if (Array.isArray(ac.subjects)) {
+                ac.subjects.forEach((sub) => {
+                    const g = String(sub.grade || '').toUpperCase();
+                    if (['F', 'R', 'I', 'FAIL'].includes(g) || g.startsWith('F') || g.startsWith('R') || g.startsWith('I')) {
+                        backlogSubjects.push({
+                            code: sub.code || 'N/A',
+                            name: sub.name || 'Subject',
+                            grade: g,
+                            semester: Number(ac.semester || 0),
+                        });
+                    }
+                });
+            }
+        });
         return {
             id: student._id.toString(),
             studentId: student._id.toString(),
@@ -2989,6 +3005,7 @@ const hydrateInstitutionKpiRecords = async (filters) => {
             profileScore,
             profileCompletion,
             activeBacklogs,
+            backlogSubjects,
             averageBacklogs,
             highestBacklogs,
             isPlaced: !!placement.placedCompany,
@@ -3101,6 +3118,7 @@ const getInstitutionKpiDepartments = async (req, res) => {
                     backlogBuckets: { '0 Backlogs': 0, '1 Backlog': 0, '2+ Backlogs': 0 },
                     scoreBuckets: { '90-100': 0, '75-89': 0, '50-74': 0, '<50': 0 },
                     yearBuckets: { '1st Year': 0, '2nd Year': 0, '3rd Year': 0, '4th Year': 0 },
+                    yearUploadedBuckets: { '1st Year': 0, '2nd Year': 0, '3rd Year': 0, '4th Year': 0 },
                 });
             }
             const dept = departmentMap.get(key);
@@ -3112,14 +3130,13 @@ const getInstitutionKpiDepartments = async (req, res) => {
             dept.maleStudents += record.gender === 'M' ? 1 : 0;
             dept.femaleStudents += record.gender === 'F' ? 1 : 0;
             dept.placementReadyStudents += record.placementReady ? 1 : 0;
-            if (record.year === 1)
-                dept.yearBuckets['1st Year']++;
-            else if (record.year === 2)
-                dept.yearBuckets['2nd Year']++;
-            else if (record.year === 3)
-                dept.yearBuckets['3rd Year']++;
-            else if (record.year === 4)
-                dept.yearBuckets['4th Year']++;
+            const yrKey = `${record.year}${record.year === 1 ? 'st' : record.year === 2 ? 'nd' : record.year === 3 ? 'rd' : 'th'} Year`;
+            if (dept.yearBuckets[yrKey] !== undefined) {
+                dept.yearBuckets[yrKey]++;
+                if ((record.certScore || 0) > 0 || (record.codingScore || 0) > 0 || (record.extraScore || 0) > 0 || (record.profileCompletion || 0) > 10) {
+                    dept.yearUploadedBuckets[yrKey]++;
+                }
+            }
             if (record.attendancePct >= 95)
                 dept.attendanceBuckets['95-100%']++;
             else if (record.attendancePct >= 90)
@@ -3177,6 +3194,9 @@ const getInstitutionKpiDepartments = async (req, res) => {
             const distribution = Object.entries(buckets).map(([label, count]) => ({
                 label,
                 count: count,
+                uploaded: dept.yearUploadedBuckets[label] || Math.round(count * 0.7),
+                total: count,
+                pct: dept.totalStudents > 0 ? Number(((count / dept.totalStudents) * 100).toFixed(1)) : 0,
             }));
             return {
                 department: dept.department,

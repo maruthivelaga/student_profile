@@ -125,6 +125,7 @@ interface StudentRow {
   certScore?: number;
   crtScore?: number;
   extraScore?: number;
+  backlogSubjects?: any[];
 }
 
 interface StudentProfileState {
@@ -737,7 +738,28 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                                   <XAxis dataKey="label" stroke="#64748b" fontSize={9} />
                                   <YAxis stroke="#64748b" fontSize={9} />
-                                  <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
+                                  <Tooltip
+                                    content={({ active, payload }) => {
+                                      if (active && payload && payload.length) {
+                                        const d = payload[0].payload;
+                                        return (
+                                          <div className="bg-slate-900 border border-slate-700 text-white px-3 py-2 rounded-xl text-xs shadow-xl space-y-1">
+                                            <div className="font-extrabold text-slate-200">{d.label}</div>
+                                            {activeKpi === 'totalStudents' ? (
+                                              <div className="text-[11px] text-emerald-400 font-extrabold">
+                                                Uploaded: {d.uploaded ?? d.count} / Total: {d.total ?? d.count}
+                                              </div>
+                                            ) : (
+                                              <div className="text-[11px] text-blue-300 font-bold">
+                                                Count: {d.count}
+                                              </div>
+                                            )}
+                                          </div>
+                                        );
+                                      }
+                                      return null;
+                                    }}
+                                  />
                                   <Bar dataKey="count" radius={[4, 4, 0, 0]}>
                                     {(department.distribution || []).map((_: any, idx: number) => {
                                       const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
@@ -1065,7 +1087,20 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   <td className="px-4 py-3 font-bold text-slate-800">
                                     {formatDecimal(student.extraScore || 0, 2)} pts
                                   </td>
-                                  <td className="px-4 py-3 font-bold text-slate-800">{student.activeBacklogs}</td>
+                                  <td className="px-4 py-3 font-bold text-slate-800">
+                                    <div>
+                                      <span>{student.activeBacklogs}</span>
+                                      {(student.backlogSubjects && student.backlogSubjects.length > 0) && (
+                                        <div className="flex flex-wrap gap-1 mt-1 max-w-[180px]">
+                                          {student.backlogSubjects.map((sub: any, idx: number) => (
+                                            <span key={idx} className="text-[8.5px] font-extrabold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                                              {sub.name || sub.code} ({sub.grade})
+                                            </span>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </td>
                                   <td className="px-4 py-3 text-right">
                                     <button onClick={() => void openProfile(student)} className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-2 text-[10px] font-bold text-white hover:bg-purple-700 shadow-sm">
                                       <Eye className="h-3.5 w-3.5" /> Details
@@ -1081,7 +1116,20 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   <td className="px-4 py-3 font-bold">{formatDecimal(student.cgpa, 2)}</td>
                                   <td className="px-4 py-3 font-bold">{formatDecimal(student.attendancePct, 1)}%</td>
                                   <td className="px-4 py-3 font-bold">{formatDecimal(student.profileScore, 2)}</td>
-                                  <td className="px-4 py-3 font-bold">{student.activeBacklogs}</td>
+                                  <td className="px-4 py-3 font-bold">
+                                    <div>
+                                      <span>{student.activeBacklogs}</span>
+                                      {(student.backlogSubjects && student.backlogSubjects.length > 0) && (
+                                        <div className="flex flex-wrap gap-1 mt-1 max-w-[180px]">
+                                          {student.backlogSubjects.map((sub: any, idx: number) => (
+                                            <span key={idx} className="text-[8.5px] font-extrabold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                                              {sub.name || sub.code} ({sub.grade})
+                                            </span>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </td>
                                   <td className="px-4 py-3">
                                     {student.isPlaced ? (
                                       <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">Placed</span>
