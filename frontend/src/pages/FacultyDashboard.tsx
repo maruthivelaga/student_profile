@@ -15,7 +15,9 @@ import {
   ExternalLink,
   Award,
   Code,
-  Trophy
+  Trophy,
+  CheckCircle2,
+  Zap
 } from 'lucide-react';
 import { apiFetch, getCachedData } from '../utils/api';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
@@ -454,6 +456,143 @@ export const FacultyDashboard: React.FC = () => {
       console.error('Failed to fetch audit history:', err);
     } finally {
       setLoadingAudit(false);
+    }
+  };
+
+  // Bulk Approval State
+  const [bulkApproving, setBulkApproving] = useState(false);
+  const [bulkApproveMsg, setBulkApproveMsg] = useState('');
+
+  const handleBulkApprove = async (moduleType: string, queueList: any[]) => {
+    if (!queueList || queueList.length === 0) return;
+
+    const moduleNames: Record<string, string> = {
+      all: 'ALL Pending Submissions Across All Modules',
+      achievements: 'General Achievements',
+      certifications: 'Certifications',
+      projects: 'Projects',
+      cambridge: 'Cambridge Certifications',
+      cocurricular: 'Co-Curricular Activities',
+      extracurricular: 'Extra-Curricular Activities',
+      coding: 'Coding Challenges',
+      leadership: 'Leadership Activities',
+      sports: 'Physical Fitness & Sports Activities',
+    };
+
+    const label = moduleNames[moduleType] || moduleType.toUpperCase();
+    const count = queueList.length;
+
+    const confirmed = window.confirm(
+      `⚡ APPROVE ALL CONFIRMATION ⚡\n\nAre you sure you want to approve ALL ${count} pending item(s) in "${label}" with 1 click?\n\nThis will mark all pending items as APPROVED/VERIFIED and recalculate student scores.`
+    );
+
+    if (!confirmed) return;
+
+    setBulkApproving(true);
+    setBulkApproveMsg('');
+
+    try {
+      let successCount = 0;
+      let failCount = 0;
+
+      for (let i = 0; i < queueList.length; i += 5) {
+        const chunk = queueList.slice(i, i + 5);
+        await Promise.all(
+          chunk.map(async (item) => {
+            try {
+              if (moduleType === 'achievements' || item.type === 'ACHIEVEMENT') {
+                await apiFetch(`/achievements/${item._id}/verify`, {
+                  method: 'PUT',
+                  bodyData: { status: 'VERIFIED', remarks: 'Bulk approved by faculty' },
+                });
+              } else if (moduleType === 'certifications' || item.certificateName) {
+                await apiFetch(`/certifications/${item._id}/approve`, {
+                  method: 'PUT',
+                  bodyData: {
+                    certificateCategory: item.certificateCategory || 'Normal Certificate',
+                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (categoryPointsMap[item.certificateCategory] || 2),
+                    remarks: 'Bulk approved by faculty',
+                  },
+                });
+              } else if (moduleType === 'projects' || item.projectTitle) {
+                await apiFetch(`/projects/${item._id}/approve`, {
+                  method: 'PUT',
+                  bodyData: {
+                    projectLevel: item.projectLevel || 'Department',
+                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (projectPointsMap[item.projectLevel] || 2),
+                    remarks: 'Bulk approved by faculty',
+                  },
+                });
+              } else if (moduleType === 'cambridge' || item.certificateLevel) {
+                await apiFetch(`/cambridge/${item._id}/approve`, {
+                  method: 'PUT',
+                  bodyData: {
+                    certificateLevel: item.certificateLevel || 'B2 First',
+                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (cambPointsMap[item.certificateLevel] || 6),
+                    remarks: 'Bulk approved by faculty',
+                  },
+                });
+              } else if (moduleType === 'cocurricular') {
+                await apiFetch(`/co-curricular/${item._id}/approve`, {
+                  method: 'PUT',
+                  bodyData: {
+                    activityLevel: item.activityLevel || 'Institute Level',
+                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (coPointsMap[item.activityLevel] || 2),
+                    remarks: 'Bulk approved by faculty',
+                  },
+                });
+              } else if (moduleType === 'extracurricular') {
+                await apiFetch(`/extra-curricular/${item._id}/approve`, {
+                  method: 'PUT',
+                  bodyData: {
+                    activityLevel: item.activityLevel || 'Institute Level',
+                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (extraPointsMap[item.activityLevel] || 5),
+                    remarks: 'Bulk approved by faculty',
+                  },
+                });
+              } else if (moduleType === 'coding') {
+                await apiFetch(`/coding-challenges/${item._id}/approve`, {
+                  method: 'PUT',
+                  bodyData: {
+                    achievementCategory: item.achievementCategory || 'Hackathon Participation',
+                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (challengePointsMap[item.achievementCategory] || 2),
+                    remarks: 'Bulk approved by faculty',
+                  },
+                });
+              } else if (moduleType === 'leadership') {
+                await apiFetch(`/leadership-activities/${item._id}/approve`, {
+                  method: 'PUT',
+                  bodyData: {
+                    leadershipRole: item.leadershipRole || 'CR / LR / ARC / SAC – Members',
+                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (roleScoreMap[item.leadershipRole] || (item.leadershipRole === 'Coordinators' ? 5 : 3)),
+                    remarks: 'Bulk approved by faculty',
+                  },
+                });
+              } else if (moduleType === 'sports') {
+                await apiFetch(`/physical-fitness/${item._id}/approve`, {
+                  method: 'PUT',
+                  bodyData: {
+                    activityLevel: item.activityLevel || 'Institute Level',
+                    facultyApprovedScore: item.facultyApprovedScore !== undefined ? Number(item.facultyApprovedScore) : (coPointsMap[item.activityLevel] || 2),
+                    remarks: 'Bulk approved by faculty',
+                  },
+                });
+              }
+              successCount++;
+            } catch (err) {
+              console.error('Bulk approve item failed:', item, err);
+              failCount++;
+            }
+          })
+        );
+      }
+
+      setBulkApproveMsg(`✅ Bulk Approved ${successCount} certificate(s)! ${failCount > 0 ? `(${failCount} failed)` : ''}`);
+      loadData();
+    } catch (err: any) {
+      setBulkApproveMsg(`❌ Bulk approval error: ${err.message}`);
+    } finally {
+      setBulkApproving(false);
     }
   };
 
@@ -1049,10 +1188,39 @@ export const FacultyDashboard: React.FC = () => {
         </div>
 
         {/* Pending Queues Section (Module-wise Pending Submissions) */}
-        <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-150">
-          <span className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block mb-2.5 px-1">
-            Pending verification queues by module ({totalPending} total pending)
-          </span>
+        <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-150 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap px-1">
+            <span className="text-[10px] font-extrabold uppercase text-slate-500 tracking-wider block">
+              Pending verification queues by module ({totalPending} total pending)
+            </span>
+            {user?.role !== 'HOD' && user?.role !== 'ADMIN' && totalPending > 0 && (
+              <button
+                onClick={() => handleBulkApprove('all', [
+                  ...pendingQueue,
+                  ...pendingCertsQueue,
+                  ...pendingProjectsQueue,
+                  ...pendingCambQueue,
+                  ...pendingCoQueue,
+                  ...pendingExtraQueue,
+                  ...pendingCodingQueue,
+                  ...pendingLeadershipQueue,
+                  ...pendingSportsQueue
+                ])}
+                disabled={bulkApproving}
+                className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+              >
+                <Zap className="h-4 w-4" />
+                {bulkApproving ? 'Approving All...' : `⚡ Approve All Pending (${totalPending})`}
+              </button>
+            )}
+          </div>
+
+          {bulkApproveMsg && (
+            <div className={`p-2.5 rounded-lg text-xs font-semibold ${bulkApproveMsg.startsWith('✅') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}`}>
+              {bulkApproveMsg}
+            </div>
+          )}
+
           <div className="flex gap-3 flex-wrap text-xs">
             <button
               onClick={() => setActiveTab('achievements')}
@@ -1302,9 +1470,21 @@ export const FacultyDashboard: React.FC = () => {
 
           {/* Verification Queue */}
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold text-slate-805 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
-              <CheckSquare className="h-4.5 w-4.5 text-primary" /> Achievements Verification Queue
-            </h3>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+              <h3 className="text-xs font-bold text-slate-805 flex items-center gap-2 uppercase tracking-wider">
+                <CheckSquare className="h-4.5 w-4.5 text-primary" /> Achievements Verification Queue ({pendingQueue.length})
+              </h3>
+              {user?.role !== 'HOD' && user?.role !== 'ADMIN' && pendingQueue.length > 0 && (
+                <button
+                  onClick={() => handleBulkApprove('achievements', pendingQueue)}
+                  disabled={bulkApproving}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {bulkApproving ? 'Approving All...' : `Approve All Achievements (${pendingQueue.length})`}
+                </button>
+              )}
+            </div>
 
             <div className="overflow-x-auto">
               {pendingQueue.length === 0 ? (
@@ -1586,9 +1766,21 @@ export const FacultyDashboard: React.FC = () => {
 
           {/* Pending Certifications List */}
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold text-slate-805 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
-              <Award className="h-4.5 w-4.5 text-primary" /> Certifications Verification Queue
-            </h3>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+              <h3 className="text-xs font-bold text-slate-805 flex items-center gap-2 uppercase tracking-wider">
+                <Award className="h-4.5 w-4.5 text-primary" /> Certifications Verification Queue ({pendingCertsQueue.length})
+              </h3>
+              {user?.role !== 'HOD' && user?.role !== 'ADMIN' && pendingCertsQueue.length > 0 && (
+                <button
+                  onClick={() => handleBulkApprove('certifications', pendingCertsQueue)}
+                  disabled={bulkApproving}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {bulkApproving ? 'Approving All...' : `Approve All Certifications (${pendingCertsQueue.length})`}
+                </button>
+              )}
+            </div>
 
             <div className="overflow-x-auto">
               {pendingCertsQueue.length === 0 ? (
@@ -1863,9 +2055,21 @@ export const FacultyDashboard: React.FC = () => {
           )}
 
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold text-slate-805 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
-              <Award className="h-4.5 w-4.5 text-primary" /> Projects Verification Queue
-            </h3>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+              <h3 className="text-xs font-bold text-slate-805 flex items-center gap-2 uppercase tracking-wider">
+                <Award className="h-4.5 w-4.5 text-primary" /> Projects Verification Queue ({pendingProjectsQueue.length})
+              </h3>
+              {user?.role !== 'HOD' && user?.role !== 'ADMIN' && pendingProjectsQueue.length > 0 && (
+                <button
+                  onClick={() => handleBulkApprove('projects', pendingProjectsQueue)}
+                  disabled={bulkApproving}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {bulkApproving ? 'Approving All...' : `Approve All Projects (${pendingProjectsQueue.length})`}
+                </button>
+              )}
+            </div>
 
             <div className="overflow-x-auto">
               {pendingProjectsQueue.length === 0 ? (
@@ -2151,9 +2355,21 @@ export const FacultyDashboard: React.FC = () => {
 
           {/* Pending Cambridge List */}
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold text-slate-805 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
-              <Award className="h-4.5 w-4.5 text-primary" /> Cambridge Verification Queue
-            </h3>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+              <h3 className="text-xs font-bold text-slate-805 flex items-center gap-2 uppercase tracking-wider">
+                <Award className="h-4.5 w-4.5 text-primary" /> Cambridge Verification Queue ({pendingCambQueue.length})
+              </h3>
+              {user?.role !== 'HOD' && user?.role !== 'ADMIN' && pendingCambQueue.length > 0 && (
+                <button
+                  onClick={() => handleBulkApprove('cambridge', pendingCambQueue)}
+                  disabled={bulkApproving}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {bulkApproving ? 'Approving All...' : `Approve All Cambridge (${pendingCambQueue.length})`}
+                </button>
+              )}
+            </div>
 
             <div className="overflow-x-auto">
               {pendingCambQueue.length === 0 ? (
@@ -2439,9 +2655,21 @@ export const FacultyDashboard: React.FC = () => {
 
           {/* Pending Activities List */}
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold text-slate-855 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
-              <Award className="h-4.5 w-4.5 text-primary" /> Co-Curricular Verification Queue
-            </h3>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+              <h3 className="text-xs font-bold text-slate-855 flex items-center gap-2 uppercase tracking-wider">
+                <Award className="h-4.5 w-4.5 text-primary" /> Co-Curricular Verification Queue ({pendingCoQueue.length})
+              </h3>
+              {user?.role !== 'HOD' && user?.role !== 'ADMIN' && pendingCoQueue.length > 0 && (
+                <button
+                  onClick={() => handleBulkApprove('cocurricular', pendingCoQueue)}
+                  disabled={bulkApproving}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {bulkApproving ? 'Approving All...' : `Approve All Co-Curricular (${pendingCoQueue.length})`}
+                </button>
+              )}
+            </div>
 
             <div className="overflow-x-auto">
               {pendingCoQueue.length === 0 ? (
@@ -2733,9 +2961,21 @@ export const FacultyDashboard: React.FC = () => {
 
           {/* Pending Activities List */}
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold text-slate-855 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
-              <Award className="h-4.5 w-4.5 text-primary" /> Extra-Curricular Verification Queue
-            </h3>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+              <h3 className="text-xs font-bold text-slate-855 flex items-center gap-2 uppercase tracking-wider">
+                <Award className="h-4.5 w-4.5 text-primary" /> Extra-Curricular Verification Queue ({pendingExtraQueue.length})
+              </h3>
+              {user?.role !== 'HOD' && user?.role !== 'ADMIN' && pendingExtraQueue.length > 0 && (
+                <button
+                  onClick={() => handleBulkApprove('extracurricular', pendingExtraQueue)}
+                  disabled={bulkApproving}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {bulkApproving ? 'Approving All...' : `Approve All Extra-Curricular (${pendingExtraQueue.length})`}
+                </button>
+              )}
+            </div>
 
             <div className="overflow-x-auto">
               {pendingExtraQueue.length === 0 ? (
@@ -3035,9 +3275,21 @@ export const FacultyDashboard: React.FC = () => {
 
           {/* Pending Coding Challenges List */}
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold text-slate-850 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
-              <Code className="h-4.5 w-4.5 text-primary" /> Coding Challenges & Hackathons Queue
-            </h3>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+              <h3 className="text-xs font-bold text-slate-850 flex items-center gap-2 uppercase tracking-wider">
+                <Code className="h-4.5 w-4.5 text-primary" /> Coding Challenges & Hackathons Queue ({pendingCodingQueue.length})
+              </h3>
+              {user?.role !== 'HOD' && user?.role !== 'ADMIN' && pendingCodingQueue.length > 0 && (
+                <button
+                  onClick={() => handleBulkApprove('coding', pendingCodingQueue)}
+                  disabled={bulkApproving}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {bulkApproving ? 'Approving All...' : `Approve All Coding (${pendingCodingQueue.length})`}
+                </button>
+              )}
+            </div>
 
             <div className="overflow-x-auto">
               {pendingCodingQueue.length === 0 ? (
@@ -3318,9 +3570,21 @@ export const FacultyDashboard: React.FC = () => {
 
           {/* Pending Leadership List */}
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold text-slate-850 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
-              <Users className="h-4.5 w-4.5 text-primary" /> Leadership Activities Queue
-            </h3>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+              <h3 className="text-xs font-bold text-slate-850 flex items-center gap-2 uppercase tracking-wider">
+                <Users className="h-4.5 w-4.5 text-primary" /> Leadership Activities Queue ({pendingLeadershipQueue.length})
+              </h3>
+              {user?.role !== 'HOD' && user?.role !== 'ADMIN' && pendingLeadershipQueue.length > 0 && (
+                <button
+                  onClick={() => handleBulkApprove('leadership', pendingLeadershipQueue)}
+                  disabled={bulkApproving}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {bulkApproving ? 'Approving All...' : `Approve All Leadership (${pendingLeadershipQueue.length})`}
+                </button>
+              )}
+            </div>
 
             <div className="overflow-x-auto">
               {pendingLeadershipQueue.length === 0 ? (
@@ -3571,9 +3835,21 @@ export const FacultyDashboard: React.FC = () => {
 
           {/* Pending Sports Certificates List */}
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold text-slate-850 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
-              <Trophy className="h-4.5 w-4.5 text-primary" /> Sports / Physical Fitness Activities Queue
-            </h3>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
+              <h3 className="text-xs font-bold text-slate-850 flex items-center gap-2 uppercase tracking-wider">
+                <Trophy className="h-4.5 w-4.5 text-primary" /> Sports / Physical Fitness Activities Queue ({pendingSportsQueue.length})
+              </h3>
+              {user?.role !== 'HOD' && user?.role !== 'ADMIN' && pendingSportsQueue.length > 0 && (
+                <button
+                  onClick={() => handleBulkApprove('sports', pendingSportsQueue)}
+                  disabled={bulkApproving}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {bulkApproving ? 'Approving All...' : `Approve All Sports (${pendingSportsQueue.length})`}
+                </button>
+              )}
+            </div>
 
             <div className="overflow-x-auto">
               {pendingSportsQueue.length === 0 ? (
