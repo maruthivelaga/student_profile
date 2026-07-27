@@ -1888,21 +1888,65 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
 
     const totalAchievements = pendingApprovals + approvedAchievements + rejectedAchievements;
 
-    const totalExtraCurricular = countStatusInArray(allExtraCurricular, ['APPROVED', 'VERIFIED']);
-    const totalCoCurricular = countStatusInArray(allCoCurricular, ['APPROVED', 'VERIFIED']);
-    const totalSports = countStatusInArray(allSports, ['APPROVED', 'VERIFIED']);
+    const extraCurricularStudentIds = new Set<string>();
+    (allExtraCurricular as any[]).forEach(c => {
+      if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+        extraCurricularStudentIds.add(c.studentId.toString());
+      }
+    });
+    (allAchievements as any[]).forEach(a => {
+      if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'EXTRACURRICULAR') {
+        extraCurricularStudentIds.add(a.studentId.toString());
+      }
+    });
+    const totalExtraCurricular = extraCurricularStudentIds.size;
 
-    const totalNssNcc = extraCurricularList.filter(c =>
-      studentIdsSet.has(c.studentId.toString()) &&
-      ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
-      String(c.activityName || c.description || '').match(/nss|ncc/i)
-    ).length;
+    const coCurricularStudentIds = new Set<string>();
+    (allCoCurricular as any[]).forEach(c => {
+      if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+        coCurricularStudentIds.add(c.studentId.toString());
+      }
+    });
+    (allAchievements as any[]).forEach(a => {
+      if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'COCURRICULAR') {
+        coCurricularStudentIds.add(a.studentId.toString());
+      }
+    });
+    const totalCoCurricular = coCurricularStudentIds.size;
 
-    const totalManagerial = leadershipList.filter(c =>
-      studentIdsSet.has(c.studentId.toString()) &&
-      ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
-      String(c.role || c.description || '').match(/coordinator|lead|president|secretary/i)
-    ).length;
+    const sportsStudentIds = new Set<string>();
+    (allSports as any[]).forEach(c => {
+      if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+        sportsStudentIds.add(c.studentId.toString());
+      }
+    });
+    (allAchievements as any[]).forEach(a => {
+      if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'SPORTS') {
+        sportsStudentIds.add(a.studentId.toString());
+      }
+    });
+    const totalSports = sportsStudentIds.size;
+
+    const nssStudentIds = new Set<string>();
+    (allExtraCurricular as any[]).forEach(c => {
+      if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) && String(c.activityName || c.description || '').match(/nss|ncc/i)) {
+        nssStudentIds.add(c.studentId.toString());
+      }
+    });
+    (allAchievements as any[]).forEach(a => {
+      if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && String(a.title || a.description || '').match(/nss|ncc/i)) {
+        nssStudentIds.add(a.studentId.toString());
+      }
+    });
+    const totalNssNcc = nssStudentIds.size;
+
+    const managerialStudentIds = new Set<string>();
+    (allLeadership as any[]).forEach(c => {
+      if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+        managerialStudentIds.add(c.studentId.toString());
+      }
+    });
+    const totalManagerial = managerialStudentIds.size;
 
     const starCodersList = new Set<string>();
     codingScores.forEach(c => {
@@ -1918,12 +1962,31 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       String(c.title || c.issuer || '').match(/gre|ielts|toefl|gate/i)
     ).length;
 
-    const totalCertifications = 
-      countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']) +
-      countStatusInArray(allAchievements.filter(a => a.type === 'CERTIFICATION'), ['APPROVED', 'VERIFIED']);
-    const totalProjects = 
-      countStatusInArray(allProjects, ['APPROVED', 'VERIFIED']) +
-      countStatusInArray(allAchievements.filter(a => a.type === 'PROJECT'), ['APPROVED', 'VERIFIED']);
+    const certStudentIds = new Set<string>();
+    (allCertifications as any[]).forEach(c => {
+      if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+        certStudentIds.add(c.studentId.toString());
+      }
+    });
+    (allAchievements as any[]).forEach(a => {
+      if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'CERTIFICATION') {
+        certStudentIds.add(a.studentId.toString());
+      }
+    });
+    const totalCertifications = certStudentIds.size;
+
+    const projStudentIds = new Set<string>();
+    (allProjects as any[]).forEach(p => {
+      if (studentIdsSet.has(p.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(p.status).toUpperCase())) {
+        projStudentIds.add(p.studentId.toString());
+      }
+    });
+    (allAchievements as any[]).forEach(a => {
+      if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'PROJECT') {
+        projStudentIds.add(a.studentId.toString());
+      }
+    });
+    const totalProjects = projStudentIds.size;
 
     const crtPerfs = allAcademics.filter(r => studentIdsSet.has(r.studentId.toString())).map(r => r.crtPerformance).filter(val => val !== undefined && val !== null && val > 0);
     const avgCrtPerformance = crtPerfs.length > 0 ? Math.round(crtPerfs.reduce((a, b) => a + b, 0) / crtPerfs.length) : 0;

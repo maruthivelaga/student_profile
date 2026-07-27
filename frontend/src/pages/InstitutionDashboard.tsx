@@ -628,7 +628,6 @@ export const InstitutionDashboard: React.FC = () => {
                       <th className="py-3.5 px-4 font-bold text-slate-500">Year</th>
                       <th className="py-3.5 px-4">{renderSortHeader('cgpa', 'CGPA')}</th>
                       <th className="py-3.5 px-4">{renderSortHeader('overallScore', 'Placement %')}</th>
-                      <th className="py-3.5 px-4">Proof / Certificate</th>
                       <th className="py-3.5 px-4 font-bold text-slate-500">Section</th>
                       <th className="py-3.5 px-4 font-bold text-slate-500">Status / Backlogs</th>
                       <th className="py-3.5 px-4 text-right font-bold text-slate-500">Action</th>
@@ -637,23 +636,10 @@ export const InstitutionDashboard: React.FC = () => {
                   <tbody className="divide-y divide-slate-100 text-slate-700 font-semibold">
                     {paginatedStudents.length === 0 ? (
                       <tr>
-                        <td colSpan={10} className="py-12 text-center text-slate-400 italic font-medium">No students match the current filters or search term.</td>
+                        <td colSpan={9} className="py-12 text-center text-slate-400 italic font-medium">No students match the current filters or search term.</td>
                       </tr>
                     ) : (
                       paginatedStudents.map((stud) => {
-                        const docs = [
-                          ...(stud.certifications || []),
-                          ...(stud.extraCurriculars || []),
-                          ...(stud.coCurriculars || []),
-                          ...(stud.sportsActivities || []),
-                          ...(stud.projects || []),
-                          ...(stud.achievements || []),
-                          ...(stud.leadershipActivities || [])
-                        ];
-                        const firstDoc = docs.find((d: any) => d.proofDocument || d.certificateUrl || d.fileUrl || d.reportUrl || d.appointmentLetter);
-                        const docUrl = firstDoc ? (firstDoc.proofDocument || firstDoc.certificateUrl || firstDoc.fileUrl || firstDoc.reportUrl || firstDoc.appointmentLetter) : null;
-                        const docTitle = firstDoc ? (firstDoc.activityName || firstDoc.title || firstDoc.certificateName || 'Proof Document') : 'Certificate';
-
                         return (
                           <tr key={stud._id} className="hover:bg-slate-50/50 transition-colors">
                             <td className="py-3 px-4 font-bold text-slate-700">{stud.rollNumber}</td>
@@ -678,18 +664,6 @@ export const InstitutionDashboard: React.FC = () => {
                                   />
                                 </div>
                               </div>
-                            </td>
-                            <td className="py-3 px-4">
-                              {docUrl ? (
-                                <button
-                                  onClick={() => setDocPreview({ url: docUrl, title: docTitle })}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold rounded-lg transition-colors shadow-sm"
-                                >
-                                  <Eye className="h-3 w-3" /> Preview Document
-                                </button>
-                              ) : (
-                                <span className="text-[10px] text-slate-400 italic">No File</span>
-                              )}
                             </td>
                             <td className="py-3 px-4"><span className="px-2 py-0.5 bg-slate-100 rounded text-slate-650 font-bold">{stud.section}</span></td>
                             <td className="py-3 px-4">

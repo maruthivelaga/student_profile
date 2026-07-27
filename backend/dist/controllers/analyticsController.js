@@ -1774,15 +1774,61 @@ const getInstitutionDashboard = async (req, res) => {
             countStatusInArray(allCoding, ['REJECTED']) +
             countStatusInArray(allLeadership, ['REJECTED']);
         const totalAchievements = pendingApprovals + approvedAchievements + rejectedAchievements;
-        const totalExtraCurricular = countStatusInArray(allExtraCurricular, ['APPROVED', 'VERIFIED']);
-        const totalCoCurricular = countStatusInArray(allCoCurricular, ['APPROVED', 'VERIFIED']);
-        const totalSports = countStatusInArray(allSports, ['APPROVED', 'VERIFIED']);
-        const totalNssNcc = extraCurricularList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
-            ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
-            String(c.activityName || c.description || '').match(/nss|ncc/i)).length;
-        const totalManagerial = leadershipList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
-            ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
-            String(c.role || c.description || '').match(/coordinator|lead|president|secretary/i)).length;
+        const extraCurricularStudentIds = new Set();
+        allExtraCurricular.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+                extraCurricularStudentIds.add(c.studentId.toString());
+            }
+        });
+        allAchievements.forEach(a => {
+            if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'EXTRACURRICULAR') {
+                extraCurricularStudentIds.add(a.studentId.toString());
+            }
+        });
+        const totalExtraCurricular = extraCurricularStudentIds.size;
+        const coCurricularStudentIds = new Set();
+        allCoCurricular.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+                coCurricularStudentIds.add(c.studentId.toString());
+            }
+        });
+        allAchievements.forEach(a => {
+            if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'COCURRICULAR') {
+                coCurricularStudentIds.add(a.studentId.toString());
+            }
+        });
+        const totalCoCurricular = coCurricularStudentIds.size;
+        const sportsStudentIds = new Set();
+        allSports.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+                sportsStudentIds.add(c.studentId.toString());
+            }
+        });
+        allAchievements.forEach(a => {
+            if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'SPORTS') {
+                sportsStudentIds.add(a.studentId.toString());
+            }
+        });
+        const totalSports = sportsStudentIds.size;
+        const nssStudentIds = new Set();
+        allExtraCurricular.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) && String(c.activityName || c.description || '').match(/nss|ncc/i)) {
+                nssStudentIds.add(c.studentId.toString());
+            }
+        });
+        allAchievements.forEach(a => {
+            if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && String(a.title || a.description || '').match(/nss|ncc/i)) {
+                nssStudentIds.add(a.studentId.toString());
+            }
+        });
+        const totalNssNcc = nssStudentIds.size;
+        const managerialStudentIds = new Set();
+        allLeadership.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+                managerialStudentIds.add(c.studentId.toString());
+            }
+        });
+        const totalManagerial = managerialStudentIds.size;
         const starCodersList = new Set();
         codingScores.forEach(c => {
             if (studentIdsSet.has(c.studentId.toString()) && c.score >= 8) {
@@ -1793,10 +1839,30 @@ const getInstitutionDashboard = async (req, res) => {
         const totalGreIelts = certificationsList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
             ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
             String(c.title || c.issuer || '').match(/gre|ielts|toefl|gate/i)).length;
-        const totalCertifications = countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']) +
-            countStatusInArray(allAchievements.filter(a => a.type === 'CERTIFICATION'), ['APPROVED', 'VERIFIED']);
-        const totalProjects = countStatusInArray(allProjects, ['APPROVED', 'VERIFIED']) +
-            countStatusInArray(allAchievements.filter(a => a.type === 'PROJECT'), ['APPROVED', 'VERIFIED']);
+        const certStudentIds = new Set();
+        allCertifications.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+                certStudentIds.add(c.studentId.toString());
+            }
+        });
+        allAchievements.forEach(a => {
+            if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'CERTIFICATION') {
+                certStudentIds.add(a.studentId.toString());
+            }
+        });
+        const totalCertifications = certStudentIds.size;
+        const projStudentIds = new Set();
+        allProjects.forEach(p => {
+            if (studentIdsSet.has(p.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(p.status).toUpperCase())) {
+                projStudentIds.add(p.studentId.toString());
+            }
+        });
+        allAchievements.forEach(a => {
+            if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'PROJECT') {
+                projStudentIds.add(a.studentId.toString());
+            }
+        });
+        const totalProjects = projStudentIds.size;
         const crtPerfs = allAcademics.filter(r => studentIdsSet.has(r.studentId.toString())).map(r => r.crtPerformance).filter(val => val !== undefined && val !== null && val > 0);
         const avgCrtPerformance = crtPerfs.length > 0 ? Math.round(crtPerfs.reduce((a, b) => a + b, 0) / crtPerfs.length) : 0;
         const avgProjectScoreScaled = avgProjectScore > 0 ? (avgProjectScore / 15) * 100 : 0;
