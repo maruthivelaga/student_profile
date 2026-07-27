@@ -1424,8 +1424,8 @@ const StudentAchievementCenter: React.FC = () => {
             <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-2.5">
               <span className="text-[9px] font-extrabold uppercase tracking-widest text-slate-450 block">Year Scoring Cap Information</span>
               <div className="text-[11px] text-slate-600 space-y-1.5">
-                <div className="flex justify-between border-b border-slate-100 pb-1"><span>Year 1 & 2 Cap</span><span className="font-bold text-slate-800">5 Points</span></div>
-                <div className="flex justify-between border-b border-slate-100 pb-1"><span>Year 3 & 4 Cap</span><span className="font-bold text-slate-800">10 Points</span></div>
+                <div className="flex justify-between border-b border-slate-100 pb-1"><span>Year 1 & 2 Cap</span><span className="font-bold text-slate-800">10 Points</span></div>
+                <div className="flex justify-between border-b border-slate-100 pb-1"><span>Year 3 & 4 Cap</span><span className="font-bold text-slate-800">5 Points</span></div>
                 <p className="text-[9px] text-slate-400 italic pt-1 leading-relaxed">* Note: There is no limit on the number of certificates uploaded. All approved certificates remain visible on your profile.</p>
               </div>
             </div>
