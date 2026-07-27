@@ -1088,18 +1088,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                     {formatDecimal(student.extraScore || 0, 2)} pts
                                   </td>
                                   <td className="px-4 py-3 font-bold text-slate-800">
-                                    <div>
-                                      <span>{student.activeBacklogs}</span>
-                                      {(student.backlogSubjects && student.backlogSubjects.length > 0) && (
-                                        <div className="flex flex-wrap gap-1 mt-1 max-w-[180px]">
-                                          {student.backlogSubjects.map((sub: any, idx: number) => (
-                                            <span key={idx} className="text-[8.5px] font-extrabold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
-                                              {sub.name || sub.code} ({sub.grade})
-                                            </span>
-                                          ))}
-                                        </div>
-                                      )}
-                                    </div>
+                                    <span>{student.activeBacklogs || 0}</span>
                                   </td>
                                   <td className="px-4 py-3 text-right">
                                     <button onClick={() => void openProfile(student)} className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-2 text-[10px] font-bold text-white hover:bg-purple-700 shadow-sm">
@@ -1117,18 +1106,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   <td className="px-4 py-3 font-bold">{formatDecimal(student.attendancePct, 1)}%</td>
                                   <td className="px-4 py-3 font-bold">{formatDecimal(student.profileScore, 2)}</td>
                                   <td className="px-4 py-3 font-bold">
-                                    <div>
-                                      <span>{student.activeBacklogs}</span>
-                                      {(student.backlogSubjects && student.backlogSubjects.length > 0) && (
-                                        <div className="flex flex-wrap gap-1 mt-1 max-w-[180px]">
-                                          {student.backlogSubjects.map((sub: any, idx: number) => (
-                                            <span key={idx} className="text-[8.5px] font-extrabold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
-                                              {sub.name || sub.code} ({sub.grade})
-                                            </span>
-                                          ))}
-                                        </div>
-                                      )}
-                                    </div>
+                                    <span>{student.activeBacklogs || 0}</span>
                                   </td>
                                   <td className="px-4 py-3">
                                     {student.isPlaced ? (

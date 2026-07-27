@@ -2223,7 +2223,7 @@ const getMetricRanges = (metric: string): string[] => {
     case 'attendance':
       return ['95-100%', '90-95%', '85-90%', '75-85%', 'Below 75%'];
     case 'backlogs':
-      return ['No Backlogs', '1 Backlog', '2 Backlogs', '3+ Critical'];
+      return ['No Backlogs', '1 Backlog', '2 Backlogs', '3+ Backlogs'];
     case 'certifications':
       return ['Uploaded (At Least 1)', '5+ Certifications', '3-4 Certifications', '1-2 Certifications', 'Not Uploaded (0 Certifications)'];
     case 'internships':
@@ -2541,10 +2541,10 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
       }
       if (metricStr === 'backlogs') {
         const backlogs = value.activeBacklogs;
-        if (targetRange === 'No Backlogs') return backlogs === 0;
+        if (targetRange === 'No Backlogs' || targetRange === '0 Backlogs') return backlogs === 0;
         if (targetRange === '1 Backlog') return backlogs === 1;
-        if (targetRange === '2 Backlogs') return backlogs === 2;
-        if (targetRange === '3+ Critical') return backlogs >= 3;
+        if (targetRange === '2 Backlogs' || targetRange === '2 Backlog') return backlogs === 2;
+        if (targetRange === '3+ Backlogs' || targetRange === '3+ Critical' || targetRange === '3+') return backlogs >= 3;
       }
       if (metricStr === 'certifications') {
         const sId = student._id.toString();
@@ -3289,7 +3289,7 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
           topPerformer: null,
           attendanceBuckets: { '95-100%': 0, '90-95%': 0, '85-90%': 0, '75-85%': 0, '<75%': 0 },
           cgpaBuckets: { '9-10': 0, '8-9': 0, '7-8': 0, '6-7': 0, '<6': 0 },
-          backlogBuckets: { '0 Backlogs': 0, '1 Backlog': 0, '2+ Backlogs': 0 },
+          backlogBuckets: { '0 Backlogs': 0, '1 Backlog': 0, '2 Backlogs': 0, '3+ Backlogs': 0 },
           scoreBuckets: { '90-100': 0, '75-89': 0, '50-74': 0, '<50': 0 },
           yearBuckets: { '1st Year': 0, '2nd Year': 0, '3rd Year': 0, '4th Year': 0 },
           yearUploadedBuckets: { '1st Year': 0, '2nd Year': 0, '3rd Year': 0, '4th Year': 0 },
@@ -3328,7 +3328,8 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
 
       if (record.activeBacklogs === 0) dept.backlogBuckets['0 Backlogs']++;
       else if (record.activeBacklogs === 1) dept.backlogBuckets['1 Backlog']++;
-      else dept.backlogBuckets['2+ Backlogs']++;
+      else if (record.activeBacklogs === 2) dept.backlogBuckets['2 Backlogs']++;
+      else dept.backlogBuckets['3+ Backlogs']++;
 
       if (record.profileScore >= 90) dept.scoreBuckets['90-100']++;
       else if (record.profileScore >= 75) dept.scoreBuckets['75-89']++;
@@ -3549,7 +3550,8 @@ export const getInstitutionKpiStudents = async (req: AuthenticatedRequest, res: 
           const backlogs = record.activeBacklogs;
           if (range === '0 Backlogs' || range === 'No Backlogs') return backlogs === 0;
           if (range === '1 Backlog') return backlogs === 1;
-          if (range === '2 Backlogs' || range === '2+ Backlogs' || range === '3+ Critical') return backlogs >= 2;
+          if (range === '2 Backlogs' || range === '2 Backlog') return backlogs === 2;
+          if (range === '3+ Backlogs' || range === '2+ Backlogs' || range === '3+ Critical' || range === '3+') return backlogs >= 3;
         }
         if (metric === 'avgProfileScore' || metric === 'scores') {
           const score = record.profileScore;
