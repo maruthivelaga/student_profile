@@ -16,7 +16,8 @@ import {
   ChevronRight,
   TrendingUp,
   FileText,
-  Search
+  Search,
+  UserCheck
 } from 'lucide-react';
 
 import type { RootState } from '../store';
@@ -116,6 +117,10 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           { name: 'Placement Analytics', path: '/placement/dashboard', icon: Building },
           { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Enterprise Search', path: '/search', icon: Search },
+        ];
+      case 'COUNSELLOR':
+        return [
+          { name: 'Counsellor Portal', path: '/counsellor/dashboard', icon: UserCheck },
         ];
       case 'ADMIN':
         return [

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
 import { UserCheck, Shield, KeyRound, AlertCircle, ArrowRight } from 'lucide-react';
 import { apiFetch } from '../utils/api';
+import { authSuccess } from '../store/authSlice';
 
 export const CounsellorLogin: React.FC = () => {
   const [empCode, setEmpCode] = useState('');
@@ -9,6 +11,7 @@ export const CounsellorLogin: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,8 +38,7 @@ export const CounsellorLogin: React.FC = () => {
         return;
       }
 
-      localStorage.setItem('token', data.accessToken);
-      localStorage.setItem('user', JSON.stringify(data.user));
+      dispatch(authSuccess(data));
       if (data.counsellorInfo) {
         localStorage.setItem('counsellorInfo', JSON.stringify(data.counsellorInfo));
       }
