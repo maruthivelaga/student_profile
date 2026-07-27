@@ -181,6 +181,16 @@ export const getStudentDashboard = async (req: AuthenticatedRequest, res: Respon
       return acc;
     }, {});
 
+    const rejectedSubmissions = allSubmissions
+      .filter((item: any) => String(item.status).toUpperCase() === 'REJECTED')
+      .map((item: any) => ({
+        _id: item._id,
+        title: item.title || item.certificateName || item.projectTitle || item.eventName || item.activityName || 'Submission',
+        type: item.type || 'ACHIEVEMENT',
+        remarks: item.remarks || 'No rejection note provided by reviewer.',
+        updatedAt: item.updatedAt,
+      }));
+
     res.status(200).json({
       summary: {
         cgpa,
@@ -197,6 +207,7 @@ export const getStudentDashboard = async (req: AuthenticatedRequest, res: Respon
         achievementsByType,
       },
       recentAchievements: achievements.slice(0, 5),
+      rejectedSubmissions,
     });
   } catch (error: any) {
     res.status(500).json({ message: error.message });

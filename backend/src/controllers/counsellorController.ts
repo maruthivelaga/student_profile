@@ -14,6 +14,7 @@ import CodingChallenge from '../models/CodingChallenge';
 import LeadershipActivity from '../models/LeadershipActivity';
 import PhysicalFitnessActivity from '../models/PhysicalFitnessActivity';
 import User from '../models/User';
+import Notification from '../models/Notification';
 import { scoreEvents } from '../utils/eventEmitter';
 
 // Helper to look up Counsellor profile for current user
@@ -340,10 +341,21 @@ export const rejectCounsellorItem = async (req: AuthenticatedRequest, res: Respo
     item.remarks = remarks.trim();
     await item.save();
 
-    // Recalculate score for student
+    // Recalculate score for student & send notification
     const student = await Student.findById(item.studentId);
     if (student) {
       scoreEvents.emit('recalculateScore', student._id.toString());
+
+      if (student.userId) {
+        const itemTitle = item.title || item.certificateName || item.projectTitle || item.eventName || item.activityName || 'Submission';
+        await Notification.create({
+          userId: student.userId,
+          title: 'Submission Rejected by Counsellor',
+          message: `Your submission "${itemTitle}" was rejected with note: "${remarks.trim()}". Please review and re-upload proof.`,
+          type: 'VERIFICATION_UPDATE',
+          isRead: false,
+        });
+      }
     }
 
     res.status(200).json({ message: 'Item rejected/revoked successfully with note.', item });

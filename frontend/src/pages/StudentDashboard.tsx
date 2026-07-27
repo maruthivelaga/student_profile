@@ -144,6 +144,7 @@ export const StudentDashboard: React.FC = () => {
 
   const summary = data?.summary || {};
   const recentAchievements = data?.recentAchievements || [];
+  const rejectedSubmissions = data?.rejectedSubmissions || [];
   const isEligible = (summary.cgpa || 8.45) >= 7.0 && (summary.activeBacklogs || 0) === 0 && (summary.attendancePct || 92.3) >= 75;
 
   const getStatusIcon = (status: string) => {
@@ -178,8 +179,8 @@ export const StudentDashboard: React.FC = () => {
         </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 bg-[#122b7d] border border-white/20 px-3 py-1.5 rounded-lg">
-            <Calendar className="h-4 w-4 text-white/80" />
-            <span className="text-xs text-white font-semibold uppercase tracking-wider">Active Year: Year {currentAcademicYear}</span>
+            <Calendar className="h-4 w-4 text-indigo-200" />
+            <span className="text-xs font-semibold">Active Academic Year: {currentAcademicYear}</span>
           </div>
           <button
             onClick={() => setShowSubmittedModal(true)}
@@ -195,6 +196,51 @@ export const StudentDashboard: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Rejection Feedback Alert Banner */}
+      {rejectedSubmissions.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-rose-950/90 border border-rose-500/40 p-4 rounded-xl shadow-lg space-y-3 text-white"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-rose-500/20 text-rose-400 rounded-xl shrink-0">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-xs font-bold text-rose-200 uppercase tracking-wider">
+                  ⚠️ Action Required: Rejection Feedback Note ({rejectedSubmissions.length})
+                </h3>
+                <p className="text-[11px] text-slate-300">
+                  Your counsellor or reviewer left a note requiring updates for your submission(s):
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowSubmittedModal(true)}
+              className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl transition-all shadow-sm shrink-0 cursor-pointer"
+            >
+              View & Re-upload Proof
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {rejectedSubmissions.map((item: any) => (
+              <div key={item._id} className="bg-slate-900/90 p-3 rounded-lg border border-rose-500/30 text-xs flex justify-between items-center flex-wrap gap-2">
+                <div>
+                  <span className="font-bold text-white block">{item.title}</span>
+                  <span className="text-[11px] text-rose-300 italic">Counsellor Note: "{item.remarks}"</span>
+                </div>
+                <span className="px-2.5 py-0.5 bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-extrabold rounded-full uppercase">
+                  REJECTED
+                </span>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      )}
 
       {/* SECTION: Profile Quantified Score */}
       {scoreData && (
