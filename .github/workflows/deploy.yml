@@ -92,7 +92,14 @@ jobs:
           chmod -R 755 "$DIST_PATH"
           echo "=== Frontend deployed to $DIST_PATH ==="
 
-      # ── 8. Restart backend service with PM2 ───────────────────────────────────
+      # ── 8. Import Counsellors & Student Allocations to Server DB ─────────────
+      - name: Import Counsellors & Student Allocations
+        run: |
+          echo "=== Importing Counsellors & Student Allocations ==="
+          cd backend
+          npx ts-node src/utils/import-counsellors.ts || true
+
+      # ── 9. Restart backend service with PM2 ───────────────────────────────────
       - name: Restart Backend PM2 Service
         run: |
           APP_NAME="${{ secrets.PM2_APP_NAME }}"
