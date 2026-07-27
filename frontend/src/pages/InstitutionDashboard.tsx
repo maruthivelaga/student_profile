@@ -219,6 +219,14 @@ export const InstitutionDashboard: React.FC = () => {
   const [pbLoading, setPbLoading] = useState(false);
   const [compareMetric, setCompareMetric] = useState<string>('CGPA');
 
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 50;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchText, pbMetric, pbPath, sortField, sortOrder]);
+
   const fetchPbDrilldown = async (metric: string, path: string[]) => {
     setPbLoading(true);
     try {
@@ -407,6 +415,12 @@ export const InstitutionDashboard: React.FC = () => {
   };
 
   const sortedStudents = getFilteredAndSortedData();
+  const totalPages = Math.ceil(sortedStudents.length / pageSize) || 1;
+
+  const paginatedStudents = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return sortedStudents.slice(start, start + pageSize);
+  }, [sortedStudents, currentPage, pageSize]);
 
   const exportToExcel = (studentsToExport: any[], categoryName: string) => {
     const excelData = studentsToExport.map(s => ({
@@ -414,6 +428,8 @@ export const InstitutionDashboard: React.FC = () => {
       'Name': s.name,
       'CGPA': s.cgpa?.toFixed(2) || '0.00',
       'Placement Readiness %': `${s.overallScore || 0}%`,
+      'Active Backlogs': s.activeBacklogs || 0,
+      'Backlog Subjects': (s.backlogSubjects || []).map((b: any) => `${b.code} (${b.grade})`).join(', ') || 'None',
       'Email': s.email || '',
       'Section': s.section || '',
       'Current Status': s.isPlaced ? `Placed (${s.placedCompany})` : 'Not Placed'
@@ -428,12 +444,14 @@ export const InstitutionDashboard: React.FC = () => {
       { wch: 25 },
       { wch: 10 },
       { wch: 25 },
+      { wch: 15 },
+      { wch: 35 },
       { wch: 30 },
       { wch: 10 },
       { wch: 25 }
     ];
 
-    XLSX.writeFile(workbook, `Placement_Readiness_${categoryName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.xlsx`);
+    XLSX.writeFile(workbook, `Student_Registry_${categoryName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
   const handleCreateUserSubmit = async (newUser: any) => {
@@ -612,17 +630,17 @@ export const InstitutionDashboard: React.FC = () => {
                       <th className="py-3.5 px-4">{renderSortHeader('overallScore', 'Placement %')}</th>
                       <th className="py-3.5 px-4">Proof / Certificate</th>
                       <th className="py-3.5 px-4 font-bold text-slate-500">Section</th>
-                      <th className="py-3.5 px-4 font-bold text-slate-500">Status</th>
+                      <th className="py-3.5 px-4 font-bold text-slate-500">Status / Backlogs</th>
                       <th className="py-3.5 px-4 text-right font-bold text-slate-500">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-700 font-semibold">
-                    {sortedStudents.length === 0 ? (
+                    {paginatedStudents.length === 0 ? (
                       <tr>
                         <td colSpan={10} className="py-12 text-center text-slate-400 italic font-medium">No students match the current filters or search term.</td>
                       </tr>
                     ) : (
-                      sortedStudents.map((stud) => {
+                      paginatedStudents.map((stud) => {
                         const docs = [
                           ...(stud.certifications || []),
                           ...(stud.extraCurriculars || []),
@@ -675,15 +693,29 @@ export const InstitutionDashboard: React.FC = () => {
                             </td>
                             <td className="py-3 px-4"><span className="px-2 py-0.5 bg-slate-100 rounded text-slate-650 font-bold">{stud.section}</span></td>
                             <td className="py-3 px-4">
-                              {stud.isPlaced ? (
-                                <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.75 rounded-full border border-emerald-200">
-                                  Placed ({stud.placedCompany})
-                                </span>
-                              ) : (
-                                <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.75 rounded-full border border-blue-200">
-                                  Not Placed
-                                </span>
-                              )}
+                              <div className="space-y-1">
+                                {stud.isPlaced ? (
+                                  <span className="inline-block text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.75 rounded-full border border-emerald-200">
+                                    Placed ({stud.placedCompany})
+                                  </span>
+                                ) : (
+                                  <span className="inline-block text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.75 rounded-full border border-blue-200">
+                                    Not Placed
+                                  </span>
+                                )}
+                                {(stud.backlogSubjects && stud.backlogSubjects.length > 0) && (
+                                  <div className="flex flex-wrap gap-1 mt-0.5 max-w-[200px]">
+                                    {stud.backlogSubjects.slice(0, 3).map((sub: any, idx: number) => (
+                                      <span key={idx} className="text-[8.5px] font-extrabold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">
+                                        {sub.code} ({sub.grade})
+                                      </span>
+                                    ))}
+                                    {stud.backlogSubjects.length > 3 && (
+                                      <span className="text-[8.5px] font-bold text-slate-500">+{stud.backlogSubjects.length - 3} more</span>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
                             </td>
                             <td className="py-3 px-4 text-right">
                               <button
@@ -701,6 +733,34 @@ export const InstitutionDashboard: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+
+              {/* Table Pagination Bar */}
+              {sortedStudents.length > 0 && (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-4 py-3 border border-slate-200 rounded-xl shadow-xs">
+                  <div className="text-xs text-slate-500 font-semibold">
+                    Showing <span className="font-extrabold text-slate-900">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-extrabold text-slate-900">{Math.min(currentPage * pageSize, sortedStudents.length)}</span> of <span className="font-extrabold text-slate-900">{sortedStudents.length}</span> Students
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                      disabled={currentPage === 1}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-xs rounded-lg transition-all"
+                    >
+                      ← Previous
+                    </button>
+                    <span className="text-xs font-bold text-slate-700 px-2">
+                      Page <span className="text-primary font-black">{currentPage}</span> of {totalPages}
+                    </span>
+                    <button
+                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                      disabled={currentPage === totalPages}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-xs rounded-lg transition-all"
+                    >
+                      Next →
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -1465,6 +1525,22 @@ export const InstitutionDashboard: React.FC = () => {
                   <p>Attendance Rate: <span className="font-semibold text-slate-800">{activeStudent.attendancePct}%</span></p>
                   <p>Active Backlogs: <span className="font-semibold text-slate-800">{activeStudent.activeBacklogs}</span></p>
                   <p>Placement Score: <span className="font-semibold text-slate-800">{activeStudent.overallScore || 0}%</span></p>
+                  {(activeStudent.backlogSubjects && activeStudent.backlogSubjects.length > 0) && (
+                    <div className="mt-2.5 pt-2.5 border-t border-slate-200 space-y-1.5">
+                      <span className="text-[10px] font-black text-rose-600 uppercase tracking-widest block">Failed / Backlog Subjects ({activeStudent.backlogSubjects.length})</span>
+                      <div className="grid grid-cols-1 gap-1.5 max-h-36 overflow-y-auto">
+                        {activeStudent.backlogSubjects.map((sub: any, idx: number) => (
+                          <div key={idx} className="flex items-center justify-between px-2.5 py-1.5 bg-rose-50 border border-rose-200 rounded-lg text-xs">
+                            <div className="min-w-0 pr-2">
+                              <span className="font-bold text-slate-900 block truncate">{sub.code} - {sub.name}</span>
+                              <span className="text-[9.5px] text-slate-500 font-semibold">Semester {sub.semester}</span>
+                            </div>
+                            <span className="px-2 py-0.5 bg-rose-600 text-white font-black text-[9.5px] rounded shrink-0">Grade: {sub.grade}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div className="rounded-xl bg-slate-50 border border-slate-100 p-4 space-y-2">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Placement Overview</span>

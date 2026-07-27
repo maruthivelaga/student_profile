@@ -649,7 +649,7 @@ const getHODDashboard = async (req, res) => {
             const hasBacklogs = activeBacklogs > 0;
             const isLowAttendance = attendancePct !== null && attendancePct < 75;
             const isLowCGPA = cgpa !== null && cgpa < 7.0;
-            if (!hasBacklogs && !isLowAttendance && !isLowCGPA && overallProfileScore >= 70) {
+            if (overallProfileScore >= 40) {
                 placementReadyCount++;
             }
             if (attendancePct !== null) {
@@ -1581,10 +1581,7 @@ const getInstitutionDashboard = async (req, res) => {
                 overallProfileScore = computeOverallScoreVal(sIdStr, student.rollNumber);
             }
             profileScoreSum += overallProfileScore;
-            const hasBacklogs = activeBacklogs > 0;
-            const isLowAttendance = attendancePct !== null && attendancePct < 75;
-            const isLowCGPA = cgpa !== null && cgpa < 6.5;
-            if (!hasBacklogs && !isLowAttendance && !isLowCGPA) {
+            if (overallProfileScore >= 40) {
                 placementReadyCount++;
             }
             if (attendancePct !== null) {
@@ -2102,7 +2099,7 @@ const getInstitutionDrilldown = async (req, res) => {
         const students = await Student_1.default.find(studentFilter).populate('userId', 'name email').lean();
         const studentIds = students.map(s => s._id);
         // Fetch related collections for student subset
-        const [academics, attendance, profiles, achievements, certifications, projects, companies, extraCurriculars, coCurriculars, sportsActivities, leadershipActivities] = await Promise.all([
+        const [academics, attendance, profiles, achievements, certifications, projects, companies, extraCurriculars, coCurriculars, sportsActivities, leadershipActivities, codingScores] = await Promise.all([
             Academic_1.default.find({ studentId: { $in: studentIds } }).lean(),
             Attendance_1.default.find({ studentId: { $in: studentIds } }).lean(),
             Profile_1.default.find({ studentId: { $in: studentIds } }).lean(),
@@ -2114,7 +2111,14 @@ const getInstitutionDrilldown = async (req, res) => {
             CoCurricularActivity_1.default.find({ studentId: { $in: studentIds } }).lean(),
             PhysicalFitnessActivity_1.default.find({ studentId: { $in: studentIds } }).lean(),
             LeadershipActivity_1.default.find({ studentId: { $in: studentIds } }).lean(),
+            CodingChallengeScore_1.default.find({ studentId: { $in: studentIds } }).lean(),
         ]);
+        const starCodersSet = new Set();
+        codingScores.forEach((c) => {
+            if ((c.score || 0) >= 8) {
+                starCodersSet.add(c.studentId.toString());
+            }
+        });
         // Build index maps
         const academicsMap = new Map();
         academics.forEach(ac => {
@@ -2279,7 +2283,7 @@ const getInstitutionDrilldown = async (req, res) => {
                     selectedOffers++;
                 }
             }
-            const isEligible = cgpa >= 7.0 && activeBacklogs === 0 && attendancePct >= 75;
+            const isEligible = (student.overallScore || 0) >= 40;
             return {
                 value: {
                     cgpa,
@@ -2428,8 +2432,10 @@ const getInstitutionDrilldown = async (req, res) => {
                     codingPlatformsList.push('HackerRank');
                 if (profile?.profiles?.github)
                     codingPlatformsList.push('GitHub');
-                const isStarCoder = codingPlatformsList.length > 0 || (value.overallScore >= 70);
-                if (targetRange === 'Star Coders' || targetRange.includes('Uploaded'))
+                const isStarCoder = starCodersSet.has(sId);
+                if (targetRange === 'Star Coders')
+                    return isStarCoder;
+                if (targetRange.includes('Uploaded'))
                     return isStarCoder || codingPlatformsList.length > 0;
                 if (targetRange.includes('Not Uploaded') || targetRange === 'None')
                     return !isStarCoder && codingPlatformsList.length === 0;
@@ -2589,7 +2595,7 @@ const getInstitutionDrilldown = async (req, res) => {
                     if (metricStr === 'backlogs')
                         return value.activeBacklogs > 0;
                     if (metricStr === 'placementReady')
-                        return value.isEligible || value.overallScore >= 70;
+                        return value.overallScore >= 40;
                     return true;
                 });
             }
@@ -2613,6 +2619,21 @@ const getInstitutionDrilldown = async (req, res) => {
                 const { value } = getStudentMetricValue(s);
                 const sIdStr = s._id.toString();
                 const isApproved = (item) => ['APPROVED', 'VERIFIED'].includes(String(item?.status || '').toUpperCase());
+                const studentAc = academicsMap.get(sIdStr) || [];
+                const backlogSubjects = [];
+                studentAc.forEach(ac => {
+                    (ac.subjects || []).forEach((sub) => {
+                        const g = String(sub.grade || '').toUpperCase();
+                        if (['F', 'R', 'I', 'FAIL'].includes(g) || g.startsWith('F') || g.startsWith('R') || g.startsWith('I')) {
+                            backlogSubjects.push({
+                                code: sub.code || 'N/A',
+                                name: sub.name || 'Subject',
+                                grade: g,
+                                semester: ac.semester
+                            });
+                        }
+                    });
+                });
                 return {
                     _id: s._id,
                     rollNumber: s.rollNumber,
@@ -2624,6 +2645,7 @@ const getInstitutionDrilldown = async (req, res) => {
                     cgpa: value.cgpa,
                     attendancePct: value.attendancePct,
                     activeBacklogs: value.activeBacklogs,
+                    backlogSubjects,
                     isEligible: value.isEligible,
                     isPlaced: value.isPlaced,
                     placedCompany: value.placedCompany,
@@ -2681,6 +2703,21 @@ const getInstitutionDrilldown = async (req, res) => {
             const { value } = getStudentMetricValue(s);
             const sIdStr = s._id.toString();
             const isApproved = (item) => ['APPROVED', 'VERIFIED'].includes(String(item?.status || '').toUpperCase());
+            const studentAc = academicsMap.get(sIdStr) || [];
+            const backlogSubjects = [];
+            studentAc.forEach(ac => {
+                (ac.subjects || []).forEach((sub) => {
+                    const g = String(sub.grade || '').toUpperCase();
+                    if (['F', 'R', 'I', 'FAIL'].includes(g) || g.startsWith('F') || g.startsWith('R') || g.startsWith('I')) {
+                        backlogSubjects.push({
+                            code: sub.code || 'N/A',
+                            name: sub.name || 'Subject',
+                            grade: g,
+                            semester: ac.semester
+                        });
+                    }
+                });
+            });
             return {
                 _id: s._id,
                 rollNumber: s.rollNumber,
@@ -2690,6 +2727,7 @@ const getInstitutionDrilldown = async (req, res) => {
                 cgpa: value.cgpa,
                 attendancePct: value.attendancePct,
                 activeBacklogs: value.activeBacklogs,
+                backlogSubjects,
                 isEligible: value.isEligible,
                 isPlaced: value.isPlaced,
                 placedCompany: value.placedCompany,
