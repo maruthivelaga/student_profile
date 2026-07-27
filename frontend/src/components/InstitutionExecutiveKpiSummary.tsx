@@ -495,6 +495,13 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     }
   }, [studentSearch, placementStatus, backlogsOnly, sortBy, sortOrder, pageSize]);
 
+  // Separate effect for page changes to avoid resetting to page 1 on page change
+  useEffect(() => {
+    if (isOpen && step === 'students') {
+      void fetchStudents(page);
+    }
+  }, [page]);
+
   const summaryCards: Array<{ key: KpiKey; value: number }> = useMemo(() => {
     if (!summary) return [];
     return [
@@ -1096,15 +1103,29 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                     </div>
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-[10px] font-semibold text-slate-500">
                       <div>
-                        Showing {students.length} of {totalStudents} students
+                        Showing {students.length} of {totalStudents} students (Page {page} of {Math.max(1, Math.ceil(totalStudents / pageSize))})
                       </div>
                       <div className="flex items-center gap-2">
-                        <button disabled={page <= 1 || studentLoading} onClick={() => setPage((current) => Math.max(1, current - 1))} className="rounded-lg border border-slate-200 bg-white px-3 py-2 disabled:opacity-40">
-                          Previous
+                        <button
+                          disabled={page <= 1 || studentLoading}
+                          onClick={() => {
+                            const newPage = Math.max(1, page - 1);
+                            setPage(newPage);
+                          }}
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 disabled:opacity-40 hover:bg-slate-50 font-semibold transition-colors"
+                        >
+                          ← Previous
                         </button>
-                        <span>Page {page}</span>
-                        <button disabled={page * pageSize >= totalStudents || studentLoading} onClick={() => setPage((current) => current + 1)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 disabled:opacity-40">
-                          Next
+                        <span className="px-2 py-1 bg-primary/10 text-primary font-black rounded-lg text-[11px]">Page {page}</span>
+                        <button
+                          disabled={page * pageSize >= totalStudents || studentLoading}
+                          onClick={() => {
+                            const newPage = page + 1;
+                            setPage(newPage);
+                          }}
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 disabled:opacity-40 hover:bg-slate-50 font-semibold transition-colors"
+                        >
+                          Next →
                         </button>
                       </div>
                     </div>

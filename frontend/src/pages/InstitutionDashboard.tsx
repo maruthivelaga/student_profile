@@ -34,7 +34,10 @@ import {
   Search,
   Download,
   ArrowUpDown,
-  AlertTriangle
+  AlertTriangle,
+  X,
+  ExternalLink,
+  FileText
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { apiFetch, getCachedData } from '../utils/api';
@@ -201,6 +204,7 @@ export const InstitutionDashboard: React.FC = () => {
 
   // Student detail modal state
   const [activeStudent, setActiveStudent] = useState<any | null>(null);
+  const [docPreview, setDocPreview] = useState<{ url: string; title: string } | null>(null);
 
   // Admin user creation state
   const [showCreateUser, setShowCreateUser] = useState(false);
@@ -1403,42 +1407,188 @@ export const InstitutionDashboard: React.FC = () => {
       {/* Student Details overlay Modal drawer */}
       {activeStudent && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white p-6 md:p-8 rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto space-y-6 relative border border-slate-100 shadow-xl">
-            <button
-              onClick={() => setActiveStudent(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-650 transition-all text-xs font-bold"
-            >
-              Close
-            </button>
-            <div className="flex items-center gap-4 border-b border-slate-200 pb-4">
-              <div className="h-12 w-12 bg-primary/10 text-primary font-bold rounded-xl border border-primary/20 flex items-center justify-center text-xl">
-                {activeStudent.name.charAt(0)}
+          <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto relative border border-slate-100 shadow-xl flex flex-col">
+            {/* Header */}
+            <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
+              <div className="flex items-center gap-4">
+                <div className="h-12 w-12 bg-primary/10 text-primary font-bold rounded-xl border border-primary/20 flex items-center justify-center text-xl shrink-0">
+                  {(activeStudent.name || 'S').charAt(0)}
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-800">{activeStudent.name}</h3>
+                  <span className="text-[10px] text-slate-400">
+                    Roll No: {activeStudent.rollNumber} | {activeStudent.department || 'N/A'} | Year {activeStudent.year || 'N/A'}
+                  </span>
+                </div>
               </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-800">{activeStudent.name}</h3>
-                <span className="text-[10px] text-slate-400">Roll No: {activeStudent.rollNumber} | Year: {activeStudent.year || 'N/A'}</span>
-              </div>
+              <button
+                onClick={() => setActiveStudent(null)}
+                className="h-8 w-8 flex items-center justify-center rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-all"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-slate-600">
-              <div className="space-y-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Academic Overview</span>
-                <p>Cumulative GPA: <span className="font-semibold text-slate-800">{activeStudent.cgpa}</span></p>
-                <p>Attendance Rate: <span className="font-semibold text-slate-800">{activeStudent.attendancePct}%</span></p>
-                <p>Active Backlogs: <span className="font-semibold text-slate-800">{activeStudent.activeBacklogs}</span></p>
+            <div className="p-6 space-y-6">
+              {/* Academic & Placement */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-600">
+                <div className="rounded-xl bg-slate-50 border border-slate-100 p-4 space-y-2">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Academic Overview</span>
+                  <p>Cumulative GPA: <span className="font-semibold text-slate-800">{activeStudent.cgpa}</span></p>
+                  <p>Attendance Rate: <span className="font-semibold text-slate-800">{activeStudent.attendancePct}%</span></p>
+                  <p>Active Backlogs: <span className="font-semibold text-slate-800">{activeStudent.activeBacklogs}</span></p>
+                  <p>Placement Score: <span className="font-semibold text-slate-800">{activeStudent.overallScore || 0}%</span></p>
+                </div>
+                <div className="rounded-xl bg-slate-50 border border-slate-100 p-4 space-y-2">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Placement Overview</span>
+                  <p>Status: <span className="font-semibold text-slate-800">{activeStudent.isPlaced ? 'Placed' : 'Not Placed'}</span></p>
+                  {activeStudent.isPlaced && (
+                    <>
+                      <p>Company: <span className="font-semibold text-slate-800">{activeStudent.placedCompany}</span></p>
+                      <p>Package: <span className="font-semibold text-slate-800">{activeStudent.salaryPackage} LPA</span></p>
+                    </>
+                  )}
+                  <p>Email: <span className="font-semibold text-slate-800 break-all">{activeStudent.email || 'N/A'}</span></p>
+                  <p>Section: <span className="font-semibold text-slate-800">{activeStudent.section || 'N/A'}</span></p>
+                </div>
               </div>
 
-              <div className="space-y-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Placement Overview</span>
-                <p>Status: <span className="font-semibold text-slate-800">{activeStudent.isPlaced ? 'Placed' : 'Not Placed'}</span></p>
-                {activeStudent.isPlaced && (
-                  <>
-                    <p>Company: <span className="font-semibold text-slate-800">{activeStudent.placedCompany}</span></p>
-                    <p>Package: <span className="font-semibold text-slate-800">{activeStudent.salaryPackage} LPA</span></p>
-                  </>
-                )}
-                <p>Skills Profiled: <span className="font-semibold text-slate-800">{activeStudent.skillsCount || 0} skills</span></p>
+              {/* Certifications */}
+              {(activeStudent.certifications && activeStudent.certifications.length > 0) && (
+                <div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
+                    <Award className="h-3.5 w-3.5 text-indigo-500" />
+                    Certifications ({activeStudent.certifications.length})
+                  </div>
+                  <div className="space-y-2">
+                    {activeStudent.certifications.map((cert: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-2.5">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold text-slate-900 truncate">{cert.certificateName || cert.title || 'Certificate'}</div>
+                          <div className="text-[10px] text-slate-500">{cert.provider || cert.issuer || ''}{cert.certificateCategory ? ` • ${cert.certificateCategory}` : ''}</div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {(cert.certificateUrl || cert.fileUrl || cert.proofDocument) ? (
+                            <button
+                              onClick={() => setDocPreview({ url: cert.certificateUrl || cert.fileUrl || cert.proofDocument, title: cert.certificateName || cert.title || 'Certificate' })}
+                              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-700 transition-colors"
+                            >
+                              <Eye className="h-3 w-3" /> Preview
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 italic">No File</span>
+                          )}
+                          <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${
+                            cert.status === 'VERIFIED' || cert.status === 'APPROVED' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' :
+                            cert.status === 'REJECTED' ? 'bg-rose-50 border-rose-200 text-rose-700' :
+                            'bg-amber-50 border-amber-200 text-amber-700'
+                          }`}>{cert.status || 'PENDING'}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Achievements */}
+              {(activeStudent.achievements && activeStudent.achievements.length > 0) && (
+                <div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
+                    <Star className="h-3.5 w-3.5 text-amber-500" />
+                    Achievements ({activeStudent.achievements.length})
+                  </div>
+                  <div className="space-y-2">
+                    {activeStudent.achievements.map((ach: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-amber-100 bg-amber-50/60 px-4 py-2.5">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold text-slate-900 truncate">{ach.title || 'Achievement'}</div>
+                          <div className="text-[10px] text-slate-500">{ach.type || ''}{ach.issuer || ach.organizationName ? ` • ${ach.issuer || ach.organizationName}` : ''}</div>
+                        </div>
+                        {(ach.certificateUrl || ach.fileUrl || ach.proofDocument || ach.appointmentLetter) && (
+                          <button
+                            onClick={() => setDocPreview({ url: ach.certificateUrl || ach.fileUrl || ach.proofDocument || ach.appointmentLetter, title: ach.title || 'Achievement' })}
+                            className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-amber-700 transition-colors shrink-0"
+                          >
+                            <Eye className="h-3 w-3" /> Preview
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Projects */}
+              {(activeStudent.projects && activeStudent.projects.length > 0) && (
+                <div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
+                    <FolderClosed className="h-3.5 w-3.5 text-blue-500" />
+                    Projects ({activeStudent.projects.length})
+                  </div>
+                  <div className="space-y-2">
+                    {activeStudent.projects.map((proj: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-2.5">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold text-slate-900 truncate">{proj.title || 'Project'}</div>
+                          <div className="text-[10px] text-slate-500">{proj.type || proj.projectType || ''}{proj.description ? ` • ${proj.description.substring(0, 60)}` : ''}</div>
+                        </div>
+                        {(proj.fileUrl || proj.reportUrl || proj.proofDocument) && (
+                          <button
+                            onClick={() => setDocPreview({ url: proj.fileUrl || proj.reportUrl || proj.proofDocument, title: proj.title || 'Project' })}
+                            className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-blue-700 transition-colors shrink-0"
+                          >
+                            <Eye className="h-3 w-3" /> Preview
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Empty state for no records */}
+              {(!activeStudent.certifications?.length && !activeStudent.achievements?.length && !activeStudent.projects?.length) && (
+                <div className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400 italic">
+                  No certifications, achievements or projects found for this student in the current view.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Document Preview Lightbox */}
+      {docPreview && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/80 p-4 backdrop-blur-sm">
+          <div className="relative flex h-[88vh] w-full max-w-4xl flex-col rounded-2xl bg-white shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 bg-slate-900 text-white">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-indigo-400" />
+                <h3 className="text-sm font-bold truncate max-w-md">{docPreview.title}</h3>
               </div>
+              <div className="flex items-center gap-3">
+                <a
+                  href={docPreview.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" /> Open Full Screen
+                </a>
+                <button
+                  onClick={() => setDocPreview(null)}
+                  className="rounded-xl bg-slate-800 p-2 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-slate-100 p-3 overflow-hidden flex items-center justify-center">
+              {docPreview.url.match(/\.(jpg|jpeg|png|webp|gif)$/i) ? (
+                <img src={docPreview.url} alt={docPreview.title} className="max-h-full max-w-full object-contain rounded-xl shadow-md" />
+              ) : (
+                <iframe src={docPreview.url} title={docPreview.title} className="h-full w-full rounded-xl border border-slate-200 bg-white" />
+              )}
             </div>
           </div>
         </div>
