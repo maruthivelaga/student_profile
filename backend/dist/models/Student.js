@@ -47,6 +47,11 @@ const studentSchema = new mongoose_1.Schema({
         type: String,
         default: '',
     },
+    counselorEmpCode: {
+        type: String,
+        default: '',
+        trim: true,
+    },
     intermediatePercentage: {
         type: Number,
         default: 0,

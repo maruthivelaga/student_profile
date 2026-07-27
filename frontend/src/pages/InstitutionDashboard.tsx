@@ -1546,10 +1546,94 @@ export const InstitutionDashboard: React.FC = () => {
                 </div>
               )}
 
+              {/* Extra-Curriculars */}
+              {(activeStudent.extraCurriculars && activeStudent.extraCurriculars.length > 0) && (
+                <div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
+                    <Star className="h-3.5 w-3.5 text-pink-500" />
+                    Extra-Curricular Activities ({activeStudent.extraCurriculars.length})
+                  </div>
+                  <div className="space-y-2">
+                    {activeStudent.extraCurriculars.map((item: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-pink-100 bg-pink-50/60 px-4 py-2.5">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold text-slate-900 truncate">{item.activityName || item.title || 'Extra-Curricular'}</div>
+                          <div className="text-[10px] text-slate-500">{item.category || item.level || ''}{item.organizationName ? ` • ${item.organizationName}` : ''}</div>
+                        </div>
+                        {(item.proofDocument || item.certificateUrl || item.fileUrl) && (
+                          <button
+                            onClick={() => setDocPreview({ url: item.proofDocument || item.certificateUrl || item.fileUrl, title: item.activityName || item.title || 'Proof Document' })}
+                            className="inline-flex items-center gap-1 rounded-lg bg-pink-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-pink-700 transition-colors shrink-0"
+                          >
+                            <Eye className="h-3 w-3" /> Preview
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Co-Curriculars */}
+              {(activeStudent.coCurriculars && activeStudent.coCurriculars.length > 0) && (
+                <div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
+                    <Activity className="h-3.5 w-3.5 text-teal-500" />
+                    Co-Curricular Activities ({activeStudent.coCurriculars.length})
+                  </div>
+                  <div className="space-y-2">
+                    {activeStudent.coCurriculars.map((item: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-teal-100 bg-teal-50/60 px-4 py-2.5">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold text-slate-900 truncate">{item.activityName || item.title || 'Co-Curricular'}</div>
+                          <div className="text-[10px] text-slate-500">{item.category || item.level || ''}{item.organizationName ? ` • ${item.organizationName}` : ''}</div>
+                        </div>
+                        {(item.proofDocument || item.certificateUrl || item.fileUrl) && (
+                          <button
+                            onClick={() => setDocPreview({ url: item.proofDocument || item.certificateUrl || item.fileUrl, title: item.activityName || item.title || 'Proof Document' })}
+                            className="inline-flex items-center gap-1 rounded-lg bg-teal-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-teal-700 transition-colors shrink-0"
+                          >
+                            <Eye className="h-3 w-3" /> Preview
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Sports & Fitness */}
+              {(activeStudent.sportsActivities && activeStudent.sportsActivities.length > 0) && (
+                <div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
+                    <Star className="h-3.5 w-3.5 text-purple-500" />
+                    Sports & Fitness ({activeStudent.sportsActivities.length})
+                  </div>
+                  <div className="space-y-2">
+                    {activeStudent.sportsActivities.map((item: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-purple-100 bg-purple-50/60 px-4 py-2.5">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold text-slate-900 truncate">{item.activityName || item.title || 'Sports Activity'}</div>
+                          <div className="text-[10px] text-slate-500">{item.level || item.category || ''}</div>
+                        </div>
+                        {(item.proofDocument || item.certificateUrl || item.fileUrl) && (
+                          <button
+                            onClick={() => setDocPreview({ url: item.proofDocument || item.certificateUrl || item.fileUrl, title: item.activityName || item.title || 'Proof Document' })}
+                            className="inline-flex items-center gap-1 rounded-lg bg-purple-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-purple-700 transition-colors shrink-0"
+                          >
+                            <Eye className="h-3 w-3" /> Preview
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Empty state for no records */}
-              {(!activeStudent.certifications?.length && !activeStudent.achievements?.length && !activeStudent.projects?.length) && (
+              {(!activeStudent.certifications?.length && !activeStudent.achievements?.length && !activeStudent.projects?.length && !activeStudent.extraCurriculars?.length && !activeStudent.coCurriculars?.length && !activeStudent.sportsActivities?.length) && (
                 <div className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400 italic">
-                  No certifications, achievements or projects found for this student in the current view.
+                  No certifications, achievements, projects or activities found for this student in the current view.
                 </div>
               )}
             </div>

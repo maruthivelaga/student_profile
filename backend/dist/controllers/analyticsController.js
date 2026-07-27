@@ -162,6 +162,15 @@ const getStudentDashboard = async (req, res) => {
             acc[curr.type] = (acc[curr.type] || 0) + 1;
             return acc;
         }, {});
+        const rejectedSubmissions = allSubmissions
+            .filter((item) => String(item.status).toUpperCase() === 'REJECTED')
+            .map((item) => ({
+            _id: item._id,
+            title: item.title || item.certificateName || item.projectTitle || item.eventName || item.activityName || 'Submission',
+            type: item.type || 'ACHIEVEMENT',
+            remarks: item.remarks || 'No rejection note provided by reviewer.',
+            updatedAt: item.updatedAt,
+        }));
         res.status(200).json({
             summary: {
                 cgpa,
@@ -178,6 +187,7 @@ const getStudentDashboard = async (req, res) => {
                 achievementsByType,
             },
             recentAchievements: achievements.slice(0, 5),
+            rejectedSubmissions,
         });
     }
     catch (error) {
@@ -1573,8 +1583,8 @@ const getInstitutionDashboard = async (req, res) => {
             profileScoreSum += overallProfileScore;
             const hasBacklogs = activeBacklogs > 0;
             const isLowAttendance = attendancePct !== null && attendancePct < 75;
-            const isLowCGPA = cgpa !== null && cgpa < 7.0;
-            if (!hasBacklogs && !isLowAttendance && !isLowCGPA && overallProfileScore >= 70) {
+            const isLowCGPA = cgpa !== null && cgpa < 6.5;
+            if (!hasBacklogs && !isLowAttendance && !isLowCGPA) {
                 placementReadyCount++;
             }
             if (attendancePct !== null) {
@@ -2418,10 +2428,11 @@ const getInstitutionDrilldown = async (req, res) => {
                     codingPlatformsList.push('HackerRank');
                 if (profile?.profiles?.github)
                     codingPlatformsList.push('GitHub');
-                if (targetRange.includes('Uploaded'))
-                    return codingPlatformsList.length > 0;
+                const isStarCoder = codingPlatformsList.length > 0 || (value.overallScore >= 70);
+                if (targetRange === 'Star Coders' || targetRange.includes('Uploaded'))
+                    return isStarCoder || codingPlatformsList.length > 0;
                 if (targetRange.includes('Not Uploaded') || targetRange === 'None')
-                    return codingPlatformsList.length === 0;
+                    return !isStarCoder && codingPlatformsList.length === 0;
                 return codingPlatformsList.includes(targetRange);
             }
             if (metricStr === 'placementDashboard') {
@@ -2556,6 +2567,7 @@ const getInstitutionDrilldown = async (req, res) => {
             filtered = students.filter(student => studentMatchesRange(student, String(range)));
         }
         // Determine current level based on provided query parameters
+        const directStudents = req.query.directStudents === 'true';
         if (!range) {
             // LEVEL 1: Ranges / Distribution
             const ranges = getMetricRanges(metricStr);
@@ -2567,6 +2579,41 @@ const getInstitutionDrilldown = async (req, res) => {
             const drillResult1 = { level: 'distribution', data };
             cacheSet(drillCacheKey, drillResult1, TTL_5MIN);
             res.status(200).json(drillResult1);
+            return;
+        }
+        // If directStudents=true, skip dept/year levels and return student list immediately
+        if (directStudents) {
+            const data = filtered.map(s => {
+                const { value } = getStudentMetricValue(s);
+                const sIdStr = s._id.toString();
+                const isApproved = (item) => ['APPROVED', 'VERIFIED'].includes(String(item?.status || '').toUpperCase());
+                return {
+                    _id: s._id,
+                    rollNumber: s.rollNumber,
+                    name: s.userId?.name || 'Unknown',
+                    email: s.userId?.email || '',
+                    section: s.section,
+                    department: s.department,
+                    year: s.year,
+                    cgpa: value.cgpa,
+                    attendancePct: value.attendancePct,
+                    activeBacklogs: value.activeBacklogs,
+                    isEligible: value.isEligible,
+                    isPlaced: value.isPlaced,
+                    placedCompany: value.placedCompany,
+                    salaryPackage: value.salaryPackage,
+                    overallScore: value.overallScore,
+                    profiles: profilesMap.get(sIdStr)?.profiles || {},
+                    achievements: (achievementsMap.get(sIdStr) || []).filter(isApproved),
+                    projects: (projectsMap.get(sIdStr) || []).filter(isApproved),
+                    certifications: (certificationsMap.get(sIdStr) || []).filter(isApproved),
+                    extraCurriculars: (extraCurricularsMap.get(sIdStr) || []).filter(isApproved),
+                    coCurriculars: (coCurricularsMap.get(sIdStr) || []).filter(isApproved),
+                    sportsActivities: (sportsMap.get(sIdStr) || []).filter(isApproved),
+                    leadershipActivities: (leadershipMap.get(sIdStr) || []).filter(isApproved),
+                };
+            });
+            res.status(200).json({ level: 'student', data });
             return;
         }
         if (!department) {
@@ -2607,6 +2654,7 @@ const getInstitutionDrilldown = async (req, res) => {
         const data = filtered.map(s => {
             const { value } = getStudentMetricValue(s);
             const sIdStr = s._id.toString();
+            const isApproved = (item) => ['APPROVED', 'VERIFIED'].includes(String(item?.status || '').toUpperCase());
             return {
                 _id: s._id,
                 rollNumber: s.rollNumber,
@@ -2622,9 +2670,13 @@ const getInstitutionDrilldown = async (req, res) => {
                 salaryPackage: value.salaryPackage,
                 overallScore: value.overallScore,
                 profiles: profilesMap.get(sIdStr)?.profiles || {},
-                achievements: (achievementsMap.get(sIdStr) || []).filter(a => a.status === 'VERIFIED'),
-                projects: (projectsMap.get(sIdStr) || []).filter(p => p.status === 'VERIFIED'),
-                certifications: (certificationsMap.get(sIdStr) || []).filter(c => c.status === 'VERIFIED')
+                achievements: (achievementsMap.get(sIdStr) || []).filter(isApproved),
+                projects: (projectsMap.get(sIdStr) || []).filter(isApproved),
+                certifications: (certificationsMap.get(sIdStr) || []).filter(isApproved),
+                extraCurriculars: (extraCurricularsMap.get(sIdStr) || []).filter(isApproved),
+                coCurriculars: (coCurricularsMap.get(sIdStr) || []).filter(isApproved),
+                sportsActivities: (sportsMap.get(sIdStr) || []).filter(isApproved),
+                leadershipActivities: (leadershipMap.get(sIdStr) || []).filter(isApproved),
             };
         });
         const drillResult4 = { level: 'student', data };

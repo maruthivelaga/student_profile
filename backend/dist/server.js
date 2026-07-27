@@ -28,6 +28,7 @@ const coCurricularRoutes_1 = __importDefault(require("./routes/coCurricularRoute
 const extraCurricularRoutes_1 = __importDefault(require("./routes/extraCurricularRoutes"));
 const physicalFitnessRoutes_1 = __importDefault(require("./routes/physicalFitnessRoutes"));
 const facultyRoutes_1 = __importDefault(require("./routes/facultyRoutes"));
+const counsellorRoutes_1 = __importDefault(require("./routes/counsellorRoutes"));
 const rateLimiter_1 = require("./middleware/rateLimiter");
 // Load environment variables using absolute path
 dotenv_1.default.config({ path: path_1.default.join(__dirname, '../.env') });
@@ -95,6 +96,7 @@ app.use('/mad/co-curricular', coCurricularRoutes_1.default);
 app.use('/mad/extra-curricular', extraCurricularRoutes_1.default);
 app.use('/mad/physical-fitness', physicalFitnessRoutes_1.default);
 app.use('/mad/faculty', facultyRoutes_1.default);
+app.use('/mad/counsellor', counsellorRoutes_1.default);
 // Health check endpoint
 app.get('/health', (req, res) => {
     res.status(200).json({ status: 'OK', message: 'VFSTR AEPS SYSTEM API is operational.' });
