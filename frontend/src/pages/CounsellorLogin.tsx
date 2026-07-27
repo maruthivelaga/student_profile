@@ -84,7 +84,7 @@ export const CounsellorLogin: React.FC = () => {
                 type="text"
                 value={empCode}
                 onChange={(e) => setEmpCode(e.target.value)}
-                placeholder="e.g. 2433"
+                placeholder="e.g. 1234"
                 className="w-full pl-10 pr-4 py-2.5 bg-slate-900/60 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-mono"
                 required
               />
@@ -101,7 +101,7 @@ export const CounsellorLogin: React.FC = () => {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="e.g. 8439243408"
+                placeholder="e.g. 9876543210"
                 className="w-full pl-10 pr-4 py-2.5 bg-slate-900/60 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-mono"
                 required
               />
