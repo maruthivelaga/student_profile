@@ -27,6 +27,8 @@ interface AchievementItem {
   issuer?: string;
   description?: string;
   date?: string;
+  issueDate?: string;
+  submittedAt?: string;
   fileUrl?: string;
   isProofMissing?: boolean;
   status: 'VERIFIED' | 'APPROVED' | 'PENDING' | 'REJECTED' | string;
@@ -336,8 +338,17 @@ export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose })
                     </div>
 
                     <div className="pt-3 border-t border-slate-100 space-y-2">
-                      <div className="flex items-center justify-between text-[10px] font-medium text-slate-400">
-                        <span>Submitted: {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}</span>
+                      <div className="flex items-center justify-between text-[10px] font-medium text-slate-500 gap-2 flex-wrap">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span>
+                            <strong className="text-slate-700 font-semibold">Submitted:</strong> {item.submittedAt ? new Date(item.submittedAt).toLocaleDateString() : (item.date ? new Date(item.date).toLocaleDateString() : 'N/A')}
+                          </span>
+                          {item.issueDate && (
+                            <span className="text-slate-400 border-l border-slate-200 pl-2">
+                              <strong className="text-slate-700 font-semibold">Issued / Event:</strong> {new Date(item.issueDate).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
                         {item.isProofMissing ? (
                           <span className="inline-flex items-center gap-1 text-amber-700 font-extrabold bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
                             ⚠️ Proof File Missing
