@@ -99,7 +99,14 @@ jobs:
           cd backend
           npx ts-node src/utils/import-counsellors.ts || true
 
-      # ── 9. Restart backend service with PM2 ───────────────────────────────────
+      # ── 9. Update Admin Password ─────────────────────────────────────────────
+      - name: Update Admin Password
+        run: |
+          echo "=== Updating Admin Password ==="
+          cd backend
+          node update-admin-password.js || true
+
+      # ── 10. Restart backend service with PM2 ───────────────────────────────────
       - name: Restart Backend PM2 Service
         run: |
           APP_NAME="${{ secrets.PM2_APP_NAME }}"

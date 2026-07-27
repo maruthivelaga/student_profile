@@ -1,0 +1,54 @@
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+const dns = require('dns');
+require('dotenv').config();
+
+// Override DNS servers with public DNS to avoid queryTxt lookup timeouts
+dns.setServers(['8.8.8.8', '1.1.1.1']);
+
+const MONGO_URI = process.env.MONGO_URI || 'mongodb+srv://231fa04864:Maruthi%4021@cluster0.i4pxc52.mongodb.net/edupulse?retryWrites=true&w=majority&appName=Cluster0';
+const NEW_PASSWORD = 'cse@vfstr';
+
+async function updateAdminPassword() {
+  try {
+    console.log('Connecting to MongoDB...');
+    await mongoose.connect(MONGO_URI);
+    console.log('Connected to MongoDB successfully.');
+
+    const db = mongoose.connection.db;
+    const usersCol = db.collection('users');
+
+    // Hash the new password with bcrypt salt factor 10
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(NEW_PASSWORD, salt);
+
+    // Target roles: ADMIN
+    const filter = {
+      role: 'ADMIN'
+    };
+
+    const targetUsers = await usersCol.find(filter).toArray();
+    console.log(`Found ${targetUsers.length} ADMIN user(s).`);
+
+    if (targetUsers.length === 0) {
+      console.log('No ADMIN users found.');
+    } else {
+      for (const u of targetUsers) {
+        console.log(`- Updating Admin User: ${u.email} (Name: ${u.name}, Role: ${u.role})`);
+      }
+
+      const result = await usersCol.updateMany(filter, {
+        $set: { password: hashedPassword }
+      });
+
+      console.log(`\nSuccessfully updated ${result.modifiedCount} admin password(s) to "${NEW_PASSWORD}".`);
+    }
+  } catch (error) {
+    console.error('Error updating admin password:', error);
+  } finally {
+    await mongoose.disconnect();
+    console.log('Disconnected from MongoDB.');
+  }
+}
+
+updateAdminPassword();
