@@ -207,28 +207,37 @@ export async function importCseBacklogs() {
         maxMarks: number;
       }> = [];
 
+      const seenSubjects = new Set<string>();
       rSubjects.forEach((code) => {
-        subjectsList.push({
-          code,
-          name: COURSE_NAME_MAP[code] || code,
-          grade: 'R',
-          internalMarks: 0,
-          externalMarks: 0,
-          totalMarks: 0,
-          maxMarks: 100,
-        });
+        const key = `${code}_R`;
+        if (!seenSubjects.has(key)) {
+          seenSubjects.add(key);
+          subjectsList.push({
+            code,
+            name: COURSE_NAME_MAP[code] || code,
+            grade: 'R',
+            internalMarks: 0,
+            externalMarks: 0,
+            totalMarks: 0,
+            maxMarks: 100,
+          });
+        }
       });
 
       iSubjects.forEach((code) => {
-        subjectsList.push({
-          code,
-          name: COURSE_NAME_MAP[code] || code,
-          grade: 'I',
-          internalMarks: 0,
-          externalMarks: 0,
-          totalMarks: 0,
-          maxMarks: 100,
-        });
+        const key = `${code}_I`;
+        if (!seenSubjects.has(key)) {
+          seenSubjects.add(key);
+          subjectsList.push({
+            code,
+            name: COURSE_NAME_MAP[code] || code,
+            grade: 'I',
+            internalMarks: 0,
+            externalMarks: 0,
+            totalMarks: 0,
+            maxMarks: 100,
+          });
+        }
       });
 
       let student = await Student.findOne({ rollNumber }).exec();
@@ -242,22 +251,37 @@ export async function importCseBacklogs() {
       }
 
       const sem = year * 2;
-      let academic = await Academic.findOne({ studentId: student._id, semester: sem }).exec();
-      if (!academic) {
-        academic = await Academic.findOne({ studentId: student._id }).sort({ semester: -1 }).exec();
-      }
+      const allAcademics = await Academic.find({ studentId: student._id }).exec();
 
-      if (academic) {
-        const updateData: any = {
-          activeBacklogs: totalBacklogs,
-          rGradeCount,
-          iGradeCount,
-          subjects: subjectsList,
-        };
-        if (cgpa !== undefined && cgpa > 0) {
-          updateData.sgpa = cgpa;
+      if (allAcademics.length > 0) {
+        let masterRecordFound = false;
+        for (const acItem of allAcademics) {
+          const ac = acItem as any;
+          if (ac.semester === sem || (!masterRecordFound && ac.semester === Math.max(...allAcademics.map(a => (a as any).semester || 0)))) {
+            masterRecordFound = true;
+            await Academic.updateOne(
+              { _id: ac._id },
+              {
+                $set: {
+                  activeBacklogs: totalBacklogs,
+                  rGradeCount,
+                  iGradeCount,
+                  subjects: subjectsList,
+                  ...(cgpa !== undefined && cgpa > 0 ? { sgpa: cgpa } : {}),
+                },
+              }
+            );
+          } else {
+            const cleanSubjects = (ac.subjects || []).filter((sub: any) => {
+              const g = String(sub.grade || '').trim().toUpperCase();
+              return g !== 'F' && g !== 'R' && g !== 'I' && g !== 'FAIL';
+            });
+            await Academic.updateOne(
+              { _id: ac._id },
+              { $set: { activeBacklogs: 0, rGradeCount: 0, iGradeCount: 0, subjects: cleanSubjects } }
+            );
+          }
         }
-        await Academic.updateOne({ _id: academic._id }, { $set: updateData });
       } else {
         await Academic.create({
           studentId: student._id,

@@ -3115,7 +3115,7 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
     const crtScore = Number((avgBreakdown('crtAttendance') + avgBreakdown('crtPerformance') + avgBreakdown('placementPrep')).toFixed(2));
     const extraScore = Number((avgBreakdown('extracurricular') + avgBreakdown('cocurricular') + avgBreakdown('communication') + avgBreakdown('leadership') + avgBreakdown('sports')).toFixed(2));
 
-    const backlogSubjects: Array<{ code: string; name: string; grade: string; semester: number }> = [];
+    const backlogSubjectsMap = new Map<string, { code: string; name: string; grade: string; semester: number }>();
     const PASSING_GRADES = new Set(['O', 'A+', 'A', 'B+', 'B', 'C', 'P', 'PASS', 'PASSED', 'S', 'EX', 'COMPLETED']);
 
     academics.forEach((ac: any) => {
@@ -3124,28 +3124,21 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
           const g = String(sub.grade || '').trim().toUpperCase();
           const isFailed = !PASSING_GRADES.has(g) || g.includes('F') || g.includes('R') || g.includes('I') || g.includes('AB') || g.includes('FAIL');
           if (isFailed) {
-            backlogSubjects.push({
-              code: sub.code || 'N/A',
-              name: sub.name || sub.code || 'Subject',
-              grade: g || 'F',
-              semester: Number(ac.semester || 0),
-            });
+            const key = `${(sub.code || sub.name || '').trim()}_${g}`;
+            if (!backlogSubjectsMap.has(key)) {
+              backlogSubjectsMap.set(key, {
+                code: sub.code || 'N/A',
+                name: sub.name || sub.code || 'Subject',
+                grade: g || 'F',
+                semester: Number(ac.semester || 0),
+              });
+            }
           }
         });
       }
     });
 
-    if (activeBacklogs > backlogSubjects.length) {
-      const diff = activeBacklogs - backlogSubjects.length;
-      for (let i = 1; i <= diff; i++) {
-        backlogSubjects.push({
-          code: `BACKLOG-${i}`,
-          name: `Backlog Subject ${i}`,
-          grade: 'F',
-          semester: 0,
-        });
-      }
-    }
+    const backlogSubjects = Array.from(backlogSubjectsMap.values());
 
     return {
       id: student._id.toString(),
