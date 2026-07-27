@@ -11,7 +11,10 @@ import {
   ExternalLink,
   X,
   Clock,
-  MessageSquare
+  MessageSquare,
+  Download,
+  TrendingUp,
+  BarChart3
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 
@@ -74,7 +77,7 @@ export const CounsellorDashboard: React.FC = () => {
   const [actionMsg, setActionMsg] = useState('');
 
   // Student Profile Modal State
-  const [selectedStudent, setSelectedStudent] = useState<any | null>(null);
+  const [selectedStudent, setSelectedStudent] = useState<StudentSummary | null>(null);
 
   const loadDashboardData = async () => {
     setLoading(true);
@@ -98,6 +101,89 @@ export const CounsellorDashboard: React.FC = () => {
     localStorage.removeItem('user');
     localStorage.removeItem('counsellorInfo');
     navigate('/counsellor/login');
+  };
+
+  // Helper function to export array of objects to CSV file
+  const exportToCSV = (filename: string, rows: Record<string, any>[]) => {
+    if (!rows || !rows.length) return;
+    const keys = Object.keys(rows[0]);
+    const separator = ',';
+    const csvContent =
+      keys.join(separator) +
+      '\n' +
+      rows
+        .map((row) => {
+          return keys
+            .map((k) => {
+              let cell = row[k] === null || row[k] === undefined ? '' : row[k];
+              cell = cell.toString().replace(/"/g, '""');
+              if (cell.search(/("|,|\n)/g) >= 0) {
+                cell = `"${cell}"`;
+              }
+              return cell;
+            })
+            .join(separator);
+        })
+        .join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `${filename}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // CSV Export Handlers
+  const handleDownloadStudentsCSV = (filterType: 'ALL' | 'UPLOADED' | 'NO_UPLOADS') => {
+    if (!data || !data.students) return;
+
+    let targetList: StudentSummary[] = data.students;
+    if (filterType === 'UPLOADED') targetList = targetList.filter((s) => s.uploadStatus === 'UPLOADED');
+    if (filterType === 'NO_UPLOADS') targetList = targetList.filter((s) => s.uploadStatus === 'NO_UPLOADS');
+
+    const exportRows = targetList.map((s) => ({
+      'Roll Number': s.rollNumber,
+      'Student Name': s.name,
+      Department: s.department,
+      Branch: s.branch,
+      Section: s.section,
+      Year: s.year,
+      'Contact Number': s.contactNumber,
+      'CGPA': s.cgpa,
+      'Attendance %': `${s.attendancePct}%`,
+      'Upload Status': s.uploadStatus === 'UPLOADED' ? 'Uploaded Achievements' : 'No Uploads Yet',
+      'Total Uploaded Certificates': s.totalUploads,
+      'Verified Certificates': s.verifiedUploads,
+      'Pending Certificates': s.pendingUploads,
+      'Rejected Certificates': s.rejectedUploads,
+    }));
+
+    const nameMap = {
+      ALL: 'All_Allotted_Students',
+      UPLOADED: 'Students_With_Uploaded_Achievements',
+      NO_UPLOADS: 'Students_With_No_Uploads_Yet',
+    };
+
+    exportToCSV(`${counsellor?.empCode || 'Counsellor'}_${nameMap[filterType]}`, exportRows);
+  };
+
+  const handleDownloadHistoryCSV = () => {
+    if (!data || !data.historyQueue) return;
+
+    const exportRows = data.historyQueue.map((item: any) => ({
+      'Student Roll No': item.studentId?.rollNumber || '',
+      'Student Name': item.studentId?.userId?.name || '',
+      'Submission Title': item.title || item.certificateName || item.projectTitle || item.eventName || item.activityName || 'Submission',
+      Module: item._moduleType,
+      Status: item.status,
+      'Faculty Remarks': item.remarks || '',
+      'Proof Document Link': item.certificateFile || item.projectDocument || item.proofDocument || '',
+    }));
+
+    exportToCSV(`${counsellor?.empCode || 'Counsellor'}_Verification_History`, exportRows);
   };
 
   // Approval Handler
@@ -195,6 +281,15 @@ export const CounsellorDashboard: React.FC = () => {
     return true;
   });
 
+  // Analytics Computation
+  const highCgpaCount = students.filter((s: StudentSummary) => s.cgpa >= 8.0).length;
+  const goodCgpaCount = students.filter((s: StudentSummary) => s.cgpa >= 7.0 && s.cgpa < 8.0).length;
+  const avgCgpaCount = students.filter((s: StudentSummary) => s.cgpa >= 6.0 && s.cgpa < 7.0).length;
+  const lowCgpaCount = students.filter((s: StudentSummary) => s.cgpa < 6.0).length;
+
+  const lowAttCount = students.filter((s: StudentSummary) => s.attendancePct < 75).length;
+  const uploadPct = stats.totalAssigned > 0 ? Math.round((stats.uploadedCount / stats.totalAssigned) * 100) : 0;
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans pb-16">
       {/* Top Header */}
@@ -265,7 +360,7 @@ export const CounsellorDashboard: React.FC = () => {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex border-b border-slate-800 gap-2">
+        <div className="flex border-b border-slate-800 gap-2 flex-wrap">
           <button
             onClick={() => setActiveTab('tracker')}
             className={`pb-3 px-3 text-xs font-bold tracking-wide border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
@@ -290,6 +385,14 @@ export const CounsellorDashboard: React.FC = () => {
           >
             <CheckCircle2 className="h-4 w-4" /> Verification History ({historyQueue.length})
           </button>
+          <button
+            onClick={() => setActiveTab('analytics')}
+            className={`pb-3 px-3 text-xs font-bold tracking-wide border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === 'analytics' ? 'border-primary text-primary' : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <BarChart3 className="h-4 w-4 text-emerald-400" /> Batch Analytics & Insights
+          </button>
         </div>
 
         {/* Action Message Bar */}
@@ -303,8 +406,8 @@ export const CounsellorDashboard: React.FC = () => {
         {/* TAB 1: ALLOTTED STUDENTS TRACKER */}
         {activeTab === 'tracker' && (
           <div className="space-y-4 animate-fadeIn">
-            {/* Filter & Search Toolbar */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-900 p-3.5 rounded-xl border border-slate-800">
+            {/* Toolbar: Filter Buttons & CSV Export Buttons */}
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 bg-slate-900 p-3.5 rounded-xl border border-slate-800">
               <div className="flex gap-2 flex-wrap text-xs">
                 <button
                   onClick={() => setStatusFilter('ALL')}
@@ -340,15 +443,42 @@ export const CounsellorDashboard: React.FC = () => {
                 </button>
               </div>
 
-              <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by roll no or name..."
-                  className="w-full pl-9 pr-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-primary"
-                />
+              {/* CSV Downloads Bar */}
+              <div className="flex items-center gap-2 flex-wrap w-full lg:w-auto justify-end">
+                <div className="relative w-full sm:w-56">
+                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search roll no or name..."
+                    className="w-full pl-9 pr-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-primary"
+                  />
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => handleDownloadStudentsCSV('ALL')}
+                    title="Export All Students to CSV"
+                    className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold rounded-lg transition-all flex items-center gap-1 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5 text-primary" /> All CSV
+                  </button>
+                  <button
+                    onClick={() => handleDownloadStudentsCSV('UPLOADED')}
+                    title="Export Uploaded Students to CSV"
+                    className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold rounded-lg transition-all flex items-center gap-1 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" /> Uploaded CSV
+                  </button>
+                  <button
+                    onClick={() => handleDownloadStudentsCSV('NO_UPLOADS')}
+                    title="Export No-Uploads Students to CSV"
+                    className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 text-[11px] font-bold rounded-lg transition-all flex items-center gap-1 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" /> No-Uploads CSV
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -510,9 +640,18 @@ export const CounsellorDashboard: React.FC = () => {
         {activeTab === 'history' && (
           <div className="space-y-4 animate-fadeIn">
             <div className="bg-slate-900 p-5 rounded-xl border border-slate-800 space-y-4">
-              <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                <CheckCircle2 className="h-4.5 w-4.5 text-emerald-400" /> Verification History for Allotted Batch ({historyQueue.length})
-              </h3>
+              <div className="flex justify-between items-center flex-wrap gap-2">
+                <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                  <CheckCircle2 className="h-4.5 w-4.5 text-emerald-400" /> Verification History for Allotted Batch ({historyQueue.length})
+                </h3>
+
+                <button
+                  onClick={handleDownloadHistoryCSV}
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" /> Download History CSV
+                </button>
+              </div>
 
               <div className="overflow-x-auto">
                 {historyQueue.length === 0 ? (
@@ -525,6 +664,7 @@ export const CounsellorDashboard: React.FC = () => {
                       <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
                         <th className="py-2.5">Student</th>
                         <th className="py-2.5">Submission Details</th>
+                        <th className="py-2.5">Proof Document</th>
                         <th className="py-2.5">Status & Remarks</th>
                         <th className="py-2.5 text-right">Revoke / Change</th>
                       </tr>
@@ -532,6 +672,7 @@ export const CounsellorDashboard: React.FC = () => {
                     <tbody className="divide-y divide-slate-800 text-slate-300">
                       {historyQueue.map((item: any) => {
                         const title = item.title || item.certificateName || item.projectTitle || item.eventName || item.activityName || 'Submission';
+                        const docUrl = item.certificateFile || item.projectDocument || item.proofDocument;
                         const sName = item.studentId?.userId?.name || 'Student';
                         const sRoll = item.studentId?.rollNumber || '';
                         const isApproved = item.status === 'APPROVED' || item.status === 'VERIFIED';
@@ -545,6 +686,20 @@ export const CounsellorDashboard: React.FC = () => {
                             <td className="py-3">
                               <p className="font-bold text-slate-200">{title}</p>
                               <span className="text-[10px] text-slate-400 uppercase tracking-wider">Module: {item._moduleType}</span>
+                            </td>
+                            <td className="py-3">
+                              {docUrl ? (
+                                <a
+                                  href={docUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10px] text-indigo-400 hover:underline font-bold"
+                                >
+                                  <ExternalLink className="h-3 w-3" /> Preview Document
+                                </a>
+                              ) : (
+                                <span className="text-[10px] text-slate-500 italic">No Document File</span>
+                              )}
                             </td>
                             <td className="py-3 space-y-1">
                               <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold ${isApproved ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
@@ -568,6 +723,92 @@ export const CounsellorDashboard: React.FC = () => {
                     </tbody>
                   </table>
                 )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: BATCH ANALYTICS & INSIGHTS */}
+        {activeTab === 'analytics' && (
+          <div className="space-y-6 animate-fadeIn">
+            {/* Upload Completion Progress */}
+            <div className="bg-slate-900 p-5 rounded-2xl border border-slate-800 space-y-3">
+              <div className="flex justify-between items-center">
+                <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+                  <TrendingUp className="h-4.5 w-4.5 text-emerald-400" /> Batch Achievement Upload Rate
+                </h3>
+                <span className="text-xs font-extrabold text-emerald-400">{uploadPct}% Completed</span>
+              </div>
+              <div className="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+                <div className="h-full bg-gradient-to-r from-emerald-500 to-indigo-500 transition-all duration-500" style={{ width: `${uploadPct}%` }} />
+              </div>
+              <p className="text-[11px] text-slate-400">
+                <span className="font-bold text-white">{stats.uploadedCount}</span> out of <span className="font-bold text-white">{stats.totalAssigned}</span> allotted students have submitted at least 1 achievement certificate.
+              </p>
+            </div>
+
+            {/* CGPA Distribution & Compliance Risk */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="bg-slate-900 p-5 rounded-2xl border border-slate-800 space-y-4">
+                <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 text-primary" /> CGPA Distribution Breakdown
+                </h3>
+                <div className="space-y-2.5 text-xs">
+                  <div>
+                    <div className="flex justify-between text-slate-300 font-bold mb-1">
+                      <span>High Performers (CGPA ≥ 8.0)</span>
+                      <span className="text-emerald-400">{highCgpaCount} Students</span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                      <div className="h-full bg-emerald-500" style={{ width: `${stats.totalAssigned > 0 ? (highCgpaCount / stats.totalAssigned) * 100 : 0}%` }} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-slate-300 font-bold mb-1">
+                      <span>Good Performers (CGPA 7.0 - 7.99)</span>
+                      <span className="text-indigo-400">{goodCgpaCount} Students</span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                      <div className="h-full bg-indigo-500" style={{ width: `${stats.totalAssigned > 0 ? (goodCgpaCount / stats.totalAssigned) * 100 : 0}%` }} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-slate-300 font-bold mb-1">
+                      <span>Average (CGPA 6.0 - 6.99)</span>
+                      <span className="text-amber-400">{avgCgpaCount} Students</span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                      <div className="h-full bg-amber-500" style={{ width: `${stats.totalAssigned > 0 ? (avgCgpaCount / stats.totalAssigned) * 100 : 0}%` }} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-slate-300 font-bold mb-1">
+                      <span>At Risk / Below 6.0 CGPA</span>
+                      <span className="text-rose-400">{lowCgpaCount} Students</span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                      <div className="h-full bg-rose-500" style={{ width: `${stats.totalAssigned > 0 ? (lowCgpaCount / stats.totalAssigned) * 100 : 0}%` }} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Attendance Risk Alert Card */}
+              <div className="bg-slate-900 p-5 rounded-2xl border border-slate-800 space-y-4">
+                <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-rose-400" /> Attendance Compliance Risk Alert
+                </h3>
+                <div className="bg-rose-500/10 border border-rose-500/20 p-4 rounded-xl space-y-2">
+                  <p className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
+                    <AlertTriangle className="h-4 w-4" /> {lowAttCount} Student(s) Below 75% Attendance Threshold
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    Counsellors are advised to conduct 1-on-1 counseling sessions with students falling below the mandatory 75% attendance criteria.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
