@@ -2048,7 +2048,7 @@ export const FacultyDashboard: React.FC = () => {
                   </div>
                 </div>
                 <p className="text-[9px] text-slate-450 italic mt-4 leading-normal bg-white p-2 rounded-lg border border-slate-100">
-                  Note: Approved scores are capped year-wise: Max 5 for Year 1, Max 10 for Years 2/3/4. Recalculation is automatic upon approval or level change.
+                  Note: Approved scores are capped year-wise: Max 5 for Year 1/2, Max 10 for Year 3, Max 15 for Year 4. Recalculation is automatic upon approval or level change.
                 </p>
               </div>
             </motion.div>
