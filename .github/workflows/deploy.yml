@@ -113,7 +113,14 @@ jobs:
           cd backend
           npx ts-node src/utils/import-cse-backlogs-from-excel.ts || true
 
-      # ── 11. Restart backend service with PM2 ───────────────────────────────────
+      # ── 11. Update Sem-Wise CGPA, Hosteler Status & Gender ────────────────────
+      - name: Update Sem-Wise CGPA, Hosteler Status & Gender
+        run: |
+          echo "=== Updating Sem-Wise CGPA, Hosteler Status & Gender ==="
+          cd backend
+          node update-cgpa-semwise-bulk.js || true
+
+      # ── 12. Restart backend service with PM2 ───────────────────────────────────
       - name: Restart Backend PM2 Service
         run: |
           APP_NAME="${{ secrets.PM2_APP_NAME }}"
