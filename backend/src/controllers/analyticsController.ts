@@ -2409,10 +2409,13 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
       const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null);
       const cgpa = sgpas.length > 0 ? Number((sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2)) : 0;
 
-      // Attendance
+      // Attendance (Current Semester / Current Academic Year)
       const studentAtt = attendanceMap.get(sIdStr) || [];
-      const totalClasses = studentAtt.reduce((acc, curr) => acc + curr.total, 0);
-      const totalAttended = studentAtt.reduce((acc, curr) => acc + curr.attended, 0);
+      const currentYearSems = [Number(student.year || 0) * 2 - 1, Number(student.year || 0) * 2];
+      const currentYearAtt = studentAtt.filter((a: any) => currentYearSems.includes(Number(a.semester)));
+      const attSource = currentYearAtt.length > 0 ? currentYearAtt : studentAtt;
+      const totalClasses = attSource.reduce((acc: number, curr: any) => acc + (curr.total || 0), 0);
+      const totalAttended = attSource.reduce((acc: number, curr: any) => acc + (curr.attended || 0), 0);
       const attendancePct = totalClasses > 0 ? Number(((totalAttended / totalClasses) * 100).toFixed(1)) : 0;
 
       // Backlogs
