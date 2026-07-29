@@ -7,17 +7,9 @@ dns.setServers(['8.8.8.8', '1.1.1.1']);
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb+srv://231fa04864:Maruthi%4021@cluster0.i4pxc52.mongodb.net/edupulse?retryWrites=true&w=majority&appName=Cluster0';
 
-/**
- * BATCH UPDATE ARRAY FOR SERVER EXECUTION
- * 
- * Fill in your list of counsellor updates here.
- * You ONLY need oldEmpCode (or oldEmail), newEmpCode, and newPassword.
- * (newEmail is optional — it automatically updates to counsellor.NEW_EMP_CODE@vignan.ac.in)
- */
+
 const COUNSELLOR_UPDATES = [
-  { oldEmpCode: '30727', newEmpCode: '3366', newPassword: '7801017820' },
-  { oldEmpCode: '30716', newEmpCode: '3369', newPassword: '7989366515' },
-  { oldEmpCode: '30911', newEmpCode: '3347', newPassword: '9182743520' },
+  { oldEmpCode: '30726', newEmpCode: '3318', newPassword: '7816092857' },
 ];
 
 /**
