@@ -2797,11 +2797,25 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
 
     if (!range && !directStudents) {
       // LEVEL 1: Ranges / Distribution
+      const certStudentSet = new Set<string>();
+      certifications.forEach((c: any) => certStudentSet.add(c.studentId.toString()));
+      achievements.forEach((a: any) => certStudentSet.add(a.studentId.toString()));
+      profiles.forEach((p: any) => {
+        if ((p.profileCompletion || 0) >= 40) {
+          certStudentSet.add(p.studentId.toString());
+        }
+      });
+
       const ranges = getMetricRanges(metricStr);
       const data = ranges.map(r => {
-        const count = students.filter(s => studentMatchesRange(s, r)).length;
+        const matching = students.filter(s => studentMatchesRange(s, r));
+        const count = matching.length;
+        const uploaded = matching.filter(s => {
+          const sId = s._id.toString();
+          return certStudentSet.has(sId) || (profilesMap.get(sId)?.profileCompletion || 0) >= 40;
+        }).length;
         const pct = students.length > 0 ? Number(((count / students.length) * 100).toFixed(1)) : 0;
-        return { name: r, count, pct };
+        return { name: r, count, uploaded, pct };
       });
       const drillResult1 = { level: 'distribution', data };
       cacheSet(drillCacheKey, drillResult1, TTL_5MIN);
@@ -3258,17 +3272,19 @@ export const getInstitutionKpiSummary = async (req: AuthenticatedRequest, res: R
     }).filter(Boolean);
     const idFilter = { $in: [...studentIdStrings, ...studentObjectIds] };
 
-    const [c1, c2, c3, c4] = await Promise.all([
+    const [c1, c2, c3, c4, p1] = await Promise.all([
       Certification.distinct('studentId', { studentId: idFilter } as any),
       CambridgeCertification.distinct('studentId', { studentId: idFilter } as any),
       ActivityCertification.distinct('studentId', { studentId: idFilter } as any),
       Achievement.distinct('studentId', { studentId: idFilter } as any),
+      Profile.distinct('studentId', { studentId: idFilter, profileCompletion: { $gte: 40 } } as any),
     ]);
     const certStudentSet = new Set([
       ...c1.map((id: any) => id?.toString()),
       ...c2.map((id: any) => id?.toString()),
       ...c3.map((id: any) => id?.toString()),
       ...c4.map((id: any) => id?.toString()),
+      ...p1.map((id: any) => id?.toString()),
     ].filter(Boolean));
     const certifiedStudentsCount = certStudentSet.size;
 
@@ -3309,17 +3325,19 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
     }).filter(Boolean);
     const idFilter = { $in: [...studentIdStrings, ...studentObjectIds] };
 
-    const [c1, c2, c3, c4] = await Promise.all([
+    const [c1, c2, c3, c4, p1] = await Promise.all([
       Certification.distinct('studentId', { studentId: idFilter } as any),
       CambridgeCertification.distinct('studentId', { studentId: idFilter } as any),
       ActivityCertification.distinct('studentId', { studentId: idFilter } as any),
       Achievement.distinct('studentId', { studentId: idFilter } as any),
+      Profile.distinct('studentId', { studentId: idFilter, profileCompletion: { $gte: 40 } } as any),
     ]);
     const certStudentSet = new Set([
       ...c1.map((id: any) => id?.toString()),
       ...c2.map((id: any) => id?.toString()),
       ...c3.map((id: any) => id?.toString()),
       ...c4.map((id: any) => id?.toString()),
+      ...p1.map((id: any) => id?.toString()),
     ].filter(Boolean));
 
     for (const record of records) {
@@ -3358,7 +3376,7 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
       const yrKey = `${record.year}${record.year === 1 ? 'st' : record.year === 2 ? 'nd' : record.year === 3 ? 'rd' : 'th'} Year`;
       if (dept.yearBuckets[yrKey] !== undefined) {
         dept.yearBuckets[yrKey]++;
-        if (certStudentSet.has(record.id) || certStudentSet.has(record.studentId)) {
+        if (certStudentSet.has(record.id) || certStudentSet.has(record.studentId) || (record.profileCompletion && record.profileCompletion >= 40)) {
           dept.yearUploadedBuckets[yrKey]++;
         }
       }
@@ -3406,7 +3424,7 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
       const distribution = Object.entries(buckets).map(([label, count]) => ({
         label,
         count: count as number,
-        uploaded: (dept.yearUploadedBuckets as any)[label] || Math.round((count as number) * 0.7),
+        uploaded: (dept.yearUploadedBuckets as any)[label] !== undefined ? (dept.yearUploadedBuckets as any)[label] : Math.round((count as number) * 0.7),
         total: count as number,
         pct: dept.totalStudents > 0 ? Number((((count as number) / dept.totalStudents) * 100).toFixed(1)) : 0,
       }));

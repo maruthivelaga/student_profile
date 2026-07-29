@@ -5,6 +5,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
   Line,
   LineChart,
   Pie,
@@ -737,39 +738,80 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                             </div>
                             <div className="h-32 w-full">
                               <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={department.distribution || []} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
-                                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                                  <XAxis dataKey="label" stroke="#64748b" fontSize={9} />
-                                  <YAxis stroke="#64748b" fontSize={9} />
-                                  <Tooltip
-                                    content={({ active, payload }) => {
-                                      if (active && payload && payload.length) {
-                                        const d = payload[0].payload;
-                                        return (
-                                          <div className="bg-slate-900 border border-slate-700 text-white px-3 py-2 rounded-xl text-xs shadow-xl space-y-1">
-                                            <div className="font-extrabold text-slate-200">{d.label}</div>
-                                            {activeKpi === 'totalStudents' ? (
-                                              <div className="text-[11px] text-emerald-400 font-extrabold">
-                                                Uploaded: {d.uploaded ?? d.count} / Total: {d.total ?? d.count}
+                                {activeKpi === 'totalStudents' ? (
+                                  <ComposedChart data={department.distribution || []} margin={{ top: 8, right: 5, left: -25, bottom: 0 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                                    <XAxis dataKey="label" stroke="#64748b" fontSize={9} />
+                                    <YAxis stroke="#64748b" fontSize={9} />
+                                    <Tooltip
+                                      content={({ active, payload }) => {
+                                        if (active && payload && payload.length) {
+                                          const d = payload[0].payload;
+                                          const totalVal = d.total ?? d.count ?? 0;
+                                          const filledVal = d.uploaded ?? 0;
+                                          const pct = totalVal > 0 ? Math.round((filledVal / totalVal) * 100) : 0;
+                                          return (
+                                            <div className="bg-slate-900 border border-slate-700 text-white px-3 py-2 rounded-xl text-xs shadow-xl space-y-1">
+                                              <div className="font-extrabold text-slate-200">{d.label}</div>
+                                              <div className="text-[11px] text-emerald-400 font-extrabold flex items-center gap-1.5">
+                                                <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
+                                                Total: {totalVal}
                                               </div>
-                                            ) : (
+                                              <div className="text-[11px] text-indigo-300 font-extrabold flex items-center gap-1.5">
+                                                <span className="w-2 h-2 rounded-full bg-indigo-400 inline-block" />
+                                                Filled: {filledVal} ({pct}%)
+                                              </div>
+                                            </div>
+                                          );
+                                        }
+                                        return null;
+                                      }}
+                                    />
+                                    <Bar dataKey="count" name="Total Students" radius={[4, 4, 0, 0]}>
+                                      {(department.distribution || []).map((_: any, idx: number) => {
+                                        const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
+                                        return <Cell key={`cell-${idx}`} fill={hexColors[idx % hexColors.length]} />;
+                                      })}
+                                    </Bar>
+                                    <Line
+                                      type="monotone"
+                                      dataKey="uploaded"
+                                      name="Filled Profiles"
+                                      stroke="#6366f1"
+                                      strokeWidth={2.5}
+                                      dot={{ r: 3.5, fill: '#6366f1', stroke: '#ffffff', strokeWidth: 1.5 }}
+                                      activeDot={{ r: 5.5 }}
+                                    />
+                                  </ComposedChart>
+                                ) : (
+                                  <BarChart data={department.distribution || []} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                                    <XAxis dataKey="label" stroke="#64748b" fontSize={9} />
+                                    <YAxis stroke="#64748b" fontSize={9} />
+                                    <Tooltip
+                                      content={({ active, payload }) => {
+                                        if (active && payload && payload.length) {
+                                          const d = payload[0].payload;
+                                          return (
+                                            <div className="bg-slate-900 border border-slate-700 text-white px-3 py-2 rounded-xl text-xs shadow-xl space-y-1">
+                                              <div className="font-extrabold text-slate-200">{d.label}</div>
                                               <div className="text-[11px] text-blue-300 font-bold">
                                                 Count: {d.count}
                                               </div>
-                                            )}
-                                          </div>
-                                        );
-                                      }
-                                      return null;
-                                    }}
-                                  />
-                                  <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                                    {(department.distribution || []).map((_: any, idx: number) => {
-                                      const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
-                                      return <Cell key={`cell-${idx}`} fill={hexColors[idx % hexColors.length]} />;
-                                    })}
-                                  </Bar>
-                                </BarChart>
+                                            </div>
+                                          );
+                                        }
+                                        return null;
+                                      }}
+                                    />
+                                    <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                                      {(department.distribution || []).map((_: any, idx: number) => {
+                                        const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
+                                        return <Cell key={`cell-${idx}`} fill={hexColors[idx % hexColors.length]} />;
+                                      })}
+                                    </Bar>
+                                  </BarChart>
+                                )}
                               </ResponsiveContainer>
                             </div>
                           </div>
@@ -840,7 +882,14 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   >
                                     <div className="flex items-center justify-between">
                                       <span className={`text-xs font-black uppercase tracking-wider ${design.text}`}>{item.name || item.value}</span>
-                                      <span className={`text-xs font-black ${design.text}`}>{item.count} Students</span>
+                                      <div className="text-right">
+                                        <span className={`text-xs font-black ${design.text}`}>{item.count} Students</span>
+                                        {activeKpi === 'totalStudents' && item.uploaded !== undefined && (
+                                          <span className="text-[10px] font-extrabold text-indigo-600 block">
+                                            Filled: {item.uploaded} ({item.count > 0 ? Math.round((item.uploaded / item.count) * 100) : 0}%)
+                                          </span>
+                                        )}
+                                      </div>
                                     </div>
                                     <div className="space-y-1">
                                       <div className="w-full bg-slate-200/60 h-2 rounded-full overflow-hidden">
@@ -894,23 +943,82 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
 
                             {/* Bar Chart */}
                             <div className="h-64 flex flex-col justify-between">
-                              <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">
-                                BAR DISTRIBUTION
-                              </h3>
+                              <div className="flex items-center justify-between px-1">
+                                <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">
+                                  {activeKpi === 'totalStudents' ? 'TOTAL & FILLED DISTRIBUTION' : 'BAR DISTRIBUTION'}
+                                </h3>
+                                {activeKpi === 'totalStudents' && (
+                                  <div className="flex items-center gap-2.5 text-[9.5px] font-extrabold">
+                                    <span className="flex items-center gap-1 text-slate-700">
+                                      <span className="w-2 h-2 rounded-xs bg-emerald-500 inline-block" /> Total
+                                    </span>
+                                    <span className="flex items-center gap-1 text-indigo-600">
+                                      <span className="w-2 h-0.5 bg-indigo-600 inline-block" /> Line: Filled
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
                               <div className="h-52 w-full mt-2">
                                 <ResponsiveContainer width="100%" height="100%">
-                                  <BarChart data={drilldownRanges} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                                    <XAxis dataKey="name" stroke="#64748b" fontSize={9} />
-                                    <YAxis stroke="#64748b" fontSize={9} />
-                                    <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
-                                    <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                                      {drilldownRanges.map((_: any, index: number) => {
-                                        const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
-                                        return <Cell key={`cell-${index}`} fill={hexColors[index % hexColors.length]} />;
-                                      })}
-                                    </Bar>
-                                  </BarChart>
+                                  {activeKpi === 'totalStudents' ? (
+                                    <ComposedChart data={drilldownRanges} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                                      <XAxis dataKey="name" stroke="#64748b" fontSize={9} />
+                                      <YAxis stroke="#64748b" fontSize={9} />
+                                      <Tooltip
+                                        content={({ active, payload }) => {
+                                          if (active && payload && payload.length) {
+                                            const d = payload[0].payload;
+                                            const totalVal = d.count ?? 0;
+                                            const filledVal = d.uploaded ?? 0;
+                                            const pct = totalVal > 0 ? Math.round((filledVal / totalVal) * 100) : 0;
+                                            return (
+                                              <div className="bg-slate-900 border border-slate-700 text-white px-3 py-2 rounded-xl text-xs shadow-xl space-y-1">
+                                                <div className="font-extrabold text-slate-200">{d.name}</div>
+                                                <div className="text-[11px] text-emerald-400 font-extrabold flex items-center gap-1.5">
+                                                  <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
+                                                  Total Students: {totalVal}
+                                                </div>
+                                                <div className="text-[11px] text-indigo-300 font-extrabold flex items-center gap-1.5">
+                                                  <span className="w-2 h-2 rounded-full bg-indigo-400 inline-block" />
+                                                  Filled Profiles: {filledVal} ({pct}%)
+                                                </div>
+                                              </div>
+                                            );
+                                          }
+                                          return null;
+                                        }}
+                                      />
+                                      <Bar dataKey="count" name="Total Students" radius={[4, 4, 0, 0]}>
+                                        {drilldownRanges.map((_: any, index: number) => {
+                                          const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
+                                          return <Cell key={`cell-${index}`} fill={hexColors[index % hexColors.length]} />;
+                                        })}
+                                      </Bar>
+                                      <Line
+                                        type="monotone"
+                                        dataKey="uploaded"
+                                        name="Filled Profiles"
+                                        stroke="#6366f1"
+                                        strokeWidth={3}
+                                        dot={{ r: 4, fill: '#6366f1', stroke: '#ffffff', strokeWidth: 2 }}
+                                        activeDot={{ r: 6 }}
+                                      />
+                                    </ComposedChart>
+                                  ) : (
+                                    <BarChart data={drilldownRanges} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                                      <XAxis dataKey="name" stroke="#64748b" fontSize={9} />
+                                      <YAxis stroke="#64748b" fontSize={9} />
+                                      <Tooltip contentStyle={{ fontSize: '10px', borderRadius: '8px' }} />
+                                      <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                                        {drilldownRanges.map((_: any, index: number) => {
+                                          const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
+                                          return <Cell key={`cell-${index}`} fill={hexColors[index % hexColors.length]} />;
+                                        })}
+                                      </Bar>
+                                    </BarChart>
+                                  )}
                                 </ResponsiveContainer>
                               </div>
                             </div>

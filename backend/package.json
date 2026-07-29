@@ -15,6 +15,7 @@
     "update:attendance": "ts-node src/utils/update-attendance-from-excel.ts",
     "update:past-attendance": "ts-node src/utils/update-past-attendance-from-excel.ts",
     "update:3rd-year-past-attendance": "ts-node src/utils/update-3rd-year-past-attendance.ts",
+    "update:counsellors": "node update-counsellor-credentials.js",
     "update:2nd-year-past-attendance": "ts-node src/utils/update-2nd-year-past-attendance.ts",
     "update:all-past-attendance": "ts-node src/utils/update-past-attendance-from-excel.ts && ts-node src/utils/update-3rd-year-past-attendance.ts && ts-node src/utils/update-2nd-year-past-attendance.ts",
     "update:cgpa-backlogs": "ts-node src/utils/update-cgpa-backlogs.ts",

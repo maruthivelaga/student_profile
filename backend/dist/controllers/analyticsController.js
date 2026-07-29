@@ -2260,10 +2260,13 @@ const getInstitutionDrilldown = async (req, res) => {
             const studentAc = academicsMap.get(sIdStr) || [];
             const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null);
             const cgpa = sgpas.length > 0 ? Number((sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2)) : 0;
-            // Attendance
+            // Attendance (Current Semester / Current Academic Year)
             const studentAtt = attendanceMap.get(sIdStr) || [];
-            const totalClasses = studentAtt.reduce((acc, curr) => acc + curr.total, 0);
-            const totalAttended = studentAtt.reduce((acc, curr) => acc + curr.attended, 0);
+            const currentYearSems = [Number(student.year || 0) * 2 - 1, Number(student.year || 0) * 2];
+            const currentYearAtt = studentAtt.filter((a) => currentYearSems.includes(Number(a.semester)));
+            const attSource = currentYearAtt.length > 0 ? currentYearAtt : studentAtt;
+            const totalClasses = attSource.reduce((acc, curr) => acc + (curr.total || 0), 0);
+            const totalAttended = attSource.reduce((acc, curr) => acc + (curr.attended || 0), 0);
             const attendancePct = totalClasses > 0 ? Number(((totalAttended / totalClasses) * 100).toFixed(1)) : 0;
             // Backlogs
             const activeBacklogs = studentAc.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
@@ -2702,11 +2705,24 @@ const getInstitutionDrilldown = async (req, res) => {
         }
         if (!range && !directStudents) {
             // LEVEL 1: Ranges / Distribution
+            const certStudentSet = new Set();
+            certifications.forEach((c) => certStudentSet.add(c.studentId.toString()));
+            achievements.forEach((a) => certStudentSet.add(a.studentId.toString()));
+            profiles.forEach((p) => {
+                if ((p.profileCompletion || 0) >= 40) {
+                    certStudentSet.add(p.studentId.toString());
+                }
+            });
             const ranges = getMetricRanges(metricStr);
             const data = ranges.map(r => {
-                const count = students.filter(s => studentMatchesRange(s, r)).length;
+                const matching = students.filter(s => studentMatchesRange(s, r));
+                const count = matching.length;
+                const uploaded = matching.filter(s => {
+                    const sId = s._id.toString();
+                    return certStudentSet.has(sId) || (profilesMap.get(sId)?.profileCompletion || 0) >= 40;
+                }).length;
                 const pct = students.length > 0 ? Number(((count / students.length) * 100).toFixed(1)) : 0;
-                return { name: r, count, pct };
+                return { name: r, count, uploaded, pct };
             });
             const drillResult1 = { level: 'distribution', data };
             cacheSet(drillCacheKey, drillResult1, TTL_5MIN);
@@ -3101,17 +3117,19 @@ const getInstitutionKpiSummary = async (req, res) => {
             }
         }).filter(Boolean);
         const idFilter = { $in: [...studentIdStrings, ...studentObjectIds] };
-        const [c1, c2, c3, c4] = await Promise.all([
+        const [c1, c2, c3, c4, p1] = await Promise.all([
             Certification_1.default.distinct('studentId', { studentId: idFilter }),
             CambridgeCertification_1.default.distinct('studentId', { studentId: idFilter }),
             ActivityCertification_1.default.distinct('studentId', { studentId: idFilter }),
             Achievement_1.default.distinct('studentId', { studentId: idFilter }),
+            Profile_1.default.distinct('studentId', { studentId: idFilter, profileCompletion: { $gte: 40 } }),
         ]);
         const certStudentSet = new Set([
             ...c1.map((id) => id?.toString()),
             ...c2.map((id) => id?.toString()),
             ...c3.map((id) => id?.toString()),
             ...c4.map((id) => id?.toString()),
+            ...p1.map((id) => id?.toString()),
         ].filter(Boolean));
         const certifiedStudentsCount = certStudentSet.size;
         const responseData = {
@@ -3153,17 +3171,19 @@ const getInstitutionKpiDepartments = async (req, res) => {
             }
         }).filter(Boolean);
         const idFilter = { $in: [...studentIdStrings, ...studentObjectIds] };
-        const [c1, c2, c3, c4] = await Promise.all([
+        const [c1, c2, c3, c4, p1] = await Promise.all([
             Certification_1.default.distinct('studentId', { studentId: idFilter }),
             CambridgeCertification_1.default.distinct('studentId', { studentId: idFilter }),
             ActivityCertification_1.default.distinct('studentId', { studentId: idFilter }),
             Achievement_1.default.distinct('studentId', { studentId: idFilter }),
+            Profile_1.default.distinct('studentId', { studentId: idFilter, profileCompletion: { $gte: 40 } }),
         ]);
         const certStudentSet = new Set([
             ...c1.map((id) => id?.toString()),
             ...c2.map((id) => id?.toString()),
             ...c3.map((id) => id?.toString()),
             ...c4.map((id) => id?.toString()),
+            ...p1.map((id) => id?.toString()),
         ].filter(Boolean));
         for (const record of records) {
             const key = record.branch || record.department || 'Unknown';
@@ -3199,7 +3219,7 @@ const getInstitutionKpiDepartments = async (req, res) => {
             const yrKey = `${record.year}${record.year === 1 ? 'st' : record.year === 2 ? 'nd' : record.year === 3 ? 'rd' : 'th'} Year`;
             if (dept.yearBuckets[yrKey] !== undefined) {
                 dept.yearBuckets[yrKey]++;
-                if (certStudentSet.has(record.id) || certStudentSet.has(record.studentId)) {
+                if (certStudentSet.has(record.id) || certStudentSet.has(record.studentId) || (record.profileCompletion && record.profileCompletion >= 40)) {
                     dept.yearUploadedBuckets[yrKey]++;
                 }
             }
@@ -3262,7 +3282,7 @@ const getInstitutionKpiDepartments = async (req, res) => {
             const distribution = Object.entries(buckets).map(([label, count]) => ({
                 label,
                 count: count,
-                uploaded: dept.yearUploadedBuckets[label] || Math.round(count * 0.7),
+                uploaded: dept.yearUploadedBuckets[label] !== undefined ? dept.yearUploadedBuckets[label] : Math.round(count * 0.7),
                 total: count,
                 pct: dept.totalStudents > 0 ? Number(((count / dept.totalStudents) * 100).toFixed(1)) : 0,
             }));

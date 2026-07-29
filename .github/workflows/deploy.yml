@@ -40,7 +40,7 @@ jobs:
       - name: Sync Permanent Uploads Backup
         run: |
           BACKUP_DIR="/data/backups/student_profile_uploads"
-          NGINX_UPLOADS_DIR="/data/projects/docker-apps/student_profile/backend/uploads"
+          NGINX_UPLOADS_DIR="/data/projects/docker-apps/student_profile/backend/uploads"  
           echo "=== Syncing Uploads with Permanent Backup: $BACKUP_DIR ==="
           mkdir -p "$BACKUP_DIR"
           mkdir -p "$NGINX_UPLOADS_DIR"
@@ -92,35 +92,7 @@ jobs:
           chmod -R 755 "$DIST_PATH"
           echo "=== Frontend deployed to $DIST_PATH ==="
 
-      # ── 8. Import Counsellors & Student Allocations to Server DB ─────────────
-      - name: Import Counsellors & Student Allocations
-        run: |
-          echo "=== Importing Counsellors & Student Allocations ==="
-          cd backend
-          npx ts-node src/utils/import-counsellors.ts || true
-
-      # ── 9. Update Admin Password ─────────────────────────────────────────────
-      - name: Update Admin Password
-        run: |
-          echo "=== Updating Admin Password ==="
-          cd backend
-          node update-admin-password.js || true
-
-      # ── 10. Import CSE Backlog Courses & R/I Grades Data ─────────────────────
-      - name: Import CSE Backlog Courses Data
-        run: |
-          echo "=== Importing CSE Backlog Courses & R/I Grades Data ==="
-          cd backend
-          npx ts-node src/utils/import-cse-backlogs-from-excel.ts || true
-
-      # ── 11. Update Sem-Wise CGPA, Hosteler Status & Gender ────────────────────
-      - name: Update Sem-Wise CGPA, Hosteler Status & Gender
-        run: |
-          echo "=== Updating Sem-Wise CGPA, Hosteler Status & Gender ==="
-          cd backend
-          node update-cgpa-semwise-bulk.js || true
-
-      # ── 12. Restart backend service with PM2 ───────────────────────────────────
+      # ── 8. Restart backend service with PM2 ───────────────────────────────────
       - name: Restart Backend PM2 Service
         run: |
           APP_NAME="${{ secrets.PM2_APP_NAME }}"
