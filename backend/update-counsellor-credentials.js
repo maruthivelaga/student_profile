@@ -9,7 +9,7 @@ const MONGO_URI = process.env.MONGO_URI || 'mongodb+srv://231fa04864:Maruthi%402
 
 
 const COUNSELLOR_UPDATES = [
-  { oldEmpCode: '30726', newEmpCode: '3318', newPassword: '7816092857' },
+  { oldEmpCode: '30721', newEmpCode: '3372', newPassword: '9573632919' },
 ];
 
 /**
