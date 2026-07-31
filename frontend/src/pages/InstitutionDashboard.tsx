@@ -37,7 +37,8 @@ import {
   AlertTriangle,
   X,
   ExternalLink,
-  FileText
+  FileText,
+  Filter
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { apiFetch, getCachedData } from '../utils/api';
@@ -513,11 +514,47 @@ export const InstitutionDashboard: React.FC = () => {
     return sortedStudents.slice(start, start + pageSize);
   }, [sortedStudents, currentPage, pageSize]);
 
+  const formatExcelPreviewLink = (subs: any[]) => {
+    if (!subs || subs.length === 0) return 'No File';
+    const origin = window.location.origin;
+    if (subs.length === 1) {
+      const rawUrl = getFileUrl(subs[0]);
+      if (!rawUrl) return 'No File';
+      const fullUrl = rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
+      return `=HYPERLINK("${fullUrl}", "Preview Certificate")`;
+    }
+    
+    const links = subs.map((sub: any, i: number) => {
+      const rawUrl = getFileUrl(sub);
+      if (!rawUrl) return null;
+      const fullUrl = rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
+      return `HYPERLINK("${fullUrl}", "Preview Certificate ${i + 1}")`;
+    }).filter(Boolean);
+
+    if (links.length === 0) return 'No File';
+    return `=${links.join(' & ", " & ')}`;
+  };
+
   const exportToExcel = (studentsToExport: any[], categoryName: string) => {
+    const isCertMetric = isEventOrCertMetric(pbMetric);
     const excelData = studentsToExport.map(s => {
       const subs = getStudentSubmissionsForMetric(s, pbMetric);
       const certTitles = subs.map((sub: any) => sub.title || sub.certificateName || sub.activityName || sub.name || 'Certificate').join(' | ');
-      const certLinks = subs.map((sub: any) => getFileUrl(sub)).filter(Boolean).join(' | ');
+      const previewLinkText = formatExcelPreviewLink(subs);
+
+      if (isCertMetric) {
+        return {
+          'Roll Number': s.rollNumber,
+          'Name': s.name,
+          'Department': s.department || '',
+          'Year': s.year ? `Year ${s.year}` : '',
+          'Section': s.section || '',
+          'Uploaded Submissions Count': subs.length,
+          'Certificate Titles': certTitles || 'None',
+          'Certificate Document Preview': previewLinkText,
+          'Email': s.email || ''
+        };
+      }
 
       return {
         'Roll Number': s.rollNumber,
@@ -525,9 +562,6 @@ export const InstitutionDashboard: React.FC = () => {
         'Department': s.department || '',
         'Year': s.year ? `Year ${s.year}` : '',
         'Section': s.section || '',
-        'Uploaded Submissions Count': subs.length,
-        'Certificate Titles': certTitles || 'None',
-        'Certificate Document URLs': certLinks || 'None',
         'CGPA': s.cgpa?.toFixed(2) || '0.00',
         'Attendance %': `${s.attendancePct || 0}%`,
         'Placement Readiness %': `${s.overallScore || 0}%`,
@@ -540,7 +574,7 @@ export const InstitutionDashboard: React.FC = () => {
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Students');
     
-    worksheet['!cols'] = [
+    worksheet['!cols'] = isCertMetric ? [
       { wch: 15 },
       { wch: 25 },
       { wch: 20 },
@@ -548,7 +582,14 @@ export const InstitutionDashboard: React.FC = () => {
       { wch: 10 },
       { wch: 22 },
       { wch: 45 },
-      { wch: 50 },
+      { wch: 30 },
+      { wch: 30 }
+    ] : [
+      { wch: 15 },
+      { wch: 25 },
+      { wch: 20 },
+      { wch: 10 },
+      { wch: 10 },
       { wch: 10 },
       { wch: 15 },
       { wch: 20 },
@@ -562,6 +603,7 @@ export const InstitutionDashboard: React.FC = () => {
   const exportToPDF = (studentsToExport: any[], categoryName: string) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
+    const origin = window.location.origin;
 
     const htmlContent = `
       <!DOCTYPE html>
@@ -582,7 +624,7 @@ export const InstitutionDashboard: React.FC = () => {
           .cert-list { margin: 0; padding-left: 16px; }
           .cert-item { margin-bottom: 6px; }
           .cert-title { font-weight: 700; color: #0f172a; font-size: 11px; }
-          .cert-link { color: #0284c7; text-decoration: none; font-size: 10px; font-weight: 700; word-break: break-all; }
+          .cert-link { display: inline-block; margin-top: 2px; color: #0284c7; font-weight: 700; text-decoration: underline; font-size: 10.5px; }
           .footer { margin-top: 24px; text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 8px; }
           @media print {
             body { margin: 0; }
@@ -624,14 +666,15 @@ export const InstitutionDashboard: React.FC = () => {
                   <td>
                     ${subs.length > 0 ? `
                       <ol class="cert-list">
-                        ${subs.map((sub: any) => {
-                          const fileUrl = getFileUrl(sub);
+                        ${subs.map((sub: any, i: number) => {
+                          const rawUrl = getFileUrl(sub);
+                          const fullUrl = rawUrl ? (rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`) : '';
                           const title = sub.title || sub.certificateName || sub.activityName || sub.name || 'Certificate';
                           return `
                             <li class="cert-item">
                               <span class="cert-title">${title}</span>
                               ${sub.level || sub.category ? `<span style="color:#64748b; font-size:9.5px;"> (${sub.level || sub.category})</span>` : ''}
-                              ${fileUrl ? `<br/><a href="${fileUrl}" target="_blank" class="cert-link">🔗 View Document Link</a>` : ''}
+                              ${fullUrl ? `<br/><a href="${fullUrl}" target="_blank" class="cert-link">Preview Certificate</a>` : ''}
                             </li>
                           `;
                         }).join('')}
@@ -756,8 +799,8 @@ export const InstitutionDashboard: React.FC = () => {
         />
       ) : pbMetric ? (
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
-          {/* Panel Header */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          {/* Panel Header with Card Filters */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div className="space-y-1">
               <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                 <Target className="h-4.5 w-4.5 text-primary" />
@@ -785,12 +828,49 @@ export const InstitutionDashboard: React.FC = () => {
                 ))}
               </div>
             </div>
-            <button
-              onClick={handleExitDrilldown}
-              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all self-start md:self-auto"
-            >
-              Exit Drill-Down
-            </button>
+
+            {/* Quick Card Filters for Year & Branch */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs">
+                <Filter className="h-3.5 w-3.5 text-slate-400" />
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Year:</span>
+                <select
+                  value={filterYear}
+                  onChange={(e) => setFilterYear(e.target.value)}
+                  className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
+                >
+                  <option value="">All Years</option>
+                  <option value="1">1st Year</option>
+                  <option value="2">2nd Year</option>
+                  <option value="3">3rd Year</option>
+                  <option value="4">4th Year</option>
+                </select>
+              </div>
+
+              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs">
+                <Building2 className="h-3.5 w-3.5 text-slate-400" />
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Branch:</span>
+                <select
+                  value={filterDept}
+                  onChange={(e) => setFilterDept(e.target.value)}
+                  className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer max-w-[140px] truncate"
+                >
+                  <option value="">All Branches</option>
+                  {comparison.map((dept: any) => (
+                    <option key={dept.department} value={dept.department}>
+                      {dept.department}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                onClick={handleExitDrilldown}
+                className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all shadow-2xs"
+              >
+                Exit Drill-Down
+              </button>
+            </div>
           </div>
 
           {pbLoading ? (
