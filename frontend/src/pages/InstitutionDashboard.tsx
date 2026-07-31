@@ -514,17 +514,27 @@ export const InstitutionDashboard: React.FC = () => {
   }, [sortedStudents, currentPage, pageSize]);
 
   const exportToExcel = (studentsToExport: any[], categoryName: string) => {
-    const excelData = studentsToExport.map(s => ({
-      'Roll Number': s.rollNumber,
-      'Name': s.name,
-      'CGPA': s.cgpa?.toFixed(2) || '0.00',
-      'Placement Readiness %': `${s.overallScore || 0}%`,
-      'Active Backlogs': s.activeBacklogs || 0,
-      'Backlog Subjects': (s.backlogSubjects || []).map((b: any) => `${b.code} (${b.grade})`).join(', ') || 'None',
-      'Email': s.email || '',
-      'Section': s.section || '',
-      'Current Status': s.isPlaced ? `Placed (${s.placedCompany})` : 'Not Placed'
-    }));
+    const excelData = studentsToExport.map(s => {
+      const subs = getStudentSubmissionsForMetric(s, pbMetric);
+      const certTitles = subs.map((sub: any) => sub.title || sub.certificateName || sub.activityName || sub.name || 'Certificate').join(' | ');
+      const certLinks = subs.map((sub: any) => getFileUrl(sub)).filter(Boolean).join(' | ');
+
+      return {
+        'Roll Number': s.rollNumber,
+        'Name': s.name,
+        'Department': s.department || '',
+        'Year': s.year ? `Year ${s.year}` : '',
+        'Section': s.section || '',
+        'Uploaded Submissions Count': subs.length,
+        'Certificate Titles': certTitles || 'None',
+        'Certificate Document URLs': certLinks || 'None',
+        'CGPA': s.cgpa?.toFixed(2) || '0.00',
+        'Attendance %': `${s.attendancePct || 0}%`,
+        'Placement Readiness %': `${s.overallScore || 0}%`,
+        'Email': s.email || '',
+        'Current Status': s.isPlaced ? `Placed (${s.placedCompany})` : 'Not Placed'
+      };
+    });
 
     const worksheet = XLSX.utils.json_to_sheet(excelData);
     const workbook = XLSX.utils.book_new();
@@ -533,16 +543,122 @@ export const InstitutionDashboard: React.FC = () => {
     worksheet['!cols'] = [
       { wch: 15 },
       { wch: 25 },
+      { wch: 20 },
       { wch: 10 },
-      { wch: 25 },
+      { wch: 10 },
+      { wch: 22 },
+      { wch: 45 },
+      { wch: 50 },
+      { wch: 10 },
       { wch: 15 },
-      { wch: 35 },
+      { wch: 20 },
       { wch: 30 },
-      { wch: 10 },
-      { wch: 25 }
+      { wch: 20 }
     ];
 
     XLSX.writeFile(workbook, `Student_Registry_${categoryName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
+
+  const exportToPDF = (studentsToExport: any[], categoryName: string) => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>${categoryName} - Certificates Report</title>
+        <style>
+          body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 20px; color: #0f172a; background: #fff; }
+          .header { text-align: center; border-bottom: 2px solid #0d9488; padding-bottom: 12px; margin-bottom: 20px; }
+          .header h1 { margin: 0; font-size: 20px; color: #0f172a; text-transform: uppercase; letter-spacing: 1px; }
+          .header p { margin: 4px 0 0 0; font-size: 12px; color: #64748b; font-weight: 600; }
+          .meta-bar { display: flex; justify-content: space-between; font-size: 11px; color: #475569; font-weight: 600; background: #f8fafc; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; border: 1px solid #e2e8f0; }
+          table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+          th { background: #0d9488; color: #ffffff; text-align: left; padding: 8px 10px; font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+          td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+          tr:nth-child(even) { background-color: #f8fafc; }
+          .badge { display: inline-block; padding: 2px 8px; background: #ccfbf1; color: #0f766e; border-radius: 6px; font-weight: 800; font-size: 10.5px; border: 1px solid #99f6e4; }
+          .cert-list { margin: 0; padding-left: 16px; }
+          .cert-item { margin-bottom: 6px; }
+          .cert-title { font-weight: 700; color: #0f172a; font-size: 11px; }
+          .cert-link { color: #0284c7; text-decoration: none; font-size: 10px; font-weight: 700; word-break: break-all; }
+          .footer { margin-top: 24px; text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+          @media print {
+            body { margin: 0; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1>VFSTR AEPS System - ${categoryName} Report</h1>
+          <p>Comprehensive Student Certificates & Submissions Summary</p>
+        </div>
+        <div class="meta-bar">
+          <span>Report Date: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}</span>
+          <span>Total Filtered Students: ${studentsToExport.length}</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 4%;">#</th>
+              <th style="width: 14%;">Roll Number</th>
+              <th style="width: 18%;">Student Name</th>
+              <th style="width: 16%;">Department</th>
+              <th style="width: 10%;">Year / Sec</th>
+              <th style="width: 13%;">Submissions</th>
+              <th style="width: 25%;">Uploaded Certificates & Document Links</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${studentsToExport.map((s, idx) => {
+              const subs = getStudentSubmissionsForMetric(s, pbMetric);
+              return `
+                <tr>
+                  <td>${idx + 1}</td>
+                  <td><strong>${s.rollNumber}</strong></td>
+                  <td><strong>${s.name}</strong></td>
+                  <td>${s.department || 'N/A'}</td>
+                  <td>Year ${s.year || '-'} (${s.section || '-'})</td>
+                  <td><span class="badge">${subs.length} Uploaded</span></td>
+                  <td>
+                    ${subs.length > 0 ? `
+                      <ol class="cert-list">
+                        ${subs.map((sub: any) => {
+                          const fileUrl = getFileUrl(sub);
+                          const title = sub.title || sub.certificateName || sub.activityName || sub.name || 'Certificate';
+                          return `
+                            <li class="cert-item">
+                              <span class="cert-title">${title}</span>
+                              ${sub.level || sub.category ? `<span style="color:#64748b; font-size:9.5px;"> (${sub.level || sub.category})</span>` : ''}
+                              ${fileUrl ? `<br/><a href="${fileUrl}" target="_blank" class="cert-link">🔗 View Document Link</a>` : ''}
+                            </li>
+                          `;
+                        }).join('')}
+                      </ol>
+                    ` : '<span style="color:#94a3b8; font-style:italic;">No files uploaded</span>'}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+        <div class="footer">
+          VFSTR AEPS System &bull; Executive Student Registry Report
+        </div>
+        <script>
+          window.onload = function() {
+            setTimeout(function() {
+              window.print();
+            }, 400);
+          };
+        </script>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
   };
 
   const handleCreateUserSubmit = async (newUser: any) => {
@@ -813,24 +929,34 @@ export const InstitutionDashboard: React.FC = () => {
                 </div>
               )}
 
-              {/* Search & Excel Export Controls */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+              {/* Search & Export Controls Bar */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200 shadow-xs">
                 <div className="relative flex-1 max-w-md">
-                  <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                  <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
                   <input
                     type="text"
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
                     placeholder="Search by Roll Number, Name or Email..."
-                    className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                    className="w-full pl-9 pr-4 py-2 bg-white border border-slate-250 rounded-xl text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary shadow-2xs"
                   />
                 </div>
-                <button
-                  onClick={() => exportToExcel(sortedStudents, pbPath[pbPath.length - 1] || getMetricLabel(pbMetric))}
-                  className="flex items-center justify-center gap-2 px-4 py-2 bg-[#10b981] hover:bg-[#10b981]/90 text-white font-bold text-xs rounded-lg transition-all shadow-sm"
-                >
-                  <Download className="h-4 w-4" /> Export to Excel
-                </button>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    onClick={() => exportToPDF(sortedStudents, pbPath[pbPath.length - 1] || getMetricLabel(pbMetric))}
+                    title="Download 1 consolidated PDF report containing all student certificates & document links"
+                    className="flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-extrabold text-xs rounded-xl transition-all shadow-md active:scale-95 cursor-pointer"
+                  >
+                    <FileText className="h-4 w-4" /> Export All Certificates (PDF)
+                  </button>
+                  <button
+                    onClick={() => exportToExcel(sortedStudents, pbPath[pbPath.length - 1] || getMetricLabel(pbMetric))}
+                    title="Export complete student details & certificate links to Excel"
+                    className="flex items-center justify-center gap-2 px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl transition-all shadow-xs active:scale-95 cursor-pointer"
+                  >
+                    <Download className="h-4 w-4 text-emerald-400" /> Export Excel
+                  </button>
+                </div>
               </div>
 
               {/* Student count badge */}
