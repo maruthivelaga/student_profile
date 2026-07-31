@@ -326,7 +326,9 @@ export const CounsellorDashboard: React.FC = () => {
   const lowCgpaCount = students.filter((s: StudentSummary) => s.cgpa < 6.0).length;
 
   const lowAttCount = students.filter((s: StudentSummary) => s.attendancePct < 75).length;
-  const uploadPct = stats.totalAssigned > 0 ? Math.round((stats.uploadedCount / stats.totalAssigned) * 100) : 0;
+  const uploadPct = stats.totalAssigned > 0 
+    ? (stats.uploadedCount >= stats.totalAssigned ? 100 : Math.min(99, Math.round((stats.uploadedCount / stats.totalAssigned) * 100))) 
+    : 0;
 
   return (
     <div className="space-y-6 pb-12 font-sans">

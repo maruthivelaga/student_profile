@@ -38,6 +38,15 @@ type KpiKey = 'totalStudents' | 'avgCgpa' | 'avgAttendance' | 'avgProfileScore' 
 type ModalStep = 'departments' | 'departmentDetails' | 'students' | 'profile';
 type SortOrder = 'asc' | 'desc';
 
+const calcExactPct = (filledVal: number, totalVal: number): string => {
+  if (!totalVal || totalVal <= 0) return '0';
+  if (filledVal >= totalVal) return '100';
+  const raw = (filledVal / totalVal) * 100;
+  if (raw >= 99.5) return raw.toFixed(1);
+  const rounded = Math.round(raw);
+  return rounded === 100 ? '99.9' : String(rounded);
+};
+
 interface Props {
   year: string;
   branch: string;
@@ -749,7 +758,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                           const d = payload[0].payload;
                                           const totalVal = d.total ?? d.count ?? 0;
                                           const filledVal = d.uploaded ?? 0;
-                                          const pct = totalVal > 0 ? Math.round((filledVal / totalVal) * 100) : 0;
+                                          const pct = calcExactPct(filledVal, totalVal);
                                           return (
                                             <div className="bg-slate-900 border border-slate-700 text-white px-3 py-2 rounded-xl text-xs shadow-xl space-y-1">
                                               <div className="font-extrabold text-slate-200">{d.label}</div>
@@ -886,7 +895,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                         <span className={`text-xs font-black ${design.text}`}>{item.count} Students</span>
                                         {activeKpi === 'totalStudents' && item.uploaded !== undefined && (
                                           <span className="text-[10px] font-extrabold text-indigo-600 block">
-                                            Filled: {item.uploaded} ({item.count > 0 ? Math.round((item.uploaded / item.count) * 100) : 0}%)
+                                            Filled: {item.uploaded} ({calcExactPct(item.uploaded, item.count)}%)
                                           </span>
                                         )}
                                       </div>
@@ -971,7 +980,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                             const d = payload[0].payload;
                                             const totalVal = d.count ?? 0;
                                             const filledVal = d.uploaded ?? 0;
-                                            const pct = totalVal > 0 ? Math.round((filledVal / totalVal) * 100) : 0;
+                                            const pct = calcExactPct(filledVal, totalVal);
                                             return (
                                               <div className="bg-slate-900 border border-slate-700 text-white px-3 py-2 rounded-xl text-xs shadow-xl space-y-1">
                                                 <div className="font-extrabold text-slate-200">{d.name}</div>
