@@ -8,7 +8,7 @@ dns.setServers(['8.8.8.8', '1.1.1.1']);
 const MONGO_URI = process.env.MONGO_URI || 'mongodb+srv://231fa04864:Maruthi%4021@cluster0.i4pxc52.mongodb.net/edupulse?retryWrites=true&w=majority&appName=Cluster0';
 
 const COUNSELLOR_UPDATES = [
-  { oldEmpCode: '30715', newEmpCode: '3373', newPassword: '9550818722' },
+  { oldEmpCode: '30723', newEmpCode: '3360', newPassword: '7032293225' },
 ];
 
 /**
