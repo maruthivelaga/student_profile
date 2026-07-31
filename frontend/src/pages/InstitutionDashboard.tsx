@@ -220,6 +220,20 @@ export const InstitutionDashboard: React.FC = () => {
   const [compareMetric, setCompareMetric] = useState<string>('CGPA');
   const [selectedCertMap, setSelectedCertMap] = useState<Record<string, number>>({});
 
+  const getFileUrl = (item: any): string => {
+    if (!item) return '';
+    if (item.certificateFile) return item.certificateFile;
+    if (item.proofDocument) return item.proofDocument;
+    if (item.certificateUrl) return item.certificateUrl;
+    if (item.fileUrl) return item.fileUrl;
+    if (item.appointmentLetter) return item.appointmentLetter;
+    if (item.reportUrl) return item.reportUrl;
+    if (Array.isArray(item.supportingDocuments) && item.supportingDocuments.length > 0) return item.supportingDocuments[0];
+    if (item.demoUrl) return item.demoUrl;
+    if (item.repositoryUrl) return item.repositoryUrl;
+    return '';
+  };
+
   const isEventOrCertMetric = (metric: string | null) => {
     if (!metric) return false;
     return ['certifications', 'projects', 'extracurricular', 'cocurricular', 'sports', 'managerial', 'nss', 'higherStudies', 'coding'].includes(metric);
@@ -863,7 +877,7 @@ export const InstitutionDashboard: React.FC = () => {
                         const submissions = getStudentSubmissionsForMetric(stud, pbMetric);
                         const selectedIdx = selectedCertMap[stud._id] || 0;
                         const activeSub = submissions[selectedIdx] || submissions[0];
-                        const fileUrl = activeSub?.proofDocument || activeSub?.certificateUrl || activeSub?.fileUrl || activeSub?.reportUrl;
+                        const fileUrl = getFileUrl(activeSub);
 
                         return (
                           <tr key={stud._id} className="hover:bg-slate-50/50 transition-colors">
@@ -1816,31 +1830,34 @@ export const InstitutionDashboard: React.FC = () => {
                     Certifications ({activeStudent.certifications.length})
                   </div>
                   <div className="space-y-2">
-                    {activeStudent.certifications.map((cert: any, i: number) => (
-                      <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-2.5">
-                        <div className="min-w-0">
-                          <div className="text-[11px] font-bold text-slate-900 truncate">{cert.certificateName || cert.title || 'Certificate'}</div>
-                          <div className="text-[10px] text-slate-500">{cert.provider || cert.issuer || ''}{cert.certificateCategory ? ` • ${cert.certificateCategory}` : ''}</div>
+                    {activeStudent.certifications.map((cert: any, i: number) => {
+                      const fileUrl = getFileUrl(cert);
+                      return (
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 px-4 py-2.5">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{cert.certificateName || cert.title || 'Certificate'}</div>
+                            <div className="text-[10px] text-slate-500">{cert.provider || cert.issuer || ''}{cert.certificateCategory ? ` • ${cert.certificateCategory}` : ''}</div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {fileUrl ? (
+                              <button
+                                onClick={() => setDocPreview({ url: fileUrl, title: cert.certificateName || cert.title || 'Certificate' })}
+                                className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-700 transition-colors"
+                              >
+                                <Eye className="h-3 w-3" /> Preview
+                              </button>
+                            ) : (
+                              <span className="text-[10px] text-slate-400 italic">No File</span>
+                            )}
+                            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${
+                              cert.status === 'VERIFIED' || cert.status === 'APPROVED' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' :
+                              cert.status === 'REJECTED' ? 'bg-rose-50 border-rose-200 text-rose-700' :
+                              'bg-amber-50 border-amber-200 text-amber-700'
+                            }`}>{cert.status || 'PENDING'}</span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {(cert.certificateUrl || cert.fileUrl || cert.proofDocument) ? (
-                            <button
-                              onClick={() => setDocPreview({ url: cert.certificateUrl || cert.fileUrl || cert.proofDocument, title: cert.certificateName || cert.title || 'Certificate' })}
-                              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-700 transition-colors"
-                            >
-                              <Eye className="h-3 w-3" /> Preview
-                            </button>
-                          ) : (
-                            <span className="text-[10px] text-slate-400 italic">No File</span>
-                          )}
-                          <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${
-                            cert.status === 'VERIFIED' || cert.status === 'APPROVED' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' :
-                            cert.status === 'REJECTED' ? 'bg-rose-50 border-rose-200 text-rose-700' :
-                            'bg-amber-50 border-amber-200 text-amber-700'
-                          }`}>{cert.status || 'PENDING'}</span>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1853,22 +1870,27 @@ export const InstitutionDashboard: React.FC = () => {
                     Achievements ({activeStudent.achievements.length})
                   </div>
                   <div className="space-y-2">
-                    {activeStudent.achievements.map((ach: any, i: number) => (
-                      <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-amber-100 bg-amber-50/60 px-4 py-2.5">
-                        <div className="min-w-0">
-                          <div className="text-[11px] font-bold text-slate-900 truncate">{ach.title || 'Achievement'}</div>
-                          <div className="text-[10px] text-slate-500">{ach.type || ''}{ach.issuer || ach.organizationName ? ` • ${ach.issuer || ach.organizationName}` : ''}</div>
+                    {activeStudent.achievements.map((ach: any, i: number) => {
+                      const fileUrl = getFileUrl(ach);
+                      return (
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-amber-100 bg-amber-50/60 px-4 py-2.5">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{ach.title || 'Achievement'}</div>
+                            <div className="text-[10px] text-slate-500">{ach.type || ''}{ach.issuer || ach.organizationName ? ` • ${ach.issuer || ach.organizationName}` : ''}</div>
+                          </div>
+                          {fileUrl ? (
+                            <button
+                              onClick={() => setDocPreview({ url: fileUrl, title: ach.title || 'Achievement' })}
+                              className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-amber-700 transition-colors shrink-0"
+                            >
+                              <Eye className="h-3 w-3" /> Preview
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
+                          )}
                         </div>
-                        {(ach.certificateUrl || ach.fileUrl || ach.proofDocument || ach.appointmentLetter) && (
-                          <button
-                            onClick={() => setDocPreview({ url: ach.certificateUrl || ach.fileUrl || ach.proofDocument || ach.appointmentLetter, title: ach.title || 'Achievement' })}
-                            className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-amber-700 transition-colors shrink-0"
-                          >
-                            <Eye className="h-3 w-3" /> Preview
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1881,22 +1903,27 @@ export const InstitutionDashboard: React.FC = () => {
                     Projects ({activeStudent.projects.length})
                   </div>
                   <div className="space-y-2">
-                    {activeStudent.projects.map((proj: any, i: number) => (
-                      <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-2.5">
-                        <div className="min-w-0">
-                          <div className="text-[11px] font-bold text-slate-900 truncate">{proj.title || 'Project'}</div>
-                          <div className="text-[10px] text-slate-500">{proj.type || proj.projectType || ''}{proj.description ? ` • ${proj.description.substring(0, 60)}` : ''}</div>
+                    {activeStudent.projects.map((proj: any, i: number) => {
+                      const fileUrl = getFileUrl(proj);
+                      return (
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-2.5">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{proj.title || 'Project'}</div>
+                            <div className="text-[10px] text-slate-500">{proj.type || proj.projectType || ''}{proj.description ? ` • ${proj.description.substring(0, 60)}` : ''}</div>
+                          </div>
+                          {fileUrl ? (
+                            <button
+                              onClick={() => setDocPreview({ url: fileUrl, title: proj.title || 'Project' })}
+                              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-blue-700 transition-colors shrink-0"
+                            >
+                              <Eye className="h-3 w-3" /> Preview
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
+                          )}
                         </div>
-                        {(proj.fileUrl || proj.reportUrl || proj.proofDocument) && (
-                          <button
-                            onClick={() => setDocPreview({ url: proj.fileUrl || proj.reportUrl || proj.proofDocument, title: proj.title || 'Project' })}
-                            className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-blue-700 transition-colors shrink-0"
-                          >
-                            <Eye className="h-3 w-3" /> Preview
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1909,22 +1936,27 @@ export const InstitutionDashboard: React.FC = () => {
                     Extra-Curricular Activities ({activeStudent.extraCurriculars.length})
                   </div>
                   <div className="space-y-2">
-                    {activeStudent.extraCurriculars.map((item: any, i: number) => (
-                      <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-pink-100 bg-pink-50/60 px-4 py-2.5">
-                        <div className="min-w-0">
-                          <div className="text-[11px] font-bold text-slate-900 truncate">{item.activityName || item.title || 'Extra-Curricular'}</div>
-                          <div className="text-[10px] text-slate-500">{item.category || item.level || ''}{item.organizationName ? ` • ${item.organizationName}` : ''}</div>
+                    {activeStudent.extraCurriculars.map((item: any, i: number) => {
+                      const fileUrl = getFileUrl(item);
+                      return (
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-pink-100 bg-pink-50/60 px-4 py-2.5">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{item.activityName || item.title || 'Extra-Curricular'}</div>
+                            <div className="text-[10px] text-slate-500">{item.category || item.level || ''}{item.organizationName ? ` • ${item.organizationName}` : ''}</div>
+                          </div>
+                          {fileUrl ? (
+                            <button
+                              onClick={() => setDocPreview({ url: fileUrl, title: item.activityName || item.title || 'Proof Document' })}
+                              className="inline-flex items-center gap-1 rounded-lg bg-pink-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-pink-700 transition-colors shrink-0"
+                            >
+                              <Eye className="h-3 w-3" /> Preview
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
+                          )}
                         </div>
-                        {(item.proofDocument || item.certificateUrl || item.fileUrl) && (
-                          <button
-                            onClick={() => setDocPreview({ url: item.proofDocument || item.certificateUrl || item.fileUrl, title: item.activityName || item.title || 'Proof Document' })}
-                            className="inline-flex items-center gap-1 rounded-lg bg-pink-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-pink-700 transition-colors shrink-0"
-                          >
-                            <Eye className="h-3 w-3" /> Preview
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1937,22 +1969,27 @@ export const InstitutionDashboard: React.FC = () => {
                     Co-Curricular Activities ({activeStudent.coCurriculars.length})
                   </div>
                   <div className="space-y-2">
-                    {activeStudent.coCurriculars.map((item: any, i: number) => (
-                      <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-teal-100 bg-teal-50/60 px-4 py-2.5">
-                        <div className="min-w-0">
-                          <div className="text-[11px] font-bold text-slate-900 truncate">{item.activityName || item.title || 'Co-Curricular'}</div>
-                          <div className="text-[10px] text-slate-500">{item.category || item.level || ''}{item.organizationName ? ` • ${item.organizationName}` : ''}</div>
+                    {activeStudent.coCurriculars.map((item: any, i: number) => {
+                      const fileUrl = getFileUrl(item);
+                      return (
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-teal-100 bg-teal-50/60 px-4 py-2.5">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{item.activityName || item.title || 'Co-Curricular'}</div>
+                            <div className="text-[10px] text-slate-500">{item.category || item.level || ''}{item.organizationName ? ` • ${item.organizationName}` : ''}</div>
+                          </div>
+                          {fileUrl ? (
+                            <button
+                              onClick={() => setDocPreview({ url: fileUrl, title: item.activityName || item.title || 'Proof Document' })}
+                              className="inline-flex items-center gap-1 rounded-lg bg-teal-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-teal-700 transition-colors shrink-0"
+                            >
+                              <Eye className="h-3 w-3" /> Preview
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
+                          )}
                         </div>
-                        {(item.proofDocument || item.certificateUrl || item.fileUrl) && (
-                          <button
-                            onClick={() => setDocPreview({ url: item.proofDocument || item.certificateUrl || item.fileUrl, title: item.activityName || item.title || 'Proof Document' })}
-                            className="inline-flex items-center gap-1 rounded-lg bg-teal-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-teal-700 transition-colors shrink-0"
-                          >
-                            <Eye className="h-3 w-3" /> Preview
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -1965,28 +2002,66 @@ export const InstitutionDashboard: React.FC = () => {
                     Sports & Fitness ({activeStudent.sportsActivities.length})
                   </div>
                   <div className="space-y-2">
-                    {activeStudent.sportsActivities.map((item: any, i: number) => (
-                      <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-purple-100 bg-purple-50/60 px-4 py-2.5">
-                        <div className="min-w-0">
-                          <div className="text-[11px] font-bold text-slate-900 truncate">{item.activityName || item.title || 'Sports Activity'}</div>
-                          <div className="text-[10px] text-slate-500">{item.level || item.category || ''}</div>
+                    {activeStudent.sportsActivities.map((item: any, i: number) => {
+                      const fileUrl = getFileUrl(item);
+                      return (
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-purple-100 bg-purple-50/60 px-4 py-2.5">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{item.activityName || item.title || 'Sports Activity'}</div>
+                            <div className="text-[10px] text-slate-500">{item.level || item.category || ''}</div>
+                          </div>
+                          {fileUrl ? (
+                            <button
+                              onClick={() => setDocPreview({ url: fileUrl, title: item.activityName || item.title || 'Proof Document' })}
+                              className="inline-flex items-center gap-1 rounded-lg bg-purple-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-purple-700 transition-colors shrink-0"
+                            >
+                              <Eye className="h-3 w-3" /> Preview
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
+                          )}
                         </div>
-                        {(item.proofDocument || item.certificateUrl || item.fileUrl) && (
-                          <button
-                            onClick={() => setDocPreview({ url: item.proofDocument || item.certificateUrl || item.fileUrl, title: item.activityName || item.title || 'Proof Document' })}
-                            className="inline-flex items-center gap-1 rounded-lg bg-purple-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-purple-700 transition-colors shrink-0"
-                          >
-                            <Eye className="h-3 w-3" /> Preview
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Leadership & Managerial Activities */}
+              {(activeStudent.leadershipActivities && activeStudent.leadershipActivities.length > 0) && (
+                <div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
+                    <Briefcase className="h-3.5 w-3.5 text-blue-600" />
+                    Leadership & Managerial ({activeStudent.leadershipActivities.length})
+                  </div>
+                  <div className="space-y-2">
+                    {activeStudent.leadershipActivities.map((item: any, i: number) => {
+                      const fileUrl = getFileUrl(item);
+                      return (
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-2.5">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{item.role || item.title || 'Leadership Role'}</div>
+                            <div className="text-[10px] text-slate-500">{item.organizationName || item.category || ''}</div>
+                          </div>
+                          {fileUrl ? (
+                            <button
+                              onClick={() => setDocPreview({ url: fileUrl, title: item.role || item.title || 'Appointment Letter' })}
+                              className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-blue-700 transition-colors shrink-0"
+                            >
+                              <Eye className="h-3 w-3" /> Preview
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
 
               {/* Empty state for no records */}
-              {(!activeStudent.certifications?.length && !activeStudent.achievements?.length && !activeStudent.projects?.length && !activeStudent.extraCurriculars?.length && !activeStudent.coCurriculars?.length && !activeStudent.sportsActivities?.length) && (
+              {(!activeStudent.certifications?.length && !activeStudent.achievements?.length && !activeStudent.projects?.length && !activeStudent.extraCurriculars?.length && !activeStudent.coCurriculars?.length && !activeStudent.sportsActivities?.length && !activeStudent.leadershipActivities?.length) && (
                 <div className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400 italic">
                   No certifications, achievements, projects or activities found for this student in the current view.
                 </div>
