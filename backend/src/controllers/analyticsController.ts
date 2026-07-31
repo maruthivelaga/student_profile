@@ -869,6 +869,19 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
       String(c.title || c.issuer || '').match(/gre|ielts|toefl|gate/i)
     ).length;
 
+    const certStudentIdsSet = new Set<string>();
+    (allCertifications as any[]).forEach(c => {
+      if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+        certStudentIdsSet.add(c.studentId.toString());
+      }
+    });
+    (allAchievements as any[]).forEach(a => {
+      if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'CERTIFICATION') {
+        certStudentIdsSet.add(a.studentId.toString());
+      }
+    });
+    const totalCertificationParticipants = certStudentIdsSet.size;
+
     const totalCertifications = 
       countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']) +
       countStatusInArray(allAchievements.filter(a => a.type === 'CERTIFICATION'), ['APPROVED', 'VERIFIED']);
@@ -1056,6 +1069,8 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
         totalStarCoders,
         totalGreIelts,
         totalCertifications,
+        totalCertificationParticipants,
+        totalCertificationsParticipants: totalCertificationParticipants,
         totalProjects,
         avgCrtPerformance,
         employabilityIndex,
@@ -1978,7 +1993,10 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
         certStudentIds.add(a.studentId.toString());
       }
     });
-    const totalCertifications = certStudentIds.size;
+    const totalCertificationParticipants = certStudentIds.size;
+    const totalCertifications = 
+      countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']) +
+      countStatusInArray(allAchievements.filter(a => a.type === 'CERTIFICATION'), ['APPROVED', 'VERIFIED']);
 
     const projStudentIds = new Set<string>();
     (allProjects as any[]).forEach(p => {
@@ -2183,6 +2201,8 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
         totalStarCoders,
         totalGreIelts,
         totalCertifications,
+        totalCertificationParticipants,
+        totalCertificationsParticipants: totalCertificationParticipants,
         totalProjects,
         avgCrtPerformance,
         employabilityIndex,

@@ -876,23 +876,7 @@ export const HODDashboard: React.FC = () => {
           </div>
 
           {/* Row 2: Larger Centered Placement Readiness Gauge */}
-          <div className="grid grid-cols-2 md:grid-cols-[1fr_1fr_1.8fr_1fr_1fr] gap-4 items-center mt-4">
-            {/* 6. Co-Curricular */}
-            <div className="bg-white p-4 rounded-xl border border-teal-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-teal-755 uppercase tracking-wider block">CO-CURRICULAR</span>
-                  <p className="text-xl font-extrabold text-slate-800">{summary.totalCoCurricular || 0}</p>
-                </div>
-                <div className="bg-teal-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                  <Activity className="h-4.5 w-4.5" />
-                </div>
-              </div>
-              <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Participants</span>
-                <Sparkline color="#0d9488" id="co" />
-              </div>
-            </div>
+          <div className="grid grid-cols-2 md:grid-cols-[1fr_1.8fr_1fr_1fr] gap-4 items-center mt-4">
 
             {/* 7. Sports Participants */}
             <div className="bg-white p-4 rounded-xl border border-purple-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
@@ -1025,7 +1009,11 @@ export const HODDashboard: React.FC = () => {
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Total Certifications</span>
+                <span className="text-[9px] text-slate-500 font-bold block">
+                  {summary.totalCertificationParticipants !== undefined || summary.totalCertificationsParticipants !== undefined
+                    ? `${summary.totalCertificationParticipants ?? summary.totalCertificationsParticipants} Participants`
+                    : 'Total Certifications'}
+                </span>
                 <Sparkline color="#f97316" id="certs" />
               </div>
             </div>

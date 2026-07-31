@@ -218,6 +218,49 @@ export const InstitutionDashboard: React.FC = () => {
   const [pbLevel, setPbLevel] = useState<string>('distribution');
   const [pbLoading, setPbLoading] = useState(false);
   const [compareMetric, setCompareMetric] = useState<string>('CGPA');
+  const [selectedCertMap, setSelectedCertMap] = useState<Record<string, number>>({});
+
+  const isEventOrCertMetric = (metric: string | null) => {
+    if (!metric) return false;
+    return ['certifications', 'projects', 'extracurricular', 'cocurricular', 'sports', 'managerial', 'nss', 'higherStudies', 'coding'].includes(metric);
+  };
+
+  const getStudentSubmissionsForMetric = (stud: any, metric: string | null) => {
+    if (!stud || !metric) return [];
+    if (metric === 'certifications') {
+      return [...(stud.certifications || []), ...(stud.achievements?.filter((a: any) => a.type === 'CERTIFICATION') || [])];
+    }
+    if (metric === 'projects') {
+      return [...(stud.projects || []), ...(stud.achievements?.filter((a: any) => a.type === 'PROJECT') || [])];
+    }
+    if (metric === 'extracurricular') {
+      return [...(stud.extraCurriculars || []), ...(stud.achievements?.filter((a: any) => String(a.type || '').toUpperCase().includes('EXTRA')) || [])];
+    }
+    if (metric === 'cocurricular') {
+      return [...(stud.coCurriculars || []), ...(stud.achievements?.filter((a: any) => String(a.type || '').toUpperCase().includes('CO_')) || [])];
+    }
+    if (metric === 'sports') {
+      return [...(stud.sportsActivities || []), ...(stud.achievements?.filter((a: any) => String(a.type || '').toUpperCase().includes('SPORT')) || [])];
+    }
+    if (metric === 'managerial') {
+      return [...(stud.leadershipActivities || []), ...(stud.achievements?.filter((a: any) => String(a.type || '').toUpperCase().includes('LEADER')) || [])];
+    }
+    if (metric === 'nss') {
+      return (stud.extraCurriculars || []).filter((c: any) => String(c.activityName || c.description || '').match(/nss|ncc/i));
+    }
+    if (metric === 'higherStudies') {
+      return (stud.certifications || []).filter((c: any) => String(c.title || c.issuer || '').match(/gre|ielts|toefl|gate/i));
+    }
+    return [
+      ...(stud.certifications || []),
+      ...(stud.projects || []),
+      ...(stud.extraCurriculars || []),
+      ...(stud.coCurriculars || []),
+      ...(stud.sportsActivities || []),
+      ...(stud.leadershipActivities || []),
+      ...(stud.achievements || []),
+    ];
+  };
 
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
@@ -791,12 +834,22 @@ export const InstitutionDashboard: React.FC = () => {
                       <th className="py-3.5 px-4">{renderSortHeader('name', 'Student Name')}</th>
                       <th className="py-3.5 px-4 font-bold text-slate-500">Dept</th>
                       <th className="py-3.5 px-4 font-bold text-slate-500">Year</th>
-                      <th className="py-3.5 px-4">{renderSortHeader('cgpa', 'CGPA')}</th>
-                      <th className="py-3.5 px-4">{renderSortHeader('attendancePct', 'Current Sem Attendance')}</th>
-                      <th className="py-3.5 px-4">{renderSortHeader('overallScore', 'Placement %')}</th>
                       <th className="py-3.5 px-4 font-bold text-slate-500">Section</th>
-                      <th className="py-3.5 px-4 font-bold text-slate-500">Status / Backlogs</th>
-                      <th className="py-3.5 px-4 text-right font-bold text-slate-500">Action</th>
+                      {isEventOrCertMetric(pbMetric) ? (
+                        <>
+                          <th className="py-3.5 px-4 font-bold text-[#0d9488]">Uploaded Submissions</th>
+                          <th className="py-3.5 px-4 font-bold text-slate-700">Certificate / Event Titles</th>
+                          <th className="py-3.5 px-4 text-right font-bold text-slate-700">Action / Certificate Preview</th>
+                        </>
+                      ) : (
+                        <>
+                          <th className="py-3.5 px-4">{renderSortHeader('cgpa', 'CGPA')}</th>
+                          <th className="py-3.5 px-4">{renderSortHeader('attendancePct', 'Current Sem Attendance')}</th>
+                          <th className="py-3.5 px-4">{renderSortHeader('overallScore', 'Placement %')}</th>
+                          <th className="py-3.5 px-4 font-bold text-slate-500">Status / Backlogs</th>
+                          <th className="py-3.5 px-4 text-right font-bold text-slate-500">Action</th>
+                        </>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-700 font-semibold">
@@ -806,63 +859,140 @@ export const InstitutionDashboard: React.FC = () => {
                       </tr>
                     ) : (
                       paginatedStudents.map((stud) => {
+                        const isCertMetric = isEventOrCertMetric(pbMetric);
+                        const submissions = getStudentSubmissionsForMetric(stud, pbMetric);
+                        const selectedIdx = selectedCertMap[stud._id] || 0;
+                        const activeSub = submissions[selectedIdx] || submissions[0];
+                        const fileUrl = activeSub?.proofDocument || activeSub?.certificateUrl || activeSub?.fileUrl || activeSub?.reportUrl;
+
                         return (
                           <tr key={stud._id} className="hover:bg-slate-50/50 transition-colors">
                             <td className="py-3 px-4 font-bold text-slate-700">{stud.rollNumber}</td>
                             <td className="py-3 px-4 font-extrabold text-slate-900">{stud.name}</td>
                             <td className="py-3 px-4 text-slate-600 font-bold">{stud.department || '—'}</td>
                             <td className="py-3 px-4 text-slate-600 font-bold">{stud.year ? `Year ${stud.year}` : '—'}</td>
-                            <td className="py-3 px-4 text-slate-850 font-bold">{stud.cgpa?.toFixed(2) || '0.00'}</td>
-                            <td className="py-3 px-4">
-                              <span className={`px-2.5 py-1 text-xs font-black rounded-lg border ${
-                                (stud.attendancePct || 0) >= 85 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-                                (stud.attendancePct || 0) >= 75 ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                                'bg-rose-50 text-rose-700 border-rose-200 font-extrabold'
-                              }`}>
-                                {(stud.attendancePct || 0).toFixed(1)}%
-                              </span>
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold text-slate-750">{stud.overallScore || 0}%</span>
-                                <div className="w-12 bg-slate-100 h-1.5 rounded-full overflow-hidden shrink-0">
-                                  <div 
-                                    className="h-full rounded-full" 
-                                    style={{ 
-                                      width: `${stud.overallScore || 0}%`,
-                                      backgroundColor: 
-                                        (stud.overallScore || 0) === 100 ? '#10b981' :
-                                        (stud.overallScore || 0) >= 90 ? '#0d9488' :
-                                        (stud.overallScore || 0) >= 80 ? '#3b82f6' :
-                                        (stud.overallScore || 0) >= 70 ? '#f59e0b' : '#ef4444'
-                                    }} 
-                                  />
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-3 px-4"><span className="px-2 py-0.5 bg-slate-100 rounded text-slate-650 font-bold">{stud.section}</span></td>
-                            <td className="py-3 px-4">
-                              <div className="space-y-1">
-                                {stud.isPlaced ? (
-                                  <span className="inline-block text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.75 rounded-full border border-emerald-200">
-                                    Placed ({stud.placedCompany})
+                            <td className="py-3 px-4"><span className="px-2 py-0.5 bg-slate-100 rounded text-slate-650 font-bold">{stud.section || '—'}</span></td>
+                            
+                            {isCertMetric ? (
+                              <>
+                                <td className="py-3 px-4">
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black rounded-lg border border-[#0d9488]/30 bg-teal-50 text-teal-800 shadow-2xs">
+                                    <Award className="h-3.5 w-3.5 text-[#0d9488]" />
+                                    {submissions.length} {submissions.length === 1 ? 'Submission' : 'Submissions'}
                                   </span>
-                                ) : (
-                                  <span className="inline-block text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.75 rounded-full border border-blue-200">
-                                    Not Placed
+                                </td>
+                                <td className="py-3 px-4">
+                                  {submissions.length > 1 ? (
+                                    <div className="space-y-1">
+                                      <span className="text-[9px] font-extrabold text-slate-500 uppercase tracking-wider block">
+                                        Select Certificate ({submissions.length}):
+                                      </span>
+                                      <select
+                                        value={selectedIdx}
+                                        onChange={(e) => setSelectedCertMap(prev => ({ ...prev, [stud._id]: Number(e.target.value) }))}
+                                        className="w-full max-w-[220px] px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-primary shadow-xs truncate cursor-pointer"
+                                      >
+                                        {submissions.map((sub: any, idx: number) => {
+                                          const title = sub.title || sub.certificateName || sub.activityName || sub.name || `Certificate ${idx + 1}`;
+                                          return (
+                                            <option key={sub._id || idx} value={idx}>
+                                              {idx + 1}. {title}
+                                            </option>
+                                          );
+                                        })}
+                                      </select>
+                                    </div>
+                                  ) : submissions.length === 1 ? (
+                                    <div className="min-w-0 max-w-[220px]">
+                                      <span className="text-xs font-bold text-slate-800 truncate block" title={activeSub?.title || activeSub?.certificateName || activeSub?.activityName}>
+                                        {activeSub?.title || activeSub?.certificateName || activeSub?.activityName || '1 Certificate'}
+                                      </span>
+                                      {activeSub?.level || activeSub?.category ? (
+                                        <span className="text-[10px] text-slate-500 font-semibold block truncate">{activeSub.level || activeSub.category}</span>
+                                      ) : null}
+                                    </div>
+                                  ) : (
+                                    <span className="text-xs text-slate-400 italic font-medium">No files uploaded</span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-4 text-right">
+                                  <div className="flex items-center justify-end gap-2">
+                                    {fileUrl ? (
+                                      <button
+                                        onClick={() => setDocPreview({
+                                          url: fileUrl,
+                                          title: `${stud.name} - ${activeSub?.title || activeSub?.certificateName || activeSub?.activityName || 'Certificate'}`
+                                        })}
+                                        title="Preview Selected Certificate / Proof Document"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0d9488] hover:bg-[#0d9488]/90 text-white font-extrabold text-[11px] rounded-lg transition-all shadow-xs active:scale-95 shrink-0"
+                                      >
+                                        <Eye className="h-3.5 w-3.5" /> Preview Certificate
+                                      </button>
+                                    ) : null}
+                                    <button
+                                      onClick={() => setActiveStudent(stud)}
+                                      title="View Full Profile"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] rounded-lg transition-all shrink-0"
+                                    >
+                                      Full Profile
+                                    </button>
+                                  </div>
+                                </td>
+                              </>
+                            ) : (
+                              <>
+                                <td className="py-3 px-4 text-slate-850 font-bold">{stud.cgpa?.toFixed(2) || '0.00'}</td>
+                                <td className="py-3 px-4">
+                                  <span className={`px-2.5 py-1 text-xs font-black rounded-lg border ${
+                                    (stud.attendancePct || 0) >= 85 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                                    (stud.attendancePct || 0) >= 75 ? 'bg-blue-50 text-blue-700 border-blue-200' :
+                                    'bg-rose-50 text-rose-700 border-rose-200 font-extrabold'
+                                  }`}>
+                                    {(stud.attendancePct || 0).toFixed(1)}%
                                   </span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 text-right">
-                              <button
-                                onClick={() => setActiveStudent(stud)}
-                                title="View Student Full Profile & Details"
-                                className="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] rounded-lg transition-all"
-                              >
-                                <Eye className="h-3.5 w-3.5" /> Full Profile
-                              </button>
-                            </td>
+                                </td>
+                                <td className="py-3 px-4">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-slate-750">{stud.overallScore || 0}%</span>
+                                    <div className="w-12 bg-slate-100 h-1.5 rounded-full overflow-hidden shrink-0">
+                                      <div 
+                                        className="h-full rounded-full" 
+                                        style={{ 
+                                          width: `${stud.overallScore || 0}%`,
+                                          backgroundColor: 
+                                            (stud.overallScore || 0) === 100 ? '#10b981' :
+                                            (stud.overallScore || 0) >= 90 ? '#0d9488' :
+                                            (stud.overallScore || 0) >= 80 ? '#3b82f6' :
+                                            (stud.overallScore || 0) >= 70 ? '#f59e0b' : '#ef4444'
+                                        }} 
+                                      />
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="py-3 px-4">
+                                  <div className="space-y-1">
+                                    {stud.isPlaced ? (
+                                      <span className="inline-block text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.75 rounded-full border border-emerald-200">
+                                        Placed ({stud.placedCompany})
+                                      </span>
+                                    ) : (
+                                      <span className="inline-block text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.75 rounded-full border border-blue-200">
+                                        Not Placed
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="py-3 px-4 text-right">
+                                  <button
+                                    onClick={() => setActiveStudent(stud)}
+                                    title="View Student Full Profile & Details"
+                                    className="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] rounded-lg transition-all"
+                                  >
+                                    <Eye className="h-3.5 w-3.5" /> Full Profile
+                                  </button>
+                                </td>
+                              </>
+                            )}
                           </tr>
                         );
                       })
@@ -1137,26 +1267,7 @@ export const InstitutionDashboard: React.FC = () => {
           </div>
 
           {/* Row 2: Larger Centered Placement Readiness Gauge */}
-          <div className="grid grid-cols-2 md:grid-cols-[1fr_1fr_1.8fr_1fr_1fr] gap-4 items-center mt-4">
-            {/* 6. Co-Curricular */}
-            <div 
-              onClick={() => { setPbMetric('cocurricular'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'cocurricular' ? 'border-primary bg-primary/5 shadow-md' : 'border-teal-200'}`}
-            >
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-teal-755 uppercase tracking-wider block">CO-CURRICULAR</span>
-                  <p className="text-xl font-extrabold text-slate-800">{summary.totalCoCurricular || 0}</p>
-                </div>
-                <div className="bg-teal-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                  <Activity className="h-4.5 w-4.5" />
-                </div>
-              </div>
-              <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Participants</span>
-                <Sparkline color="#0d9488" id="co" />
-              </div>
-            </div>
+          <div className="grid grid-cols-2 md:grid-cols-[1fr_1.8fr_1fr_1fr] gap-4 items-center mt-4">
 
             {/* 7. Sports Participants */}
             <div 
@@ -1310,7 +1421,11 @@ export const InstitutionDashboard: React.FC = () => {
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Total Certifications</span>
+                <span className="text-[9px] text-slate-500 font-bold block">
+                  {summary.totalCertificationParticipants !== undefined || summary.totalCertificationsParticipants !== undefined
+                    ? `${summary.totalCertificationParticipants ?? summary.totalCertificationsParticipants} Participants`
+                    : 'Total Certifications'}
+                </span>
                 <Sparkline color="#f97316" id="certs" />
               </div>
             </div>
