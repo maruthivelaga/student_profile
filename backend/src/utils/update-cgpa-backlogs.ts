@@ -207,10 +207,11 @@ async function updateCgpaAndBacklogs() {
     const academics = dbAcademicMap.get(student._id.toString()) || [];
     if (academics.length > 0) {
       const maxSem = Math.max(...academics.map(a => a.semester));
+      const maxCompletedSem = Math.max(1, (student.year - 1) * 2);
 
       for (const ac of academics) {
         const acUpdate: any = {
-          sgpa: record.cgpa, // Set SGPA of all semesters to exact CGPA from Excel so avg(sgpa) == CGPA
+          sgpa: ac.semester <= maxCompletedSem ? record.cgpa : 0,
         };
 
         if (ac.semester === maxSem) {

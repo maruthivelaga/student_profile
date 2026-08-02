@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: student_profile_backend
+    restart: always
+    ports:
+      - "6002:6002"
+    environment:
+      - PORT=6002
+      - NODE_ENV=production
+      - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/student_profile}
+      - JWT_SECRET=${JWT_SECRET:-supersecretkey_vfstr_aeps_2026_go_deepmind_ag_key}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-supersecretkey_refresh_vfstr_aeps_2026_go_deepmind}
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./:/app/project_root
+    depends_on:
+      - mongo
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: student_profile_frontend
+    restart: always
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+  mongo:
+    image: mongo:6.0
+    container_name: student_profile_db
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  # One-time migration service to update CGPA List Excel and recalculate scores on production database
+  cgpa-migration:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: student_profile_cgpa_migration
+    profiles: ["migration"]
+    environment:
+      - NODE_ENV=production
+      - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/student_profile}
+      - CGPA_EXCEL_PATH=/app/project_root/CGPA List.xlsx
+    volumes:
+      - ./:/app/project_root
+    command: npm run update:cgpa-list
+    depends_on:
+      - mongo
+
+volumes:
+  mongo_data:

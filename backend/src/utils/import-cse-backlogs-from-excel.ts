@@ -250,7 +250,7 @@ export async function importCseBacklogs() {
         });
       }
 
-      const sem = year * 2;
+      const sem = year > 1 ? (year - 1) * 2 : 1;
       const allAcademics = await Academic.find({ studentId: student._id }).exec();
 
       if (allAcademics.length > 0) {

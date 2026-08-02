@@ -83,6 +83,7 @@ const weights: Record<number, Record<string, number>> = {
 
 // Percentage lookup calculators
 const getCgpaLookupPct = (cgpa: number): number => {
+  if (!cgpa || cgpa <= 0) return 0;
   if (cgpa > 9.0) return 100;
   if (cgpa >= 8.5) return 90;
   if (cgpa >= 8.0) return 80;
@@ -92,6 +93,7 @@ const getCgpaLookupPct = (cgpa: number): number => {
 };
 
 const getAttendanceLookupPct = (pct: number): number => {
+  if (!pct || pct <= 0) return 0;
   if (pct > 90) return 100;
   if (pct >= 80) return 90;
   if (pct >= 75) return 80;
@@ -131,6 +133,10 @@ const scoreCache = new Map<string, { data: any; expiry: number }>();
 
 export const clearScoreCache = (studentId: string) => {
   scoreCache.delete(studentId);
+};
+
+export const clearAllScoreCache = () => {
+  scoreCache.clear();
 };
 
 /**
@@ -192,11 +198,15 @@ export const calculateYearScore = async (
   // ----------------------------------------------------
   // Category 1: CGPA (Percentage-Based)
   // ----------------------------------------------------
-  if (yearWeights.cgpa > 0) {
-    const cgpas = academicRecords.map(r => r.sgpa).filter(Boolean);
-    const avgCgpa = cgpas.length > 0 ? cgpas.reduce((a, b) => a + b, 0) / cgpas.length : 0;
-    const lookupPct = getCgpaLookupPct(avgCgpa);
-    breakdown.cgpa = Number(((lookupPct / 100) * yearWeights.cgpa).toFixed(2));
+  if (yearWeights.cgpa > 0 && year < (student.year || 1)) {
+    const cgpas = academicRecords.map(r => r.sgpa).filter(val => val !== undefined && val !== null && val > 0);
+    if (cgpas.length > 0) {
+      const avgCgpa = cgpas.reduce((a, b) => a + b, 0) / cgpas.length;
+      const lookupPct = getCgpaLookupPct(avgCgpa);
+      breakdown.cgpa = Number(((lookupPct / 100) * yearWeights.cgpa).toFixed(2));
+    } else {
+      breakdown.cgpa = 0;
+    }
   } else {
     breakdown.cgpa = 0;
   }
@@ -207,9 +217,13 @@ export const calculateYearScore = async (
   if (yearWeights.attendance > 0) {
     const totalClasses = attendanceRecords.reduce((acc, curr) => acc + curr.total, 0);
     const totalAttended = attendanceRecords.reduce((acc, curr) => acc + curr.attended, 0);
-    const attendancePct = totalClasses > 0 ? (totalAttended / totalClasses) * 100 : 0;
-    const lookupPct = getAttendanceLookupPct(attendancePct);
-    breakdown.attendance = Number(((lookupPct / 100) * yearWeights.attendance).toFixed(2));
+    if (totalClasses > 0) {
+      const attendancePct = (totalAttended / totalClasses) * 100;
+      const lookupPct = getAttendanceLookupPct(attendancePct);
+      breakdown.attendance = Number(((lookupPct / 100) * yearWeights.attendance).toFixed(2));
+    } else {
+      breakdown.attendance = 0;
+    }
   } else {
     breakdown.attendance = 0;
   }

@@ -28,7 +28,7 @@ import {
   Sparkles,
   AlertTriangle
 } from 'lucide-react';
-import { apiFetch, getCachedData } from '../utils/api';
+import { apiFetch, getCachedData, clearApiCache } from '../utils/api';
 import StudentAchievementCenter from '../components/StudentAchievementCenter';
 import SubmittedAchievementsModal from '../components/SubmittedAchievementsModal';
 
@@ -126,14 +126,8 @@ export const StudentDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    const cached = getCachedData('/analytics/student/dashboard');
-    if (cached) {
-      setData(cached);
-      setLoading(false);
-      fetchDashboardData(false);
-    } else {
-      fetchDashboardData(true);
-    }
+    clearApiCache();
+    fetchDashboardData(true);
     const interval = setInterval(() => fetchDashboardData(false), 60000);
 
     const handleDashboardRefresh = () => {

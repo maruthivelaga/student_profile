@@ -50,10 +50,18 @@ export function bustInstitutionCache(): void {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Helper to calculate CGPA
-const calculateCGPA = (academics: any[]): number => {
+const calculateCGPA = (academics: any[], studentYear: number = 1): number => {
   if (!academics || academics.length === 0) return 0;
-  const sum = academics.reduce((acc, curr) => acc + curr.sgpa, 0);
-  return Number((sum / academics.length).toFixed(2));
+  const maxCompletedSem = Math.max(1, (studentYear - 1) * 2);
+  const completed = academics.filter(a => a.semester <= maxCompletedSem && a.sgpa > 0);
+  if (completed.length === 0) {
+    const validSgpas = academics.filter(a => a.sgpa > 0);
+    if (validSgpas.length === 0) return 0;
+    const sum = validSgpas.reduce((acc, curr) => acc + curr.sgpa, 0);
+    return Number((sum / validSgpas.length).toFixed(2));
+  }
+  const sum = completed.reduce((acc, curr) => acc + curr.sgpa, 0);
+  return Number((sum / completed.length).toFixed(2));
 };
 
 // Helper to calculate overall attendance percentage
@@ -130,7 +138,7 @@ export const getStudentDashboard = async (req: AuthenticatedRequest, res: Respon
     const totalAchievementsCount = allSubmissions.length;
     const verifiedAchievementsCount = allSubmissions.filter((item: any) => isVerifiedStatus(item.status)).length;
 
-    const cgpa = calculateCGPA(academics);
+    const cgpa = calculateCGPA(academics, student.year || 1);
     
     // Calculate attendance percentage for the active academic year semesters
     const activeYearAttendance = attendance.filter((a) => semestersOfActiveYear.includes(a.semester));
@@ -138,9 +146,11 @@ export const getStudentDashboard = async (req: AuthenticatedRequest, res: Respon
 
     const activeBacklogs = academics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
 
-    // Prepare chart: GPA progression up to the active academic year
+    const maxCompletedSem = Math.max(1, ((student.year || 1) - 1) * 2);
+
+    // Prepare chart: GPA progression up to completed semesters only
     const gpaProgression = academics
-      .filter((sem) => sem.semester <= academicYear * 2)
+      .filter((sem) => sem.semester <= maxCompletedSem && sem.sgpa > 0)
       .map((sem) => ({
         semester: sem.semester,
         sgpa: sem.sgpa,

@@ -1,0 +1,51 @@
+version: '3.8'
+
+# VFSTR AEPS SYSTEM - Docker Configuration for Production Server
+# Usage Commands:
+# 1. Start all app services: docker compose -f docker.yml up -d --build
+# 2. Run CGPA Migration on Server DB: docker compose -f docker.yml run --rm cgpa-migration
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: student_profile_backend
+    restart: always
+    ports:
+      - "6002:6002"
+    environment:
+      - PORT=6002
+      - NODE_ENV=production
+      - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/student_profile}
+      - JWT_SECRET=${JWT_SECRET:-supersecretkey_vfstr_aeps_2026_go_deepmind_ag_key}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-supersecretkey_refresh_vfstr_aeps_2026_go_deepmind}
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./:/app/project_root
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: student_profile_frontend
+    restart: always
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+  # One-time migration container to import CGPA List.xlsx and recalculate student scores on server DB
+  cgpa-migration:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: student_profile_cgpa_migration
+    profiles: ["migration"]
+    environment:
+      - NODE_ENV=production
+      - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/student_profile}
+      - CGPA_EXCEL_PATH=/app/project_root/CGPA List.xlsx
+    volumes:
+      - ./:/app/project_root
+    command: npm run update:cgpa-list

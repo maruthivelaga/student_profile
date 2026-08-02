@@ -56,11 +56,20 @@ function bustInstitutionCache() {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper to calculate CGPA
-const calculateCGPA = (academics) => {
+const calculateCGPA = (academics, studentYear = 1) => {
     if (!academics || academics.length === 0)
         return 0;
-    const sum = academics.reduce((acc, curr) => acc + curr.sgpa, 0);
-    return Number((sum / academics.length).toFixed(2));
+    const maxCompletedSem = Math.max(1, (studentYear - 1) * 2);
+    const completed = academics.filter(a => a.semester <= maxCompletedSem && a.sgpa > 0);
+    if (completed.length === 0) {
+        const validSgpas = academics.filter(a => a.sgpa > 0);
+        if (validSgpas.length === 0)
+            return 0;
+        const sum = validSgpas.reduce((acc, curr) => acc + curr.sgpa, 0);
+        return Number((sum / validSgpas.length).toFixed(2));
+    }
+    const sum = completed.reduce((acc, curr) => acc + curr.sgpa, 0);
+    return Number((sum / completed.length).toFixed(2));
 };
 // Helper to calculate overall attendance percentage
 const calculateAttendancePct = (attendance) => {
@@ -117,14 +126,15 @@ const getStudentDashboard = async (req, res) => {
         const isVerifiedStatus = (status) => ['VERIFIED', 'APPROVED'].includes(String(status || '').toUpperCase());
         const totalAchievementsCount = allSubmissions.length;
         const verifiedAchievementsCount = allSubmissions.filter((item) => isVerifiedStatus(item.status)).length;
-        const cgpa = calculateCGPA(academics);
+        const cgpa = calculateCGPA(academics, student.year || 1);
         // Calculate attendance percentage for the active academic year semesters
         const activeYearAttendance = attendance.filter((a) => semestersOfActiveYear.includes(a.semester));
         const attendancePct = calculateAttendancePct(activeYearAttendance.length > 0 ? activeYearAttendance : attendance);
         const activeBacklogs = academics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
-        // Prepare chart: GPA progression up to the active academic year
+        const maxCompletedSem = Math.max(1, ((student.year || 1) - 1) * 2);
+        // Prepare chart: GPA progression up to completed semesters only
         const gpaProgression = academics
-            .filter((sem) => sem.semester <= academicYear * 2)
+            .filter((sem) => sem.semester <= maxCompletedSem && sem.sgpa > 0)
             .map((sem) => ({
             semester: sem.semester,
             sgpa: sem.sgpa,
@@ -809,6 +819,18 @@ const getHODDashboard = async (req, res) => {
         const totalGreIelts = certificationsList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
             ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
             String(c.title || c.issuer || '').match(/gre|ielts|toefl|gate/i)).length;
+        const certStudentIdsSet = new Set();
+        allCertifications.forEach(c => {
+            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+                certStudentIdsSet.add(c.studentId.toString());
+            }
+        });
+        allAchievements.forEach(a => {
+            if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'CERTIFICATION') {
+                certStudentIdsSet.add(a.studentId.toString());
+            }
+        });
+        const totalCertificationParticipants = certStudentIdsSet.size;
         const totalCertifications = countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']) +
             countStatusInArray(allAchievements.filter(a => a.type === 'CERTIFICATION'), ['APPROVED', 'VERIFIED']);
         const totalProjects = countStatusInArray(allProjects, ['APPROVED', 'VERIFIED']) +
@@ -982,6 +1004,8 @@ const getHODDashboard = async (req, res) => {
                 totalStarCoders,
                 totalGreIelts,
                 totalCertifications,
+                totalCertificationParticipants,
+                totalCertificationsParticipants: totalCertificationParticipants,
                 totalProjects,
                 avgCrtPerformance,
                 employabilityIndex,
@@ -1853,7 +1877,9 @@ const getInstitutionDashboard = async (req, res) => {
                 certStudentIds.add(a.studentId.toString());
             }
         });
-        const totalCertifications = certStudentIds.size;
+        const totalCertificationParticipants = certStudentIds.size;
+        const totalCertifications = countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allAchievements.filter(a => a.type === 'CERTIFICATION'), ['APPROVED', 'VERIFIED']);
         const projStudentIds = new Set();
         allProjects.forEach(p => {
             if (studentIdsSet.has(p.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(p.status).toUpperCase())) {
@@ -2044,6 +2070,8 @@ const getInstitutionDashboard = async (req, res) => {
                 totalStarCoders,
                 totalGreIelts,
                 totalCertifications,
+                totalCertificationParticipants,
+                totalCertificationsParticipants: totalCertificationParticipants,
                 totalProjects,
                 avgCrtPerformance,
                 employabilityIndex,
@@ -2708,19 +2736,17 @@ const getInstitutionDrilldown = async (req, res) => {
             const certStudentSet = new Set();
             certifications.forEach((c) => certStudentSet.add(c.studentId.toString()));
             achievements.forEach((a) => certStudentSet.add(a.studentId.toString()));
-            profiles.forEach((p) => {
-                if ((p.profileCompletion || 0) >= 40) {
-                    certStudentSet.add(p.studentId.toString());
-                }
-            });
+            projects.forEach((p) => certStudentSet.add(p.studentId.toString()));
+            codingScores.forEach((cc) => certStudentSet.add(cc.studentId.toString()));
+            leadershipActivities.forEach((l) => certStudentSet.add(l.studentId.toString()));
+            coCurriculars.forEach((cc) => certStudentSet.add(cc.studentId.toString()));
+            extraCurriculars.forEach((ec) => certStudentSet.add(ec.studentId.toString()));
+            sportsActivities.forEach((sp) => certStudentSet.add(sp.studentId.toString()));
             const ranges = getMetricRanges(metricStr);
             const data = ranges.map(r => {
                 const matching = students.filter(s => studentMatchesRange(s, r));
                 const count = matching.length;
-                const uploaded = matching.filter(s => {
-                    const sId = s._id.toString();
-                    return certStudentSet.has(sId) || (profilesMap.get(sId)?.profileCompletion || 0) >= 40;
-                }).length;
+                const uploaded = matching.filter(s => certStudentSet.has(s._id.toString())).length;
                 const pct = students.length > 0 ? Number(((count / students.length) * 100).toFixed(1)) : 0;
                 return { name: r, count, uploaded, pct };
             });
@@ -3117,19 +3143,29 @@ const getInstitutionKpiSummary = async (req, res) => {
             }
         }).filter(Boolean);
         const idFilter = { $in: [...studentIdStrings, ...studentObjectIds] };
-        const [c1, c2, c3, c4, p1] = await Promise.all([
+        const [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10] = await Promise.all([
             Certification_1.default.distinct('studentId', { studentId: idFilter }),
             CambridgeCertification_1.default.distinct('studentId', { studentId: idFilter }),
             ActivityCertification_1.default.distinct('studentId', { studentId: idFilter }),
             Achievement_1.default.distinct('studentId', { studentId: idFilter }),
-            Profile_1.default.distinct('studentId', { studentId: idFilter, profileCompletion: { $gte: 40 } }),
+            Project_1.default.distinct('studentId', { studentId: idFilter }),
+            CodingChallenge_1.default.distinct('studentId', { studentId: idFilter }),
+            LeadershipActivity_1.default.distinct('studentId', { studentId: idFilter }),
+            CoCurricularActivity_1.default.distinct('studentId', { studentId: idFilter }),
+            ExtraCurricularActivity_1.default.distinct('studentId', { studentId: idFilter }),
+            PhysicalFitnessActivity_1.default.distinct('studentId', { studentId: idFilter }),
         ]);
         const certStudentSet = new Set([
             ...c1.map((id) => id?.toString()),
             ...c2.map((id) => id?.toString()),
             ...c3.map((id) => id?.toString()),
             ...c4.map((id) => id?.toString()),
-            ...p1.map((id) => id?.toString()),
+            ...c5.map((id) => id?.toString()),
+            ...c6.map((id) => id?.toString()),
+            ...c7.map((id) => id?.toString()),
+            ...c8.map((id) => id?.toString()),
+            ...c9.map((id) => id?.toString()),
+            ...c10.map((id) => id?.toString()),
         ].filter(Boolean));
         const certifiedStudentsCount = certStudentSet.size;
         const responseData = {
@@ -3171,19 +3207,29 @@ const getInstitutionKpiDepartments = async (req, res) => {
             }
         }).filter(Boolean);
         const idFilter = { $in: [...studentIdStrings, ...studentObjectIds] };
-        const [c1, c2, c3, c4, p1] = await Promise.all([
+        const [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10] = await Promise.all([
             Certification_1.default.distinct('studentId', { studentId: idFilter }),
             CambridgeCertification_1.default.distinct('studentId', { studentId: idFilter }),
             ActivityCertification_1.default.distinct('studentId', { studentId: idFilter }),
             Achievement_1.default.distinct('studentId', { studentId: idFilter }),
-            Profile_1.default.distinct('studentId', { studentId: idFilter, profileCompletion: { $gte: 40 } }),
+            Project_1.default.distinct('studentId', { studentId: idFilter }),
+            CodingChallenge_1.default.distinct('studentId', { studentId: idFilter }),
+            LeadershipActivity_1.default.distinct('studentId', { studentId: idFilter }),
+            CoCurricularActivity_1.default.distinct('studentId', { studentId: idFilter }),
+            ExtraCurricularActivity_1.default.distinct('studentId', { studentId: idFilter }),
+            PhysicalFitnessActivity_1.default.distinct('studentId', { studentId: idFilter }),
         ]);
         const certStudentSet = new Set([
             ...c1.map((id) => id?.toString()),
             ...c2.map((id) => id?.toString()),
             ...c3.map((id) => id?.toString()),
             ...c4.map((id) => id?.toString()),
-            ...p1.map((id) => id?.toString()),
+            ...c5.map((id) => id?.toString()),
+            ...c6.map((id) => id?.toString()),
+            ...c7.map((id) => id?.toString()),
+            ...c8.map((id) => id?.toString()),
+            ...c9.map((id) => id?.toString()),
+            ...c10.map((id) => id?.toString()),
         ].filter(Boolean));
         for (const record of records) {
             const key = record.branch || record.department || 'Unknown';
@@ -3219,7 +3265,7 @@ const getInstitutionKpiDepartments = async (req, res) => {
             const yrKey = `${record.year}${record.year === 1 ? 'st' : record.year === 2 ? 'nd' : record.year === 3 ? 'rd' : 'th'} Year`;
             if (dept.yearBuckets[yrKey] !== undefined) {
                 dept.yearBuckets[yrKey]++;
-                if (certStudentSet.has(record.id) || certStudentSet.has(record.studentId) || (record.profileCompletion && record.profileCompletion >= 40)) {
+                if (certStudentSet.has(record.id) || certStudentSet.has(record.studentId)) {
                     dept.yearUploadedBuckets[yrKey]++;
                 }
             }
