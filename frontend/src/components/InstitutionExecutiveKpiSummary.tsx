@@ -1260,8 +1260,8 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                               <th className="px-4 py-3 font-bold">Student Name</th>
                               <th className="px-4 py-3 font-bold">Academic Year</th>
                               <th className="px-4 py-3 font-bold">Semester</th>
-                              <th className="px-4 py-3 font-bold">CGPA</th>
-                              <th className="px-4 py-3 font-bold">Current Sem Attendance</th>
+                              {activeKpi !== 'avgAttendance' && <th className="px-4 py-3 font-bold">CGPA</th>}
+                              {activeKpi !== 'avgCgpa' && <th className="px-4 py-3 font-bold">Current Sem Attendance</th>}
                               <th className="px-4 py-3 font-bold">Profile Score</th>
                               <th className="px-4 py-3 font-bold">Backlogs</th>
                               <th className="px-4 py-3 font-bold">Placement Status</th>
@@ -1329,18 +1329,20 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   <td className="px-4 py-3 font-semibold text-slate-900">{student.name}</td>
                                   <td className="px-4 py-3">Year {student.year}</td>
                                   <td className="px-4 py-3">{student.semester}</td>
-                                  <td className="px-4 py-3 font-bold">{formatDecimal(student.cgpa, 2)}</td>
-                                   <td className="px-4 py-3">
-                                     <span className={`px-2.5 py-1 text-xs font-black rounded-lg border ${
-                                       (student.attendancePct || 0) >= 85
-                                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                         : (student.attendancePct || 0) >= 75
-                                         ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                         : 'bg-rose-50 text-rose-700 border-rose-200 font-extrabold'
-                                     }`}>
-                                       {(student.attendancePct || 0).toFixed(1)}%
-                                     </span>
-                                   </td>
+                                  {activeKpi !== 'avgAttendance' && <td className="px-4 py-3 font-bold">{formatDecimal(student.cgpa, 2)}</td>}
+                                  {activeKpi !== 'avgCgpa' && (
+                                    <td className="px-4 py-3">
+                                      <span className={`px-2.5 py-1 text-xs font-black rounded-lg border ${
+                                        (student.attendancePct || 0) >= 85
+                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                          : (student.attendancePct || 0) >= 75
+                                          ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                          : 'bg-rose-50 text-rose-700 border-rose-200 font-extrabold'
+                                      }`}>
+                                        {(student.attendancePct || 0).toFixed(1)}%
+                                      </span>
+                                    </td>
+                                  )}
                                   <td className="px-4 py-3 font-bold">{formatDecimal(student.profileScore, 2)}</td>
                                   <td className="px-4 py-3 font-bold">
                                     <span>{student.activeBacklogs || 0}</span>
