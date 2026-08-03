@@ -628,55 +628,101 @@ export const HODDashboard: React.FC = () => {
             <div className="space-y-6">
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
                 <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-4 border-b border-slate-200 pb-1.5 flex items-center gap-1.5">
-                  <Code className="h-4.5 w-4.5 text-indigo-500" /> Connected Coding Accounts
+                  <Code className="h-4.5 w-4.5 text-indigo-500" /> Connected Coding Accounts & Metrics
                 </h3>
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div className="bg-white p-3 rounded-lg border border-slate-100">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+                  <div className="bg-white p-3 rounded-xl border border-slate-100 space-y-1">
                     <span className="text-[9px] text-slate-400 font-bold block uppercase">LeetCode</span>
-                    {selectedStudent.codingAccounts?.leetcode ? (
+                    {selectedStudent.codingAccounts?.leetcode || selectedStudent.profiles?.leetcode ? (
                       <a
-                        href={`https://leetcode.com/${selectedStudent.codingAccounts.leetcode}`}
+                        href={selectedStudent.profiles?.leetcode || `https://leetcode.com/${selectedStudent.codingAccounts?.leetcode}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center justify-center gap-0.5 mt-1"
+                        className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center justify-center gap-0.5"
                       >
-                        {selectedStudent.codingAccounts.leetcode} <ExternalLink className="h-2.5 w-2.5" />
+                        Profile <ExternalLink className="h-2.5 w-2.5" />
                       </a>
                     ) : (
-                      <span className="text-[10px] text-slate-400 italic block mt-1">Not Linked</span>
+                      <span className="text-[10px] text-slate-400 italic block">Not Linked</span>
                     )}
+                    <div className="pt-1 border-t border-slate-50 space-y-0.5">
+                      <span className="text-[10px] font-extrabold text-amber-600 block">
+                        {selectedStudent.codingMetrics?.leetcodeProblemsSolved || 0} Solved
+                      </span>
+                      {selectedStudent.codingMetrics?.leetcodeRank > 0 && (
+                        <span className="text-[9px] font-bold text-slate-500 block">
+                          Rank: #{selectedStudent.codingMetrics.leetcodeRank}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   
-                  <div className="bg-white p-3 rounded-lg border border-slate-100">
+                  <div className="bg-white p-3 rounded-xl border border-slate-100 space-y-1">
                     <span className="text-[9px] text-slate-400 font-bold block uppercase">CodeChef</span>
-                    {selectedStudent.codingAccounts?.codechef ? (
+                    {selectedStudent.codingAccounts?.codechef || selectedStudent.profiles?.codechef ? (
                       <a
-                        href={`https://www.codechef.com/users/${selectedStudent.codingAccounts.codechef}`}
+                        href={selectedStudent.profiles?.codechef || `https://www.codechef.com/users/${selectedStudent.codingAccounts?.codechef}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center justify-center gap-0.5 mt-1"
+                        className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center justify-center gap-0.5"
                       >
-                        {selectedStudent.codingAccounts.codechef} <ExternalLink className="h-2.5 w-2.5" />
+                        Profile <ExternalLink className="h-2.5 w-2.5" />
                       </a>
                     ) : (
-                      <span className="text-[10px] text-slate-400 italic block mt-1">Not Linked</span>
+                      <span className="text-[10px] text-slate-400 italic block">Not Linked</span>
                     )}
+                    <div className="pt-1 border-t border-slate-50 space-y-0.5">
+                      <span className="text-[10px] font-extrabold text-yellow-700 block">
+                        {selectedStudent.codingMetrics?.codechefChallenges || 0} Challenges
+                      </span>
+                      {selectedStudent.codingMetrics?.codechefRank > 0 && (
+                        <span className="text-[9px] font-bold text-slate-500 block">
+                          Rank: #{selectedStudent.codingMetrics.codechefRank}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="bg-white p-3 rounded-lg border border-slate-100">
+                  <div className="bg-white p-3 rounded-xl border border-slate-100 space-y-1">
                     <span className="text-[9px] text-slate-400 font-bold block uppercase">HackerRank</span>
-                    {selectedStudent.codingAccounts?.hackerrank ? (
+                    {selectedStudent.codingAccounts?.hackerrank || selectedStudent.profiles?.hackerrank ? (
                       <a
-                        href={`https://www.hackerrank.com/${selectedStudent.codingAccounts.hackerrank}`}
+                        href={selectedStudent.profiles?.hackerrank || `https://www.hackerrank.com/${selectedStudent.codingAccounts?.hackerrank}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center justify-center gap-0.5 mt-1"
+                        className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center justify-center gap-0.5"
                       >
-                        {selectedStudent.codingAccounts.hackerrank} <ExternalLink className="h-2.5 w-2.5" />
+                        Profile <ExternalLink className="h-2.5 w-2.5" />
                       </a>
                     ) : (
-                      <span className="text-[10px] text-slate-400 italic block mt-1">Not Linked</span>
+                      <span className="text-[10px] text-slate-400 italic block">Not Linked</span>
                     )}
+                    <div className="pt-1 border-t border-slate-50">
+                      <span className="text-[10px] font-extrabold text-emerald-600">
+                        {selectedStudent.codingMetrics?.hackerrankBadges || 0} Badges
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-3 rounded-xl border border-slate-100 space-y-1">
+                    <span className="text-[9px] text-slate-400 font-bold block uppercase">HackerEarth</span>
+                    {selectedStudent.codingAccounts?.hackerearth || selectedStudent.profiles?.hackerearth ? (
+                      <a
+                        href={selectedStudent.profiles?.hackerearth || `https://www.hackerearth.com/@${selectedStudent.codingAccounts?.hackerearth}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center justify-center gap-0.5"
+                      >
+                        Profile <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
+                    ) : (
+                      <span className="text-[10px] text-slate-400 italic block">Not Linked</span>
+                    )}
+                    <div className="pt-1 border-t border-slate-50">
+                      <span className="text-[10px] font-extrabold text-blue-600">
+                        {selectedStudent.codingMetrics?.hackerearthBadges || 0} Badges
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>

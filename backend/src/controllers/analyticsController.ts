@@ -4022,7 +4022,7 @@ export const getHODEnterpriseSearch = async (req: AuthenticatedRequest, res: Res
     const [allAcademics, allAttendances, allProfiles, allCertifications] = await Promise.all([
       Academic.find({ studentId: { $in: studentIds } } as any).sort({ semester: 1 }),
       Attendance.find({ studentId: { $in: studentIds } } as any),
-      Profile.find({ studentId: { $in: studentIds } } as any).select('studentId profiles resumeUrl profileCompletion'),
+      Profile.find({ studentId: { $in: studentIds } } as any).select('studentId profiles codingMetrics resumeUrl profileCompletion'),
       Certification.find({ studentId: { $in: studentIds }, status: 'APPROVED' } as any)
         .select('studentId certificateName provider certificateCategory completionDate facultyApprovedScore'),
     ]);
@@ -4097,6 +4097,14 @@ export const getHODEnterpriseSearch = async (req: AuthenticatedRequest, res: Res
         leetcode: (profile?.profiles as any)?.leetcode || '',
         hackerrank: (profile?.profiles as any)?.hackerrank || '',
         codechef: (profile?.profiles as any)?.codechef || '',
+        hackerearth: (profile?.profiles as any)?.hackerearth || '',
+      };
+      
+      const codingMetrics = (profile as any)?.codingMetrics || {
+        codechefChallenges: 0,
+        hackerrankBadges: 0,
+        hackerearthBadges: 0,
+        leetcodeProblemsSolved: 0,
       };
 
       results.push({
@@ -4124,6 +4132,7 @@ export const getHODEnterpriseSearch = async (req: AuthenticatedRequest, res: Res
           score: c.facultyApprovedScore,
         })),
         codingAccounts,
+        codingMetrics,
         profileCompletion: profile?.profileCompletion || 0,
       });
     }

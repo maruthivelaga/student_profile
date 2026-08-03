@@ -625,6 +625,14 @@ export const Search: React.FC = () => {
                       <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[120px]">
                         {selectedStudent.profiles?.leetcode ? 'Linked' : 'Not Linked'}
                       </p>
+                      <p className="text-[10px] font-bold text-amber-600">
+                        {selectedStudent.codingMetrics?.leetcodeProblemsSolved || 0} Solved
+                      </p>
+                      {selectedStudent.codingMetrics?.leetcodeRank > 0 && (
+                        <p className="text-[9px] font-bold text-slate-500">
+                          Rank: #{selectedStudent.codingMetrics.leetcodeRank}
+                        </p>
+                      )}
                     </div>
                     {selectedStudent.profiles?.leetcode && (
                       <a
@@ -645,6 +653,14 @@ export const Search: React.FC = () => {
                       <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[120px]">
                         {selectedStudent.profiles?.codechef ? 'Linked' : 'Not Linked'}
                       </p>
+                      <p className="text-[10px] font-bold text-yellow-700">
+                        {selectedStudent.codingMetrics?.codechefChallenges || 0} Challenges
+                      </p>
+                      {selectedStudent.codingMetrics?.codechefRank > 0 && (
+                        <p className="text-[9px] font-bold text-slate-500">
+                          Rank: #{selectedStudent.codingMetrics.codechefRank}
+                        </p>
+                      )}
                     </div>
                     {selectedStudent.profiles?.codechef && (
                       <a
@@ -658,17 +674,20 @@ export const Search: React.FC = () => {
                     )}
                   </div>
 
-                  {/* GitHub */}
+                  {/* HackerRank */}
                   <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase">GitHub</p>
+                      <p className="text-[9px] font-bold text-slate-400 uppercase">HackerRank</p>
                       <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[120px]">
-                        {selectedStudent.profiles?.github ? 'Linked' : 'Not Linked'}
+                        {selectedStudent.profiles?.hackerrank ? 'Linked' : 'Not Linked'}
+                      </p>
+                      <p className="text-[10px] font-bold text-emerald-600">
+                        {selectedStudent.codingMetrics?.hackerrankBadges || 0} Badges
                       </p>
                     </div>
-                    {selectedStudent.profiles?.github && (
+                    {selectedStudent.profiles?.hackerrank && (
                       <a
-                        href={selectedStudent.profiles.github}
+                        href={selectedStudent.profiles.hackerrank}
                         target="_blank"
                         rel="noreferrer"
                         className="p-1 hover:bg-slate-100 rounded-lg text-primary"
@@ -678,17 +697,20 @@ export const Search: React.FC = () => {
                     )}
                   </div>
 
-                  {/* LinkedIn */}
+                  {/* HackerEarth */}
                   <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase">LinkedIn</p>
+                      <p className="text-[9px] font-bold text-slate-400 uppercase">HackerEarth</p>
                       <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[120px]">
-                        {selectedStudent.profiles?.linkedin ? 'Linked' : 'Not Linked'}
+                        {selectedStudent.profiles?.hackerearth ? 'Linked' : 'Not Linked'}
+                      </p>
+                      <p className="text-[10px] font-bold text-blue-600">
+                        {selectedStudent.codingMetrics?.hackerearthBadges || 0} Badges
                       </p>
                     </div>
-                    {selectedStudent.profiles?.linkedin && (
+                    {selectedStudent.profiles?.hackerearth && (
                       <a
-                        href={selectedStudent.profiles.linkedin}
+                        href={selectedStudent.profiles.hackerearth}
                         target="_blank"
                         rel="noreferrer"
                         className="p-1 hover:bg-slate-100 rounded-lg text-primary"

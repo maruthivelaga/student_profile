@@ -164,7 +164,7 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
 
           // Fetch profile completion and achievements count
           const [profile, achievementCounts] = await Promise.all([
-            Profile.findOne({ studentId: student._id }).select('profileCompletion profiles').lean(),
+            Profile.findOne({ studentId: student._id }).select('profileCompletion profiles codingMetrics').lean(),
             countPendingAndTotalAchievements([student._id])
           ]);
 
@@ -190,6 +190,7 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
             overallScore: overallScore || 0,
             profileCompletion: profile?.profileCompletion || 0,
             profiles: profile?.profiles || {},
+            codingMetrics: (profile as any)?.codingMetrics || {},
             totalAchievements: achievementCounts.total,
             pendingAchievements: achievementCounts.pending,
             approvedAchievements: achievementCounts.approved,

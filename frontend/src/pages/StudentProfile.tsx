@@ -24,7 +24,16 @@ export const StudentProfile: React.FC = () => {
     leetcode: '',
     hackerrank: '',
     codechef: '',
+    hackerearth: '',
     portfolio: '',
+  });
+  const [codingMetrics, setCodingMetrics] = useState({
+    codechefChallenges: 0,
+    codechefRank: 0,
+    hackerrankBadges: 0,
+    hackerearthBadges: 0,
+    leetcodeProblemsSolved: 0,
+    leetcodeRank: 0,
   });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
@@ -42,7 +51,16 @@ export const StudentProfile: React.FC = () => {
         leetcode: data.profile.profiles?.leetcode || '',
         hackerrank: data.profile.profiles?.hackerrank || '',
         codechef: data.profile.profiles?.codechef || '',
+        hackerearth: data.profile.profiles?.hackerearth || '',
         portfolio: data.profile.profiles?.portfolio || '',
+      });
+      setCodingMetrics({
+        codechefChallenges: data.profile.codingMetrics?.codechefChallenges || 0,
+        codechefRank: data.profile.codingMetrics?.codechefRank || 0,
+        hackerrankBadges: data.profile.codingMetrics?.hackerrankBadges || 0,
+        hackerearthBadges: data.profile.codingMetrics?.hackerearthBadges || 0,
+        leetcodeProblemsSolved: data.profile.codingMetrics?.leetcodeProblemsSolved || 0,
+        leetcodeRank: data.profile.codingMetrics?.leetcodeRank || 0,
       });
     } catch (err) {
       console.error('Failed to load profile', err);
@@ -68,6 +86,7 @@ export const StudentProfile: React.FC = () => {
             soft: softSkills,
           },
           profiles,
+          codingMetrics,
         },
       });
 
@@ -349,43 +368,29 @@ export const StudentProfile: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-650">LeetCode URL</label>
+                <label className="text-xs font-semibold text-slate-650">LinkedIn URL</label>
                 <div className="relative">
-                  <Globe className="absolute left-3 top-3 h-4.5 w-4.5 text-slate-400" />
+                  <svg className="absolute left-3 top-3 h-4.5 w-4.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" /><rect x="2" y="9" width="4" height="12" /><circle cx="4" cy="4" r="2" /></svg>
                   <input
                     type="url"
-                    value={profiles.leetcode}
-                    onChange={(e) => setProfiles({ ...profiles, leetcode: e.target.value })}
+                    value={profiles.linkedin}
+                    onChange={(e) => setProfiles({ ...profiles, linkedin: e.target.value })}
                     className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-                    placeholder="https://leetcode.com/username"
+                    placeholder="https://linkedin.com/in/username"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-655">HackerRank URL</label>
+                <label className="text-xs font-semibold text-slate-650">GitHub URL</label>
                 <div className="relative">
-                  <Globe className="absolute left-3 top-3 h-4.5 w-4.5 text-slate-400" />
+                  <svg className="absolute left-3 top-3 h-4.5 w-4.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg>
                   <input
                     type="url"
-                    value={profiles.hackerrank}
-                    onChange={(e) => setProfiles({ ...profiles, hackerrank: e.target.value })}
+                    value={profiles.github}
+                    onChange={(e) => setProfiles({ ...profiles, github: e.target.value })}
                     className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-                    placeholder="https://hackerrank.com/username"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-655">CodeChef URL</label>
-                <div className="relative">
-                  <Globe className="absolute left-3 top-3 h-4.5 w-4.5 text-slate-400" />
-                  <input
-                    type="url"
-                    value={profiles.codechef}
-                    onChange={(e) => setProfiles({ ...profiles, codechef: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-                    placeholder="https://codechef.com/users/username"
+                    placeholder="https://github.com/username"
                   />
                 </div>
               </div>
@@ -401,6 +406,164 @@ export const StudentProfile: React.FC = () => {
                     className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                     placeholder="https://username.dev"
                   />
+                </div>
+              </div>
+            </div>
+
+            {/* Coding Platforms & Metrics Section */}
+            <div className="border-t border-slate-200 pt-5 mt-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <Award className="h-4 w-4 text-indigo-600" /> Coding Platforms & Achievement Metrics
+                </h4>
+                <span className="text-[10px] text-slate-400 font-medium">Updated self-reported statistics</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* LeetCode */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-amber-600 uppercase tracking-wider flex items-center gap-1.5">
+                      ⚡ LeetCode
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-600">LeetCode Profile URL</label>
+                    <input
+                      type="url"
+                      value={profiles.leetcode}
+                      onChange={(e) => setProfiles({ ...profiles, leetcode: e.target.value })}
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary"
+                      placeholder="https://leetcode.com/username"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-slate-600">No. of Problems Solved</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={codingMetrics.leetcodeProblemsSolved}
+                        onChange={(e) => setCodingMetrics({ ...codingMetrics, leetcodeProblemsSolved: Math.max(0, parseInt(e.target.value || '0', 10)) })}
+                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-indigo-700 focus:outline-none focus:border-primary"
+                        placeholder="e.g. 150"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-slate-600">Global Rank / Rating</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={codingMetrics.leetcodeRank}
+                        onChange={(e) => setCodingMetrics({ ...codingMetrics, leetcodeRank: Math.max(0, parseInt(e.target.value || '0', 10)) })}
+                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-amber-700 focus:outline-none focus:border-primary"
+                        placeholder="e.g. 15420"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* CodeChef */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-yellow-700 uppercase tracking-wider flex items-center gap-1.5">
+                      🍳 CodeChef
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-600">CodeChef Profile URL</label>
+                    <input
+                      type="url"
+                      value={profiles.codechef}
+                      onChange={(e) => setProfiles({ ...profiles, codechef: e.target.value })}
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary"
+                      placeholder="https://codechef.com/users/username"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-slate-600">No. of Challenges</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={codingMetrics.codechefChallenges}
+                        onChange={(e) => setCodingMetrics({ ...codingMetrics, codechefChallenges: Math.max(0, parseInt(e.target.value || '0', 10)) })}
+                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-yellow-800 focus:outline-none focus:border-primary"
+                        placeholder="e.g. 25"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-semibold text-slate-600">Global Rank / Rating</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={codingMetrics.codechefRank}
+                        onChange={(e) => setCodingMetrics({ ...codingMetrics, codechefRank: Math.max(0, parseInt(e.target.value || '0', 10)) })}
+                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-yellow-900 focus:outline-none focus:border-primary"
+                        placeholder="e.g. 3500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* HackerRank */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-emerald-600 uppercase tracking-wider flex items-center gap-1.5">
+                      🟢 HackerRank
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-600">HackerRank Profile URL</label>
+                    <input
+                      type="url"
+                      value={profiles.hackerrank}
+                      onChange={(e) => setProfiles({ ...profiles, hackerrank: e.target.value })}
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary"
+                      placeholder="https://hackerrank.com/username"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-600">No. of Badges</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={codingMetrics.hackerrankBadges}
+                      onChange={(e) => setCodingMetrics({ ...codingMetrics, hackerrankBadges: Math.max(0, parseInt(e.target.value || '0', 10)) })}
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-emerald-700 focus:outline-none focus:border-primary"
+                      placeholder="e.g. 5"
+                    />
+                  </div>
+                </div>
+
+                {/* HackerEarth */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-blue-600 uppercase tracking-wider flex items-center gap-1.5">
+                      🌐 HackerEarth
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-600">HackerEarth Profile URL</label>
+                    <input
+                      type="url"
+                      value={profiles.hackerearth}
+                      onChange={(e) => setProfiles({ ...profiles, hackerearth: e.target.value })}
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary"
+                      placeholder="https://hackerearth.com/@username"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-600">No. of Badges</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={codingMetrics.hackerearthBadges}
+                      onChange={(e) => setCodingMetrics({ ...codingMetrics, hackerearthBadges: Math.max(0, parseInt(e.target.value || '0', 10)) })}
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-blue-700 focus:outline-none focus:border-primary"
+                      placeholder="e.g. 3"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
