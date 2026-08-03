@@ -127,7 +127,8 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
     achList.forEach((a: any) => {
       achievements.push({
         _id: a._id,
-        type: a.type,
+        type: a.type || 'ACHIEVEMENT',
+        endpoint: '/achievements',
         title: a.title,
         issuer: a.issuer,
         description: a.description || '',
@@ -145,6 +146,7 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
       achievements.push({
         _id: c._id,
         type: 'CERTIFICATION',
+        endpoint: '/certifications',
         title: c.certificateName || 'Certification',
         issuer: c.provider || '',
         description: c.certificateCategory || '',
@@ -161,7 +163,8 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
     cambList.forEach((c: any) => {
       achievements.push({
         _id: c._id,
-        type: 'CERTIFICATION',
+        type: 'CAMBRIDGE_CERTIFICATION',
+        endpoint: '/cambridge',
         title: c.certificateName || 'Cambridge Certification',
         issuer: c.provider || 'Cambridge',
         description: c.certificateLevel || '',
@@ -178,7 +181,8 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
     actList.forEach((c: any) => {
       achievements.push({
         _id: c._id,
-        type: 'CERTIFICATION',
+        type: 'ACTIVITY_CERTIFICATION',
+        endpoint: '/activities',
         title: c.activityName || 'Activity Certification',
         issuer: c.provider || '',
         description: `${c.category || ''} - ${c.activityLevel || ''}`,
@@ -196,6 +200,7 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
       achievements.push({
         _id: c._id,
         type: 'CO_CURRICULAR',
+        endpoint: '/co-curricular',
         title: c.activityName || 'Co-Curricular Activity',
         issuer: c.provider || '',
         description: c.category || '',
@@ -213,6 +218,7 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
       achievements.push({
         _id: c._id,
         type: 'EXTRA_CURRICULAR',
+        endpoint: '/extra-curricular',
         title: c.activityName || 'Extra-Curricular Activity',
         issuer: c.provider || '',
         description: c.category || '',
@@ -230,6 +236,7 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
       achievements.push({
         _id: c._id,
         type: 'SPORTS',
+        endpoint: '/physical-fitness',
         title: c.activityName || c.eventName || 'Sports Activity',
         issuer: c.organizer || '',
         description: c.description || '',
@@ -247,6 +254,7 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
       achievements.push({
         _id: c._id,
         type: 'HACKATHON',
+        endpoint: '/coding-challenges',
         title: c.eventName || 'Coding Challenge',
         issuer: c.organizer || '',
         description: c.achievementCategory || '',
@@ -263,7 +271,8 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
     leadList.forEach((c: any) => {
       achievements.push({
         _id: c._id,
-        type: 'CLUB',
+        type: 'LEADERSHIP',
+        endpoint: '/leadership-activities',
         title: `${c.leadershipRole || 'Leadership'} - ${c.leadershipPosition || 'Member'}`,
         issuer: c.organizationName || '',
         description: c.description || '',
@@ -281,6 +290,7 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
       achievements.push({
         _id: c._id,
         type: 'PROJECT',
+        endpoint: '/projects',
         title: c.projectTitle || 'Project',
         issuer: 'VFSTR',
         description: c.projectDescription || '',

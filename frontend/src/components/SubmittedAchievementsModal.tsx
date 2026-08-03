@@ -383,16 +383,33 @@ export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose })
                                 const formData = new FormData();
                                 formData.append('proofFile', file);
                                 
-                                // Determine endpoint based on item type
-                                const typeUpper = String(item.type || '').toUpperCase();
-                                let endpoint = '/certifications';
-                                if (typeUpper === 'PROJECT') endpoint = '/projects';
-                                else if (typeUpper === 'HACKATHON' || typeUpper === 'CODING') endpoint = '/coding-challenges';
-                                else if (typeUpper.includes('CAMBRIDGE')) endpoint = '/cambridge';
-                                else if (typeUpper.includes('CO_CURRICULAR') || typeUpper.includes('CO-CURRICULAR')) endpoint = '/co-curricular';
-                                else if (typeUpper.includes('EXTRA')) endpoint = '/extra-curricular';
-                                else if (typeUpper.includes('LEADERSHIP')) endpoint = '/leadership-activities';
-                                else if (typeUpper.includes('SPORTS') || typeUpper.includes('FITNESS')) endpoint = '/physical-fitness';
+                                // Determine endpoint based on item.endpoint or fallback type/title inspection
+                                let endpoint = (item as any).endpoint;
+                                if (!endpoint) {
+                                  const typeUpper = String(item.type || '').toUpperCase();
+                                  const titleUpper = String(item.title || '').toUpperCase();
+                                  const issuerUpper = String(item.issuer || '').toUpperCase();
+
+                                  if (typeUpper.includes('CAMBRIDGE') || titleUpper.includes('CAMBRIDGE') || issuerUpper.includes('CAMBRIDGE')) {
+                                    endpoint = '/cambridge';
+                                  } else if (typeUpper.includes('ACTIVITY') || typeUpper.includes('ACTIVITIES')) {
+                                    endpoint = '/activities';
+                                  } else if (typeUpper === 'PROJECT') {
+                                    endpoint = '/projects';
+                                  } else if (typeUpper === 'HACKATHON' || typeUpper === 'CODING') {
+                                    endpoint = '/coding-challenges';
+                                  } else if (typeUpper.includes('CO_CURRICULAR') || typeUpper.includes('CO-CURRICULAR')) {
+                                    endpoint = '/co-curricular';
+                                  } else if (typeUpper.includes('EXTRA')) {
+                                    endpoint = '/extra-curricular';
+                                  } else if (typeUpper.includes('LEADERSHIP') || typeUpper === 'CLUB') {
+                                    endpoint = '/leadership-activities';
+                                  } else if (typeUpper.includes('SPORTS') || typeUpper.includes('FITNESS')) {
+                                    endpoint = '/physical-fitness';
+                                  } else {
+                                    endpoint = '/certifications';
+                                  }
+                                }
 
                                 const res = await apiFetch(`${endpoint}/${item._id}`, {
                                   method: 'PUT',
