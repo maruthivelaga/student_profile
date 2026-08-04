@@ -13,6 +13,7 @@ import {
   Award,
   ExternalLink,
   Code,
+  ArrowLeft,
   X
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
@@ -582,12 +583,22 @@ export const Search: React.FC = () => {
                   Roll Number: <span className="text-slate-850 font-semibold">{selectedStudent.rollNumber}</span> | {selectedStudent.branch} | {selectedStudent.department}
                 </p>
               </div>
-              <button
-                onClick={() => setSelectedStudent(null)}
-                className="p-1.5 hover:bg-slate-200 rounded-lg text-slate-400 hover:text-slate-600 transition-all"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setSelectedStudent(null)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all border border-slate-200"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  <span>Back to Results</span>
+                </button>
+                <button
+                  onClick={() => setSelectedStudent(null)}
+                  className="p-1.5 hover:bg-slate-200 rounded-lg text-slate-400 hover:text-slate-600 transition-all"
+                  title="Close"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             {/* Modal Content */}

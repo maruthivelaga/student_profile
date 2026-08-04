@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowUpDown,
   Award,
   ChevronRight,
@@ -122,6 +123,8 @@ interface StudentRow {
   profileScore: number;
   profileCompletion: number;
   activeBacklogs: number;
+  rGradeCount?: number;
+  iGradeCount?: number;
   averageBacklogs: number;
   highestBacklogs: number;
   isPlaced: boolean;
@@ -264,6 +267,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [activeKpi, setActiveKpi] = useState<KpiKey>('totalStudents');
   const [step, setStep] = useState<ModalStep>('departments');
+  const [previousStep, setPreviousStep] = useState<ModalStep>('students');
 
   const [departments, setDepartments] = useState<DepartmentRow[]>([]);
   const [, setDepartmentDetails] = useState<DepartmentDetailsState>({ department: null, charts: { cgpaDistribution: [], attendanceDistribution: [], semesterWiseAttendance: [] }, attentionStudents: [] });
@@ -425,9 +429,20 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
   };
 
   const openProfile = async (student: StudentRow) => {
+    setPreviousStep(step);
     setSelectedStudent(student);
     setStep('profile');
     await fetchStudentProfile(student.studentId);
+  };
+
+  const handleGoBack = () => {
+    if (step === 'profile') {
+      setStep(previousStep || 'students');
+    } else if (step === 'students') {
+      setStep(selectedDepartment ? 'departmentDetails' : 'departments');
+    } else if (step === 'departmentDetails') {
+      setStep('departments');
+    }
   };
 
   const closeModal = () => {
@@ -443,28 +458,51 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     const params = buildBaseParams(filters, modalYear, modalBranch);
     params.set('metric', activeKpi);
     if (selectedDepartment?.department) params.set('department', selectedDepartment.department);
-    params.set('search', studentSearch);
-    params.set('placementStatus', placementStatus);
+    if (selectedRange) params.set('range', selectedRange);
+    if (studentSearch) params.set('search', studentSearch);
+    if (placementStatus) params.set('placementStatus', placementStatus);
     params.set('backlogsOnly', String(backlogsOnly));
     params.set('sortBy', kpiApiToSortField[sortBy] || sortBy);
     params.set('sortOrder', sortOrder);
     params.set('export', 'true');
     const res = await apiFetch(`/analytics/institution/kpi-students?${params.toString()}`);
-    const rows = (res.students || []).map((student: StudentRow) => ({
-      'Roll Number': student.rollNumber,
-      'Student Name': student.name,
-      'Academic Year': student.year,
-      'Semester': student.semester,
-      'Branch': student.department,
-      'Section': student.section,
-      'Gender': student.gender,
-      'CGPA': formatDecimal(student.cgpa, 2),
-      'Attendance %': `${formatDecimal(student.attendancePct, 1)}%`,
-      'Profile Score': formatDecimal(student.profileScore, 2),
-      'Active Backlogs': student.activeBacklogs,
-      'Placement Ready': student.placementReady ? 'Yes' : 'No',
-      'Placed': student.isPlaced ? `Yes (${student.placedCompany})` : 'No',
-    }));
+    const rows = (res.students || []).map((student: StudentRow) => {
+      const iCount = student.iGradeCount ?? (student.backlogSubjects?.filter((s: any) => String(s.grade || '').toUpperCase().includes('I')).length || 0);
+      const subsList = (student.backlogSubjects || []).map((s: any) => `[${s.grade || 'F'}] ${s.code}: ${s.name}`).join('; ');
+
+      const rowData: any = {
+        'Roll Number': student.rollNumber,
+        'Student Name': student.name,
+        'Academic Year': student.year,
+        'Semester': student.semester,
+        'Branch': student.department,
+        'Section': student.section,
+        'Gender': student.gender,
+      };
+
+      if (activeKpi === 'studentsWithBacklogs') {
+        rowData['I Grade Count'] = iCount;
+        rowData['Active Backlogs'] = student.activeBacklogs;
+        rowData['Backlog Subjects'] = subsList || 'None';
+      } else {
+        if (activeKpi !== 'avgAttendance') rowData['CGPA'] = formatDecimal(student.cgpa, 2);
+        if (activeKpi !== 'avgCgpa') rowData['Attendance %'] = `${formatDecimal(student.attendancePct, 1)}%`;
+        if (activeKpi !== 'avgCgpa' && activeKpi !== 'avgAttendance') {
+          rowData['Profile Score'] = formatDecimal(student.profileScore, 2);
+          rowData['Active Backlogs'] = student.activeBacklogs;
+          rowData['Placement Status'] = student.isPlaced ? `Yes (${student.placedCompany})` : 'No';
+        }
+      }
+
+      return rowData;
+    });
+
+    if (!rows.length) {
+      alert('No student records found matching the active filters.');
+      return;
+    }
+
+    const rangeSuffix = selectedRange ? `_${selectedRange.replace(/[^a-zA-Z0-9]/g, '_')}` : '';
 
     if (format === 'csv') {
       const csv = buildCsv(rows);
@@ -472,7 +510,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `${KPI_META[activeKpi].title}_students.csv`);
+      link.setAttribute('download', `${KPI_META[activeKpi].title}_students${rangeSuffix}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -482,9 +520,9 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
 
     const worksheet = XLSX.utils.json_to_sheet(rows);
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Students');
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Filtered Students');
     worksheet['!cols'] = Object.keys(rows[0] || {}).map(() => ({ wch: 18 }));
-    XLSX.writeFile(workbook, `${KPI_META[activeKpi].title}_students.xlsx`);
+    XLSX.writeFile(workbook, `${KPI_META[activeKpi].title}_students${rangeSuffix}.xlsx`);
   };
 
   useEffect(() => {
@@ -507,7 +545,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     if (isOpen && step === 'students') {
       void fetchStudents(1);
     }
-  }, [studentSearch, placementStatus, backlogsOnly, sortBy, sortOrder, pageSize]);
+  }, [studentSearch, placementStatus, backlogsOnly, sortBy, sortOrder, pageSize, selectedRange]);
 
   // Separate effect for page changes to avoid resetting to page 1 on page change
   useEffect(() => {
@@ -665,9 +703,21 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                   </h3>
                   <p className="text-[10px] text-slate-500">Click through each step without leaving the current dashboard.</p>
                 </div>
-                <button onClick={closeModal} className="h-9 w-9 rounded-full border border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-all flex items-center justify-center">
-                  <X className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  {step !== 'departments' && (
+                    <button
+                      onClick={handleGoBack}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs rounded-xl transition-all border border-slate-200 shadow-sm cursor-pointer"
+                      title="Go back to previous step"
+                    >
+                      <ArrowLeft className="h-4 w-4 text-slate-600" />
+                      <span>Back</span>
+                    </button>
+                  )}
+                  <button onClick={closeModal} className="h-9 w-9 rounded-full border border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-all flex items-center justify-center">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-3 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700">
@@ -1185,8 +1235,8 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 xl:grid-cols-5 gap-3">
-                      <div className="relative xl:col-span-2">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                      <div className="relative md:col-span-2">
                         <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                         <input
                           value={studentSearch}
@@ -1195,15 +1245,6 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                           className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs text-slate-800 focus:border-primary focus:outline-none"
                         />
                       </div>
-                      <select
-                        value={placementStatus}
-                        onChange={(e) => { setPlacementStatus(e.target.value); setPage(1); }}
-                        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none"
-                      >
-                        <option value="ALL">Placement Status</option>
-                        <option value="PLACED">Placed</option>
-                        <option value="UNPLACED">Not Placed</option>
-                      </select>
                       <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700">
                         <input
                           type="checkbox"
@@ -1260,11 +1301,24 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                               <th className="px-4 py-3 font-bold">Student Name</th>
                               <th className="px-4 py-3 font-bold">Academic Year</th>
                               <th className="px-4 py-3 font-bold">Semester</th>
-                              {activeKpi !== 'avgAttendance' && <th className="px-4 py-3 font-bold">CGPA</th>}
-                              {activeKpi !== 'avgCgpa' && <th className="px-4 py-3 font-bold">Current Sem Attendance</th>}
-                              <th className="px-4 py-3 font-bold">Profile Score</th>
-                              <th className="px-4 py-3 font-bold">Backlogs</th>
-                              <th className="px-4 py-3 font-bold">Placement Status</th>
+                              {activeKpi === 'studentsWithBacklogs' ? (
+                                <>
+                                  <th className="px-4 py-3 font-bold text-amber-700">I Grade</th>
+                                  <th className="px-4 py-3 font-bold">Backlog Subjects</th>
+                                </>
+                              ) : (
+                                <>
+                                  {activeKpi !== 'avgAttendance' && <th className="px-4 py-3 font-bold">CGPA</th>}
+                                  {activeKpi !== 'avgCgpa' && <th className="px-4 py-3 font-bold">Current Sem Attendance</th>}
+                                  {activeKpi !== 'avgCgpa' && activeKpi !== 'avgAttendance' && (
+                                    <>
+                                      <th className="px-4 py-3 font-bold">Profile Score</th>
+                                      <th className="px-4 py-3 font-bold">Backlogs</th>
+                                      <th className="px-4 py-3 font-bold">Placement Status</th>
+                                    </>
+                                  )}
+                                </>
+                              )}
                               <th className="px-4 py-3 font-bold text-right">Action</th>
                             </tr>
                           )}
@@ -1329,31 +1383,75 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   <td className="px-4 py-3 font-semibold text-slate-900">{student.name}</td>
                                   <td className="px-4 py-3">Year {student.year}</td>
                                   <td className="px-4 py-3">{student.semester}</td>
-                                  {activeKpi !== 'avgAttendance' && <td className="px-4 py-3 font-bold">{formatDecimal(student.cgpa, 2)}</td>}
-                                  {activeKpi !== 'avgCgpa' && (
-                                    <td className="px-4 py-3">
-                                      <span className={`px-2.5 py-1 text-xs font-black rounded-lg border ${
-                                        (student.attendancePct || 0) >= 85
-                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                          : (student.attendancePct || 0) >= 75
-                                          ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                          : 'bg-rose-50 text-rose-700 border-rose-200 font-extrabold'
-                                      }`}>
-                                        {(student.attendancePct || 0).toFixed(1)}%
-                                      </span>
-                                    </td>
+
+                                  {activeKpi === 'studentsWithBacklogs' ? (
+                                    <>
+                                      <td className="px-4 py-3 font-black text-amber-700">
+                                        {student.iGradeCount ?? (student.backlogSubjects?.filter((s: any) => String(s.grade || '').toUpperCase().includes('I')).length || 0)}
+                                      </td>
+                                      <td className="px-4 py-3">
+                                        {(() => {
+                                          const subs = student.backlogSubjects || [];
+                                          if (subs.length === 0) {
+                                            return <span className="text-emerald-600 font-bold text-xs">No Backlogs</span>;
+                                          }
+                                          if (subs.length === 1) {
+                                            const sub = subs[0];
+                                            return (
+                                              <span className="px-2.5 py-1 text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 rounded-lg inline-block max-w-[240px] truncate" title={`${sub.code}: ${sub.name}`}>
+                                                [{sub.grade || 'F'}] {sub.code}: {sub.name}
+                                              </span>
+                                            );
+                                          }
+                                          return (
+                                            <select
+                                              className="px-2.5 py-1 text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 rounded-xl cursor-pointer focus:outline-none focus:ring-1 focus:ring-rose-400 max-w-[220px] truncate"
+                                              defaultValue=""
+                                            >
+                                              <option value="" disabled>{subs.length} Backlog Subjects ▾</option>
+                                              {subs.map((sub: any, idx: number) => (
+                                                <option key={idx} disabled className="text-slate-800 bg-white font-semibold">
+                                                  [{sub.grade || 'F'}] {sub.code}: {sub.name} (Sem {sub.semester})
+                                                </option>
+                                              ))}
+                                            </select>
+                                          );
+                                        })()}
+                                      </td>
+                                    </>
+                                  ) : (
+                                    <>
+                                      {activeKpi !== 'avgAttendance' && <td className="px-4 py-3 font-bold">{formatDecimal(student.cgpa, 2)}</td>}
+                                      {activeKpi !== 'avgCgpa' && (
+                                        <td className="px-4 py-3">
+                                          <span className={`px-2.5 py-1 text-xs font-black rounded-lg border ${
+                                            (student.attendancePct || 0) >= 85
+                                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                              : (student.attendancePct || 0) >= 75
+                                              ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                              : 'bg-rose-50 text-rose-700 border-rose-200 font-extrabold'
+                                          }`}>
+                                            {(student.attendancePct || 0).toFixed(1)}%
+                                          </span>
+                                        </td>
+                                      )}
+                                      {activeKpi !== 'avgCgpa' && activeKpi !== 'avgAttendance' && (
+                                        <>
+                                          <td className="px-4 py-3 font-bold">{formatDecimal(student.profileScore, 2)}</td>
+                                          <td className="px-4 py-3 font-bold">
+                                            <span>{student.activeBacklogs || 0}</span>
+                                          </td>
+                                          <td className="px-4 py-3">
+                                            {student.isPlaced ? (
+                                              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">Placed</span>
+                                            ) : (
+                                              <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">Not Placed</span>
+                                            )}
+                                          </td>
+                                        </>
+                                      )}
+                                    </>
                                   )}
-                                  <td className="px-4 py-3 font-bold">{formatDecimal(student.profileScore, 2)}</td>
-                                  <td className="px-4 py-3 font-bold">
-                                    <span>{student.activeBacklogs || 0}</span>
-                                  </td>
-                                  <td className="px-4 py-3">
-                                    {student.isPlaced ? (
-                                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">Placed</span>
-                                    ) : (
-                                      <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">Not Placed</span>
-                                    )}
-                                  </td>
                                   <td className="px-4 py-3 text-right">
                                     <button onClick={() => void openProfile(student)} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-[10px] font-bold text-white hover:bg-slate-800">
                                       <Eye className="h-3.5 w-3.5" /> Profile
@@ -1411,8 +1509,14 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                             <h4 className="mt-1 text-xl font-black text-slate-900">{studentProfile.student.name}</h4>
                             <p className="mt-1 text-[10px] text-slate-500">Roll Number: {studentProfile.student.rollNumber}</p>
                           </div>
-                          <button onClick={() => setStep('students')} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-white">
-                            Back to Student List
+                          <button
+                            onClick={handleGoBack}
+                            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-100 hover:bg-white px-4 py-2 text-xs font-bold text-slate-800 shadow-sm transition-all hover:shadow cursor-pointer"
+                          >
+                            <ArrowLeft className="h-4 w-4 text-slate-600" />
+                            <span>
+                              Back to {previousStep === 'departmentDetails' ? (selectedDepartment?.department || 'Department Details') : previousStep === 'departments' ? 'Dashboard Summary' : 'Student List'}
+                            </span>
                           </button>
                         </div>
 
