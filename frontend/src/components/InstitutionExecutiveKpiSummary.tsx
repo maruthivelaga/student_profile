@@ -35,7 +35,7 @@ import {
 import { motion } from 'framer-motion';
 import { apiFetch } from '../utils/api';
 
-type KpiKey = 'totalStudents' | 'avgCgpa' | 'avgAttendance' | 'avgProfileScore' | 'studentsWithBacklogs';
+type KpiKey = 'totalStudents' | 'avgCgpa' | 'avgAttendance' | 'avgProfileScore' | 'studentsWithBacklogs' | 'iGradeStudents' | 'rGradeStudents';
 type ModalStep = 'departments' | 'departmentDetails' | 'students' | 'profile';
 type SortOrder = 'asc' | 'desc';
 
@@ -59,6 +59,8 @@ interface SummaryState {
   avgAttendance: number;
   avgProfileScore: number;
   studentsWithBacklogs: number;
+  iGradeStudentsCount?: number;
+  rGradeStudentsCount?: number;
   certifiedStudentsCount?: number;
 }
 
@@ -198,6 +200,26 @@ const KPI_META: Record<KpiKey, { title: string; subtitle: string; icon: React.El
     subtitleClass: 'text-rose-100',
     badgeBg: 'bg-white/20 text-white border-white/30 backdrop-blur-md',
   },
+  iGradeStudents: {
+    title: 'I-Grade Students',
+    subtitle: 'Incomplete / Internal Backlogs',
+    icon: AlertTriangle,
+    iconBg: 'bg-white/20 text-white backdrop-blur-md',
+    cardBg: 'bg-gradient-to-br from-amber-500 via-amber-600 to-orange-700 text-white border-amber-400 shadow-md hover:shadow-amber-500/20',
+    titleClass: 'text-white/95',
+    subtitleClass: 'text-amber-100',
+    badgeBg: 'bg-white/20 text-white border-white/30 backdrop-blur-md',
+  },
+  rGradeStudents: {
+    title: 'R-Grade Students',
+    subtitle: 'Repeat / Regular Backlogs',
+    icon: AlertTriangle,
+    iconBg: 'bg-white/20 text-white backdrop-blur-md',
+    cardBg: 'bg-gradient-to-br from-rose-600 via-rose-700 to-red-800 text-white border-rose-400 shadow-md hover:shadow-rose-500/20',
+    titleClass: 'text-white/95',
+    subtitleClass: 'text-rose-100',
+    badgeBg: 'bg-white/20 text-white border-white/30 backdrop-blur-md',
+  },
 };
 
 const metricDefaultSort: Record<KpiKey, { sortBy: string; sortOrder: SortOrder; placementStatus?: string; backlogsOnly?: boolean }> = {
@@ -206,6 +228,8 @@ const metricDefaultSort: Record<KpiKey, { sortBy: string; sortOrder: SortOrder; 
   avgAttendance: { sortBy: 'attendancePct', sortOrder: 'desc' },
   avgProfileScore: { sortBy: 'profileScore', sortOrder: 'desc' },
   studentsWithBacklogs: { sortBy: 'activeBacklogs', sortOrder: 'desc', backlogsOnly: true },
+  iGradeStudents: { sortBy: 'activeBacklogs', sortOrder: 'desc', backlogsOnly: true },
+  rGradeStudents: { sortBy: 'activeBacklogs', sortOrder: 'desc', backlogsOnly: true },
 };
 
 const kpiApiToSortField: Record<string, string> = {
@@ -223,7 +247,7 @@ const kpiApiToSortField: Record<string, string> = {
 const formatDecimal = (value: number, digits = 2): string => Number.isFinite(value) ? value.toFixed(digits) : `0.${'0'.repeat(digits)}`;
 
 const formatKpiValue = (key: KpiKey, value: number): string => {
-  if (key === 'totalStudents' || key === 'studentsWithBacklogs') return value.toLocaleString();
+  if (key === 'totalStudents' || key === 'studentsWithBacklogs' || key === 'iGradeStudents' || key === 'rGradeStudents') return value.toLocaleString();
   if (key === 'avgCgpa') return formatDecimal(value, 2);
   return formatDecimal(value, key === 'avgAttendance' ? 1 : 2);
 };
@@ -337,7 +361,9 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
         avgCgpa: 'cgpa',
         avgAttendance: 'attendance',
         avgProfileScore: 'scores',
-        studentsWithBacklogs: 'backlogs'
+        studentsWithBacklogs: 'backlogs',
+        iGradeStudents: 'backlogs',
+        rGradeStudents: 'backlogs',
       };
 
       let drillMetric = metricMap[activeKpi] || 'attendance';
@@ -401,7 +427,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     setSortOrder(metricDefaultSort[kpi].sortOrder);
     setPage(1);
     setIsOpen(true);
-    if (kpi === 'avgProfileScore') {
+    if (kpi === 'avgProfileScore' || kpi === 'iGradeStudents' || kpi === 'rGradeStudents') {
       setStep('students');
       await fetchStudents(1);
     } else {
@@ -480,7 +506,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
         'Gender': student.gender,
       };
 
-      if (activeKpi === 'studentsWithBacklogs') {
+      if (activeKpi === 'studentsWithBacklogs' || activeKpi === 'iGradeStudents' || activeKpi === 'rGradeStudents') {
         rowData['I Grade Count'] = iCount;
         rowData['Active Backlogs'] = student.activeBacklogs;
         rowData['Backlog Subjects'] = subsList || 'None';
@@ -562,6 +588,8 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
       { key: 'avgAttendance', value: summary.avgAttendance },
       { key: 'avgProfileScore', value: summary.avgProfileScore },
       { key: 'studentsWithBacklogs', value: summary.studentsWithBacklogs },
+      { key: 'iGradeStudents', value: summary.iGradeStudentsCount || 0 },
+      { key: 'rGradeStudents', value: summary.rGradeStudentsCount || 0 },
     ];
   }, [summary]);
 
@@ -591,14 +619,12 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
 
       {summaryError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">{summaryError}</div>}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
         {summaryCards.map((item) => {
           const meta = KPI_META[item.key];
           const Icon = meta.icon;
           const isActive = isOpen && activeKpi === item.key;
 
-          // Card colors logic: Light Blue for all cards except Average Profile Score
-          // Average Profile Score: Light Red (<40), Light Orange (40-50), Light Green (>50), always blinking
           let cardBg = 'bg-blue-50/90 border-blue-200 text-blue-950 shadow-sm hover:border-blue-300 hover:shadow-md';
           let iconBg = 'bg-blue-100 border border-blue-200 text-blue-700';
           let iconColor = 'text-blue-700';
@@ -607,6 +633,26 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
           let valueClass = 'text-blue-950';
           let chevronClass = 'text-blue-400 group-hover:text-blue-700';
           let badgeBg = 'bg-blue-100 text-blue-800 border-blue-200';
+
+          if (item.key === 'iGradeStudents') {
+            cardBg = 'bg-amber-50/90 border-amber-200 text-amber-950 shadow-sm hover:border-amber-300 hover:shadow-md';
+            iconBg = 'bg-amber-100 border border-amber-200 text-amber-700';
+            iconColor = 'text-amber-700';
+            titleClass = 'text-amber-900';
+            subtitleClass = 'text-amber-600';
+            valueClass = 'text-amber-950';
+            chevronClass = 'text-amber-400 group-hover:text-amber-700';
+            badgeBg = 'bg-amber-100 text-amber-800 border-amber-200';
+          } else if (item.key === 'rGradeStudents' || item.key === 'studentsWithBacklogs') {
+            cardBg = 'bg-rose-50/90 border-rose-200 text-rose-950 shadow-sm hover:border-rose-300 hover:shadow-md';
+            iconBg = 'bg-rose-100 border border-rose-200 text-rose-700';
+            iconColor = 'text-rose-700';
+            titleClass = 'text-rose-900';
+            subtitleClass = 'text-rose-600';
+            valueClass = 'text-rose-950';
+            chevronClass = 'text-rose-400 group-hover:text-rose-700';
+            badgeBg = 'bg-rose-100 text-rose-800 border-rose-200';
+          }
 
           if (item.key === 'avgProfileScore') {
             const score = Number(item.value || 0);
@@ -1235,6 +1281,41 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                       </div>
                     )}
 
+                    {(activeKpi === 'studentsWithBacklogs' || activeKpi === 'iGradeStudents' || activeKpi === 'rGradeStudents') && (
+                      <div className="bg-rose-50/80 border border-rose-200 rounded-xl p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-black uppercase tracking-wider text-rose-900 flex items-center gap-1.5">
+                            <AlertTriangle className="h-4 w-4 text-rose-600" /> Backlog Range Filter
+                          </span>
+                          <span className="text-[10px] text-rose-700 font-bold">Filter students by exact active backlog count</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {[
+                            { label: 'All Backlog Students', val: '' },
+                            { label: '3+ Backlogs', val: '3+ Backlogs' },
+                            { label: '2 Backlogs', val: '2 Backlogs' },
+                            { label: '1 Backlog', val: '1 Backlog' },
+                          ].map((pill) => (
+                            <button
+                              key={pill.label}
+                              onClick={() => {
+                                setSelectedRange(pill.val);
+                                setPage(1);
+                                void fetchStudents(1, false, pill.val);
+                              }}
+                              className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${
+                                selectedRange === pill.val
+                                  ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                                  : 'bg-white text-rose-900 border-rose-200 hover:bg-rose-100'
+                              }`}
+                            >
+                              {pill.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                       <div className="relative md:col-span-2">
                         <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
@@ -1301,7 +1382,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                               <th className="px-4 py-3 font-bold">Student Name</th>
                               <th className="px-4 py-3 font-bold">Academic Year</th>
                               <th className="px-4 py-3 font-bold">Semester</th>
-                              {activeKpi === 'studentsWithBacklogs' ? (
+                              {activeKpi === 'studentsWithBacklogs' || activeKpi === 'iGradeStudents' || activeKpi === 'rGradeStudents' ? (
                                 <>
                                   <th className="px-4 py-3 font-bold text-amber-700">I Grade</th>
                                   <th className="px-4 py-3 font-bold">Backlog Subjects</th>
@@ -1384,7 +1465,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   <td className="px-4 py-3">Year {student.year}</td>
                                   <td className="px-4 py-3">{student.semester}</td>
 
-                                  {activeKpi === 'studentsWithBacklogs' ? (
+                                  {activeKpi === 'studentsWithBacklogs' || activeKpi === 'iGradeStudents' || activeKpi === 'rGradeStudents' ? (
                                     <>
                                       <td className="px-4 py-3 font-black text-amber-700">
                                         {student.iGradeCount ?? (student.backlogSubjects?.filter((s: any) => String(s.grade || '').toUpperCase().includes('I')).length || 0)}
