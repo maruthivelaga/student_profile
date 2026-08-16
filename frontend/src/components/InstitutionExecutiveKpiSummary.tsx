@@ -246,11 +246,7 @@ const kpiApiToSortField: Record<string, string> = {
 
 const formatDecimal = (value: number, digits = 2): string => Number.isFinite(value) ? value.toFixed(digits) : `0.${'0'.repeat(digits)}`;
 
-const formatKpiValue = (key: KpiKey, value: number): string => {
-  if (key === 'totalStudents' || key === 'studentsWithBacklogs' || key === 'iGradeStudents' || key === 'rGradeStudents') return value.toLocaleString();
-  if (key === 'avgCgpa') return formatDecimal(value, 2);
-  return formatDecimal(value, key === 'avgAttendance' ? 1 : 2);
-};
+
 
 const buildBaseParams = (filters: Props, modalYearOverride?: string, modalBranchOverride?: string): URLSearchParams => {
   const params = new URLSearchParams();
@@ -580,18 +576,6 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     }
   }, [page]);
 
-  const summaryCards: Array<{ key: KpiKey; value: number }> = useMemo(() => {
-    if (!summary) return [];
-    return [
-      { key: 'totalStudents', value: summary.totalStudents },
-      { key: 'avgCgpa', value: summary.avgCgpa },
-      { key: 'avgAttendance', value: summary.avgAttendance },
-      { key: 'avgProfileScore', value: summary.avgProfileScore },
-      { key: 'studentsWithBacklogs', value: summary.studentsWithBacklogs },
-      { key: 'iGradeStudents', value: summary.iGradeStudentsCount || 0 },
-      { key: 'rGradeStudents', value: summary.rGradeStudentsCount || 0 },
-    ];
-  }, [summary]);
 
   const breadcrumbItems = useMemo(() => {
     const items = [{ label: 'Dashboard Summary', onClick: () => setStep('departments'), active: step === 'departments' }];
@@ -609,170 +593,166 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        {(filters.year || filters.branch) && (
-          <div className="text-[10px] font-semibold text-slate-500 bg-white border border-slate-200 rounded-full px-3 py-1">
-            Filters: {filters.year || 'All'} / {filters.branch || 'All'}
-          </div>
-        )}
+      {summaryError && <div className="rounded-xl border border-rose-900/50 bg-rose-950/20 px-4 py-3 text-xs font-semibold text-rose-400">{summaryError}</div>}
+
+      {/* 01 Institution Vitals Block */}
+      <div className="flex items-center gap-2 mt-2">
+        <span className="text-amber-500 font-serif text-sm font-bold tracking-wider">01</span>
+        <h2 className="text-sm font-serif font-bold text-white uppercase tracking-wider">Institution Vitals</h2>
       </div>
 
-      {summaryError && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">{summaryError}</div>}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-        {summaryCards.map((item) => {
-          const meta = KPI_META[item.key];
-          const Icon = meta.icon;
-          const isActive = isOpen && activeKpi === item.key;
-
-          let cardBg = 'bg-blue-50/90 border-blue-200 text-blue-950 shadow-sm hover:border-blue-300 hover:shadow-md';
-          let iconBg = 'bg-blue-100 border border-blue-200 text-blue-700';
-          let iconColor = 'text-blue-700';
-          let titleClass = 'text-blue-900';
-          let subtitleClass = 'text-blue-600';
-          let valueClass = 'text-blue-950';
-          let chevronClass = 'text-blue-400 group-hover:text-blue-700';
-          let badgeBg = 'bg-blue-100 text-blue-800 border-blue-200';
-
-          if (item.key === 'iGradeStudents') {
-            cardBg = 'bg-amber-50/90 border-amber-200 text-amber-950 shadow-sm hover:border-amber-300 hover:shadow-md';
-            iconBg = 'bg-amber-100 border border-amber-200 text-amber-700';
-            iconColor = 'text-amber-700';
-            titleClass = 'text-amber-900';
-            subtitleClass = 'text-amber-600';
-            valueClass = 'text-amber-950';
-            chevronClass = 'text-amber-400 group-hover:text-amber-700';
-            badgeBg = 'bg-amber-100 text-amber-800 border-amber-200';
-          } else if (item.key === 'rGradeStudents' || item.key === 'studentsWithBacklogs') {
-            cardBg = 'bg-rose-50/90 border-rose-200 text-rose-950 shadow-sm hover:border-rose-300 hover:shadow-md';
-            iconBg = 'bg-rose-100 border border-rose-200 text-rose-700';
-            iconColor = 'text-rose-700';
-            titleClass = 'text-rose-900';
-            subtitleClass = 'text-rose-600';
-            valueClass = 'text-rose-950';
-            chevronClass = 'text-rose-400 group-hover:text-rose-700';
-            badgeBg = 'bg-rose-100 text-rose-800 border-rose-200';
-          }
-
-          if (item.key === 'avgProfileScore') {
-            const score = Number(item.value || 0);
-            if (score < 40) {
-              cardBg = 'bg-rose-50/95 border-2 text-rose-950 shadow-sm animate-border-blink-red';
-              iconBg = 'bg-rose-100 border border-rose-200 text-rose-700';
-              iconColor = 'text-rose-700';
-              titleClass = 'text-rose-900';
-              subtitleClass = 'text-rose-600';
-              valueClass = 'text-rose-950';
-              chevronClass = 'text-rose-400 group-hover:text-rose-700';
-            } else if (score >= 40 && score < 50) {
-              cardBg = 'bg-amber-50/95 border-2 text-amber-950 shadow-sm animate-border-blink-orange';
-              iconBg = 'bg-amber-100 border border-amber-200 text-amber-700';
-              iconColor = 'text-amber-700';
-              titleClass = 'text-amber-900';
-              subtitleClass = 'text-amber-600';
-              valueClass = 'text-amber-950';
-              chevronClass = 'text-amber-400 group-hover:text-amber-700';
-            } else {
-              cardBg = 'bg-emerald-50/95 border-2 text-emerald-950 shadow-sm animate-border-blink-green';
-              iconBg = 'bg-emerald-100 border border-emerald-200 text-emerald-700';
-              iconColor = 'text-emerald-700';
-              titleClass = 'text-emerald-900';
-              subtitleClass = 'text-emerald-600';
-              valueClass = 'text-emerald-950';
-              chevronClass = 'text-emerald-400 group-hover:text-emerald-700';
-            }
-          }
-
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => void openKpi(item.key)}
-              className={`group w-full text-left h-full min-h-[155px] rounded-2xl border cursor-pointer transition-all p-4.5 flex flex-col justify-between ${cardBg} ${isActive ? 'ring-4 ring-blue-400/50 scale-[1.02]' : 'hover:scale-[1.01]'}`}
-            >
-              <div className="flex items-start justify-between gap-3 w-full">
-                <div className="space-y-2.5 w-full">
-                  <div className="flex items-center justify-between w-full">
-                    <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${iconBg}`}>
-                      <Icon className={`h-4.5 w-4.5 ${iconColor}`} />
-                    </span>
-                    <ChevronRight className={`h-4.5 w-4.5 ${chevronClass} group-hover:translate-x-1 transition-all`} />
-                  </div>
-                  <div>
-                    <div className={`text-2xl md:text-3xl font-black leading-none tracking-tight ${valueClass}`}>
-                      {summaryLoading ? '—' : formatKpiValue(item.key, item.value)}
-                    </div>
-                    <div className={`mt-1.5 text-xs font-black uppercase tracking-wider ${titleClass}`}>{meta.title}</div>
-                    <div className={`mt-0.5 text-[10px] font-medium ${subtitleClass}`}>{meta.subtitle}</div>
-                    {item.key === 'totalStudents' && summary?.certifiedStudentsCount !== undefined && (
-                      <div className={`mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${badgeBg} border text-[10px] font-bold shadow-xs`}>
-                        <Award className="h-3.5 w-3.5 text-blue-700 shrink-0" />
-                        <span>{summary.certifiedStudentsCount.toLocaleString()} / {summary.totalStudents.toLocaleString()} Students Uploaded</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
+      <div className="bg-[#0b1120] border border-slate-800 rounded-xl overflow-hidden shadow-md">
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-800">
+          {/* Column 1: Total Students */}
+          <button
+            type="button"
+            onClick={() => void openKpi('totalStudents')}
+            className={`p-5 flex flex-col justify-between items-start text-left w-full hover:bg-[#111c38]/20 transition-all group ${
+              isOpen && activeKpi === 'totalStudents' ? 'bg-[#111c38]/30 ring-2 ring-amber-500/50' : ''
+            }`}
+          >
+            <div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Total Students</span>
+              <div className="text-3xl font-serif font-bold text-white mt-2 leading-none">
+                {summaryLoading ? '—' : (summary?.totalStudents || 0).toLocaleString()}
               </div>
-            </button>
-          );
-        })}
+              {summary && summary.certifiedStudentsCount !== undefined && (
+                <div className="mt-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[10px] font-bold">
+                  <span>{summary.certifiedStudentsCount.toLocaleString()} / {summary.totalStudents.toLocaleString()} uploaded</span>
+                </div>
+              )}
+            </div>
+          </button>
+
+          {/* Column 2: Avg CGPA */}
+          <button
+            type="button"
+            onClick={() => void openKpi('avgCgpa')}
+            className={`p-5 flex flex-col justify-between items-start text-left w-full hover:bg-[#111c38]/20 transition-all group ${
+              isOpen && activeKpi === 'avgCgpa' ? 'bg-[#111c38]/30 ring-2 ring-amber-500/50' : ''
+            }`}
+          >
+            <div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Average CGPA</span>
+              <div className="text-3xl font-serif font-bold text-white mt-2 leading-none">
+                {summaryLoading ? '—' : (summary?.avgCgpa || 0).toFixed(2)}
+              </div>
+              <span className="text-[10px] text-slate-450 block mt-3">Scale of 10.0</span>
+            </div>
+          </button>
+
+          {/* Column 3: Avg Attendance */}
+          <button
+            type="button"
+            onClick={() => void openKpi('avgAttendance')}
+            className={`p-5 flex flex-col justify-between items-start text-left w-full hover:bg-[#111c38]/20 transition-all group ${
+              isOpen && activeKpi === 'avgAttendance' ? 'bg-[#111c38]/30 ring-2 ring-amber-500/50' : ''
+            }`}
+          >
+            <div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Average Attendance</span>
+              <div className="text-3xl font-serif font-bold text-white mt-2 leading-none">
+                {summaryLoading ? '—' : `${(summary?.avgAttendance || 0).toFixed(1)}%`}
+              </div>
+              <span className="text-[10px] text-slate-400 block mt-3">Target threshold: &gt;75%</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* 02 Risk & Standing Block */}
+      <div className="flex items-center gap-2 pt-4">
+        <span className="text-amber-500 font-serif text-sm font-bold tracking-wider">02</span>
+        <h2 className="text-sm font-serif font-bold text-white uppercase tracking-wider">Risk & Standing</h2>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* KPI 4: Avg Profile Score */}
+        <button
+          type="button"
+          onClick={() => void openKpi('avgProfileScore')}
+          className={`group w-full text-left rounded-xl bg-[#0b1120] border border-slate-800 border-l-4 border-l-red-500 p-5 hover:bg-[#111c38]/20 transition-all ${
+            isOpen && activeKpi === 'avgProfileScore' ? 'ring-2 ring-red-500/50 bg-[#111c38]/30' : ''
+          }`}
+        >
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Average Profile Score</span>
+          <div className="text-3xl font-serif font-bold text-red-500 mt-2 leading-none">
+            {summaryLoading ? '—' : (summary?.avgProfileScore || 0).toFixed(1)}
+          </div>
+          <span className="text-[10px] text-slate-400 block mt-3">Employability baseline</span>
+        </button>
+
+        {/* KPI 5: Students with Backlogs */}
+        <button
+          type="button"
+          onClick={() => void openKpi('studentsWithBacklogs')}
+          className={`group w-full text-left rounded-xl bg-[#0b1120] border border-slate-800 border-l-4 border-l-red-500 p-5 hover:bg-[#111c38]/20 transition-all ${
+            isOpen && activeKpi === 'studentsWithBacklogs' ? 'ring-2 ring-red-500/50 bg-[#111c38]/30' : ''
+          }`}
+        >
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Students with Backlogs</span>
+          <div className="text-3xl font-serif font-bold text-red-500 mt-2 leading-none">
+            {summaryLoading ? '—' : (summary?.studentsWithBacklogs || 0).toLocaleString()}
+          </div>
+          <span className="text-[10px] text-slate-400 block mt-3">Active failed papers</span>
+        </button>
       </div>
 
       {summaryLoading && <div className="text-[10px] text-slate-400 font-medium">Loading live KPI values...</div>}
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 md:p-6">
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 md:p-6">
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.985 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.985 }}
-            className="w-full max-w-7xl h-[92vh] bg-slate-50 rounded-3xl border border-white shadow-2xl overflow-hidden flex flex-col"
+            className="w-full max-w-7xl h-[92vh] bg-[#060d1f] rounded-3xl border border-slate-800 shadow-2xl overflow-hidden flex flex-col text-slate-100"
           >
-            <div className="bg-white border-b border-slate-200 px-5 md:px-6 py-4 flex flex-col gap-4">
+            <div className="bg-[#0b1120] border-b border-slate-850 px-5 md:px-6 py-4 flex flex-col gap-4">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-slate-500">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-slate-400">
                     {breadcrumbItems.map((item, index) => (
                       <React.Fragment key={item.label}>
                         <button
                           onClick={item.onClick}
-                          className={`transition-colors ${item.active ? 'text-slate-900 font-black' : 'hover:text-primary'}`}
+                          className={`transition-colors ${item.active ? 'text-white font-black' : 'hover:text-amber-500'}`}
                         >
                           {item.label}
                         </button>
-                        {index < breadcrumbItems.length - 1 && <span className="text-slate-300">/</span>}
+                        {index < breadcrumbItems.length - 1 && <span className="text-slate-600">/</span>}
                       </React.Fragment>
                     ))}
                   </div>
-                  <h3 className="mt-2 text-base md:text-lg font-black text-slate-900 uppercase tracking-wider">
+                  <h3 className="mt-2 text-base md:text-lg font-black text-white uppercase tracking-wider font-serif">
                     {KPI_META[activeKpi].title} Workflow
                   </h3>
-                  <p className="text-[10px] text-slate-500">Click through each step without leaving the current dashboard.</p>
+                  <p className="text-[10px] text-slate-400">Click through each step without leaving the current dashboard.</p>
                 </div>
                 <div className="flex items-center gap-2">
                   {step !== 'departments' && (
                     <button
                       onClick={handleGoBack}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs rounded-xl transition-all border border-slate-200 shadow-sm cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#111c38] hover:bg-[#1e293b] text-slate-200 font-extrabold text-xs rounded-xl transition-all border border-slate-800 shadow-sm cursor-pointer"
                       title="Go back to previous step"
                     >
-                      <ArrowLeft className="h-4 w-4 text-slate-600" />
+                      <ArrowLeft className="h-4 w-4 text-slate-400" />
                       <span>Back</span>
                     </button>
                   )}
-                  <button onClick={closeModal} className="h-9 w-9 rounded-full border border-slate-200 bg-slate-50 text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-all flex items-center justify-center">
+                  <button onClick={closeModal} className="h-9 w-9 rounded-full border border-slate-800 bg-[#111c38] text-slate-400 hover:text-white hover:bg-slate-800 transition-all flex items-center justify-center">
                     <X className="h-4 w-4" />
                   </button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700">
+              <div className="flex flex-wrap items-center gap-3 bg-[#111c38]/30 p-2.5 rounded-xl border border-slate-850 text-xs font-semibold text-slate-300">
                 <div className="flex items-center gap-2">
-                  <label className="text-[10px] font-black uppercase text-slate-400">Year:</label>
+                  <label className="text-[10px] font-black uppercase text-amber-500/80">Year:</label>
                   <select
                     value={modalYear}
                     onChange={(e) => setModalYear(e.target.value)}
-                    className="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-800 cursor-pointer focus:outline-none focus:border-primary"
+                    className="px-2.5 py-1 bg-[#0f172a] border border-slate-800 rounded-lg text-xs font-bold text-slate-200 cursor-pointer focus:outline-none focus:border-amber-500"
                   >
                     <option value="">All Years</option>
                     <option value="1">1st Year</option>
@@ -782,11 +762,11 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                   </select>
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="text-[10px] font-black uppercase text-slate-400">Branch:</label>
+                  <label className="text-[10px] font-black uppercase text-amber-500/80">Branch:</label>
                   <select
                     value={modalBranch}
                     onChange={(e) => setModalBranch(e.target.value)}
-                    className="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-800 cursor-pointer focus:outline-none focus:border-primary"
+                    className="px-2.5 py-1 bg-[#0f172a] border border-slate-800 rounded-lg text-xs font-bold text-slate-200 cursor-pointer focus:outline-none focus:border-amber-500"
                   >
                     <option value="">All Branches</option>
                     <option value="CSE">CSE</option>
@@ -803,11 +783,11 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
               {step === 'departments' && (
                 <div className="h-full overflow-y-auto p-5 md:p-6 space-y-5">
                   {departmentLoading ? (
-                    <div className="flex h-full items-center justify-center py-24 text-xs text-slate-500">
+                    <div className="flex h-full items-center justify-center py-24 text-xs text-slate-400">
                       Loading department summaries...
                     </div>
                   ) : departments.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center text-xs text-slate-500">
+                    <div className="rounded-2xl border border-dashed border-slate-800 bg-[#0b1120] p-10 text-center text-xs text-slate-400">
                       No department data found for the selected filters.
                     </div>
                   ) : (
@@ -816,20 +796,20 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                         <button
                           key={department.department}
                           onClick={() => void openDepartmentDetails(department)}
-                          className="text-left rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all p-5 flex flex-col justify-between gap-4 group"
+                          className="text-left rounded-2xl border border-slate-800 bg-[#0b1120] shadow-sm hover:shadow-md hover:border-slate-700 transition-all p-5 flex flex-col justify-between gap-4 group"
                         >
-                          <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                          <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
                             <div>
-                              <div className="text-base font-black text-slate-900 group-hover:text-primary transition-colors">{department.department}</div>
+                              <div className="text-base font-black text-white group-hover:text-amber-500 transition-colors">{department.department}</div>
                               <div className="mt-0.5 text-[10px] text-slate-400 font-semibold">Click to open detailed drill-down graph</div>
                             </div>
-                            <span className="rounded-full bg-primary/10 px-3 py-1 text-[11px] font-black text-primary">{department.totalStudents} Students</span>
+                            <span className="rounded-full bg-amber-500/10 px-3 py-1 text-[11px] font-black text-amber-500">{department.totalStudents} Students</span>
                           </div>
                           {/* Visual Department Bar Chart Graph */}
-                          <div className="h-44 w-full bg-slate-50/80 p-3 rounded-xl border border-slate-100 flex flex-col justify-between">
+                          <div className="h-44 w-full bg-[#111c38]/40 p-3 rounded-xl border border-slate-850 flex flex-col justify-between">
                             <div className="flex items-center justify-between text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                               <span>{KPI_META[activeKpi].title} Graph</span>
-                              <span className="text-primary font-black">
+                              <span className="text-amber-500 font-black">
                                 {activeKpi === 'totalStudents'
                                   ? `Total ${department.totalStudents}`
                                   : activeKpi === 'avgAttendance'
@@ -845,9 +825,9 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                               <ResponsiveContainer width="100%" height="100%">
                                 {activeKpi === 'totalStudents' ? (
                                   <ComposedChart data={department.distribution || []} margin={{ top: 8, right: 5, left: -25, bottom: 0 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                                    <XAxis dataKey="label" stroke="#64748b" fontSize={9} />
-                                    <YAxis stroke="#64748b" fontSize={9} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                                    <XAxis dataKey="label" stroke="#94a3b8" fontSize={9} />
+                                    <YAxis stroke="#94a3b8" fontSize={9} />
                                     <Tooltip
                                       content={({ active, payload }) => {
                                         if (active && payload && payload.length) {
@@ -859,11 +839,11 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                             <div className="bg-slate-900 border border-slate-700 text-white px-3 py-2 rounded-xl text-xs shadow-xl space-y-1">
                                               <div className="font-extrabold text-slate-200">{d.label}</div>
                                               <div className="text-[11px] text-emerald-400 font-extrabold flex items-center gap-1.5">
-                                                <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
+                                                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block" />
                                                 Total: {totalVal}
                                               </div>
                                               <div className="text-[11px] text-indigo-300 font-extrabold flex items-center gap-1.5">
-                                                <span className="w-2 h-2 rounded-full bg-indigo-400 inline-block" />
+                                                <span className="w-2.5 h-2.5 rounded-full bg-indigo-400 inline-block" />
                                                 Filled: {filledVal} ({pct}%)
                                               </div>
                                             </div>
@@ -884,15 +864,15 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                       name="Filled Profiles"
                                       stroke="#6366f1"
                                       strokeWidth={2.5}
-                                      dot={{ r: 3.5, fill: '#6366f1', stroke: '#ffffff', strokeWidth: 1.5 }}
+                                      dot={{ r: 3.5, fill: '#6366f1', stroke: '#0f172a', strokeWidth: 1.5 }}
                                       activeDot={{ r: 5.5 }}
                                     />
                                   </ComposedChart>
                                 ) : (
                                   <BarChart data={department.distribution || []} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                                    <XAxis dataKey="label" stroke="#64748b" fontSize={9} />
-                                    <YAxis stroke="#64748b" fontSize={9} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                                    <XAxis dataKey="label" stroke="#94a3b8" fontSize={9} />
+                                    <YAxis stroke="#94a3b8" fontSize={9} />
                                     <Tooltip
                                       content={({ active, payload }) => {
                                         if (active && payload && payload.length) {
@@ -920,9 +900,9 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                               </ResponsiveContainer>
                             </div>
                           </div>
-                          <div className="flex items-center justify-between text-xs font-bold text-primary pt-2 border-t border-slate-100">
+                          <div className="flex items-center justify-between text-xs font-bold text-amber-500 pt-2 border-t border-slate-800">
                             <span>Open Detailed Analysis Graph</span>
-                            <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                            <ChevronRight className="h-4.5 w-4.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                           </div>
                         </button>
                       ))}
