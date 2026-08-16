@@ -33,7 +33,7 @@ import Notification from '../models/Notification';
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 const MONGODB_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/vfstr_aeps';
-const JSON_FILE_PATH = 'C:/Users/banda/.gemini/antigravity-ide/brain/f4ab3ecc-2b7b-4572-8a43-c3c8ca9fc6f3/scratch/students_to_delete.json';
+const JSON_FILE_PATH = path.join(__dirname, 'students-to-delete.json');
 
 const run = async () => {
   try {
