@@ -21,6 +21,7 @@ import {
   GraduationCap,
   PlusCircle,
   Users,
+  User,
   Award,
   TrendingUp,
   Briefcase,
