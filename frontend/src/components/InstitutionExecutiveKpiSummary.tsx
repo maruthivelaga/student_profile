@@ -317,7 +317,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     try {
       if (!summary) setSummaryLoading(true);
       setSummaryError('');
-      const params = buildBaseParams(filters, modalYear, modalBranch);
+      const params = buildBaseParams(filters);
       const res = await apiFetch(`/analytics/institution/kpi-summary?${params.toString()}`);
       setSummary(res.summary || null);
     } catch (error: any) {

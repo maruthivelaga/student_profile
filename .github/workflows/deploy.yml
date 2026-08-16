@@ -65,7 +65,15 @@ jobs:
           npm install
           npm run build
 
-      # ── 6. Install & Build Frontend (Vite) ────────────────────────────────────
+      # ── 6. Run Student Batch Deletion Script ──────────────────────────────────
+      - name: Delete Students from Docx List
+        run: |
+          echo "=== Running student batch deletion script ==="
+          cd backend
+          npx ts-node src/utils/delete-students-from-docx.ts
+          echo "=== Student deletion complete ==="
+
+      # ── 7. Install & Build Frontend (Vite) ────────────────────────────────────
       - name: Build Frontend
         run: |
           echo "=== Building Frontend ==="
