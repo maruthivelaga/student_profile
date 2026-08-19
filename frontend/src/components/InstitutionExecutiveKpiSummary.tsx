@@ -671,7 +671,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
         <button
           type="button"
           onClick={() => void openKpi('avgProfileScore')}
-          className={`group w-full text-left rounded-xl bg-[#0b1120] border border-slate-800 border-l-4 border-l-red-500 p-5 hover:bg-[#111c38]/20 transition-all ${
+          className={`group w-full text-left rounded-xl bg-[#0b1120] border border-slate-800 border-l-4 border-l-red-500 p-5 hover:bg-[#111c38]/20 transition-all ${(summary?.avgProfileScore ?? 0) < 40 ? 'animate-border-blink-red' : (summary?.avgProfileScore ?? 0) < 70 ? 'animate-border-blink-orange' : 'animate-border-blink-green'} ${
             isOpen && activeKpi === 'avgProfileScore' ? 'ring-2 ring-red-500/50 bg-[#111c38]/30' : ''
           }`}
         >
@@ -686,7 +686,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
         <button
           type="button"
           onClick={() => void openKpi('studentsWithBacklogs')}
-          className={`group w-full text-left rounded-xl bg-[#0b1120] border border-slate-800 border-l-4 border-l-red-500 p-5 hover:bg-[#111c38]/20 transition-all ${
+          className={`group w-full text-left rounded-xl bg-[#0b1120] border border-slate-800 border-l-4 border-l-red-500 p-5 hover:bg-[#111c38]/20 transition-all ${(summary?.studentsWithBacklogs ?? 0) > 0 ? 'animate-border-blink-red' : ''} ${
             isOpen && activeKpi === 'studentsWithBacklogs' ? 'ring-2 ring-red-500/50 bg-[#111c38]/30' : ''
           }`}
         >
