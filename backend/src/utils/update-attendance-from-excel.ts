@@ -17,6 +17,10 @@ const excelFiles = [
     yearNum: 2,
     semester: 3,
     filePaths: [
+      'c:\\Users\\banda\\Desktop\\student_profile\\2nd Year - Attendance-Analysis-Report.xls',
+      path.join(process.cwd(), '2nd Year - Attendance-Analysis-Report.xls'),
+      path.join(process.cwd(), '..', '2nd Year - Attendance-Analysis-Report.xls'),
+      path.join(__dirname, '../../../2nd Year - Attendance-Analysis-Report.xls'),
       'c:\\Users\\banda\\Desktop\\student_profile\\II B.Tech attendance.xls',
       path.join(process.cwd(), 'II B.Tech attendance.xls'),
       path.join(process.cwd(), '..', 'II B.Tech attendance.xls'),
@@ -28,6 +32,10 @@ const excelFiles = [
     yearNum: 3,
     semester: 5,
     filePaths: [
+      'c:\\Users\\banda\\Desktop\\student_profile\\3rd Year - Attendance-Analysis-Report.xls',
+      path.join(process.cwd(), '3rd Year - Attendance-Analysis-Report.xls'),
+      path.join(process.cwd(), '..', '3rd Year - Attendance-Analysis-Report.xls'),
+      path.join(__dirname, '../../../3rd Year - Attendance-Analysis-Report.xls'),
       'c:\\Users\\banda\\Desktop\\student_profile\\III B.Tech attendance.xls',
       path.join(process.cwd(), 'III B.Tech attendance.xls'),
       path.join(process.cwd(), '..', 'III B.Tech attendance.xls'),
@@ -39,6 +47,10 @@ const excelFiles = [
     yearNum: 4,
     semester: 7,
     filePaths: [
+      'c:\\Users\\banda\\Desktop\\student_profile\\4th Year - Attendance-Analysis-Report.xls',
+      path.join(process.cwd(), '4th Year - Attendance-Analysis-Report.xls'),
+      path.join(process.cwd(), '..', '4th Year - Attendance-Analysis-Report.xls'),
+      path.join(__dirname, '../../../4th Year - Attendance-Analysis-Report.xls'),
       'c:\\Users\\banda\\Desktop\\student_profile\\IV B.Tech Attendance.xls',
       path.join(process.cwd(), 'IV B.Tech Attendance.xls'),
       path.join(process.cwd(), '..', 'IV B.Tech Attendance.xls'),
@@ -64,6 +76,16 @@ const updateAttendance = async () => {
     await mongoose.connect(MONGO_URI);
     console.log('✅ Connected to MongoDB successfully.\n');
 
+    console.log('Fetching all student records for fast local matching...');
+    const allStudents = await Student.find({}, { _id: 1, rollNumber: 1 }).lean();
+    const studentMapByRoll = new Map<string, any>();
+    allStudents.forEach(s => {
+      if (s.rollNumber) {
+        studentMapByRoll.set(s.rollNumber.trim().toUpperCase(), s);
+      }
+    });
+    console.log(`✅ Loaded ${studentMapByRoll.size} student records in memory.\n`);
+
     let totalAttendanceInserted = 0;
     let totalStudentsUpdated = 0;
 
@@ -84,84 +106,191 @@ const updateAttendance = async () => {
       let yearStudentCount = 0;
       let yearAttendanceCount = 0;
 
-      for (const sheetName of workbook.SheetNames) {
-        const sheet = workbook.Sheets[sheetName];
-        const data: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-        if (!data || data.length < 4) continue;
+      // Check if file is vertical report layout (e.g. Attendance-Analysis-Report.xls)
+      // or horizontal matrix layout
+      const sheet = workbook.Sheets['Sheet1'] || workbook.Sheets[workbook.SheetNames[0]];
+      const data: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+      if (!data || data.length === 0) continue;
 
-        const row0 = data[0] || [];
-        const row1 = data[1] || [];
-        const row2 = data[2] || [];
+      const headerRowStr = String(data[0] ? data[0][0] : '').toUpperCase();
+      const isVerticalReport = headerRowStr.includes('REGISTERNO') || headerRowStr.includes('S.NO') || filePath.includes('Attendance-Analysis-Report');
 
-        // Identify subject columns
-        const subjectCols: Array<{ colIdx: number; name: string; code: string; conducted: number }> = [];
-        for (let c = 3; c < row0.length; c++) {
-          const name = String(row0[c] || '').trim();
-          const code = String(row1[c] || '').trim();
-          const hours = Number(row2[c]);
+      if (isVerticalReport) {
+        console.log(`ℹ️ Parsing vertical report structure...`);
+        const studentAttendanceMap = new Map<string, Array<{ subjectCode: string; subjectName: string; attended: number; total: number }>>();
+        let currentRoll: string | null = null;
 
-          if (name && !['TOTAL %', 'SL', 'REGD.NO', 'NAME'].includes(name.toUpperCase())) {
-            const conducted = (!isNaN(hours) && hours > 0) ? hours : 10;
-            subjectCols.push({
-              colIdx: c,
-              name,
-              code: code || name,
-              conducted
+        for (let r = 0; r < data.length; r++) {
+          const row = data[r];
+          if (!row || row.length === 0) continue;
+
+          const potentialRoll = row[1] ? String(row[1]).trim().toUpperCase() : '';
+          if (potentialRoll && potentialRoll.match(/^[0-9]{2}[0-9A-Z]+/i) && potentialRoll !== 'REGISTERNO') {
+            currentRoll = potentialRoll;
+            if (!studentAttendanceMap.has(currentRoll)) {
+              studentAttendanceMap.set(currentRoll, []);
+            }
+          }
+
+          if (currentRoll) {
+            let subjCode = '';
+            let subjName = '';
+            let conducted = NaN;
+            let attended = NaN;
+
+            if (row[9] && String(row[9]).trim() !== '' && String(row[9]).trim().toUpperCase() !== 'SUBJ CODE') {
+              subjCode = String(row[9]).trim().toUpperCase();
+              subjName = String(row[10] || '').trim();
+              conducted = Number(row[11]);
+              attended = Number(row[12]);
+            } else if (row[8] && String(row[8]).trim() !== '' && String(row[8]).trim().toUpperCase() !== 'SUBJ CODE') {
+              subjCode = String(row[8]).trim().toUpperCase();
+              subjName = String(row[9] || '').trim();
+              conducted = Number(row[10]);
+              attended = Number(row[11]);
+            }
+
+            if (subjCode && !isNaN(conducted) && conducted > 0 && !isNaN(attended)) {
+              studentAttendanceMap.get(currentRoll)!.push({
+                subjectCode: subjCode,
+                subjectName: subjName || subjCode,
+                attended,
+                total: conducted,
+              });
+            }
+          }
+        }
+
+        const matchedStudentIds: mongoose.Types.ObjectId[] = [];
+        const allDocsToInsert: any[] = [];
+
+        for (const [rollNumber, records] of studentAttendanceMap.entries()) {
+          const student = studentMapByRoll.get(rollNumber);
+          if (!student || records.length === 0) continue;
+
+          matchedStudentIds.push(student._id);
+          for (const r of records) {
+            allDocsToInsert.push({
+              studentId: student._id,
+              semester: yearConfig.semester,
+              subjectCode: r.subjectCode,
+              subjectName: r.subjectName,
+              attended: r.attended,
+              total: r.total,
             });
           }
         }
 
-        // Process student rows
-        for (let r = 3; r < data.length; r++) {
-          const row = data[r];
-          if (!row || !row[1]) continue;
-
-          const rollNumber = String(row[1] || '').trim().toUpperCase();
-          if (!rollNumber || !rollNumber.match(/^[0-9]{2}[0-9A-Z]+/i)) continue;
-
-          // Find student in DB
-          const student = await Student.findOne({
-            rollNumber: { $regex: new RegExp(`^${rollNumber}$`, 'i') }
+        if (matchedStudentIds.length > 0) {
+          console.log(`Deleting previous records for ${matchedStudentIds.length} students in Sem ${yearConfig.semester}...`);
+          await Attendance.deleteMany({
+            studentId: { $in: matchedStudentIds },
+            semester: yearConfig.semester
           });
 
-          if (!student) {
-            continue;
+          console.log(`Bulk inserting ${allDocsToInsert.length} records...`);
+          const chunkSize = 2500;
+          for (let i = 0; i < allDocsToInsert.length; i += chunkSize) {
+            const chunk = allDocsToInsert.slice(i, i + chunkSize);
+            await Attendance.insertMany(chunk, { ordered: false });
           }
 
-          // Build attendance records for this student
-          const newAttendanceRecords: any[] = [];
-          for (const col of subjectCols) {
-            const cellVal = row[col.colIdx];
-            if (cellVal !== undefined && cellVal !== null && cellVal !== '' && cellVal !== '-') {
-              const ratio = Number(cellVal);
-              if (!isNaN(ratio)) {
-                const attended = Math.round(ratio * col.conducted);
-                const total = col.conducted;
+          yearStudentCount = matchedStudentIds.length;
+          yearAttendanceCount = allDocsToInsert.length;
+        }
 
-                newAttendanceRecords.push({
-                  studentId: student._id,
-                  semester: yearConfig.semester,
-                  subjectCode: col.code.toUpperCase(),
-                  subjectName: col.name,
-                  attended,
-                  total,
-                });
-              }
+      } else {
+        console.log(`ℹ️ Parsing horizontal matrix structure...`);
+        const matchedStudentIdsSet = new Set<string>();
+        const studentDocsMap = new Map<string, any[]>();
+
+        for (const sheetName of workbook.SheetNames) {
+          const s = workbook.Sheets[sheetName];
+          const sheetData: any[][] = XLSX.utils.sheet_to_json(s, { header: 1 });
+          if (!sheetData || sheetData.length < 4) continue;
+
+          const row0 = sheetData[0] || [];
+          const row1 = sheetData[1] || [];
+          const row2 = sheetData[2] || [];
+
+          const subjectCols: Array<{ colIdx: number; name: string; code: string; conducted: number }> = [];
+          for (let c = 3; c < row0.length; c++) {
+            const name = String(row0[c] || '').trim();
+            const code = String(row1[c] || '').trim();
+            const hours = Number(row2[c]);
+
+            if (name && !['TOTAL %', 'SL', 'REGD.NO', 'NAME'].includes(name.toUpperCase())) {
+              const conducted = (!isNaN(hours) && hours > 0) ? hours : 10;
+              subjectCols.push({
+                colIdx: c,
+                name,
+                code: code || name,
+                conducted
+              });
             }
           }
 
-          if (newAttendanceRecords.length > 0) {
-            // Remove previous attendance for this student for this semester
-            await Attendance.deleteMany({
-              studentId: student._id,
-              semester: yearConfig.semester
-            });
+          for (let r = 3; r < sheetData.length; r++) {
+            const row = sheetData[r];
+            if (!row || !row[1]) continue;
 
-            // Insert new attendance records
-            await Attendance.insertMany(newAttendanceRecords);
-            yearStudentCount++;
-            yearAttendanceCount += newAttendanceRecords.length;
+            const rollNumber = String(row[1] || '').trim().toUpperCase();
+            if (!rollNumber || !rollNumber.match(/^[0-9]{2}[0-9A-Z]+/i)) continue;
+
+            const student = studentMapByRoll.get(rollNumber);
+            if (!student) continue;
+
+            const newAttendanceRecords: any[] = [];
+            for (const col of subjectCols) {
+              const cellVal = row[col.colIdx];
+              if (cellVal !== undefined && cellVal !== null && cellVal !== '' && cellVal !== '-') {
+                const ratio = Number(cellVal);
+                if (!isNaN(ratio)) {
+                  const attended = Math.round(ratio * col.conducted);
+                  const total = col.conducted;
+
+                  newAttendanceRecords.push({
+                    studentId: student._id,
+                    semester: yearConfig.semester,
+                    subjectCode: col.code.toUpperCase(),
+                    subjectName: col.name,
+                    attended,
+                    total,
+                  });
+                }
+              }
+            }
+
+            if (newAttendanceRecords.length > 0) {
+              matchedStudentIdsSet.add(String(student._id));
+              if (!studentDocsMap.has(String(student._id))) {
+                studentDocsMap.set(String(student._id), []);
+              }
+              studentDocsMap.get(String(student._id))!.push(...newAttendanceRecords);
+            }
           }
+        }
+
+        const matchedStudentIds = Array.from(matchedStudentIdsSet).map(id => new mongoose.Types.ObjectId(id));
+        const allDocsToInsert: any[] = [];
+        studentDocsMap.forEach(docs => allDocsToInsert.push(...docs));
+
+        if (matchedStudentIds.length > 0) {
+          console.log(`Deleting previous records for ${matchedStudentIds.length} students in Sem ${yearConfig.semester}...`);
+          await Attendance.deleteMany({
+            studentId: { $in: matchedStudentIds },
+            semester: yearConfig.semester
+          });
+
+          console.log(`Bulk inserting ${allDocsToInsert.length} records...`);
+          const chunkSize = 2500;
+          for (let i = 0; i < allDocsToInsert.length; i += chunkSize) {
+            const chunk = allDocsToInsert.slice(i, i + chunkSize);
+            await Attendance.insertMany(chunk, { ordered: false });
+          }
+
+          yearStudentCount = matchedStudentIds.length;
+          yearAttendanceCount = allDocsToInsert.length;
         }
       }
 

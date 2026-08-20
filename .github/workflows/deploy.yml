@@ -65,6 +65,13 @@ jobs:
           npm install
           npm run build
 
+      # ── 6. Update Attendance in Database ──────────────────────────────────────
+      - name: Update Attendance in Database
+        run: |
+          echo "=== Updating Attendance in Database ==="
+          cd backend
+          npm run update:attendance || true
+
       # ── 7. Install & Build Frontend (Vite) ────────────────────────────────────
       - name: Build Frontend
         run: |
@@ -78,7 +85,7 @@ jobs:
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
-      # ── 7. Copy frontend dist to Nginx web root ───────────────────────────────
+      # ── 8. Copy frontend dist to Nginx web root ───────────────────────────────
       - name: Deploy Frontend Static Files
         run: |
           DIST_PATH="${{ secrets.FRONTEND_DIST_DIR }}"
@@ -92,7 +99,7 @@ jobs:
           chmod -R 755 "$DIST_PATH"
           echo "=== Frontend deployed to $DIST_PATH ==="
 
-      # ── 8. Restart backend service with PM2 ───────────────────────────────────
+      # ── 9. Restart backend service with PM2 ───────────────────────────────────
       - name: Restart Backend PM2 Service
         run: |
           APP_NAME="${{ secrets.PM2_APP_NAME }}"
@@ -102,7 +109,6 @@ jobs:
 
           echo "=== Managing PM2 Service: $APP_NAME ==="
           cd backend
-          pm2 delete "$APP_NAME" > /dev/null 2>&1 || true
-          pm2 start dist/server.js --name "$APP_NAME"
+          pm2 restart "$APP_NAME" || pm2 start dist/server.js --name "$APP_NAME"
           pm2 save || true
-          echo "=== Backend successfully started! ==="
+          echo "=== Backend successfully restarted! ==="
