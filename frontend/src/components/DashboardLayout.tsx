@@ -277,13 +277,13 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           </nav>
         </div>
 
-        {/* Footer logout - only visible on mobile drawer sidebar */}
+        {/* Footer logout - visible on both desktop and mobile sidebar */}
         <button
           onClick={handleLogout}
-          className={`w-full flex md:hidden items-center gap-3 px-3 py-2.5 text-sm font-semibold border border-transparent rounded-xl transition-all ${
+          className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-semibold border rounded-xl transition-all cursor-pointer ${
             isDarkDashboard
-              ? 'text-red-400 hover:bg-red-500/10 hover:text-red-300'
-              : 'text-red-650 hover:bg-red-50 hover:text-red-700'
+              ? 'text-red-400 bg-red-500/10 border-red-500/20 hover:bg-red-500/20 hover:text-red-300'
+              : 'text-red-600 bg-red-50 border-red-200 hover:bg-red-100 hover:text-red-700'
           }`}
         >
           <LogOut className="h-4 w-4" />
