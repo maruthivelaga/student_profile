@@ -479,19 +479,18 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
     fitScores.forEach(f => fitScoresMap.set(`${f.studentId.toString()}-${f.academicYear}`, f));
 
     const weights: Record<number, Record<string, number>> = {
-      1: { cgpa: 45, attendance: 15, communication: 10, coding: 0, extracurricular: 10, certifications: 0, projects: 0, cocurricular: 10, leadership: 5, sports: 5, publications: 0, crtAttendance: 0, crtPerformance: 0, placementPrep: 0 },
+      1: { cgpa: 50, attendance: 15, communication: 10, coding: 0, extracurricular: 10, certifications: 0, projects: 0, cocurricular: 10, leadership: 5, sports: 0, publications: 0, crtAttendance: 0, crtPerformance: 0, placementPrep: 0 },
       2: { cgpa: 40, attendance: 10, communication: 10, coding: 10, extracurricular: 10, certifications: 0, projects: 0, cocurricular: 10, leadership: 5, sports: 0, publications: 0, crtAttendance: 5, crtPerformance: 0, placementPrep: 0 },
       3: { cgpa: 30, attendance: 10, communication: 0, coding: 5, extracurricular: 5, certifications: 10, projects: 10, cocurricular: 5, leadership: 5, sports: 0, publications: 10, crtAttendance: 5, crtPerformance: 5, placementPrep: 0 },
       4: { cgpa: 30, attendance: 0, communication: 0, coding: 10, extracurricular: 5, certifications: 10, projects: 15, cocurricular: 5, leadership: 0, sports: 0, publications: 10, crtAttendance: 0, crtPerformance: 0, placementPrep: 15 }
     };
 
     const getCgpaLookupPct = (cgpa: number): number => {
-      if (cgpa > 9.0) return 100;
-      if (cgpa >= 8.5) return 90;
-      if (cgpa >= 8.0) return 80;
-      if (cgpa >= 7.5) return 70;
-      if (cgpa >= 7.0) return 60;
-      return 50;
+      if (!cgpa || cgpa <= 0) return 0;
+      if (cgpa >= 8.5) return 100;
+      if (cgpa >= 7.5) return 90;
+      if (cgpa >= 7.0) return 80;
+      return 70;
     };
 
     const getAttendanceLookupPct = (pct: number): number => {
@@ -1485,19 +1484,18 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
     });
 
     const weights: Record<number, Record<string, number>> = {
-      1: { cgpa: 45, attendance: 15, communication: 10, coding: 0, extracurricular: 10, certifications: 0, projects: 0, cocurricular: 10, leadership: 5, sports: 5, publications: 0, crtAttendance: 0, crtPerformance: 0, placementPrep: 0 },
+      1: { cgpa: 50, attendance: 15, communication: 10, coding: 0, extracurricular: 10, certifications: 0, projects: 0, cocurricular: 10, leadership: 5, sports: 0, publications: 0, crtAttendance: 0, crtPerformance: 0, placementPrep: 0 },
       2: { cgpa: 40, attendance: 10, communication: 10, coding: 10, extracurricular: 10, certifications: 0, projects: 0, cocurricular: 10, leadership: 5, sports: 0, publications: 0, crtAttendance: 5, crtPerformance: 0, placementPrep: 0 },
       3: { cgpa: 30, attendance: 10, communication: 0, coding: 5, extracurricular: 5, certifications: 10, projects: 10, cocurricular: 5, leadership: 5, sports: 0, publications: 10, crtAttendance: 5, crtPerformance: 5, placementPrep: 0 },
       4: { cgpa: 30, attendance: 0, communication: 0, coding: 10, extracurricular: 5, certifications: 10, projects: 15, cocurricular: 5, leadership: 0, sports: 0, publications: 10, crtAttendance: 0, crtPerformance: 0, placementPrep: 15 }
     };
 
     const getCgpaLookupPct = (cgpa: number): number => {
-      if (cgpa > 9.0) return 100;
-      if (cgpa >= 8.5) return 90;
-      if (cgpa >= 8.0) return 80;
-      if (cgpa >= 7.5) return 70;
-      if (cgpa >= 7.0) return 60;
-      return 50;
+      if (!cgpa || cgpa <= 0) return 0;
+      if (cgpa >= 8.5) return 100;
+      if (cgpa >= 7.5) return 90;
+      if (cgpa >= 7.0) return 80;
+      return 70;
     };
 
     const getAttendanceLookupPct = (pct: number): number => {

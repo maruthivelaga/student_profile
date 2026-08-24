@@ -16,7 +16,7 @@ import CertificationScore from '../models/CertificationScore';
 // Exact weights from main table
 const weights: Record<number, Record<string, number>> = {
   1: {
-    cgpa: 45,
+    cgpa: 50,
     attendance: 15,
     communication: 10,
     coding: 0,
@@ -25,7 +25,7 @@ const weights: Record<number, Record<string, number>> = {
     projects: 0,
     cocurricular: 10,
     leadership: 5,
-    sports: 5,
+    sports: 0,
     publications: 0,
     crtAttendance: 0,
     crtPerformance: 0,
@@ -81,16 +81,13 @@ const weights: Record<number, Record<string, number>> = {
   }
 };
 
-
 // Percentage lookup calculators
 const getCgpaLookupPct = (cgpa: number): number => {
   if (!cgpa || cgpa <= 0) return 0;
-  if (cgpa > 9.0) return 100;
-  if (cgpa >= 8.5) return 90;
-  if (cgpa >= 8.0) return 80;
-  if (cgpa >= 7.5) return 70;
-  if (cgpa >= 7.0) return 60;
-  return 50; // < 7.0
+  if (cgpa >= 8.5) return 100;
+  if (cgpa >= 7.5) return 90;
+  if (cgpa >= 7.0) return 80;
+  return 70; // < 7.0
 };
 
 const getAttendanceLookupPct = (pct: number): number => {

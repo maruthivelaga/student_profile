@@ -28,14 +28,8 @@ export const calculateAndStorePhysicalFitnessScore = async (
   const totalPoints = approvedActivities.length;
 
   // 3. Determine score based on academic year and presence of at least one approved activity
-  // Year 1: 5 points if approvedActivities exists, else 0.
-  // Year 2, 3 & 4: 0 points.
-  let score = 0;
-  if (academicYear === 1) {
-    score = totalPoints > 0 ? 5 : 0;
-  } else {
-    score = 0;
-  }
+  // Sports weight is 0 for all years.
+  const score = 0;
 
   // 4. Store the final score in PhysicalFitnessScore
   await PhysicalFitnessScore.findOneAndUpdate(
