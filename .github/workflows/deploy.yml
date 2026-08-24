@@ -72,6 +72,13 @@ jobs:
           cd backend
           npm run update:attendance || true
 
+      # ── 6b. Recalculate Student Scores ─────────────────────────────────────────
+      - name: Recalculate Student Scores
+        run: |
+          echo "=== Recalculating Student Scores in Database ==="
+          cd backend
+          npx ts-node src/utils/recalculate-all-scores.ts || true
+
       # ── 7. Install & Build Frontend (Vite) ────────────────────────────────────
       - name: Build Frontend
         run: |

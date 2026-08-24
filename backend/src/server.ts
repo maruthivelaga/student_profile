@@ -43,12 +43,12 @@ import { calculateOverallScore } from './services/scoringEngine';
 
 const warmupScores = async () => {
   try {
-    const studentsWithoutScores = await Student.find({ overallScore: { $exists: false } }).select('_id');
-    if (studentsWithoutScores.length > 0) {
-      console.log(`[Warmup] Found ${studentsWithoutScores.length} students without calculated scores. Pre-computing in background...`);
+    const allStudents = await Student.find({}).select('_id');
+    if (allStudents.length > 0) {
+      console.log(`[Warmup] Pre-computing scores for ${allStudents.length} students using updated scoring matrix...`);
       const batchSize = 25;
-      for (let i = 0; i < studentsWithoutScores.length; i += batchSize) {
-        const batch = studentsWithoutScores.slice(i, i + batchSize);
+      for (let i = 0; i < allStudents.length; i += batchSize) {
+        const batch = allStudents.slice(i, i + batchSize);
         await Promise.all(
           batch.map(student => 
             calculateOverallScore(student._id.toString()).catch(err => {
@@ -59,8 +59,6 @@ const warmupScores = async () => {
         await new Promise(resolve => setTimeout(resolve, 50));
       }
       console.log('[Warmup] Student scores pre-computation warmup completed successfully!');
-    } else {
-      console.log('[Warmup] All student scores are up-to-date in database.');
     }
   } catch (err: any) {
     console.error(`[Warmup] Error during student scores warmup:`, err.message);
