@@ -3055,10 +3055,12 @@ const buildDeptQuery = (department?: string): any => {
 const buildInstitutionKpiStudentFilter = (filters: InstitutionKpiFilters): any => {
   const studentFilter: any = {};
   if (filters.studentId) studentFilter._id = filters.studentId;
-  if (filters.department) {
+  if (filters.department && String(filters.department).trim().toUpperCase() !== 'ALL' && !String(filters.department).toLowerCase().includes('all')) {
     Object.assign(studentFilter, buildDeptQuery(filters.department));
   }
-  if (filters.year) studentFilter.year = Number(filters.year);
+  if (filters.year && !isNaN(Number(filters.year))) {
+    studentFilter.year = Number(filters.year);
+  }
   return studentFilter;
 };
 

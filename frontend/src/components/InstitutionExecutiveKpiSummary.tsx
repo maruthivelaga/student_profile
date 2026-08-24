@@ -252,8 +252,12 @@ const buildBaseParams = (filters: Props, modalYearOverride?: string, modalBranch
   const params = new URLSearchParams();
   const y = modalYearOverride !== undefined ? modalYearOverride : filters.year;
   const b = modalBranchOverride !== undefined ? modalBranchOverride : filters.branch;
-  if (y) params.set('year', y);
-  if (b) params.set('department', b);
+  if (y && y !== 'ALL' && y !== 'All Years' && y !== 'all' && !y.toLowerCase().includes('all')) {
+    params.set('year', y);
+  }
+  if (b && b !== 'ALL' && b !== 'All Branches' && b !== 'All Departments' && b !== 'all' && !b.toLowerCase().includes('all')) {
+    params.set('department', b);
+  }
   return params;
 };
 
@@ -477,74 +481,80 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
   };
 
   const exportStudents = async (format: 'xlsx' | 'csv') => {
-    const params = buildBaseParams(filters, modalYear, modalBranch);
-    params.set('metric', activeKpi);
-    if (selectedDepartment?.department) params.set('department', selectedDepartment.department);
-    if (selectedRange) params.set('range', selectedRange);
-    if (studentSearch) params.set('search', studentSearch);
-    if (placementStatus) params.set('placementStatus', placementStatus);
-    params.set('backlogsOnly', String(backlogsOnly));
-    params.set('sortBy', kpiApiToSortField[sortBy] || sortBy);
-    params.set('sortOrder', sortOrder);
-    params.set('export', 'true');
-    const res = await apiFetch(`/analytics/institution/kpi-students?${params.toString()}`);
-    const rows = (res.students || []).map((student: StudentRow) => {
-      const iCount = student.iGradeCount ?? (student.backlogSubjects?.filter((s: any) => String(s.grade || '').toUpperCase().includes('I')).length || 0);
-      const subsList = (student.backlogSubjects || []).map((s: any) => `[${s.grade || 'F'}] ${s.code}: ${s.name}`).join('; ');
+    try {
+      const params = buildBaseParams(filters, modalYear, modalBranch);
+      params.set('metric', activeKpi);
+      if (selectedDepartment?.department) params.set('department', selectedDepartment.department);
+      if (selectedRange) params.set('range', selectedRange);
+      if (studentSearch) params.set('search', studentSearch);
+      if (placementStatus && placementStatus !== 'ALL') params.set('placementStatus', placementStatus);
+      params.set('backlogsOnly', String(backlogsOnly));
+      params.set('sortBy', kpiApiToSortField[sortBy] || sortBy);
+      params.set('sortOrder', sortOrder);
+      params.set('export', 'true');
+      const res = await apiFetch(`/analytics/institution/kpi-students?${params.toString()}`);
+      const rows = (res.students || []).map((student: StudentRow) => {
+        const iCount = student.iGradeCount ?? (student.backlogSubjects?.filter((s: any) => String(s.grade || '').toUpperCase().includes('I')).length || 0);
+        const subsList = (student.backlogSubjects || []).map((s: any) => `[${s.grade || 'F'}] ${s.code}: ${s.name}`).join('; ');
 
-      const rowData: any = {
-        'Roll Number': student.rollNumber,
-        'Student Name': student.name,
-        'Academic Year': student.year,
-        'Semester': student.semester,
-        'Branch': student.department,
-        'Section': student.section,
-        'Gender': student.gender,
-      };
+        const rowData: any = {
+          'Roll Number': student.rollNumber,
+          'Student Name': student.name,
+          'Academic Year': student.year,
+          'Semester': student.semester,
+          'Branch': student.department,
+          'Section': student.section,
+          'Gender': student.gender,
+        };
 
-      if (activeKpi === 'studentsWithBacklogs' || activeKpi === 'iGradeStudents' || activeKpi === 'rGradeStudents') {
-        rowData['I Grade Count'] = iCount;
-        rowData['Active Backlogs'] = student.activeBacklogs;
-        rowData['Backlog Subjects'] = subsList || 'None';
-      } else {
-        if (activeKpi !== 'avgAttendance') rowData['CGPA'] = formatDecimal(student.cgpa, 2);
-        if (activeKpi !== 'avgCgpa') rowData['Attendance %'] = `${formatDecimal(student.attendancePct, 1)}%`;
-        if (activeKpi !== 'avgCgpa' && activeKpi !== 'avgAttendance') {
-          rowData['Profile Score'] = formatDecimal(student.profileScore, 2);
+        if (activeKpi === 'studentsWithBacklogs' || activeKpi === 'iGradeStudents' || activeKpi === 'rGradeStudents') {
+          rowData['I Grade Count'] = iCount;
           rowData['Active Backlogs'] = student.activeBacklogs;
-          rowData['Placement Status'] = student.isPlaced ? `Yes (${student.placedCompany})` : 'No';
+          rowData['Backlog Subjects'] = subsList || 'None';
+        } else {
+          if (activeKpi !== 'avgAttendance') rowData['CGPA'] = formatDecimal(student.cgpa, 2);
+          if (activeKpi !== 'avgCgpa') rowData['Attendance %'] = `${formatDecimal(student.attendancePct, 1)}%`;
+          if (activeKpi !== 'avgCgpa' && activeKpi !== 'avgAttendance') {
+            rowData['Profile Score'] = formatDecimal(student.profileScore, 2);
+            rowData['Active Backlogs'] = student.activeBacklogs;
+            rowData['Placement Status'] = student.isPlaced ? `Yes (${student.placedCompany || 'Placed'})` : 'No';
+          }
         }
+
+        return rowData;
+      });
+
+      if (!rows.length) {
+        alert('No student records found matching the active filters.');
+        return;
       }
 
-      return rowData;
-    });
+      const rangeSuffix = selectedRange ? `_${selectedRange.replace(/[^a-zA-Z0-9]/g, '_')}` : '';
+      const exportTitle = (KPI_META[activeKpi]?.title || activeKpi).replace(/[^a-zA-Z0-9_]/g, '_');
 
-    if (!rows.length) {
-      alert('No student records found matching the active filters.');
-      return;
+      if (format === 'csv') {
+        const csv = buildCsv(rows);
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', `${exportTitle}_students${rangeSuffix}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        return;
+      }
+
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Filtered Students');
+      worksheet['!cols'] = Object.keys(rows[0] || {}).map(() => ({ wch: 18 }));
+      XLSX.writeFile(workbook, `${exportTitle}_students${rangeSuffix}.xlsx`);
+    } catch (err: any) {
+      console.error('Export error:', err);
+      alert(`Export error: ${err.message || 'Failed to generate export file'}`);
     }
-
-    const rangeSuffix = selectedRange ? `_${selectedRange.replace(/[^a-zA-Z0-9]/g, '_')}` : '';
-
-    if (format === 'csv') {
-      const csv = buildCsv(rows);
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `${KPI_META[activeKpi].title}_students${rangeSuffix}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      return;
-    }
-
-    const worksheet = XLSX.utils.json_to_sheet(rows);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Filtered Students');
-    worksheet['!cols'] = Object.keys(rows[0] || {}).map(() => ({ wch: 18 }));
-    XLSX.writeFile(workbook, `${KPI_META[activeKpi].title}_students${rangeSuffix}.xlsx`);
   };
 
   useEffect(() => {
