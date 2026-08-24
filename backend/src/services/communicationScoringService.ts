@@ -34,8 +34,8 @@ export const calculateAndStoreCommunicationScore = async (
   });
 
   // 3. Determine the year-wise maximum cap
-  // Year 1: Max 10, Year 2: Max 10, Year 3: Max 5, Year 4: Max 5
-  const maxCap = academicYear === 1 || academicYear === 2 ? 10 : 5;
+  // Year 1, 2: Max 10, Year 3, 4: Max 0
+  const maxCap = academicYear === 1 || academicYear === 2 ? 10 : 0;
 
   // Apply the year-wise cap
   const score = Math.min(totalPoints, maxCap);

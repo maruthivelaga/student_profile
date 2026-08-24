@@ -65,7 +65,7 @@ jobs:
           npm install
           npm run build
 
-      # ── 6. Update Attendance in Database ──────────────────────────────────────
+      # ── 6. Update Attendance in Database ────────────────────────────────────── 
       - name: Update Attendance in Database
         run: |
           echo "=== Updating Attendance in Database ==="

@@ -35,7 +35,7 @@ export const calculateAndStoreProjectScore = async (
     totalPoints += scoreVal;
   });
 
-  const maxCap = academicYear === 1 || academicYear === 2 ? 5 : (academicYear === 3 ? 10 : 15);
+  const maxCap = (academicYear === 1 || academicYear === 2) ? 0 : (academicYear === 3 ? 10 : 15);
   const score = Math.min(totalPoints, maxCap);
 
   await ProjectScore.findOneAndUpdate(

@@ -34,8 +34,8 @@ export const calculateAndStoreCertificationScore = async (
   });
 
   // 3. Determine the year-wise maximum cap
-  // Year 1: Max 5, Year 2: Max 5, Year 3: Max 10, Year 4: Max 10
-  const maxCap = academicYear === 3 || academicYear === 4 ? 10 : 5;
+  // Year 1, 2: Max 0, Year 3, 4: Max 10
+  const maxCap = academicYear === 3 || academicYear === 4 ? 10 : 0;
 
   // Apply the year-wise cap
   const score = Math.min(totalPoints, maxCap);

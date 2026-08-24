@@ -16,14 +16,14 @@ import CertificationScore from '../models/CertificationScore';
 // Exact weights from main table
 const weights: Record<number, Record<string, number>> = {
   1: {
-    cgpa: 35,
-    attendance: 10,
+    cgpa: 45,
+    attendance: 15,
     communication: 10,
-    coding: 10,
+    coding: 0,
     extracurricular: 10,
-    certifications: 5,
-    projects: 5,
-    cocurricular: 5,
+    certifications: 0,
+    projects: 0,
+    cocurricular: 10,
     leadership: 5,
     sports: 5,
     publications: 0,
@@ -32,25 +32,25 @@ const weights: Record<number, Record<string, number>> = {
     placementPrep: 0
   },
   2: {
-    cgpa: 30,
+    cgpa: 40,
     attendance: 10,
     communication: 10,
     coding: 10,
-    extracurricular: 5,
-    certifications: 5,
-    projects: 5,
-    cocurricular: 5,
+    extracurricular: 10,
+    certifications: 0,
+    projects: 0,
+    cocurricular: 10,
     leadership: 5,
-    sports: 5,
-    publications: 5,
+    sports: 0,
+    publications: 0,
     crtAttendance: 5,
     crtPerformance: 0,
     placementPrep: 0
   },
   3: {
-    cgpa: 25,
-    attendance: 5,
-    communication: 5,
+    cgpa: 30,
+    attendance: 10,
+    communication: 0,
     coding: 5,
     extracurricular: 5,
     certifications: 10,
@@ -60,14 +60,14 @@ const weights: Record<number, Record<string, number>> = {
     sports: 0,
     publications: 10,
     crtAttendance: 5,
-    crtPerformance: 10,
+    crtPerformance: 5,
     placementPrep: 0
   },
   4: {
-    cgpa: 20,
+    cgpa: 30,
     attendance: 0,
-    communication: 5,
-    coding: 5,
+    communication: 0,
+    coding: 10,
     extracurricular: 5,
     certifications: 10,
     projects: 15,
@@ -75,11 +75,12 @@ const weights: Record<number, Record<string, number>> = {
     leadership: 0,
     sports: 0,
     publications: 10,
-    crtAttendance: 5,
-    crtPerformance: 10,
-    placementPrep: 10
+    crtAttendance: 0,
+    crtPerformance: 0,
+    placementPrep: 15
   }
 };
+
 
 // Percentage lookup calculators
 const getCgpaLookupPct = (cgpa: number): number => {

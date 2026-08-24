@@ -34,8 +34,8 @@ export const calculateAndStoreExtraCurricularScore = async (
   });
 
   // 3. Determine the year-wise maximum cap
-  // Year 1: Max 10, Year 2, 3, 4: Max 5
-  const maxCap = academicYear === 1 ? 10 : 5;
+  // Year 1, 2: Max 10, Year 3, 4: Max 5
+  const maxCap = academicYear === 1 || academicYear === 2 ? 10 : 5;
 
   // Apply the year-wise cap
   const score = Math.min(totalPoints, maxCap);
