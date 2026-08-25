@@ -140,7 +140,7 @@ export const calculateDepartmentSummary = async (departmentName: string, yearFil
     try {
       let overallScore = student.overallScore;
       let yearScores = student.yearScores;
-      if (overallScore === undefined || overallScore === null) {
+      if (!overallScore) {
         const scores = await calculateOverallScore(student._id.toString());
         overallScore = scores.overallScore;
         yearScores = scores.yearScores;
@@ -363,7 +363,7 @@ export const calculateUniversitySummary = async (yearFilter?: number) => {
     try {
       let overallScore = student.overallScore;
       let yearScores = student.yearScores;
-      if (overallScore === undefined || overallScore === null) {
+      if (!overallScore) {
         const scores = await calculateOverallScore(student._id.toString());
         overallScore = scores.overallScore;
         yearScores = scores.yearScores;

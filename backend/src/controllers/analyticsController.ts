@@ -1733,7 +1733,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       if (isPlaced) placedCount++;
 
       let overallProfileScore = (student as any).overallScore;
-      if (overallProfileScore === undefined || overallProfileScore === null) {
+      if (!overallProfileScore) {
         overallProfileScore = computeOverallScoreVal(sIdStr, student.rollNumber);
       }
       profileScoreSum += overallProfileScore;

@@ -196,7 +196,7 @@ export const calculateYearScore = async (
   // ----------------------------------------------------
   // Category 1: CGPA (Percentage-Based)
   // ----------------------------------------------------
-  if (yearWeights.cgpa > 0 && year < (student.year || 1)) {
+  if (yearWeights.cgpa > 0) {
     const cgpas = academicRecords.map(r => r.sgpa).filter(val => val !== undefined && val !== null && val > 0);
     if (cgpas.length > 0) {
       const avgCgpa = cgpas.reduce((a, b) => a + b, 0) / cgpas.length;
