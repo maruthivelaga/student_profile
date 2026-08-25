@@ -3185,14 +3185,76 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
     const highestBacklogs = academics.length > 0 ? Math.max(...academics.map((record: any) => record.activeBacklogs || 0)) : 0;
     const averageBacklogs = academics.length > 0 ? Number((activeBacklogs / academics.length).toFixed(2)) : 0;
     const latestSemester = academics.length > 0 ? Math.max(...academics.map((record: any) => Number(record.semester || 0))) : Number(student.year || 0) * 2;
-    const profileScore = Number(student.overallScore || 0);
+    let profileScore = Number(student.overallScore || 0);
+    const yearScores = Array.isArray(student.yearScores) ? student.yearScores : [];
+
+    if (!profileScore && yearScores.length > 0) {
+      const yrScoresList = yearScores.map((y: any) => Number(y.score || 0)).filter(Boolean);
+      if (yrScoresList.length > 0) {
+        profileScore = Number((yrScoresList.reduce((a: number, b: number) => a + b, 0) / yrScoresList.length).toFixed(2));
+      }
+    }
+
+    if (!profileScore) {
+      const weights: Record<number, { cgpa: number; attendance: number }> = {
+        1: { cgpa: 50, attendance: 15 },
+        2: { cgpa: 40, attendance: 10 },
+        3: { cgpa: 30, attendance: 10 },
+        4: { cgpa: 30, attendance: 0 }
+      };
+
+      const getCgpaPct = (val: number) => {
+        if (!val || val <= 0) return 0;
+        if (val >= 8.5) return 100;
+        if (val >= 7.5) return 90;
+        if (val >= 7.0) return 80;
+        return 70;
+      };
+
+      const getAttPct = (val: number) => {
+        if (val > 90) return 100;
+        if (val >= 80) return 90;
+        if (val >= 75) return 80;
+        if (val >= 70) return 70;
+        if (val >= 65) return 60;
+        return 50;
+      };
+
+      const completedYears: number[] = [];
+      const studentSemesters = academics.map((a: any) => Number(a.semester || 0));
+      if (studentSemesters.some((s: number) => s === 1 || s === 2)) completedYears.push(1);
+      if (studentSemesters.some((s: number) => s === 3 || s === 4)) completedYears.push(2);
+      if (studentSemesters.some((s: number) => s === 5 || s === 6)) completedYears.push(3);
+      if (studentSemesters.some((s: number) => s === 7 || s === 8)) completedYears.push(4);
+
+      if (completedYears.length > 0) {
+        let yrSum = 0;
+        for (const yr of completedYears) {
+          const sems = [2 * yr - 1, 2 * yr];
+          const yrAc = academics.filter((ac: any) => sems.includes(Number(ac.semester)));
+          const yrAtt = attendances.filter((att: any) => sems.includes(Number(att.semester)));
+
+          const yrSgpas = yrAc.map((r: any) => r.sgpa).filter((v: any) => v !== undefined && v !== null);
+          const yrCgpa = yrSgpas.length > 0 ? yrSgpas.reduce((a: number, b: number) => a + b, 0) / yrSgpas.length : 0;
+          const yrCgpaScore = (getCgpaPct(yrCgpa) / 100) * (weights[yr]?.cgpa || 0);
+
+          const totalCls = yrAtt.reduce((acc: number, curr: any) => acc + (curr.total || 0), 0);
+          const totalAttd = yrAtt.reduce((acc: number, curr: any) => acc + (curr.attended || 0), 0);
+          const yrAttPct = totalCls > 0 ? (totalAttd / totalCls) * 100 : 0;
+          const yrAttScore = (getAttPct(yrAttPct) / 100) * (weights[yr]?.attendance || 0);
+
+          yrSum += (yrCgpaScore + yrAttScore);
+        }
+        profileScore = Number((yrSum / completedYears.length).toFixed(2));
+      }
+    }
+
     const profileCompletion = Number(profile?.profileCompletion || 0);
     const skillsCount = (profile?.skills?.technical?.length || 0) + (profile?.skills?.soft?.length || 0);
     const subjectsCount = academics.reduce((sum: number, record: any) => sum + (Array.isArray(record.subjects) ? record.subjects.length : 0), 0);
     const placement = placementMap.get(student._id.toString()) || { placedCompany: '', salaryPackage: 0 };
     const placementReady = cgpa >= 7 && attendancePct >= 75 && activeBacklogs === 0 && profileScore >= 70;
 
-    const yearScores = Array.isArray(student.yearScores) ? student.yearScores : [];
     const avgBreakdown = (key: string) => {
       if (yearScores.length === 0) return 0;
       const vals = yearScores.map((y: any) => y.breakdown?.[key] || 0);
