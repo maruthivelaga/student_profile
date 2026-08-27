@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import PageSkeleton from '../components/PageSkeleton';
 import * as XLSX from 'xlsx';
 import {
-  AreaChart,
   Area,
   BarChart,
   Bar,
@@ -11,7 +10,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  LineChart,
   Line,
   ComposedChart,
   ReferenceLine,
@@ -217,9 +215,6 @@ const TradingSparkline: React.FC<{ points: number[]; color: string; id: string }
   );
 };
 
-// Legacy fallback
-const Sparkline = TradingSparkline;
-
 interface CreateUserFormProps {
   onSubmit: (userData: any) => Promise<void>;
   loading: boolean;
@@ -296,51 +291,6 @@ const CreateUserForm: React.FC<CreateUserFormProps> = React.memo(({ onSubmit, lo
     </motion.div>
   );
 });
-
-const InstCgpaDistributionChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
-  <ResponsiveContainer width="100%" height="100%">
-    <BarChart data={data} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-      <XAxis dataKey="name" stroke="#94a3b8" fontSize={9} />
-      <YAxis stroke="#94a3b8" fontSize={9} />
-      <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', color: '#f8fafc', borderRadius: '8px', fontSize: '10px' }} />
-      <Bar
-        dataKey="count"
-        fill="#8b5cf6"
-        radius={[6, 6, 0, 0]}
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      >
-        {data.map((_: any, index: number) => (
-          <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#8b5cf6' : '#a78bfa'} />
-        ))}
-      </Bar>
-    </BarChart>
-  </ResponsiveContainer>
-));
-
-const InstAttendanceTrendChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
-  <ResponsiveContainer width="100%" height="100%">
-    <LineChart data={data} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-      <XAxis dataKey="sem" stroke="#94a3b8" fontSize={9} />
-      <YAxis domain={[50, 100]} stroke="#94a3b8" fontSize={9} />
-      <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', color: '#f8fafc', borderRadius: '8px', fontSize: '10px' }} />
-      <Line
-        type="monotone"
-        dataKey="pct"
-        stroke="#3b82f6"
-        strokeWidth={3}
-        dot={{ r: 4, fill: '#1d4ed8', strokeWidth: 2, stroke: '#0f172a' }}
-        activeDot={{ r: 6 }}
-        isAnimationActive={true}
-        animationDuration={2000}
-        animationEasing="ease-in-out"
-      />
-    </LineChart>
-  </ResponsiveContainer>
-));
 
 export const InstitutionDashboard: React.FC = () => {
   const [filterYear, setFilterYear] = useState('');
@@ -867,8 +817,6 @@ export const InstitutionDashboard: React.FC = () => {
   const summary = data?.summary || {};
   const comparison = data?.departmentsComparison || [];
 
-  const cgpaDistribution = data?.cgpaDistribution || [];
-  const attendanceTrend = data?.attendanceTrend || [];
   const activityPercentage = data?.activityPercentage || [];
   const academicPerformanceMix = data?.academicPerformanceMix || [];
   const crtPerformanceDistribution = data?.crtPerformanceDistribution || [];
