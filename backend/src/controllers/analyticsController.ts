@@ -626,6 +626,9 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
     let totalBacklogsCount = 0;
     let totalRGrades = 0;
     let totalIGrades = 0;
+    let studentsWithBacklogs = 0;
+    let studentsWithIGrades = 0;
+    let studentsWithRGrades = 0;
     let studentCountByYear: any = { 1: 0, 2: 0, 3: 0, 4: 0 };
     let studentsOverPerformance = { excellent: 0, good: 0, average: 0, poor: 0 };
     const cgpaVsAttendance: any[] = [];
@@ -668,6 +671,10 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
       totalBacklogsCount += activeBacklogs;
       totalRGrades += rGrades;
       totalIGrades += iGrades;
+
+      if (activeBacklogs > 0) studentsWithBacklogs++;
+      if (iGrades > 0) studentsWithIGrades++;
+      if (rGrades > 0) studentsWithRGrades++;
 
       const studentAtt = attendanceMap.get(sIdStr) || [];
       const curYearSems = [student.year * 2 - 1, student.year * 2];
@@ -1068,6 +1075,11 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
         placementRatePct: totalStudents > 0 ? Number(((placedCount / totalStudents) * 100).toFixed(1)) : 0,
         totalAchievements,
         totalBacklogs: totalBacklogsCount,
+        studentsWithBacklogs,
+        studentsWithIGrades,
+        studentsWithRGrades,
+        iGradeStudentsCount: studentsWithIGrades,
+        rGradeStudentsCount: studentsWithRGrades,
         totalRGrades,
         totalIGrades,
         totalExtraCurricular,
@@ -1631,6 +1643,9 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
     let totalBacklogsCount = 0;
     let totalRGrades = 0;
     let totalIGrades = 0;
+    let studentsWithBacklogs = 0;
+    let studentsWithIGrades = 0;
+    let studentsWithRGrades = 0;
     let highestCGPA = 0;
     let lowestCGPA = 10;
     let studentCountByYear: any = { 1: 0, 2: 0, 3: 0, 4: 0 };
@@ -1677,6 +1692,10 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       totalBacklogsCount += activeBacklogs;
       totalRGrades += rGrades;
       totalIGrades += iGrades;
+
+      if (activeBacklogs > 0) studentsWithBacklogs++;
+      if (iGrades > 0) studentsWithIGrades++;
+      if (rGrades > 0) studentsWithRGrades++;
 
       const studentAtt = attendanceMap.get(sIdStr) || [];
       const totalClasses = studentAtt.reduce((acc, curr) => acc + curr.total, 0);
@@ -2199,6 +2218,12 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
         placementRatePct: totalStudents > 0 ? Number(((placedCount / totalStudents) * 100).toFixed(1)) : 0,
         totalAchievements,
         totalCompaniesVisiting: companies.length,
+        totalBacklogs: totalBacklogsCount,
+        studentsWithBacklogs,
+        studentsWithIGrades,
+        studentsWithRGrades,
+        iGradeStudentsCount: studentsWithIGrades,
+        rGradeStudentsCount: studentsWithRGrades,
         totalRGrades,
         totalIGrades,
         totalExtraCurricular,

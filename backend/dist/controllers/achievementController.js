@@ -109,7 +109,8 @@ const getStudentAchievements = async (req, res) => {
         achList.forEach((a) => {
             achievements.push({
                 _id: a._id,
-                type: a.type,
+                type: a.type || 'ACHIEVEMENT',
+                endpoint: '/achievements',
                 title: a.title,
                 issuer: a.issuer,
                 description: a.description || '',
@@ -126,6 +127,7 @@ const getStudentAchievements = async (req, res) => {
             achievements.push({
                 _id: c._id,
                 type: 'CERTIFICATION',
+                endpoint: '/certifications',
                 title: c.certificateName || 'Certification',
                 issuer: c.provider || '',
                 description: c.certificateCategory || '',
@@ -141,7 +143,8 @@ const getStudentAchievements = async (req, res) => {
         cambList.forEach((c) => {
             achievements.push({
                 _id: c._id,
-                type: 'CERTIFICATION',
+                type: 'CAMBRIDGE_CERTIFICATION',
+                endpoint: '/cambridge',
                 title: c.certificateName || 'Cambridge Certification',
                 issuer: c.provider || 'Cambridge',
                 description: c.certificateLevel || '',
@@ -157,7 +160,8 @@ const getStudentAchievements = async (req, res) => {
         actList.forEach((c) => {
             achievements.push({
                 _id: c._id,
-                type: 'CERTIFICATION',
+                type: 'ACTIVITY_CERTIFICATION',
+                endpoint: '/activities',
                 title: c.activityName || 'Activity Certification',
                 issuer: c.provider || '',
                 description: `${c.category || ''} - ${c.activityLevel || ''}`,
@@ -174,6 +178,7 @@ const getStudentAchievements = async (req, res) => {
             achievements.push({
                 _id: c._id,
                 type: 'CO_CURRICULAR',
+                endpoint: '/co-curricular',
                 title: c.activityName || 'Co-Curricular Activity',
                 issuer: c.provider || '',
                 description: c.category || '',
@@ -190,6 +195,7 @@ const getStudentAchievements = async (req, res) => {
             achievements.push({
                 _id: c._id,
                 type: 'EXTRA_CURRICULAR',
+                endpoint: '/extra-curricular',
                 title: c.activityName || 'Extra-Curricular Activity',
                 issuer: c.provider || '',
                 description: c.category || '',
@@ -206,6 +212,7 @@ const getStudentAchievements = async (req, res) => {
             achievements.push({
                 _id: c._id,
                 type: 'SPORTS',
+                endpoint: '/physical-fitness',
                 title: c.activityName || c.eventName || 'Sports Activity',
                 issuer: c.organizer || '',
                 description: c.description || '',
@@ -222,6 +229,7 @@ const getStudentAchievements = async (req, res) => {
             achievements.push({
                 _id: c._id,
                 type: 'HACKATHON',
+                endpoint: '/coding-challenges',
                 title: c.eventName || 'Coding Challenge',
                 issuer: c.organizer || '',
                 description: c.achievementCategory || '',
@@ -237,7 +245,8 @@ const getStudentAchievements = async (req, res) => {
         leadList.forEach((c) => {
             achievements.push({
                 _id: c._id,
-                type: 'CLUB',
+                type: 'LEADERSHIP',
+                endpoint: '/leadership-activities',
                 title: `${c.leadershipRole || 'Leadership'} - ${c.leadershipPosition || 'Member'}`,
                 issuer: c.organizationName || '',
                 description: c.description || '',
@@ -254,6 +263,7 @@ const getStudentAchievements = async (req, res) => {
             achievements.push({
                 _id: c._id,
                 type: 'PROJECT',
+                endpoint: '/projects',
                 title: c.projectTitle || 'Project',
                 issuer: 'VFSTR',
                 description: c.projectDescription || '',

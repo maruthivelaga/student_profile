@@ -19,11 +19,21 @@ const calculateCompletion = (student, profile) => {
     }
     if (profile.profiles) {
         if (profile.profiles.linkedin)
-            score += 15;
+            score += 10;
         if (profile.profiles.github)
-            score += 15;
-        const hasCodingProfile = profile.profiles.leetcode || profile.profiles.hackerrank || profile.profiles.codechef;
+            score += 10;
+        const hasCodingProfile = profile.profiles.leetcode || profile.profiles.hackerrank || profile.profiles.codechef || profile.profiles.hackerearth;
         if (hasCodingProfile)
+            score += 10;
+    }
+    if (profile.codingMetrics) {
+        const hasMetrics = Number(profile.codingMetrics.codechefChallenges) > 0 ||
+            Number(profile.codingMetrics.codechefRank) > 0 ||
+            Number(profile.codingMetrics.hackerrankBadges) > 0 ||
+            Number(profile.codingMetrics.hackerearthBadges) > 0 ||
+            Number(profile.codingMetrics.leetcodeProblemsSolved) > 0 ||
+            Number(profile.codingMetrics.leetcodeRank) > 0;
+        if (hasMetrics)
             score += 15;
     }
     if (profile.resumeUrl)
@@ -72,7 +82,7 @@ const updateProfile = async (req, res) => {
             res.status(404).json({ message: 'Student details not found.' });
             return;
         }
-        const { contactNumber, skills, profiles } = req.body;
+        const { contactNumber, skills, profiles, codingMetrics } = req.body;
         // Update student details
         if (contactNumber) {
             student.contactNumber = contactNumber;
@@ -95,7 +105,18 @@ const updateProfile = async (req, res) => {
                 leetcode: profiles.leetcode !== undefined ? profiles.leetcode : profile.profiles?.leetcode || '',
                 hackerrank: profiles.hackerrank !== undefined ? profiles.hackerrank : profile.profiles?.hackerrank || '',
                 codechef: profiles.codechef !== undefined ? profiles.codechef : profile.profiles?.codechef || '',
+                hackerearth: profiles.hackerearth !== undefined ? profiles.hackerearth : profile.profiles?.hackerearth || '',
                 portfolio: profiles.portfolio !== undefined ? profiles.portfolio : profile.profiles?.portfolio || '',
+            };
+        }
+        if (codingMetrics) {
+            profile.codingMetrics = {
+                codechefChallenges: Math.max(0, parseInt(codingMetrics.codechefChallenges || 0, 10) || 0),
+                codechefRank: Math.max(0, parseInt(codingMetrics.codechefRank || 0, 10) || 0),
+                hackerrankBadges: Math.max(0, parseInt(codingMetrics.hackerrankBadges || 0, 10) || 0),
+                hackerearthBadges: Math.max(0, parseInt(codingMetrics.hackerearthBadges || 0, 10) || 0),
+                leetcodeProblemsSolved: Math.max(0, parseInt(codingMetrics.leetcodeProblemsSolved || 0, 10) || 0),
+                leetcodeRank: Math.max(0, parseInt(codingMetrics.leetcodeRank || 0, 10) || 0),
             };
         }
         profile.profileCompletion = calculateCompletion(student, profile);

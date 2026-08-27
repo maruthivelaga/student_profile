@@ -42,21 +42,18 @@ const Student_1 = __importDefault(require("./models/Student"));
 const scoringEngine_1 = require("./services/scoringEngine");
 const warmupScores = async () => {
     try {
-        const studentsWithoutScores = await Student_1.default.find({ overallScore: { $exists: false } }).select('_id');
-        if (studentsWithoutScores.length > 0) {
-            console.log(`[Warmup] Found ${studentsWithoutScores.length} students without calculated scores. Pre-computing in background...`);
+        const allStudents = await Student_1.default.find({}).select('_id');
+        if (allStudents.length > 0) {
+            console.log(`[Warmup] Pre-computing scores for ${allStudents.length} students using updated scoring matrix...`);
             const batchSize = 25;
-            for (let i = 0; i < studentsWithoutScores.length; i += batchSize) {
-                const batch = studentsWithoutScores.slice(i, i + batchSize);
+            for (let i = 0; i < allStudents.length; i += batchSize) {
+                const batch = allStudents.slice(i, i + batchSize);
                 await Promise.all(batch.map(student => (0, scoringEngine_1.calculateOverallScore)(student._id.toString()).catch(err => {
                     console.error(`[Warmup] Failed to calculate score for student ${student._id}:`, err.message);
                 })));
                 await new Promise(resolve => setTimeout(resolve, 50));
             }
             console.log('[Warmup] Student scores pre-computation warmup completed successfully!');
-        }
-        else {
-            console.log('[Warmup] All student scores are up-to-date in database.');
         }
     }
     catch (err) {

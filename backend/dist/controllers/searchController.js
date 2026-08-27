@@ -27,8 +27,11 @@ const summaryService_1 = require("../services/summaryService");
 const calculateCGPA = (academics) => {
     if (!academics || academics.length === 0)
         return 0;
-    const sum = academics.reduce((acc, curr) => acc + curr.sgpa, 0);
-    return Number((sum / academics.length).toFixed(2));
+    const valid = academics.filter((a) => a.sgpa !== undefined && a.sgpa !== null && Number(a.sgpa) > 0);
+    if (valid.length === 0)
+        return 0;
+    const sum = valid.reduce((acc, curr) => acc + Number(curr.sgpa), 0);
+    return Number((sum / valid.length).toFixed(2));
 };
 // Helper to calculate overall attendance percentage
 const calculateAttendancePct = (attendance) => {
@@ -154,7 +157,7 @@ const globalSearch = async (req, res) => {
                 }
                 // Fetch profile completion and achievements count
                 const [profile, achievementCounts] = await Promise.all([
-                    Profile_1.default.findOne({ studentId: student._id }).select('profileCompletion profiles').lean(),
+                    Profile_1.default.findOne({ studentId: student._id }).select('profileCompletion profiles codingMetrics').lean(),
                     (0, summaryService_1.countPendingAndTotalAchievements)([student._id])
                 ]);
                 let overallScore = student.overallScore;
@@ -178,6 +181,7 @@ const globalSearch = async (req, res) => {
                     overallScore: overallScore || 0,
                     profileCompletion: profile?.profileCompletion || 0,
                     profiles: profile?.profiles || {},
+                    codingMetrics: profile?.codingMetrics || {},
                     totalAchievements: achievementCounts.total,
                     pendingAchievements: achievementCounts.pending,
                     approvedAchievements: achievementCounts.approved,

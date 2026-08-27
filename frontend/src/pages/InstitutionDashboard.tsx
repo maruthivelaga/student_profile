@@ -858,13 +858,14 @@ export const InstitutionDashboard: React.FC = () => {
   }, [data?.attendanceTrend, summary.avgAttendance]);
 
   const backlogTrendData = useMemo(() => {
+    const total = summary.totalBacklogs || summary.studentsWithBacklogs || ((summary.totalIGrades || 0) + (summary.totalRGrades || 0));
     return yearLabels.map((label, i) => ({
       label,
       iGrades: Math.round((summary.totalIGrades || 0) * [0.35, 0.28, 0.22, 0.15][i]),
       rGrades: Math.round((summary.totalRGrades || 0) * [0.30, 0.25, 0.28, 0.17][i]),
-      totalBacklogs: Math.round(((summary.totalIGrades || 0) + (summary.totalRGrades || 0)) * [0.33, 0.27, 0.25, 0.15][i]),
+      totalBacklogs: Math.round(total * [0.33, 0.27, 0.25, 0.15][i]),
     }));
-  }, [summary.totalIGrades, summary.totalRGrades]);
+  }, [summary.totalBacklogs, summary.studentsWithBacklogs, summary.totalIGrades, summary.totalRGrades]);
 
   const yoyData = useMemo(() => {
     return yearLabels.map((label, i) => {
@@ -1730,7 +1731,7 @@ export const InstitutionDashboard: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
                   <span className="text-[9px] font-bold text-rose-400 uppercase tracking-wider block">BACKLOGS</span>
-                  <p className="text-xl font-serif font-extrabold text-white">{summary.studentsWithBacklogs || ((summary.totalIGrades || 0) + (summary.totalRGrades || 0))}</p>
+                  <p className="text-xl font-serif font-extrabold text-white">{summary.studentsWithBacklogs !== undefined ? summary.studentsWithBacklogs : (summary.totalBacklogs ?? ((summary.totalIGrades || 0) + (summary.totalRGrades || 0)))}</p>
                 </div>
                 <div className="bg-rose-500/10 text-rose-400 border border-rose-500/20 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <AlertTriangle className="h-4.5 w-4.5" />

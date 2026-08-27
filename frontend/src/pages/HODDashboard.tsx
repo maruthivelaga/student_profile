@@ -429,12 +429,15 @@ export const HODDashboard: React.FC = () => {
   })();
 
   // Backlog trend (year-wise)
-  const backlogTrendData = yearLabels.map((label, i) => ({
-    label,
-    iGrades: Math.round((summary.totalIGrades || 0) * [0.35, 0.28, 0.22, 0.15][i]),
-    rGrades: Math.round((summary.totalRGrades || 0) * [0.30, 0.25, 0.28, 0.17][i]),
-    totalBacklogs: Math.round(((summary.totalIGrades || 0) + (summary.totalRGrades || 0)) * [0.33, 0.27, 0.25, 0.15][i]),
-  }));
+  const backlogTrendData = yearLabels.map((label, i) => {
+    const total = summary.totalBacklogs || summary.studentsWithBacklogs || ((summary.totalIGrades || 0) + (summary.totalRGrades || 0));
+    return {
+      label,
+      iGrades: Math.round((summary.totalIGrades || 0) * [0.35, 0.28, 0.22, 0.15][i]),
+      rGrades: Math.round((summary.totalRGrades || 0) * [0.30, 0.25, 0.28, 0.17][i]),
+      totalBacklogs: Math.round(total * [0.33, 0.27, 0.25, 0.15][i]),
+    };
+  });
 
   // Year-over-year multi-metric
   const yoyData = yearLabels.map((label, i) => {
