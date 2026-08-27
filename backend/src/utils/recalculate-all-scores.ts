@@ -4,11 +4,23 @@ import path from 'path';
 import Student from '../models/Student';
 import { calculateOverallScore } from '../services/scoringEngine';
 
+import dns from 'dns';
+import fs from 'fs';
+
+dotenv.config({ path: path.join(__dirname, '../.env') });
 dotenv.config({ path: path.join(__dirname, '../../.env') });
+try {
+  if (fs.existsSync('/root/student_profile_server.env')) {
+    dotenv.config({ path: '/root/student_profile_server.env' });
+  }
+} catch (_) {}
 
 const recalculateAll = async () => {
   try {
-    const mongoUri = process.env.MONGODB_URI || 'mongodb://localhost:27017/student_profile';
+    const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://localhost:27017/student_profile';
+    if (mongoUri.startsWith('mongodb+srv://')) {
+      dns.setServers(['8.8.8.8', '1.1.1.1']);
+    }
     await mongoose.connect(mongoUri);
     console.log('Connected to MongoDB');
 

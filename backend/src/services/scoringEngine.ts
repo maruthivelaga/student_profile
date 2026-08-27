@@ -363,8 +363,10 @@ export const calculateOverallScore = async (
     completedYears.map(year => calculateYearScore(studentId, year))
   );
 
-  const sumScores = yearScores.reduce((acc, curr) => acc + curr.score, 0);
-  const overallScore = yearScores.length > 0 ? Number((sumScores / yearScores.length).toFixed(2)) : 0;
+  const activeYearScores = yearScores.filter(ys => ys.score > 0);
+  const scoresToAvg = activeYearScores.length > 0 ? activeYearScores : yearScores;
+  const sumScores = scoresToAvg.reduce((acc, curr) => acc + curr.score, 0);
+  const overallScore = scoresToAvg.length > 0 ? Number((sumScores / scoresToAvg.length).toFixed(2)) : 0;
 
   const result = {
     overallScore,

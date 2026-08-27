@@ -65,13 +65,13 @@ jobs:
           npm install
           npm run build
 
-      # ── 6. Sync CGPA, SGPA & Backlogs from Atlas DB ─────────────────────────
-      - name: Sync Academics (CGPA, SGPA & Backlogs)
+      # ── 6. Recalculate Student Profile Scores ─────────────────────────────────
+      - name: Recalculate Student Scores
         run: |
-          echo "=== Syncing CGPA, SGPA & Backlogs from MongoDB Atlas to Server DB ==="
+          echo "=== Recalculating Student Scores in Database ==="
           cd backend
-          npm run sync:academics || true
-          echo "=== Academic synchronization complete ==="
+          npm run recalculate:scores || true
+          echo "=== Score recalculation complete ==="
 
       # ── 7. Install & Build Frontend (Vite) ───────────────────────────────────
       - name: Build Frontend

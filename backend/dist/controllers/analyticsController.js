@@ -544,7 +544,8 @@ const getHODDashboard = async (req, res) => {
             const studentAc = academicsMap.get(sId) || [];
             if (studentAc.length === 0)
                 return 0;
-            const studentSemesters = studentAc.map(a => a.semester);
+            const validAc = studentAc.filter(a => (a.sgpa && a.sgpa > 0) || (a.activeBacklogs && a.activeBacklogs > 0) || (Array.isArray(a.subjects) && a.subjects.length > 0));
+            const studentSemesters = validAc.length > 0 ? validAc.map(a => a.semester) : studentAc.map(a => a.semester);
             const completedYears = [];
             if (studentSemesters.some(s => s === 1 || s === 2))
                 completedYears.push(1);
@@ -554,11 +555,13 @@ const getHODDashboard = async (req, res) => {
                 completedYears.push(3);
             if (studentSemesters.some(s => s === 7 || s === 8))
                 completedYears.push(4);
-            let sum = 0;
-            for (const yr of completedYears) {
-                sum += computeYearScoreVal(sId, roll, yr);
-            }
-            return completedYears.length > 0 ? Number((sum / completedYears.length).toFixed(2)) : 0;
+            if (completedYears.length === 0)
+                return 0;
+            const yearScores = completedYears.map(yr => computeYearScoreVal(sId, roll, yr));
+            const activeScores = yearScores.filter(s => s > 0);
+            const scoresToAvg = activeScores.length > 0 ? activeScores : yearScores;
+            const sum = scoresToAvg.reduce((a, b) => a + b, 0);
+            return Number((sum / scoresToAvg.length).toFixed(2));
         };
         let totalCGPASum = 0;
         let totalAttendancePctSum = 0;
@@ -1498,7 +1501,8 @@ const getInstitutionDashboard = async (req, res) => {
             const studentAc = academicsMap.get(sId) || [];
             if (studentAc.length === 0)
                 return 0;
-            const studentSemesters = studentAc.map(a => a.semester);
+            const validAc = studentAc.filter(a => (a.sgpa && a.sgpa > 0) || (a.activeBacklogs && a.activeBacklogs > 0) || (Array.isArray(a.subjects) && a.subjects.length > 0));
+            const studentSemesters = validAc.length > 0 ? validAc.map(a => a.semester) : studentAc.map(a => a.semester);
             const completedYears = [];
             if (studentSemesters.some(s => s === 1 || s === 2))
                 completedYears.push(1);
@@ -1508,11 +1512,13 @@ const getInstitutionDashboard = async (req, res) => {
                 completedYears.push(3);
             if (studentSemesters.some(s => s === 7 || s === 8))
                 completedYears.push(4);
-            let sum = 0;
-            for (const yr of completedYears) {
-                sum += computeYearScoreVal(sId, roll, yr);
-            }
-            return completedYears.length > 0 ? Number((sum / completedYears.length).toFixed(2)) : 0;
+            if (completedYears.length === 0)
+                return 0;
+            const yearScores = completedYears.map(yr => computeYearScoreVal(sId, roll, yr));
+            const activeScores = yearScores.filter(s => s > 0);
+            const scoresToAvg = activeScores.length > 0 ? activeScores : yearScores;
+            const sum = scoresToAvg.reduce((a, b) => a + b, 0);
+            return Number((sum / scoresToAvg.length).toFixed(2));
         };
         let totalCGPASum = 0;
         let totalAttendancePctSum = 0;
@@ -3111,6 +3117,7 @@ const hydrateInstitutionKpiRecords = async (filters) => {
                 completedYears.push(4);
             if (completedYears.length > 0) {
                 let yrSum = 0;
+                let validYrCount = 0;
                 for (const yr of completedYears) {
                     const sems = [2 * yr - 1, 2 * yr];
                     const yrAc = academics.filter((ac) => sems.includes(Number(ac.semester)));
@@ -3122,9 +3129,13 @@ const hydrateInstitutionKpiRecords = async (filters) => {
                     const totalAttd = yrAtt.reduce((acc, curr) => acc + (curr.attended || 0), 0);
                     const yrAttPct = totalCls > 0 ? (totalAttd / totalCls) * 100 : 0;
                     const yrAttScore = (getAttPct(yrAttPct) / 100) * (weights[yr]?.attendance || 0);
-                    yrSum += (yrCgpaScore + yrAttScore);
+                    const totalYrScore = yrCgpaScore + yrAttScore;
+                    if (totalYrScore > 0 || yrSgpas.length > 0) {
+                        yrSum += totalYrScore;
+                        validYrCount++;
+                    }
                 }
-                profileScore = Number((yrSum / completedYears.length).toFixed(2));
+                profileScore = validYrCount > 0 ? Number((yrSum / validYrCount).toFixed(2)) : 0;
             }
         }
         const profileCompletion = Number(profile?.profileCompletion || 0);
