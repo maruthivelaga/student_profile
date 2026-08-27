@@ -810,10 +810,6 @@ export const InstitutionDashboard: React.FC = () => {
     }
   };
 
-  if (loading && !data) {
-    return <PageSkeleton />;
-  }
-
   const summary = data?.summary || {};
   const comparison = data?.departmentsComparison || [];
 
@@ -891,6 +887,10 @@ export const InstitutionDashboard: React.FC = () => {
 
   const cgpaDelta = useMemo(() => cgpaPoints.length > 1 ? parseFloat((cgpaPoints[cgpaPoints.length - 1] - cgpaPoints[0]).toFixed(2)) : 0, [cgpaPoints]);
   const attDelta = useMemo(() => attPoints.length > 1 ? parseFloat((attPoints[attPoints.length - 1] - attPoints[0]).toFixed(1)) : 0, [attPoints]);
+
+  if (loading && !data) {
+    return <PageSkeleton />;
+  }
 
   return (
     <div className="space-y-6 bg-[#060d1f] text-slate-100 -m-6 md:-m-8 p-6 md:p-8 min-h-screen font-sans">
