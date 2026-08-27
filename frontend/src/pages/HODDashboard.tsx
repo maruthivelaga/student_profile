@@ -3,9 +3,7 @@ import { useSelector } from 'react-redux';
 import type { RootState } from '../store';
 import PageSkeleton from '../components/PageSkeleton';
 import {
-  AreaChart,
   Area,
-  BarChart,
   Bar,
   XAxis,
   YAxis,
@@ -15,13 +13,9 @@ import {
   ScatterChart,
   Scatter,
   ZAxis,
-  LineChart,
   Line,
   ComposedChart,
   ReferenceLine,
-  PieChart,
-  Pie,
-  Cell
 } from 'recharts';
 import {
   Filter,
@@ -29,11 +23,7 @@ import {
   Award,
   GraduationCap,
   AlertTriangle,
-  Briefcase,
-  Shield,
-  BookOpen,
   Code,
-  FolderClosed,
   Activity,
   Star,
   Target,
@@ -228,18 +218,7 @@ const HODCorrelationScatterChart: React.FC<{ data: any[] }> = React.memo(({ data
   </ResponsiveContainer>
 ));
 
-// ─── Activity Pie Chart ───────────────────────────────────────────────────────
-const HODActivityPieChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
-  <ResponsiveContainer width="100%" height="100%">
-    <PieChart>
-      <Pie data={data} outerRadius={55} innerRadius={25} dataKey="value" isAnimationActive animationDuration={1500}>
-        {data.map((entry: any, index: number) => (
-          <Cell key={`cell-${index}`} fill={entry.color} />
-        ))}
-      </Pie>
-    </PieChart>
-  </ResponsiveContainer>
-));
+
 
 // ─── CGPA Semester Progression (Improved/Declined/Stable) ────────────────────
 const HODCgpaTrendChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
@@ -411,7 +390,6 @@ export const HODDashboard: React.FC = () => {
 
   // ── Build meaningful trend data ───────────────────────────────────────────
   const yearLabels = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
-  const yearCounts = charts.studentCountByYear || {};
 
   // CGPA trading trend (semester-by-semester)
   const cgpaTradingData = (() => {
@@ -485,16 +463,15 @@ export const HODDashboard: React.FC = () => {
         }));
   })();
 
-  const activityPercentage = charts.activityPercentage || [];
   const correlationData = (charts.cgpaVsAttendance || []).map((item: any) => ({
     x: item.attendance, y: item.cgpa, z: 1, rollNumber: item.rollNumber, name: item.name
   }));
 
   // Sparkline data arrays derived from real data
-  const cgpaPoints = cgpaTradingData.map(d => d.avgCgpa);
-  const attPoints = attendanceTradingData.map(d => d.avgAttendance);
-  const backlogPoints = backlogTrendData.map(d => d.totalBacklogs);
-  const crtPoints = crtTrendData.map(d => d.avgScore);
+  const cgpaPoints = cgpaTradingData.map((d: { avgCgpa: number }) => d.avgCgpa);
+  const attPoints = attendanceTradingData.map((d: { avgAttendance: number }) => d.avgAttendance);
+  const backlogPoints = backlogTrendData.map((d: { totalBacklogs: number }) => d.totalBacklogs);
+  const crtPoints = crtTrendData.map((d: { avgScore: number }) => d.avgScore);
 
   const cgpaDelta = cgpaPoints.length > 1 ? parseFloat((cgpaPoints[cgpaPoints.length - 1] - cgpaPoints[0]).toFixed(2)) : 0;
   const attDelta = attPoints.length > 1 ? parseFloat((attPoints[attPoints.length - 1] - attPoints[0]).toFixed(1)) : 0;
