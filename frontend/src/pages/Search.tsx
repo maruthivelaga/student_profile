@@ -136,9 +136,6 @@ export const Search: React.FC = () => {
         'Approved Achievements': student.approvedAchievements || 0,
         'Rejected Achievements': student.rejectedAchievements || 0,
         'Eligibility': student.isEligible ? 'Eligible' : 'Ineligible',
-        'Placement Status': student.isPlaced ? 'Placed' : 'Not Placed',
-        'Placed Company': student.placedCompany || 'N/A',
-        'Salary Package (LPA)': student.salaryPackage || 'N/A',
       }));
     } else {
       excelData = results.map((ach: any) => ({
@@ -229,7 +226,7 @@ export const Search: React.FC = () => {
       <div className="bg-[#0b1a50] text-white p-4 rounded-xl flex flex-col md:flex-row justify-between items-center gap-4 shadow-md">
         <div>
           <h1 className="text-base md:text-lg font-bold uppercase tracking-wider text-white">Enterprise Search Engine</h1>
-          <p className="text-xs text-white/80">Search students, verify certifications, inspect projects, and filter by placement readiness.</p>
+          <p className="text-xs text-white/80">Search students, verify certifications, inspect projects, and check academic standing.</p>
         </div>
         <div className="flex gap-2.5">
           <button
@@ -448,7 +445,6 @@ export const Search: React.FC = () => {
                     <th className="py-2.5 px-3">Branch & Dept</th>
                     <th className="py-2.5 px-3">Year / Section</th>
                     <th className="py-2.5 px-3">CGPA & Attendance</th>
-                    <th className="py-2.5 px-3">Placement</th>
                     <th className="py-2.5 px-3">Eligibility</th>
                   </tr>
                 </thead>
@@ -479,21 +475,6 @@ export const Search: React.FC = () => {
                         <p className="text-[10px] text-slate-550">
                           Attd: <span className="font-bold text-slate-700">{stud.attendancePct}%</span>
                         </p>
-                      </td>
-                      <td className="py-3 px-3">
-                        {stud.isPlaced ? (
-                          <div>
-                            <span className="px-2 py-0.5 bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-bold rounded-full">
-                              Placed
-                            </span>
-                            <p className="text-[9px] text-slate-700 mt-1 font-bold">{stud.placedCompany}</p>
-                            <span className="text-[8px] text-slate-400">Package: {stud.salaryPackage} LPA</span>
-                          </div>
-                        ) : (
-                          <span className="px-2 py-0.5 bg-slate-100 border border-slate-200 text-slate-550 text-[9px] font-semibold rounded-full">
-                            Not Placed
-                          </span>
-                        )}
                       </td>
                       <td className="py-3 px-3">
                         {stud.isEligible ? (

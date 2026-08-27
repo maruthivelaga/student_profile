@@ -1385,7 +1385,6 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                     <>
                                       <th className="px-4 py-3 font-bold">Profile Score</th>
                                       <th className="px-4 py-3 font-bold">Backlogs</th>
-                                      <th className="px-4 py-3 font-bold">Placement Status</th>
                                     </>
                                   )}
                                 </>
@@ -1511,13 +1510,6 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                           <td className="px-4 py-3 font-bold">{formatDecimal(student.profileScore, 2)}</td>
                                           <td className="px-4 py-3 font-bold">
                                             <span>{student.activeBacklogs || 0}</span>
-                                          </td>
-                                          <td className="px-4 py-3">
-                                            {student.isPlaced ? (
-                                              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">Placed</span>
-                                            ) : (
-                                              <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">Not Placed</span>
-                                            )}
                                           </td>
                                         </>
                                       )}

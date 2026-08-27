@@ -658,7 +658,7 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
       const sIdStr = student._id.toString();
 
       const studentAc = academicsMap.get(sIdStr) || [];
-      const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null);
+      const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null && Number(val) > 0);
       const cgpa = sgpas.length > 0 ? Number((sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2)) : null;
 
       const activeBacklogs = studentAc.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
@@ -1269,7 +1269,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       const drilldownStudents = students.map(student => {
         const sIdStr = student._id.toString();
         const studentAc = academicsMap.get(sIdStr) || [];
-        const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null);
+        const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null && Number(val) > 0);
         const cgpa = sgpas.length > 0 ? Number((sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2)) : 0;
         
         const activeBacklogs = studentAc.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
@@ -1667,7 +1667,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       const sIdStr = student._id.toString();
 
       const studentAc = academicsMap.get(sIdStr) || [];
-      const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null);
+      const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null && Number(val) > 0);
       const cgpa = sgpas.length > 0 ? Number((sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2)) : null;
 
       const activeBacklogs = studentAc.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
@@ -2434,7 +2434,7 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
 
       // CGPA
       const studentAc = academicsMap.get(sIdStr) || [];
-      const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null);
+      const sgpas = studentAc.map(r => r.sgpa).filter(val => val !== undefined && val !== null && Number(val) > 0);
       const cgpa = sgpas.length > 0 ? Number((sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2)) : 0;
 
       // Attendance (Current Semester / Current Academic Year)
@@ -3173,7 +3173,7 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
     const academics = Array.isArray(student.academics) ? student.academics : [];
     const attendances = Array.isArray(student.attendances) ? student.attendances : [];
     const profile = student.profile || null;
-    const sgpas = academics.map((record: any) => record.sgpa).filter((value: any) => value !== undefined && value !== null);
+    const sgpas = academics.map((record: any) => record.sgpa).filter((value: any) => value !== undefined && value !== null && Number(value) > 0);
     const cgpa = sgpas.length > 0 ? Number((sgpas.reduce((sum: number, value: number) => sum + value, 0) / sgpas.length).toFixed(2)) : 0;
     const currentYearSems = [student.year * 2 - 1, student.year * 2];
     const currentYearAttendances = attendances.filter((a: any) => currentYearSems.includes(Number(a.semester)));
@@ -3234,7 +3234,7 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
           const yrAc = academics.filter((ac: any) => sems.includes(Number(ac.semester)));
           const yrAtt = attendances.filter((att: any) => sems.includes(Number(att.semester)));
 
-          const yrSgpas = yrAc.map((r: any) => r.sgpa).filter((v: any) => v !== undefined && v !== null);
+          const yrSgpas = yrAc.map((r: any) => r.sgpa).filter((v: any) => v !== undefined && v !== null && Number(v) > 0);
           const yrCgpa = yrSgpas.length > 0 ? yrSgpas.reduce((a: number, b: number) => a + b, 0) / yrSgpas.length : 0;
           const yrCgpaScore = (getCgpaPct(yrCgpa) / 100) * (weights[yr]?.cgpa || 0);
 

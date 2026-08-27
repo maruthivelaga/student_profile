@@ -554,9 +554,7 @@ export const InstitutionDashboard: React.FC = () => {
         'Section': s.section || '',
         'CGPA': s.cgpa?.toFixed(2) || '0.00',
         'Attendance %': `${s.attendancePct || 0}%`,
-        'Placement Readiness %': `${s.overallScore || 0}%`,
-        'Email': s.email || '',
-        'Current Status': s.isPlaced ? `Placed (${s.placedCompany})` : 'Not Placed'
+        'Email': s.email || ''
       };
     });
 
@@ -1054,7 +1052,7 @@ export const InstitutionDashboard: React.FC = () => {
                         <>
                           {pbMetric !== 'attendance' && <th className="py-3.5 px-4 whitespace-nowrap min-w-[90px]">{renderSortHeader('cgpa', 'CGPA')}</th>}
                           {pbMetric !== 'cgpa' && <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px]">{renderSortHeader('attendancePct', 'Current Sem Attendance')}</th>}
-                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[120px]">{renderSortHeader('overallScore', 'Placement %')}</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[120px]">{renderSortHeader('overallScore', 'Profile Score')}</th>
                           <th className="py-3.5 px-4 whitespace-nowrap min-w-[150px] font-bold text-slate-400">Status / Backlogs</th>
                           <th className="py-3.5 px-4 whitespace-nowrap min-w-[100px] text-right font-bold text-slate-400">Action</th>
                         </>
@@ -1361,7 +1359,7 @@ export const InstitutionDashboard: React.FC = () => {
                 </h3>
                 {/* Metric Selector Tabs */}
                 <div className="flex flex-wrap gap-1.5">
-                  {['CGPA', 'Attendance', 'Placement Rate', 'Projects', 'Certifications', 'Research'].map((m) => (
+                  {['CGPA', 'Attendance', 'Projects', 'Certifications', 'Research'].map((m) => (
                     <button
                       key={m}
                       onClick={() => setCompareMetric(m)}
@@ -1382,13 +1380,12 @@ export const InstitutionDashboard: React.FC = () => {
                   <BarChart data={comparison} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                     <XAxis dataKey="department" stroke="#94a3b8" fontSize={9} tickFormatter={(d) => d.length > 20 ? d.split(' ').map((w: string) => w[0]).join('') : d} />
-                    <YAxis stroke="#94a3b8" fontSize={10} domain={compareMetric === 'CGPA' ? [0, 10] : compareMetric === 'Attendance' || compareMetric === 'Placement Rate' ? [0, 100] : [0, 'auto']} />
+                    <YAxis stroke="#94a3b8" fontSize={10} domain={compareMetric === 'CGPA' ? [0, 10] : compareMetric === 'Attendance' ? [0, 100] : [0, 'auto']} />
                     <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', color: '#f8fafc', borderRadius: '8px', fontSize: '10px' }} />
                     <Bar
                       dataKey={
                         compareMetric === 'CGPA' ? 'avgCGPA' :
                         compareMetric === 'Attendance' ? 'avgAttendance' :
-                        compareMetric === 'Placement Rate' ? 'placementRatePct' :
                         compareMetric === 'Projects' ? 'avgProjects' :
                         compareMetric === 'Certifications' ? 'avgCertifications' :
                         'avgResearch'
@@ -1397,7 +1394,6 @@ export const InstitutionDashboard: React.FC = () => {
                       fill={
                         compareMetric === 'CGPA' ? '#8b5cf6' :
                         compareMetric === 'Attendance' ? '#3b82f6' :
-                        compareMetric === 'Placement Rate' ? '#10b981' :
                         compareMetric === 'Projects' ? '#f59e0b' :
                         compareMetric === 'Certifications' ? '#ec4899' :
                         '#06b6d4'
@@ -1480,8 +1476,8 @@ export const InstitutionDashboard: React.FC = () => {
             </div>
           </div>
 
-          {/* Row 2: Larger Centered Placement Readiness Gauge */}
-          <div className="grid grid-cols-2 md:grid-cols-[1fr_1.8fr_1fr_1fr] gap-4 items-center mt-4">
+          {/* Row 2: 3-Card Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
 
             {/* 7. Sports Participants */}
             <div 
@@ -1500,40 +1496,6 @@ export const InstitutionDashboard: React.FC = () => {
               <div className="space-y-1 mt-2">
                 <span className="text-[9px] text-slate-400 block">Participants</span>
                 <Sparkline color="#8b5cf6" id="sports" />
-              </div>
-            </div>
-
-            {/* 8. Placement Readiness Meter - Centered, Highlighted and Expanded */}
-            <div 
-              onClick={() => { setPbMetric('placementReady'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-5 rounded-2xl border-2 shadow-md flex flex-col items-center justify-between min-h-[175px] col-span-2 md:col-span-1 hover:shadow-lg cursor-pointer transition-all ${pbMetric === 'placementReady' ? 'border-amber-500 bg-[#111c38]/40' : 'border-amber-500/30'}`}
-            >
-              <div className="flex flex-col items-center justify-between h-full py-1">
-                <span className="text-[10px] font-black text-amber-500 uppercase tracking-wider block text-center mb-1">Placement Readiness</span>
-                <div className="relative w-full h-20 flex items-center justify-center">
-                  <svg viewBox="0 0 100 55" className="w-36 h-20">
-                    {/* Semicircle gauge segments */}
-                    <path d="M 10 50 A 40 40 0 0 1 21.72 21.72" fill="none" stroke="#ef4444" strokeWidth="8" strokeLinecap="round" />
-                    <path d="M 21.72 21.72 A 40 40 0 0 1 50 10" fill="none" stroke="#f97316" strokeWidth="8" />
-                    <path d="M 50 10 A 40 40 0 0 1 78.28 21.72" fill="none" stroke="#eab308" strokeWidth="8" />
-                    <path d="M 78.28 21.72 A 40 40 0 0 1 90 50" fill="none" stroke="#10b981" strokeWidth="8" strokeLinecap="round" />
-                    
-                    {/* Needle */}
-                    <g transform="translate(50, 50)">
-                      <line x1="0" y1="0" x2="32" y2="0" stroke="#f8fafc" strokeWidth="4" strokeLinecap="round" transform={`rotate(${((summary.placementReadiness || 0) / 100) * 180 - 180})`} />
-                      <circle cx="0" cy="0" r="5" fill="#f59e0b" />
-                    </g>
-                  </svg>
-                  <div className="absolute bottom-1 text-center">
-                    <span className="text-base font-serif font-black text-white">{summary.placementReadiness || 0}%</span>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[7.5px] text-slate-400 font-bold px-1 mt-2 leading-tight">
-                  <span className="text-red-500 truncate">🔴 &lt;50% Focus</span>
-                  <span className="text-orange-500 truncate">🟠 50-70% Avg</span>
-                  <span className="text-yellow-600 truncate">🟡 70-85% Good</span>
-                  <span className="text-green-600 truncate">🟢 &gt;85% Excel</span>
-                </div>
               </div>
             </div>
 
@@ -1646,8 +1608,8 @@ export const InstitutionDashboard: React.FC = () => {
 
             {/* 14. CRT Performance */}
             <div 
-              onClick={() => { setPbMetric('placementDashboard'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'placementDashboard' ? 'border-amber-500 bg-[#111c38]/40' : 'border-slate-800'}`}
+              onClick={() => { setPbMetric('crt'); setPbPath([]); }}
+              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'crt' ? 'border-amber-500 bg-[#111c38]/40' : 'border-slate-800'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
@@ -1925,9 +1887,9 @@ export const InstitutionDashboard: React.FC = () => {
                   <div className="bg-[#111c38]/20 p-3 rounded-lg border border-slate-800/80 flex items-center gap-2.5">
                     <Target className="h-5 w-5 text-emerald-450" />
                     <div>
-                      <span className="text-[9px] text-slate-400 font-bold uppercase block">PLACEMENT READY</span>
-                      <p className="text-sm font-serif font-extrabold text-white">{summary.placementReadiness || 0}%</p>
-                      <span className="text-[8px] text-slate-500 font-semibold">{summary.placementReadyCount || 0} Students</span>
+                      <span className="text-[9px] text-slate-400 font-bold uppercase block">AVG PROFILE SCORE</span>
+                      <p className="text-sm font-serif font-extrabold text-white">{summary.avgProfileScore || summary.overallAverageScore || 0}</p>
+                      <span className="text-[8px] text-slate-500 font-semibold">Points / 100</span>
                     </div>
                   </div>
                   <div className="bg-[#111c38]/20 p-3 rounded-lg border border-slate-800/80 flex items-center gap-2.5">
@@ -2020,19 +1982,15 @@ export const InstitutionDashboard: React.FC = () => {
                 )}
               </div>
 
-              {/* Placement Overview */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-[#111c38]/20 border border-slate-800/80 p-4 rounded-2xl">
+              {/* Academic & Higher Studies Overview */}
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 bg-[#111c38]/20 border border-slate-800/80 p-4 rounded-2xl">
                 <div>
-                  <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">Status</div>
-                  <div className="text-xs font-bold text-white mt-0.5">{activeStudent.isPlaced ? 'Placed' : 'Not Placed'}</div>
+                  <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">Standing</div>
+                  <div className="text-xs font-bold text-white mt-0.5">{activeStudent.activeBacklogs === 0 ? 'Good Standing' : `${activeStudent.activeBacklogs} Active Backlogs`}</div>
                 </div>
                 <div>
-                  <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">Company</div>
-                  <div className="text-xs font-bold text-white mt-0.5">{activeStudent.placedCompany || '—'}</div>
-                </div>
-                <div>
-                  <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">Package (LPA)</div>
-                  <div className="text-xs font-bold text-white mt-0.5">{activeStudent.placedPackage || '—'}</div>
+                  <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">Attendance Status</div>
+                  <div className="text-xs font-bold text-white mt-0.5">{activeStudent.attendancePct >= 75 ? 'Regular (≥75%)' : 'Shortage (<75%)'}</div>
                 </div>
                 <div>
                   <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">Higher Studies Qualified</div>

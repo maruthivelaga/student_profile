@@ -360,7 +360,7 @@ export const StudentDashboard: React.FC = () => {
             </div>
           </div>
           <div className="text-[9px] text-slate-400 mt-2">
-            Status: <span className="text-emerald-400 font-semibold">{isEligible ? 'Placement Eligible' : 'Needs Review'}</span>
+            Status: <span className="text-emerald-400 font-semibold">{summary.activeBacklogs === 0 ? 'Good Standing' : 'Active Backlogs'}</span>
           </div>
         </div>
 
@@ -503,9 +503,9 @@ export const StudentDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Profile/Placement Prep side panel */}
+        {/* Profile Readiness side panel */}
         <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-6">
-          <h3 className="text-xs font-bold text-slate-800 border-b border-slate-100 pb-3 uppercase tracking-wider">Placement Preparation</h3>
+          <h3 className="text-xs font-bold text-slate-800 border-b border-slate-100 pb-3 uppercase tracking-wider">Profile Readiness</h3>
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-xs text-slate-500 font-medium">Profile Completion</span>

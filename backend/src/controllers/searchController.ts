@@ -24,8 +24,10 @@ import { countPendingAndTotalAchievements } from '../services/summaryService';
 // Helper to calculate CGPA
 const calculateCGPA = (academics: any[]): number => {
   if (!academics || academics.length === 0) return 0;
-  const sum = academics.reduce((acc, curr) => acc + curr.sgpa, 0);
-  return Number((sum / academics.length).toFixed(2));
+  const valid = academics.filter((a) => a.sgpa !== undefined && a.sgpa !== null && Number(a.sgpa) > 0);
+  if (valid.length === 0) return 0;
+  const sum = valid.reduce((acc, curr) => acc + Number(curr.sgpa), 0);
+  return Number((sum / valid.length).toFixed(2));
 };
 
 // Helper to calculate overall attendance percentage
