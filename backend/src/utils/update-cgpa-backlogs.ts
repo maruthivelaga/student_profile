@@ -119,10 +119,27 @@ const COURSE_NAME_MAP: Record<string, string> = {
   'TTXT': 'Technical Text Processing',
 };
 
+function findExcelPath(filename: string): string {
+  const candidates = [
+    path.join(__dirname, '../../../../', filename),
+    path.join(__dirname, '../../../', filename),
+    path.join(__dirname, '../../', filename),
+    path.join(process.cwd(), filename),
+    path.join(process.cwd(), '..', filename),
+    path.join('/root/student_profile', filename),
+    path.join('/data/projects/docker-apps/student_profile', filename),
+    path.join('C:\\Users\\banda\\Desktop\\student_profile', filename)
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return path.join(process.cwd(), '..', filename);
+}
+
 const excelFiles = [
-  { path: 'C:\\Users\\banda\\Desktop\\student_profile\\B_TECH_COMPUTER_SCIENCE_ENGINEERING_IIYear_GradeReport.xlsx', targetYear: 2 },
-  { path: 'C:\\Users\\banda\\Desktop\\student_profile\\B_TECH_COMPUTER_SCIENCE_ENGINEERING_IIIYear_GradeReport(1).xlsx', targetYear: 3 },
-  { path: 'C:\\Users\\banda\\Desktop\\student_profile\\B_TECH_COMPUTER_SCIENCE_ENGINEERING_IVYear_GradeReport.xlsx', targetYear: 4 }
+  { path: findExcelPath('B_TECH_COMPUTER_SCIENCE_ENGINEERING_IIYear_GradeReport.xlsx'), targetYear: 2 },
+  { path: findExcelPath('B_TECH_COMPUTER_SCIENCE_ENGINEERING_IIIYear_GradeReport(1).xlsx'), targetYear: 3 },
+  { path: findExcelPath('B_TECH_COMPUTER_SCIENCE_ENGINEERING_IVYear_GradeReport.xlsx'), targetYear: 4 }
 ];
 
 const cleanNum = (val: any, defaultVal = 0): number => {
