@@ -537,8 +537,12 @@ const getHODDashboard = async (req, res) => {
             else {
                 breakdown.placementPrep = 0;
             }
-            const score = Object.values(breakdown).reduce((a, b) => a + b, 0);
-            return Number(score.toFixed(2));
+            const rawAcademicPoints = (breakdown.cgpa || 0) + (breakdown.attendance || 0) + (breakdown.crtAttendance || 0) + (breakdown.crtPerformance || 0);
+            const maxAcademicWeight = (yearWeights.cgpa || 0) + (yearWeights.attendance || 0) + (yearWeights.crtAttendance || 0) + (yearWeights.crtPerformance || 0);
+            const normalizedAcademicScore = maxAcademicWeight > 0 ? (rawAcademicPoints / maxAcademicWeight) * 72.5 : 0;
+            const activityPoints = (breakdown.communication || 0) + (breakdown.coding || 0) + (breakdown.extracurricular || 0) + (breakdown.certifications || 0) + (breakdown.projects || 0) + (breakdown.cocurricular || 0) + (breakdown.leadership || 0) + (breakdown.sports || 0) + (breakdown.publications || 0) + (breakdown.placementPrep || 0);
+            const score = Math.min(100, Number((normalizedAcademicScore + activityPoints).toFixed(2)));
+            return score;
         };
         const computeOverallScoreVal = (sId, roll) => {
             const studentAc = academicsMap.get(sId) || [];
@@ -1494,8 +1498,12 @@ const getInstitutionDashboard = async (req, res) => {
             else {
                 breakdown.placementPrep = 0;
             }
-            const score = Object.values(breakdown).reduce((a, b) => a + b, 0);
-            return Number(score.toFixed(2));
+            const rawAcademicPoints = (breakdown.cgpa || 0) + (breakdown.attendance || 0) + (breakdown.crtAttendance || 0) + (breakdown.crtPerformance || 0);
+            const maxAcademicWeight = (yearWeights.cgpa || 0) + (yearWeights.attendance || 0) + (yearWeights.crtAttendance || 0) + (yearWeights.crtPerformance || 0);
+            const normalizedAcademicScore = maxAcademicWeight > 0 ? (rawAcademicPoints / maxAcademicWeight) * 72.5 : 0;
+            const activityPoints = (breakdown.communication || 0) + (breakdown.coding || 0) + (breakdown.extracurricular || 0) + (breakdown.certifications || 0) + (breakdown.projects || 0) + (breakdown.cocurricular || 0) + (breakdown.leadership || 0) + (breakdown.sports || 0) + (breakdown.publications || 0) + (breakdown.placementPrep || 0);
+            const score = Math.min(100, Number((normalizedAcademicScore + activityPoints).toFixed(2)));
+            return score;
         };
         const computeOverallScoreVal = (sId, roll) => {
             const studentAc = academicsMap.get(sId) || [];
