@@ -65,41 +65,15 @@ jobs:
           npm install
           npm run build
 
-      # ── 6. Update Attendance in Database ────────────────────────────────────── 
-      - name: Update Attendance in Database
+      # ── 6. Sync CGPA, SGPA & Backlogs from Atlas DB ─────────────────────────
+      - name: Sync Academics (CGPA, SGPA & Backlogs)
         run: |
-          echo "=== Updating Attendance in Database ==="
+          echo "=== Syncing CGPA, SGPA & Backlogs from MongoDB Atlas to Server DB ==="
           cd backend
-          npm run update:attendance || true
+          npm run sync:academics || true
+          echo "=== Academic synchronization complete ==="
 
-      # ── 7. Update CGPA & Backlogs ─────────────────────────────────────────────
-      # Reads Excel grade reports and updates activeBacklogs, rGradeCount,
-      # iGradeCount, and CGPA for all students in the academics collection.
-      - name: Update CGPA & Backlogs
-        run: |
-          echo "=== Updating CGPA and Backlogs from Excel grade reports ==="
-          cd backend
-          npm run update:cgpa-backlogs || true
-          echo "=== CGPA & Backlogs update complete ==="
-
-      # ── 8. Import Semester-wise CGPA from CGPA List.xlsx ──────────────────────
-      # Reads CGPA List.xlsx (sheets: IV, III, II) and upserts semester SGPA,
-      # hosteler status, and gender for each student in academics collection.
-      - name: Import Semester-wise CGPA (CGPA List.xlsx)
-        run: |
-          echo "=== Importing semester SGPA from CGPA List.xlsx ==="
-          cd backend
-          node ../update-cgpa-semwise.js || true
-          echo "=== Semester-wise CGPA import complete ==="
-
-      # ── 9. Recalculate Student Profile Scores ─────────────────────────────────
-      - name: Recalculate Student Scores
-        run: |
-          echo "=== Recalculating Student Scores in Database ==="
-          cd backend
-          npx ts-node src/utils/recalculate-all-scores.ts || true
-
-      # ── 10. Install & Build Frontend (Vite) ───────────────────────────────────
+      # ── 7. Install & Build Frontend (Vite) ───────────────────────────────────
       - name: Build Frontend
         run: |
           echo "=== Building Frontend ==="
@@ -112,7 +86,7 @@ jobs:
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
-      # ── 11. Copy frontend dist to Nginx web root ──────────────────────────────
+      # ── 8. Copy frontend dist to Nginx web root ──────────────────────────────
       - name: Deploy Frontend Static Files
         run: |
           DIST_PATH="${{ secrets.FRONTEND_DIST_DIR }}"
@@ -126,7 +100,7 @@ jobs:
           chmod -R 755 "$DIST_PATH"
           echo "=== Frontend deployed to $DIST_PATH ==="
 
-      # ── 12. Restart backend service with PM2 ──────────────────────────────────
+      # ── 9. Restart backend service with PM2 ──────────────────────────────────
       - name: Restart Backend PM2 Service
         run: |
           APP_NAME="${{ secrets.PM2_APP_NAME }}"

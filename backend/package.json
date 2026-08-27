@@ -21,6 +21,7 @@
     "update:cgpa-backlogs": "ts-node src/utils/update-cgpa-backlogs.ts",
     "update:cgpa-list": "ts-node src/utils/import-cgpa-list.ts",
     "update:cse-backlogs": "ts-node src/utils/import-cse-backlogs-from-excel.ts",
+    "sync:academics": "node sync-atlas-academics-to-server.js",
     "check:missing-proofs": "ts-node src/utils/check-missing-proofs.ts",
     "link:recovered-proofs": "ts-node src/utils/link-recovered-proofs.ts",
     "smart-match:proofs": "ts-node src/utils/smart-match-pdf-proofs.ts",
