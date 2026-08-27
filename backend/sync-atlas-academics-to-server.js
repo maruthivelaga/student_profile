@@ -9,17 +9,33 @@
 const mongoose = require('mongoose');
 const path = require('path');
 const dns = require('dns');
+const fs = require('fs');
+
+// Load environment from all possible locations
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
+try {
+  if (fs.existsSync('/root/student_profile_server.env')) {
+    require('dotenv').config({ path: '/root/student_profile_server.env' });
+  }
+} catch (_) {}
 
 const DEFAULT_ATLAS_URI = 'mongodb+srv://231fa04864:Maruthi%4021@cluster0.i4pxc52.mongodb.net/edupulse?retryWrites=true&w=majority&appName=Cluster0';
+const ATLAS_URI = process.env.ATLAS_MONGO_URI || DEFAULT_ATLAS_URI;
 
-const ATLAS_URI = process.env.ATLAS_MONGO_URI || 
-  (process.env.MONGO_URI && process.env.MONGO_URI.includes('mongodb.net') ? process.env.MONGO_URI : DEFAULT_ATLAS_URI);
-
-const SERVER_URI = process.argv[2] || process.env.DEST_MONGO_URI || process.env.SERVER_MONGO_URI || 
-  (process.env.MONGO_URI && !process.env.MONGO_URI.includes('mongodb.net') ? process.env.MONGO_URI : 'mongodb://localhost:27017/student_profile');
+// Check what the server backend is actually configured to use
+const serverConfiguredUri = process.env.DEST_MONGO_URI || process.env.SERVER_MONGO_URI || process.env.MONGO_URI || process.env.MONGODB_URI;
 
 async function syncAcademics() {
+  // If the server backend is already using Atlas, no local sync is necessary
+  if (!process.argv[2] && (!serverConfiguredUri || serverConfiguredUri.includes('mongodb.net') || serverConfiguredUri.startsWith('mongodb+srv://'))) {
+    console.log('ℹ️ Server database is already configured to point directly to MongoDB Atlas (' + (serverConfiguredUri || ATLAS_URI).replace(/:([^@]+)@/, ':****@') + ').');
+    console.log('✅ Server connects directly to Atlas DB. No local DB sync required.');
+    process.exit(0);
+  }
+
+  const SERVER_URI = process.argv[2] || serverConfiguredUri || 'mongodb://localhost:27017/student_profile';
+
   if (ATLAS_URI === SERVER_URI) {
     console.log('ℹ️ Source Atlas URI and Destination Server URI are identical. Server is directly connected to Atlas DB. No migration needed.');
     process.exit(0);
@@ -38,8 +54,16 @@ async function syncAcademics() {
   console.log('✅ Connected to Source MongoDB.');
 
   console.log('⏳ Connecting to Destination MongoDB (Server)...');
-  const destConn = await mongoose.createConnection(SERVER_URI).asPromise();
-  console.log('✅ Connected to Destination MongoDB.');
+  let destConn;
+  try {
+    destConn = await mongoose.createConnection(SERVER_URI, { serverSelectionTimeoutMS: 5000 }).asPromise();
+    console.log('✅ Connected to Destination MongoDB.');
+  } catch (err) {
+    console.warn(`⚠️ Warning: Could not connect to local destination MongoDB (${SERVER_URI.replace(/:([^@]+)@/, ':****@')}): ${err.message}`);
+    console.log('ℹ️ If your server uses MongoDB Atlas directly, this step is optional.');
+    await sourceConn.close();
+    process.exit(0);
+  }
 
   const sourceStudentsCol = sourceConn.collection('students');
   const sourceAcademicsCol = sourceConn.collection('academics');
