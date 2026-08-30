@@ -614,6 +614,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
       if (selectedRange) params.set('range', selectedRange);
       if (studentSearch) params.set('search', studentSearch);
       if (placementStatus && placementStatus !== 'ALL') params.set('placementStatus', placementStatus);
+      if (trajectoryFilter && trajectoryFilter !== 'ALL') params.set('trajectory', trajectoryFilter);
       params.set('backlogsOnly', String(backlogsOnly));
       params.set('sortBy', kpiApiToSortField[sortBy] || sortBy);
       params.set('sortOrder', sortOrder);
@@ -703,7 +704,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     if (isOpen && step === 'students') {
       void fetchStudents(1);
     }
-  }, [studentSearch, placementStatus, backlogsOnly, sortBy, sortOrder, pageSize, selectedRange]);
+  }, [studentSearch, placementStatus, backlogsOnly, sortBy, sortOrder, pageSize, selectedRange, trajectoryFilter]);
 
   // Separate effect for page changes to avoid resetting to page 1 on page change
   useEffect(() => {

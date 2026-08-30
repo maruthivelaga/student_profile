@@ -3402,8 +3402,8 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
     }
 
     // Overall Trajectory & Counselling Priority
-    const isDowngraded = cgpaStatus === 'DOWNGRADED' || attStatus === 'DOWNGRADED' || backlogStatus === 'DOWNGRADED' || cgpa < 6.0 || attendancePct < 75 || activeBacklogs > 0;
-    const isUpgraded = !isDowngraded && (cgpaStatus === 'UPGRADED' || attStatus === 'UPGRADED' || backlogStatus === 'UPGRADED' || cgpa >= 8.0);
+    const isDowngraded = cgpaStatus === 'DOWNGRADED' || attStatus === 'DOWNGRADED' || backlogStatus === 'DOWNGRADED' || (cgpa < 6.0 && cgpaDelta < 0) || (attendancePct < 75 && attDelta < 0);
+    const isUpgraded = !isDowngraded && (cgpaStatus === 'UPGRADED' || attStatus === 'UPGRADED' || backlogStatus === 'UPGRADED' || cgpa >= 8.5);
     const overallTrajectory: 'UPGRADED' | 'DOWNGRADED' | 'STABLE' = isDowngraded ? 'DOWNGRADED' : (isUpgraded ? 'UPGRADED' : 'STABLE');
 
     const counsellingPriority: 'URGENT' | 'HIGH' | 'NONE' = isDowngraded
@@ -3423,10 +3423,12 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
       gender: student.gender || '',
       cgpa,
       attendancePct,
-      profileScore,
-      profileCompletion,
+      profileScore: Number(student.overallScore || 0),
+      profileCompletion: Number((profile as any)?.profileCompletion || 0),
       activeBacklogs,
       backlogSubjects,
+      rGradeCount: academics.reduce((sum: number, ac: any) => sum + (ac.subjects?.filter((s: any) => s.grade === 'R').length || 0), 0),
+      iGradeCount: academics.reduce((sum: number, ac: any) => sum + (ac.subjects?.filter((s: any) => s.grade === 'I').length || 0), 0),
       averageBacklogs,
       highestBacklogs,
       isPlaced: !!placement.placedCompany,
@@ -3442,10 +3444,9 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
       certScore,
       crtScore,
       extraScore,
-      academics,
-      attendances,
+      academics: academics as any[],
+      attendances: attendances as any[],
       profile,
-      // Trajectory fields
       prevSgpa,
       latestSgpa,
       cgpaDelta,
@@ -3537,6 +3538,69 @@ export const getInstitutionKpiSummary = async (req: AuthenticatedRequest, res: R
   }
 };
 
+const buildDistributionForMetric = (metric: string, records: any[], certStudentSet: Set<string>): any[] => {
+  const totalStudents = records.length;
+  if (metric === 'avgCgpa') {
+    const buckets = [
+      { label: '9-10 CGPA', count: records.filter((r) => r.cgpa >= 9.0).length },
+      { label: '8-9 CGPA', count: records.filter((r) => r.cgpa >= 8.0 && r.cgpa < 9.0).length },
+      { label: '7-8 CGPA', count: records.filter((r) => r.cgpa >= 7.0 && r.cgpa < 8.0).length },
+      { label: '6-7 CGPA', count: records.filter((r) => r.cgpa >= 6.0 && r.cgpa < 7.0).length },
+      { label: '<6 CGPA', count: records.filter((r) => r.cgpa < 6.0).length },
+    ];
+    return buckets.map((b) => ({ ...b, total: b.count, pct: totalStudents > 0 ? Number(((b.count / totalStudents) * 100).toFixed(1)) : 0 }));
+  }
+  if (metric === 'avgAttendance') {
+    const buckets = [
+      { label: '90-100%', count: records.filter((r) => r.attendancePct >= 90).length },
+      { label: '80-89%', count: records.filter((r) => r.attendancePct >= 80 && r.attendancePct < 90).length },
+      { label: '75-79%', count: records.filter((r) => r.attendancePct >= 75 && r.attendancePct < 80).length },
+      { label: '<75%', count: records.filter((r) => r.attendancePct < 75).length },
+    ];
+    return buckets.map((b) => ({ ...b, total: b.count, pct: totalStudents > 0 ? Number(((b.count / totalStudents) * 100).toFixed(1)) : 0 }));
+  }
+  if (metric === 'studentsWithBacklogs') {
+    const buckets = [
+      { label: '0 Backlogs', count: records.filter((r) => r.activeBacklogs === 0).length },
+      { label: '1 Backlog', count: records.filter((r) => r.activeBacklogs === 1).length },
+      { label: '2 Backlogs', count: records.filter((r) => r.activeBacklogs === 2).length },
+      { label: '3+ Backlogs', count: records.filter((r) => r.activeBacklogs >= 3).length },
+    ];
+    return buckets.map((b) => ({ ...b, total: b.count, pct: totalStudents > 0 ? Number(((b.count / totalStudents) * 100).toFixed(1)) : 0 }));
+  }
+  if (metric === 'avgProfileScore') {
+    const buckets = [
+      { label: '90-100', count: records.filter((r) => r.profileScore >= 90).length },
+      { label: '75-89', count: records.filter((r) => r.profileScore >= 75 && r.profileScore < 90).length },
+      { label: '50-74', count: records.filter((r) => r.profileScore >= 50 && r.profileScore < 75).length },
+      { label: '<50', count: records.filter((r) => r.profileScore < 50).length },
+    ];
+    return buckets.map((b) => ({ ...b, total: b.count, pct: totalStudents > 0 ? Number(((b.count / totalStudents) * 100).toFixed(1)) : 0 }));
+  }
+  const yearBuckets: Record<string, { count: number; uploaded: number }> = {
+    '1st Year': { count: 0, uploaded: 0 },
+    '2nd Year': { count: 0, uploaded: 0 },
+    '3rd Year': { count: 0, uploaded: 0 },
+    '4th Year': { count: 0, uploaded: 0 },
+  };
+  records.forEach((r) => {
+    const key = `${r.year}${r.year === 1 ? 'st' : r.year === 2 ? 'nd' : r.year === 3 ? 'rd' : 'th'} Year`;
+    if (yearBuckets[key]) {
+      yearBuckets[key].count++;
+      if (certStudentSet.has(r.id) || certStudentSet.has(r.studentId)) {
+        yearBuckets[key].uploaded++;
+      }
+    }
+  });
+  return Object.entries(yearBuckets).map(([label, b]) => ({
+    label,
+    count: b.count,
+    uploaded: b.uploaded,
+    total: b.count,
+    pct: totalStudents > 0 ? Number(((b.count / totalStudents) * 100).toFixed(1)) : 0,
+  }));
+};
+
 export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const filters: InstitutionKpiFilters = {
@@ -3579,116 +3643,44 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
       ...c10.map((id: any) => id?.toString()),
     ].filter(Boolean));
 
-    for (const record of records) {
-      const key = record.branch || record.department || 'Unknown';
-      if (!departmentMap.has(key)) {
-        departmentMap.set(key, {
-          department: key,
+    records.forEach((record) => {
+      const deptName = record.department || record.branch || 'Unknown';
+      if (!departmentMap.has(deptName)) {
+        departmentMap.set(deptName, {
+          department: deptName,
           totalStudents: 0,
-          avgCgpaSum: 0,
-          avgAttendanceSum: 0,
-          avgProfileScoreSum: 0,
-          backlogsCount: 0,
-          maleStudents: 0,
-          femaleStudents: 0,
-          placementReadyStudents: 0,
-          topPerformer: null,
-          attendanceBuckets: { '95-100%': 0, '90-95%': 0, '85-90%': 0, '75-85%': 0, '<75%': 0 },
-          cgpaBuckets: { '9-10': 0, '8-9': 0, '7-8': 0, '6-7': 0, '<6': 0 },
-          backlogBuckets: { '0 Backlogs': 0, '1 Backlog': 0, '2 Backlogs': 0, '3+ Backlogs': 0 },
-          scoreBuckets: { '90-100': 0, '75-89': 0, '50-74': 0, '<50': 0 },
-          yearBuckets: { '1st Year': 0, '2nd Year': 0, '3rd Year': 0, '4th Year': 0 },
-          yearUploadedBuckets: { '1st Year': 0, '2nd Year': 0, '3rd Year': 0, '4th Year': 0 },
+          cgpaSum: 0,
+          attendanceSum: 0,
+          profileScoreSum: 0,
+          studentsWithBacklogs: 0,
+          records: [],
         });
       }
-
-      const dept = departmentMap.get(key);
-      dept.totalStudents += 1;
-      dept.avgCgpaSum += record.cgpa;
-      dept.avgAttendanceSum += record.attendancePct;
-      dept.avgProfileScoreSum += record.profileScore;
-      dept.backlogsCount += record.activeBacklogs > 0 ? 1 : 0;
-      dept.maleStudents += record.gender === 'M' ? 1 : 0;
-      dept.femaleStudents += record.gender === 'F' ? 1 : 0;
-      dept.placementReadyStudents += record.placementReady ? 1 : 0;
-
-      const yrKey = `${record.year}${record.year === 1 ? 'st' : record.year === 2 ? 'nd' : record.year === 3 ? 'rd' : 'th'} Year`;
-      if (dept.yearBuckets[yrKey] !== undefined) {
-        dept.yearBuckets[yrKey]++;
-        if (certStudentSet.has(record.id) || certStudentSet.has(record.studentId)) {
-          dept.yearUploadedBuckets[yrKey]++;
-        }
-      }
-
-      if (record.attendancePct >= 95) dept.attendanceBuckets['95-100%']++;
-      else if (record.attendancePct >= 90) dept.attendanceBuckets['90-95%']++;
-      else if (record.attendancePct >= 85) dept.attendanceBuckets['85-90%']++;
-      else if (record.attendancePct >= 75) dept.attendanceBuckets['75-85%']++;
-      else dept.attendanceBuckets['<75%']++;
-
-      if (record.cgpa >= 9) dept.cgpaBuckets['9-10']++;
-      else if (record.cgpa >= 8) dept.cgpaBuckets['8-9']++;
-      else if (record.cgpa >= 7) dept.cgpaBuckets['7-8']++;
-      else if (record.cgpa >= 6) dept.cgpaBuckets['6-7']++;
-      else dept.cgpaBuckets['<6']++;
-
-      if (record.activeBacklogs === 0) dept.backlogBuckets['0 Backlogs']++;
-      else if (record.activeBacklogs === 1) dept.backlogBuckets['1 Backlog']++;
-      else if (record.activeBacklogs === 2) dept.backlogBuckets['2 Backlogs']++;
-      else dept.backlogBuckets['3+ Backlogs']++;
-
-      if (record.profileScore >= 90) dept.scoreBuckets['90-100']++;
-      else if (record.profileScore >= 75) dept.scoreBuckets['75-89']++;
-      else if (record.profileScore >= 50) dept.scoreBuckets['50-74']++;
-      else dept.scoreBuckets['<50']++;
-
-      if (!dept.topPerformer || record.profileScore > dept.topPerformer.profileScore) {
-        dept.topPerformer = {
-          studentId: record.studentId,
-          name: record.name,
-          rollNumber: record.rollNumber,
-          profileScore: record.profileScore,
-          cgpa: record.cgpa,
-        };
-      }
-    }
+      const dept = departmentMap.get(deptName)!;
+      dept.totalStudents++;
+      dept.cgpaSum += record.cgpa;
+      dept.attendanceSum += record.attendancePct;
+      dept.profileScoreSum += record.profileScore;
+      if (record.activeBacklogs > 0) dept.studentsWithBacklogs++;
+      dept.records.push(record);
+    });
 
     const departments = Array.from(departmentMap.values()).map((dept) => {
-      let buckets = dept.yearBuckets;
-      if (metric === 'avgCgpa') buckets = dept.cgpaBuckets;
-      else if (metric === 'studentsWithBacklogs') buckets = dept.backlogBuckets;
-      else if (metric === 'avgProfileScore') buckets = dept.scoreBuckets;
-      else if (metric === 'avgAttendance') buckets = dept.attendanceBuckets;
-
-      const distribution = Object.entries(buckets).map(([label, count]) => ({
-        label,
-        count: count as number,
-        uploaded: (dept.yearUploadedBuckets as any)[label] !== undefined ? (dept.yearUploadedBuckets as any)[label] : Math.round((count as number) * 0.7),
-        total: count as number,
-        pct: dept.totalStudents > 0 ? Number((((count as number) / dept.totalStudents) * 100).toFixed(1)) : 0,
-      }));
+      const total = dept.totalStudents;
+      const distribution = buildDistributionForMetric(metric, dept.records, certStudentSet);
 
       return {
         department: dept.department,
-        totalStudents: dept.totalStudents,
-        avgCgpa: dept.totalStudents > 0 ? Number((dept.avgCgpaSum / dept.totalStudents).toFixed(2)) : 0,
-        avgAttendance: dept.totalStudents > 0 ? Number((dept.avgAttendanceSum / dept.totalStudents).toFixed(1)) : 0,
-        avgProfileScore: dept.totalStudents > 0 ? Number((dept.avgProfileScoreSum / dept.totalStudents).toFixed(2)) : 0,
-        studentsWithBacklogs: dept.backlogsCount,
-        maleStudents: dept.maleStudents,
-        femaleStudents: dept.femaleStudents,
-        placementReadyStudents: dept.placementReadyStudents,
-        topPerformer: dept.topPerformer,
+        totalStudents: total,
+        avgCgpa: total > 0 ? Number((dept.cgpaSum / total).toFixed(2)) : 0,
+        avgAttendance: total > 0 ? Number((dept.attendanceSum / total).toFixed(1)) : 0,
+        avgProfileScore: total > 0 ? Number((dept.profileScoreSum / total).toFixed(2)) : 0,
+        studentsWithBacklogs: dept.studentsWithBacklogs,
         distribution,
       };
-    }).sort((left, right) => {
-      if (metric === 'avgCgpa') return right.avgCgpa - left.avgCgpa;
-      if (metric === 'avgAttendance') return right.avgAttendance - left.avgAttendance;
-      if (metric === 'avgProfileScore') return right.avgProfileScore - left.avgProfileScore;
-      if (metric === 'studentsWithBacklogs') return right.studentsWithBacklogs - left.studentsWithBacklogs;
-      return right.totalStudents - left.totalStudents;
     });
 
+    departments.sort((a, b) => b.totalStudents - a.totalStudents);
     res.status(200).json({ departments });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -3728,51 +3720,42 @@ export const getInstitutionKpiDepartmentDetails = async (req: AuthenticatedReque
     const totalBacklogs = backlogValues.reduce((sum, value) => sum + value, 0);
     const studentsWithBacklogs = records.filter((record) => record.activeBacklogs > 0).length;
     const averageBacklogs = totalStudents > 0 ? Number((totalBacklogs / totalStudents).toFixed(2)) : 0;
-    const highestBacklogs = backlogValues.length > 0 ? Math.max(...backlogValues) : 0;
-    const maleStudents = records.filter((record) => record.gender === 'M').length;
-    const femaleStudents = records.filter((record) => record.gender === 'F').length;
-    const placementReadyStudents = records.filter((record) => record.placementReady).length;
-    const studentsRequiringAttention = records.filter((record) => record.cgpa < 6.5 || record.attendancePct < 75 || record.activeBacklogs > 0 || record.profileScore < 70).length;
+    const highestBacklogs = backlogValues.reduce((max, val) => Math.max(max, val), 0);
 
-    const topPerformer = highestProfileRecord
-      ? {
-          studentId: highestProfileRecord.studentId,
-          name: highestProfileRecord.name,
-          rollNumber: highestProfileRecord.rollNumber,
-          cgpa: highestProfileRecord.cgpa,
-          attendancePct: highestProfileRecord.attendancePct,
-          profileScore: highestProfileRecord.profileScore,
-        }
+    const maleStudents = records.filter((r) => String(r.gender).toUpperCase() === 'MALE' || String(r.gender).toUpperCase() === 'M').length;
+    const femaleStudents = records.filter((r) => String(r.gender).toUpperCase() === 'FEMALE' || String(r.gender).toUpperCase() === 'F').length;
+
+    const placementReadyStudents = records.filter((r) => r.placementReady).length;
+    const topPerformer = highestCgpaRecord
+      ? { name: highestCgpaRecord.name, rollNumber: highestCgpaRecord.rollNumber, cgpa: highestCgpaRecord.cgpa }
       : null;
 
+    const studentsRequiringAttention = records.filter((r) => r.cgpa < 6.0 || r.attendancePct < 75 || r.activeBacklogs > 0).length;
+
+    // Build distributions
     const cgpaDistribution = [
-      { label: '9-10', count: records.filter((record) => record.cgpa >= 9).length },
-      { label: '8-9', count: records.filter((record) => record.cgpa >= 8 && record.cgpa < 9).length },
-      { label: '7-8', count: records.filter((record) => record.cgpa >= 7 && record.cgpa < 8).length },
-      { label: '6-7', count: records.filter((record) => record.cgpa >= 6 && record.cgpa < 7).length },
-      { label: '<6', count: records.filter((record) => record.cgpa < 6).length },
+      { label: '9-10 CGPA', count: records.filter((r) => r.cgpa >= 9.0).length },
+      { label: '8-9 CGPA', count: records.filter((r) => r.cgpa >= 8.0 && r.cgpa < 9.0).length },
+      { label: '7-8 CGPA', count: records.filter((r) => r.cgpa >= 7.0 && r.cgpa < 8.0).length },
+      { label: '6-7 CGPA', count: records.filter((r) => r.cgpa >= 6.0 && r.cgpa < 7.0).length },
+      { label: '<6 CGPA', count: records.filter((r) => r.cgpa < 6.0).length },
     ];
 
     const attendanceDistribution = [
-      { label: '95-100', count: records.filter((record) => record.attendancePct >= 95).length },
-      { label: '85-95', count: records.filter((record) => record.attendancePct >= 85 && record.attendancePct < 95).length },
-      { label: '75-85', count: records.filter((record) => record.attendancePct >= 75 && record.attendancePct < 85).length },
-      { label: '60-75', count: records.filter((record) => record.attendancePct >= 60 && record.attendancePct < 75).length },
-      { label: '<60', count: records.filter((record) => record.attendancePct < 60).length },
+      { label: '90-100%', count: records.filter((r) => r.attendancePct >= 90).length },
+      { label: '80-89%', count: records.filter((r) => r.attendancePct >= 80 && r.attendancePct < 90).length },
+      { label: '75-79%', count: records.filter((r) => r.attendancePct >= 75 && r.attendancePct < 80).length },
+      { label: '<75%', count: records.filter((r) => r.attendancePct < 75).length },
     ];
 
     const attentionStudents = records
-      .filter((record) => record.cgpa < 6.5 || record.attendancePct < 75 || record.activeBacklogs > 0 || record.profileScore < 70)
-      .sort((left, right) => left.profileScore - right.profileScore)
-      .slice(0, 5)
+      .filter((r) => r.cgpa < 6.0 || r.attendancePct < 75 || r.activeBacklogs > 0)
       .map((record) => ({
-        studentId: record.studentId,
         name: record.name,
         rollNumber: record.rollNumber,
         cgpa: record.cgpa,
         attendancePct: record.attendancePct,
         profileScore: record.profileScore,
-        activeBacklogs: record.activeBacklogs,
       }));
 
     // Semester-wise average attendance (for each semester, avg attended/total across all students with that sem)
@@ -3832,76 +3815,98 @@ export const getInstitutionKpiDepartmentDetails = async (req: AuthenticatedReque
 
 export const getInstitutionKpiStudents = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const metric = String(req.query.metric || 'totalStudents');
-    const search = String(req.query.search || '').trim().toLowerCase();
-    const range = req.query.range ? String(req.query.range).trim() : undefined;
-    const placementStatus = String(req.query.placementStatus || 'ALL').toUpperCase();
-    const backlogsOnly = String(req.query.backlogsOnly || '').toLowerCase() === 'true' || metric === 'studentsWithBacklogs';
-    const sortBy = String(req.query.sortBy || (metric === 'avgCgpa' ? 'cgpa' : metric === 'avgAttendance' ? 'attendancePct' : metric === 'avgProfileScore' ? 'profileScore' : metric === 'studentsWithBacklogs' ? 'activeBacklogs' : 'rollNumber'));
-    const sortOrder = String(req.query.sortOrder || (sortBy === 'rollNumber' ? 'asc' : 'desc')).toLowerCase() === 'asc' ? 1 : -1;
-    const page = Math.max(1, Number(req.query.page || 1));
-    const limit = Math.max(1, Math.min(100, Number(req.query.limit || 10)));
-    const exportRows = String(req.query.export || '').toLowerCase() === 'true';
-
     const filters: InstitutionKpiFilters = {
       department: req.query.department ? String(req.query.department) : undefined,
       year: req.query.year ? Number(req.query.year) : undefined,
+      studentId: req.query.studentId ? String(req.query.studentId) : undefined,
     };
+
+    const metric = String(req.query.metric || 'totalStudents');
+    const range = req.query.range ? String(req.query.range).trim() : undefined;
+    const search = req.query.search ? String(req.query.search).trim().toLowerCase() : undefined;
+    const placementStatus = req.query.placementStatus ? String(req.query.placementStatus).toUpperCase() : 'ALL';
+    const backlogsOnly = req.query.backlogsOnly === 'true';
+    const sortBy = String(req.query.sortBy || 'rollNumber');
+    const sortOrder = String(req.query.sortOrder || 'asc').toLowerCase() === 'desc' ? -1 : 1;
+    const page = Math.max(1, Number(req.query.page || 1));
+    const limit = Math.max(1, Number(req.query.limit || 10));
+    const exportRows = req.query.export === 'true';
 
     let records = await hydrateInstitutionKpiRecords(filters);
 
     if (range) {
+      const rangeStr = String(range).trim();
       records = records.filter((record) => {
-        if (metric === 'avgAttendance' || metric === 'attendance') {
+        // Attendance metric or Attendance range strings (e.g. "90-100%", "Below 75%", "<75%", "80-89%")
+        if (metric === 'avgAttendance' || metric === 'attendance' || rangeStr.includes('%') || rangeStr.toLowerCase().includes('attendance')) {
           const att = record.attendancePct;
-
-          const belowMatch = String(range).match(/(?:below|<)\s*(\d+(?:\.\d+)?)/i);
+          const belowMatch = rangeStr.match(/(?:below|<)\s*(\d+(?:\.\d+)?)/i);
           if (belowMatch) {
             const maxVal = parseFloat(belowMatch[1]);
             return att < maxVal;
           }
-
-          const rangeMatch = String(range).match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+          const rangeMatch = rangeStr.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
           if (rangeMatch) {
             const minVal = parseFloat(rangeMatch[1]);
             const maxVal = parseFloat(rangeMatch[2]);
             return att >= minVal && att <= maxVal;
           }
-
-          if (range === '95-100%') return att >= 95;
-          if (range === '90-95%') return att >= 90 && att < 95;
-          if (range === '85-90%') return att >= 85 && att < 90;
-          if (range === '75-85%') return att >= 75 && att < 85;
-          if (range === '<75%' || range === 'Below 75%') return att < 75;
+          if (rangeStr === '95-100%') return att >= 95;
+          if (rangeStr === '90-95%') return att >= 90 && att < 95;
+          if (rangeStr === '85-90%') return att >= 85 && att < 90;
+          if (rangeStr === '75-85%') return att >= 75 && att < 85;
+          if (rangeStr === '<75%' || rangeStr === 'Below 75%') return att < 75;
           return true;
         }
-        if (metric === 'avgCgpa' || metric === 'cgpa') {
+
+        // CGPA metric or CGPA range strings (e.g. "9-10", "8-9", "7-8", "6-7", "<6", "Below 6")
+        if (metric === 'avgCgpa' || metric === 'cgpa' || (rangeStr.includes('-') && !rangeStr.includes('%'))) {
           const gpa = record.cgpa;
-          if (range === '9-10') return gpa >= 9.0;
-          if (range === '8-9') return gpa >= 8.0 && gpa < 9.0;
-          if (range === '7-8') return gpa >= 7.0 && gpa < 8.0;
-          if (range === '6-7') return gpa >= 6.0 && gpa < 7.0;
-          if (range === '<6' || range === 'Below 6') return gpa < 6.0;
+          if (rangeStr === '9-10' || rangeStr === '9.0-10.0' || rangeStr === '9.0-10') return gpa >= 9.0;
+          if (rangeStr === '8-9' || rangeStr === '8.0-9.0' || rangeStr === '8.0-9') return gpa >= 8.0 && gpa < 9.0;
+          if (rangeStr === '7-8' || rangeStr === '7.0-8.0' || rangeStr === '7.0-8') return gpa >= 7.0 && gpa < 8.0;
+          if (rangeStr === '6-7' || rangeStr === '6.0-7.0' || rangeStr === '6.0-7') return gpa >= 6.0 && gpa < 7.0;
+          if (rangeStr === '<6' || rangeStr === 'Below 6' || rangeStr === 'Below 6.0') return gpa < 6.0;
+
+          const rangeMatch = rangeStr.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+          if (rangeMatch) {
+            const minVal = parseFloat(rangeMatch[1]);
+            const maxVal = parseFloat(rangeMatch[2]);
+            return gpa >= minVal && gpa <= maxVal;
+          }
         }
+
+        // Year metric
         if (metric === 'totalStudents' || metric === 'year') {
-          if (range === '1st Year') return Number(record.year) === 1;
-          if (range === '2nd Year') return Number(record.year) === 2;
-          if (range === '3rd Year') return Number(record.year) === 3;
-          if (range === '4th Year') return Number(record.year) === 4;
+          if (rangeStr === '1st Year') return Number(record.year) === 1;
+          if (rangeStr === '2nd Year') return Number(record.year) === 2;
+          if (rangeStr === '3rd Year') return Number(record.year) === 3;
+          if (rangeStr === '4th Year') return Number(record.year) === 4;
         }
-        if (metric === 'studentsWithBacklogs' || metric === 'backlogs') {
+
+        // Backlogs metric
+        if (metric === 'studentsWithBacklogs' || metric === 'backlogs' || metric === 'iGradeStudents' || metric === 'rGradeStudents' || rangeStr.toLowerCase().includes('backlog')) {
           const backlogs = record.activeBacklogs;
-          if (range === '0 Backlogs' || range === 'No Backlogs') return backlogs === 0;
-          if (range === '1 Backlog') return backlogs === 1;
-          if (range === '2 Backlogs' || range === '2 Backlog') return backlogs === 2;
-          if (range === '3+ Backlogs' || range === '2+ Backlogs' || range === '3+ Critical' || range === '3+') return backlogs >= 3;
+          if (rangeStr === '0 Backlogs' || rangeStr === 'No Backlogs') return backlogs === 0;
+          if (rangeStr === '1 Backlog' || rangeStr === '1') return backlogs === 1;
+          if (rangeStr === '2 Backlogs' || rangeStr === '2 Backlog' || rangeStr === '2') return backlogs === 2;
+          if (rangeStr === '3+ Backlogs' || rangeStr === '2+ Backlogs' || rangeStr === '3+ Critical' || rangeStr === '3+') return backlogs >= 3;
         }
+
+        // Profile Score metric
         if (metric === 'avgProfileScore' || metric === 'scores') {
           const score = record.profileScore;
-          if (range === '90-100') return score >= 90;
-          if (range === '75-89') return score >= 75 && score < 90;
-          if (range === '50-74') return score >= 50 && score < 75;
-          if (range === '<50' || range === 'Below 50') return score < 50;
+          if (rangeStr === '90-100') return score >= 90;
+          if (rangeStr === '75-89') return score >= 75 && score < 90;
+          if (rangeStr === '50-74') return score >= 50 && score < 75;
+          if (rangeStr === '<50' || rangeStr === 'Below 50') return score < 50;
+
+          const rangeMatch = rangeStr.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+          if (rangeMatch) {
+            const minVal = parseFloat(rangeMatch[1]);
+            const maxVal = parseFloat(rangeMatch[2]);
+            return score >= minVal && score <= maxVal;
+          }
         }
         return true;
       });
