@@ -3073,9 +3073,22 @@ type InstitutionKpiRecord = {
   crtScore?: number;
   extraScore?: number;
   backlogSubjects?: any[];
+  rGradeCount?: number;
+  iGradeCount?: number;
   academics: any[];
   attendances: any[];
   profile: any;
+  prevSgpa?: number;
+  latestSgpa?: number;
+  cgpaDelta?: number;
+  cgpaStatus?: 'UPGRADED' | 'DOWNGRADED' | 'STABLE';
+  prevAttPct?: number;
+  latestAttPct?: number;
+  attDelta?: number;
+  attStatus?: 'UPGRADED' | 'DOWNGRADED' | 'STABLE';
+  backlogStatus?: 'UPGRADED' | 'DOWNGRADED' | 'STABLE';
+  overallTrajectory?: 'UPGRADED' | 'DOWNGRADED' | 'STABLE';
+  counsellingPriority?: 'URGENT' | 'HIGH' | 'NONE';
 };
 
 const buildDeptQuery = (department?: string): any => {
@@ -3341,6 +3354,62 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
 
     const backlogSubjects = Array.from(backlogSubjectsMap.values());
 
+    // Calculate semester-over-semester trajectory changes
+    const sortedAcademics = [...academics].sort((a: any, b: any) => Number(a.semester || 0) - Number(b.semester || 0));
+    const sortedAttendances = [...attendances].sort((a: any, b: any) => Number(a.semester || 0) - Number(b.semester || 0));
+
+    // CGPA / SGPA Trajectory
+    let prevSgpa = cgpa;
+    let latestSgpa = cgpa;
+    let cgpaDelta = 0;
+    let cgpaStatus: 'UPGRADED' | 'DOWNGRADED' | 'STABLE' = 'STABLE';
+
+    if (sortedAcademics.length > 1) {
+      prevSgpa = Number(sortedAcademics[sortedAcademics.length - 2].sgpa || sortedAcademics[sortedAcademics.length - 2].cgpa || cgpa);
+      latestSgpa = Number(sortedAcademics[sortedAcademics.length - 1].sgpa || sortedAcademics[sortedAcademics.length - 1].cgpa || cgpa);
+      cgpaDelta = Number((latestSgpa - prevSgpa).toFixed(2));
+      if (cgpaDelta > 0.15) cgpaStatus = 'UPGRADED';
+      else if (cgpaDelta < -0.15) cgpaStatus = 'DOWNGRADED';
+    }
+
+    // Attendance Trajectory
+    let prevAttPct = attendancePct;
+    let latestAttPct = attendancePct;
+    let attDelta = 0;
+    let attStatus: 'UPGRADED' | 'DOWNGRADED' | 'STABLE' = 'STABLE';
+
+    if (sortedAttendances.length > 1) {
+      const prevRecord = sortedAttendances[sortedAttendances.length - 2];
+      const currRecord = sortedAttendances[sortedAttendances.length - 1];
+      prevAttPct = prevRecord.total > 0 ? Number(((prevRecord.attended / prevRecord.total) * 100).toFixed(1)) : attendancePct;
+      latestAttPct = currRecord.total > 0 ? Number(((currRecord.attended / currRecord.total) * 100).toFixed(1)) : attendancePct;
+      attDelta = Number((latestAttPct - prevAttPct).toFixed(1));
+      if (attDelta >= 2.5) attStatus = 'UPGRADED';
+      else if (attDelta <= -2.5 || latestAttPct < 75) attStatus = 'DOWNGRADED';
+    } else if (attendancePct < 75) {
+      attStatus = 'DOWNGRADED';
+    }
+
+    // Backlog Trajectory
+    let backlogStatus: 'UPGRADED' | 'DOWNGRADED' | 'STABLE' = 'STABLE';
+    if (sortedAcademics.length > 1) {
+      const prevBacklogs = Number(sortedAcademics[sortedAcademics.length - 2].activeBacklogs || 0);
+      const currBacklogs = Number(sortedAcademics[sortedAcademics.length - 1].activeBacklogs || activeBacklogs || 0);
+      if (currBacklogs < prevBacklogs) backlogStatus = 'UPGRADED';
+      else if (currBacklogs > prevBacklogs || currBacklogs >= 2) backlogStatus = 'DOWNGRADED';
+    } else if (activeBacklogs > 0) {
+      backlogStatus = 'DOWNGRADED';
+    }
+
+    // Overall Trajectory & Counselling Priority
+    const isDowngraded = cgpaStatus === 'DOWNGRADED' || attStatus === 'DOWNGRADED' || backlogStatus === 'DOWNGRADED' || cgpa < 6.0 || attendancePct < 75 || activeBacklogs > 0;
+    const isUpgraded = !isDowngraded && (cgpaStatus === 'UPGRADED' || attStatus === 'UPGRADED' || backlogStatus === 'UPGRADED' || cgpa >= 8.0);
+    const overallTrajectory: 'UPGRADED' | 'DOWNGRADED' | 'STABLE' = isDowngraded ? 'DOWNGRADED' : (isUpgraded ? 'UPGRADED' : 'STABLE');
+
+    const counsellingPriority: 'URGENT' | 'HIGH' | 'NONE' = isDowngraded
+      ? (cgpaDelta < -0.5 || attendancePct < 65 || activeBacklogs >= 3 ? 'URGENT' : 'HIGH')
+      : 'NONE';
+
     return {
       id: student._id.toString(),
       studentId: student._id.toString(),
@@ -3376,6 +3445,18 @@ const hydrateInstitutionKpiRecords = async (filters: InstitutionKpiFilters): Pro
       academics,
       attendances,
       profile,
+      // Trajectory fields
+      prevSgpa,
+      latestSgpa,
+      cgpaDelta,
+      cgpaStatus,
+      prevAttPct,
+      latestAttPct,
+      attDelta,
+      attStatus,
+      backlogStatus,
+      overallTrajectory,
+      counsellingPriority,
     };
   });
 
@@ -3844,6 +3925,13 @@ export const getInstitutionKpiStudents = async (req: AuthenticatedRequest, res: 
       records = records.filter((record) => record.activeBacklogs > 0);
     }
 
+    const trajectory = req.query.trajectory ? String(req.query.trajectory).toUpperCase() : 'ALL';
+    if (trajectory === 'UPGRADED') {
+      records = records.filter((r) => r.overallTrajectory === 'UPGRADED' || r.cgpaStatus === 'UPGRADED' || r.attStatus === 'UPGRADED' || r.backlogStatus === 'UPGRADED');
+    } else if (trajectory === 'DOWNGRADED') {
+      records = records.filter((r) => r.overallTrajectory === 'DOWNGRADED' || r.cgpaStatus === 'DOWNGRADED' || r.attStatus === 'DOWNGRADED' || r.backlogStatus === 'DOWNGRADED');
+    }
+
     records.sort((left: any, right: any) => {
       const leftValue = left[sortBy] ?? 0;
       const rightValue = right[sortBy] ?? 0;
@@ -4057,9 +4145,29 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
         attendanceRisk,
         cgpaRisk,
         overallRisk,
-        subjectAttendance,
-        academicTrend: (academics as any[]).map((record) => ({ semester: record.semester, sgpa: record.sgpa })),
-        achievements: unifiedAchievements,
+        academicTrend: (academics as any[]).map((record) => {
+          const sem = Number(record.semester);
+          const semAtt = (attendance as any[]).filter((a) => Number(a.semester) === sem);
+          const totalCls = semAtt.reduce((sum, a) => sum + (a.total || 0), 0);
+          const totalAttd = semAtt.reduce((sum, a) => sum + (a.attended || 0), 0);
+          const attPct = totalCls > 0 ? Number(((totalAttd / totalCls) * 100).toFixed(1)) : attendancePct;
+          const yearNum = Math.ceil(sem / 2);
+          const yrObj = ((student as any).yearScores || []).find((y: any) => y.year === yearNum);
+          const pScore = yrObj ? yrObj.score : Number(student.overallScore || 0);
+
+          return {
+            label: `Sem ${sem}`,
+            sem: `Sem ${sem}`,
+            semester: sem,
+            sgpa: Number(record.sgpa || record.cgpa || 0),
+            avgCgpa: Number(record.sgpa || record.cgpa || 0),
+            attendancePct: attPct,
+            avgAttendance: attPct,
+            profileScore: pScore,
+            avgProfileScore: pScore,
+            backlogs: Number(record.activeBacklogs || 0),
+          };
+        }),
         certifications: certificationEntries,
         codingAccounts,
       },

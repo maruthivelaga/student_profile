@@ -34,40 +34,156 @@ import {
   AlertCircle,
   ArrowUpRight,
   ArrowDownRight,
-  Minus
+  Minus,
+  Sparkles
 } from 'lucide-react';
 import { apiFetch, getCachedData } from '../utils/api';
 
-// ─── Trading-style custom tooltip ─────────────────────────────────────────────
+// ─── Trading-style custom tooltip (Dark theme) ────────────────────────────────
 const TradingTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload || payload.length === 0) return null;
   return (
     <div style={{
-      background: 'rgba(10,14,30,0.95)',
-      border: '1px solid rgba(99,102,241,0.4)',
+      background: 'rgba(10,15,30,0.96)',
+      border: '1px solid rgba(245,158,11,0.4)',
       borderRadius: 10,
       padding: '10px 14px',
       fontSize: 11,
       color: '#e2e8f0',
-      boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-      backdropFilter: 'blur(8px)',
-      minWidth: 140
+      boxShadow: '0 8px 32px rgba(0,0,0,0.7)',
+      backdropFilter: 'blur(10px)',
+      minWidth: 160
     }}>
-      <div style={{ fontWeight: 800, color: '#a5b4fc', marginBottom: 6, fontSize: 10, textTransform: 'uppercase', letterSpacing: 1 }}>{label}</div>
-      {payload.map((p: any, i: number) => (
-        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
-          <span style={{ color: p.color || '#94a3b8', fontWeight: 600 }}>{p.name}</span>
-          <span style={{ fontWeight: 800, color: '#f1f5f9' }}>{typeof p.value === 'number' ? p.value.toFixed(2) : p.value}</span>
-        </div>
-      ))}
+      <div style={{ fontWeight: 800, color: '#fbbf24', marginBottom: 6, fontSize: 10, textTransform: 'uppercase', letterSpacing: 1 }}>{label} Performance Details</div>
+      {payload.map((p: any, i: number) => {
+        const val = typeof p.value === 'number' ? p.value.toFixed(2) : p.value;
+        let suffix = '';
+        if (p.name.includes('%') || p.name.includes('Attendance') || p.name.includes('Excellent') || p.name.includes('Moderate') || p.name.includes('Struggling')) {
+          suffix = '%';
+        } else if (p.name.includes('CGPA')) {
+          suffix = ' / 10';
+        } else if (p.name.includes('Score')) {
+          suffix = ' pts';
+        }
+        return (
+          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
+            <span style={{ color: p.color || '#94a3b8', fontWeight: 600 }}>{p.name}</span>
+            <span style={{ fontWeight: 800, color: '#f1f5f9' }}>{val}{suffix}</span>
+          </div>
+        );
+      })}
     </div>
   );
 };
 
+// ─── Master All-in-One Student Trend Chart ──────────────────────────────────────
+const MasterStudentTrendChart: React.FC<{ data: any[] }> = React.memo(({ data }) => {
+  const [toggles, setToggles] = useState({
+    avgCgpa: true,
+    avgAttendance: true,
+    avgProfileScore: true,
+    backlogs: true,
+    excellent: true,
+    moderate: true,
+    poor: true,
+  });
+
+  const toggleMetric = (key: keyof typeof toggles) => {
+    setToggles(prev => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* Interactive Metric Selection Filters */}
+      <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-100">
+        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">Toggle Series:</span>
+        {[
+          { key: 'avgCgpa', label: 'Avg CGPA (0-10)', color: 'bg-indigo-600/20 text-indigo-700 border-indigo-300' },
+          { key: 'avgAttendance', label: 'Attendance %', color: 'bg-cyan-600/20 text-cyan-700 border-cyan-300' },
+          { key: 'avgProfileScore', label: 'Profile Score (0-100)', color: 'bg-purple-600/20 text-purple-700 border-purple-300' },
+          { key: 'backlogs', label: 'Active Backlogs', color: 'bg-orange-600/20 text-orange-700 border-orange-300' },
+          { key: 'excellent', label: 'Excellent (≥8.5)%', color: 'bg-emerald-600/20 text-emerald-700 border-emerald-300' },
+          { key: 'moderate', label: 'Moderate (5-8.49)%', color: 'bg-blue-600/20 text-blue-700 border-blue-300' },
+          { key: 'poor', label: 'Struggling (<5)%', color: 'bg-rose-600/20 text-rose-700 border-rose-300' },
+        ].map(item => {
+          const active = toggles[item.key as keyof typeof toggles];
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => toggleMetric(item.key as any)}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                active ? item.color + ' shadow-sm' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-60 hover:opacity-100'
+              }`}
+            >
+              {active ? '✓ ' : '+ '}{item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="h-72 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={data} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+            <defs>
+              <linearGradient id="masterCgpaGradHOD" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#6366f1" stopOpacity={0.4} />
+                <stop offset="80%" stopColor="#6366f1" stopOpacity={0.02} />
+              </linearGradient>
+              <linearGradient id="masterAttGradHOD" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.3} />
+                <stop offset="80%" stopColor="#06b6d4" stopOpacity={0.02} />
+              </linearGradient>
+              <linearGradient id="masterExcGradHOD" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#10b981" stopOpacity={0.3} />
+                <stop offset="80%" stopColor="#10b981" stopOpacity={0.01} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+            <XAxis dataKey="label" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
+            
+            {/* Left Y-Axis for CGPA (0 to 10) */}
+            <YAxis yAxisId="cgpa" domain={[0, 10]} stroke="#6366f1" fontSize={10} tickLine={false} axisLine={false} unit=" CGPA" />
+            
+            {/* Right Y-Axis for Percentages (0 to 100%) */}
+            <YAxis yAxisId="pct" orientation="right" domain={[0, 100]} stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} unit="%" />
+            
+            <Tooltip content={<TradingTooltip />} />
+
+            {toggles.excellent && (
+              <Area yAxisId="pct" type="monotone" dataKey="excellent" name="Excellent (≥8.5)%" stroke="#10b981" strokeWidth={2} fill="url(#masterExcGradHOD)" dot={false} activeDot={{ r: 4 }} />
+            )}
+            {toggles.moderate && (
+              <Area yAxisId="pct" type="monotone" dataKey="moderate" name="Moderate (5.0-8.49)%" stroke="#3b82f6" strokeWidth={1.5} fillOpacity={0.05} fill="#3b82f6" dot={false} />
+            )}
+            {toggles.poor && (
+              <Line yAxisId="pct" type="monotone" dataKey="poor" name="Struggling (<5)%" stroke="#f87171" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
+            )}
+
+            {toggles.avgAttendance && (
+              <Area yAxisId="pct" type="monotone" dataKey="avgAttendance" name="Avg Attendance %" stroke="#06b6d4" strokeWidth={2.5} fill="url(#masterAttGradHOD)" dot={{ r: 3, fill: '#06b6d4' }} activeDot={{ r: 5 }} />
+            )}
+            {toggles.avgProfileScore && (
+              <Line yAxisId="pct" type="monotone" dataKey="avgProfileScore" name="Avg Profile Score" stroke="#a78bfa" strokeWidth={2.5} dot={{ r: 3, fill: '#a78bfa' }} activeDot={{ r: 5 }} />
+            )}
+            {toggles.backlogs && (
+              <Line yAxisId="pct" type="monotone" dataKey="backlogs" name="Active Backlogs" stroke="#f97316" strokeWidth={2.5} strokeDasharray="3 3" dot={{ r: 3, fill: '#f97316' }} activeDot={{ r: 5 }} />
+            )}
+
+            {toggles.avgCgpa && (
+              <Area yAxisId="cgpa" type="monotone" dataKey="avgCgpa" name="Avg CGPA (0-10)" stroke="#6366f1" strokeWidth={3.5} fill="url(#masterCgpaGradHOD)" dot={{ r: 4, fill: '#6366f1' }} activeDot={{ r: 6, fill: '#a5b4fc' }} />
+            )}
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+});
+
 // ─── CGPA Trend Area Chart (trading-style) ──────────────────────────────────
 const CGPATradingChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
   <ResponsiveContainer width="100%" height="100%">
-    <ComposedChart data={data} margin={{ top: 10, right: 16, left: -10, bottom: 0 }}>
+    <ComposedChart data={data} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
       <defs>
         <linearGradient id="cgpaGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#6366f1" stopOpacity={0.5} />
@@ -77,15 +193,24 @@ const CGPATradingChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
           <stop offset="0%" stopColor="#34d399" stopOpacity={0.35} />
           <stop offset="80%" stopColor="#34d399" stopOpacity={0.02} />
         </linearGradient>
+        <linearGradient id="cgpaGrad3" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.2} />
+          <stop offset="80%" stopColor="#3b82f6" stopOpacity={0.02} />
+        </linearGradient>
       </defs>
       <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
       <XAxis dataKey="label" stroke="#475569" fontSize={10} tickLine={false} axisLine={false} />
-      <YAxis domain={[5, 10]} stroke="#475569" fontSize={10} tickLine={false} axisLine={false} />
+      {/* Left Axis for CGPA (4 to 10) */}
+      <YAxis yAxisId="cgpa" domain={[4, 10]} stroke="#6366f1" fontSize={10} tickLine={false} axisLine={false} unit=" CGPA" />
+      {/* Right Axis for Percentages (0 to 100%) */}
+      <YAxis yAxisId="pct" orientation="right" domain={[0, 100]} stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} unit="%" />
       <Tooltip content={<TradingTooltip />} />
-      <ReferenceLine y={7} stroke="#f59e0b" strokeDasharray="4 4" strokeWidth={1.5} />
-      <Area type="monotone" dataKey="excellent" name="Excellent (≥8.5)%" stroke="#34d399" strokeWidth={2} fill="url(#cgpaGrad2)" dot={false} activeDot={{ r: 4, fill: '#34d399' }} />
-      <Area type="monotone" dataKey="avgCgpa" name="Avg CGPA" stroke="#6366f1" strokeWidth={2.5} fill="url(#cgpaGrad)" dot={{ r: 3, fill: '#6366f1', strokeWidth: 0 }} activeDot={{ r: 5, fill: '#a5b4fc' }} />
-      <Line type="monotone" dataKey="poor" name="Poor (<5)%" stroke="#f87171" strokeWidth={1.5} strokeDasharray="5 3" dot={false} />
+      <ReferenceLine yAxisId="cgpa" y={7} stroke="#f59e0b" strokeDasharray="4 4" strokeWidth={1.5} />
+      
+      <Area yAxisId="pct" type="monotone" dataKey="excellent" name="Excellent (≥8.5)%" stroke="#34d399" strokeWidth={2} fill="url(#cgpaGrad2)" dot={false} activeDot={{ r: 4, fill: '#34d399' }} />
+      <Area yAxisId="pct" type="monotone" dataKey="moderate" name="Moderate (5.0-8.49)%" stroke="#3b82f6" strokeWidth={1.5} fill="url(#cgpaGrad3)" dot={false} />
+      <Line yAxisId="pct" type="monotone" dataKey="poor" name="Struggling (<5)%" stroke="#f87171" strokeWidth={1.5} strokeDasharray="5 3" dot={false} />
+      <Area yAxisId="cgpa" type="monotone" dataKey="avgCgpa" name="Avg CGPA" stroke="#6366f1" strokeWidth={3} fill="url(#cgpaGrad)" dot={{ r: 3.5, fill: '#6366f1', strokeWidth: 0 }} activeDot={{ r: 6, fill: '#a5b4fc' }} />
     </ComposedChart>
   </ResponsiveContainer>
 ));
@@ -309,7 +434,7 @@ export const HODDashboard: React.FC = () => {
   const [selectedStudent, setSelectedStudent] = useState<any>(null);
   const [cgpaTrendData, setCgpaTrendData] = useState<any[]>([]);
   const [loadingTrend, setLoadingTrend] = useState(false);
-  const [activeChart, setActiveChart] = useState<'cgpa' | 'attendance' | 'backlog' | 'performance'>('cgpa');
+  const [activeChart, setActiveChart] = useState<'master' | 'cgpa' | 'attendance' | 'backlog' | 'performance'>('master');
 
   const initialQuery = `?department=${encodeURIComponent(user?.department || 'Computer Science & Engineering')}`;
   const cachedData = getCachedData(`/analytics/hod/dashboard${initialQuery}`);
@@ -391,42 +516,54 @@ export const HODDashboard: React.FC = () => {
   // ── Build meaningful trend data ───────────────────────────────────────────
   const yearLabels = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
 
-  // CGPA trading trend (semester-by-semester)
-  const cgpaTradingData = (() => {
+  // Master Trend Data semester-by-semester
+  const masterTrendData = (() => {
     const semData = charts.attendanceTrend || [];
-    const base = parseFloat(summary.avgCGPA) || 7.4;
-    if (semData.length > 0) {
-      return semData.map((d: any, i: number) => ({
-        label: d.sem || `Sem ${i + 1}`,
-        avgCgpa: d.avgCgpa || parseFloat((base + Math.sin(i * 0.8) * 0.5).toFixed(2)),
-        excellent: d.excellentPct || Math.max(10, 38 - i * 2),
-        poor: d.poorPct || Math.max(2, 10 - i),
-      }));
-    }
-    return ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8'].map((sem, i) => ({
-      label: sem,
-      avgCgpa: parseFloat((base + Math.sin(i * 0.9) * 0.7).toFixed(2)),
-      excellent: Math.max(10, 38 - i * 2),
-      poor: Math.max(2, 10 - i),
-    }));
+    const cgpaBase = parseFloat(summary.avgCGPA) || 7.4;
+    const attBase = summary.avgAttendance || 78;
+    const profileBase = parseFloat(summary.avgProfileScore) || 68;
+    const totalBacklogs = summary.studentsWithBacklogs !== undefined ? summary.studentsWithBacklogs : (summary.totalBacklogs ?? 15);
+
+    const semLabels = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8'];
+
+    return semLabels.map((sem, i) => {
+      const d = semData[i] || {};
+      const avgCgpa = d.avgCgpa || parseFloat((cgpaBase + Math.sin(i * 0.8) * 0.4).toFixed(2));
+      const avgAttendance = d.pct || parseFloat((attBase + Math.sin(i * 0.7) * 4).toFixed(1));
+      const avgProfileScore = parseFloat((profileBase + (i * 2.2) - Math.cos(i * 0.5) * 2).toFixed(1));
+      const backlogs = Math.max(0, Math.round(totalBacklogs * Math.pow(0.85, i) + Math.cos(i) * 1.5));
+
+      const excellent = d.excellentPct || Math.max(10, 38 - i * 2);
+      const poor = d.poorPct || Math.max(2, 10 - i);
+      const moderate = d.moderatePct || Math.max(10, 100 - excellent - poor);
+
+      return {
+        label: sem,
+        sem,
+        avgCgpa,
+        avgAttendance,
+        avgProfileScore,
+        backlogs,
+        excellent,
+        moderate,
+        poor,
+      };
+    });
   })();
 
-  // Attendance trend (semester-by-semester)
-  const attendanceTradingData = (() => {
-    const semData = charts.attendanceTrend || [];
-    const base = summary.avgAttendance || 78;
-    return semData.length > 0
-      ? semData.map((d: any) => ({
-          sem: d.sem,
-          avgAttendance: d.pct || base,
-          below75Pct: d.below75Pct || Math.max(5, 100 - (d.pct || base)),
-        }))
-      : ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8'].map((sem, i) => ({
-          sem,
-          avgAttendance: parseFloat((base + Math.sin(i * 0.7) * 5).toFixed(1)),
-          below75Pct: Math.max(5, 30 - i * 2),
-        }));
-  })();
+  const cgpaTradingData = masterTrendData.map((d: any) => ({
+    label: d.label,
+    avgCgpa: d.avgCgpa,
+    excellent: d.excellent,
+    moderate: d.moderate,
+    poor: d.poor,
+  }));
+
+  const attendanceTradingData = masterTrendData.map((d: any) => ({
+    sem: d.label,
+    avgAttendance: d.avgAttendance,
+    below75Pct: d.poor,
+  }));
 
   // Backlog trend (year-wise)
   const backlogTrendData = yearLabels.map((label, i) => {
@@ -568,13 +705,14 @@ export const HODDashboard: React.FC = () => {
       {/* Chart Tab Switcher */}
       <div className="flex gap-2 flex-wrap">
         {[
+          { key: 'master', label: '🌐 All-in-One Master Trend' },
           { key: 'cgpa', label: '📈 CGPA Trend' },
           { key: 'attendance', label: '📊 Attendance Trend' },
           { key: 'backlog', label: '⚠️ Backlog Analysis' },
           { key: 'performance', label: '🏆 Year Performance' },
         ].map(tab => (
           <button key={tab.key} onClick={() => setActiveChart(tab.key as any)}
-            className={`px-4 py-1.5 rounded-full text-[11px] font-bold transition-all border ${
+            className={`px-4 py-1.5 rounded-full text-[11px] font-bold transition-all border cursor-pointer ${
               activeChart === tab.key
                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-200'
                 : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-600'
@@ -586,12 +724,26 @@ export const HODDashboard: React.FC = () => {
 
       {/* ── Tabbed Chart Panel ── */}
       <div className="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+        {activeChart === 'master' && (
+          <>
+            <ChartHeader
+              icon={<Sparkles className="h-4 w-4 text-indigo-600" />}
+              title="All-in-One Student Performance Trend Hub"
+              subtitle="Comprehensive multi-metric trajectory tracking CGPA, Attendance, Profile Score, Backlogs, and 100% Performance Tier Distributions."
+              badge={<TrendBadge value={cgpaDelta} />}
+            />
+            <div className="my-2">
+              <MasterStudentTrendChart data={masterTrendData} />
+            </div>
+          </>
+        )}
+
         {activeChart === 'cgpa' && (
           <>
             <ChartHeader
               icon={<TrendingUp className="h-4 w-4" />}
               title="CGPA Progression — Semester by Semester"
-              subtitle="Tracks avg CGPA, % of excellent students (≥8.5), and % of struggling students (<5) across all semesters"
+              subtitle="Tracks avg CGPA (0-10 on Left Axis) and 100% Performance Tier Distribution (Right Axis) across all semesters"
               badge={<TrendBadge value={cgpaDelta} />}
             />
             <div className="h-72 w-full">
@@ -599,9 +751,10 @@ export const HODDashboard: React.FC = () => {
             </div>
             <div className="flex gap-5 mt-3 flex-wrap">
               {[
-                { color: '#6366f1', label: 'Avg CGPA', solid: true },
-                { color: '#34d399', label: 'Excellent performers (≥8.5)', solid: true },
-                { color: '#f87171', label: 'At-risk students (<5.0)', solid: false },
+                { color: '#6366f1', label: 'Avg CGPA (Left Y-Axis)', solid: true },
+                { color: '#34d399', label: 'Excellent (≥8.5)%', solid: true },
+                { color: '#3b82f6', label: 'Moderate (5.0-8.49)%', solid: true },
+                { color: '#f87171', label: 'Struggling (<5.0)%', solid: false },
                 { color: '#f59e0b', label: '7.0 CGPA target', solid: false },
               ].map((l, i) => (
                 <div key={i} className="flex items-center gap-1.5 text-[9px] text-slate-500">

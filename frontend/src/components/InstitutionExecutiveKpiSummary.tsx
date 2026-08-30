@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
+  Area,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
   ComposedChart,
   Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -47,6 +47,117 @@ const calcExactPct = (filledVal: number, totalVal: number): string => {
   const rounded = Math.round(raw);
   return rounded === 100 ? '99.9' : String(rounded);
 };
+
+// ─── Student Profile Multi-Metric Trend Chart ──────────────────────────────────────
+const StudentMultiMetricTrendChart: React.FC<{ data: any[] }> = React.memo(({ data }) => {
+  const [toggles, setToggles] = useState({
+    sgpa: true,
+    attendancePct: true,
+    profileScore: true,
+    backlogs: true,
+  });
+
+  const toggleMetric = (key: keyof typeof toggles) => {
+    setToggles(prev => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const chartData = useMemo(() => {
+    if (!data || data.length === 0) return [];
+    return data.map((d: any, i: number) => ({
+      label: d.label || d.sem || `Sem ${d.semester || i + 1}`,
+      sgpa: Number(d.sgpa || d.avgCgpa || 0),
+      attendancePct: Number(d.attendancePct || d.avgAttendance || d.pct || 0),
+      profileScore: Number(d.profileScore || d.avgProfileScore || 0),
+      backlogs: Number(d.backlogs || 0),
+    }));
+  }, [data]);
+
+  return (
+    <div className="space-y-3 bg-slate-900 text-white p-4 rounded-2xl border border-slate-800 shadow-md">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400">
+          <Sparkles className="h-4 w-4 text-amber-400" />
+          <span>Student Multi-Metric Semester Trajectory</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1">
+          {[
+            { key: 'sgpa', label: 'SGPA / CGPA (0-10)', color: 'bg-indigo-600/40 text-indigo-300 border-indigo-500' },
+            { key: 'attendancePct', label: 'Attendance %', color: 'bg-cyan-600/40 text-cyan-300 border-cyan-500' },
+            { key: 'profileScore', label: 'Profile Score', color: 'bg-purple-600/40 text-purple-300 border-purple-500' },
+            { key: 'backlogs', label: 'Backlogs', color: 'bg-orange-600/40 text-orange-300 border-orange-500' },
+          ].map(item => {
+            const active = toggles[item.key as keyof typeof toggles];
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => toggleMetric(item.key as any)}
+                className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                  active ? item.color + ' shadow-sm' : 'bg-slate-950 text-slate-500 border-slate-800 opacity-60 hover:opacity-100'
+                }`}
+              >
+                {active ? '✓ ' : '+ '}{item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="h-60 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={chartData} margin={{ top: 10, right: 15, left: -10, bottom: 0 }}>
+            <defs>
+              <linearGradient id="studentCgpaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#6366f1" stopOpacity={0.4} />
+                <stop offset="80%" stopColor="#6366f1" stopOpacity={0.02} />
+              </linearGradient>
+              <linearGradient id="studentAttGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.3} />
+                <stop offset="80%" stopColor="#06b6d4" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+            <XAxis dataKey="label" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
+            <YAxis yAxisId="cgpa" domain={[0, 10]} stroke="#818cf8" fontSize={10} tickLine={false} axisLine={false} unit=" CGPA" />
+            <YAxis yAxisId="pct" orientation="right" domain={[0, 100]} stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} unit="%" />
+            <Tooltip
+              content={({ active, payload, label }: any) => {
+                if (!active || !payload || payload.length === 0) return null;
+                return (
+                  <div className="bg-slate-950/95 border border-amber-500/40 rounded-xl p-3 text-xs text-slate-100 shadow-xl backdrop-blur-md min-w-[150px]">
+                    <div className="font-extrabold text-amber-400 mb-1 text-[10px] uppercase">{label} Performance</div>
+                    {payload.map((p: any, i: number) => (
+                      <div key={i} className="flex justify-between gap-3 text-[11px] mb-0.5">
+                        <span style={{ color: p.color }} className="font-semibold">{p.name}</span>
+                        <span className="font-extrabold text-white">
+                          {typeof p.value === 'number' ? p.value.toFixed(2) : p.value}
+                          {p.name.includes('%') || p.name.includes('Attendance') ? '%' : p.name.includes('CGPA') || p.name.includes('SGPA') ? ' / 10' : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              }}
+            />
+
+            {toggles.attendancePct && (
+              <Area yAxisId="pct" type="monotone" dataKey="attendancePct" name="Attendance %" stroke="#06b6d4" strokeWidth={2.5} fill="url(#studentAttGrad)" dot={{ r: 3, fill: '#06b6d4' }} activeDot={{ r: 5 }} />
+            )}
+            {toggles.profileScore && (
+              <Line yAxisId="pct" type="monotone" dataKey="profileScore" name="Profile Score" stroke="#a78bfa" strokeWidth={2.5} dot={{ r: 3, fill: '#a78bfa' }} activeDot={{ r: 5 }} />
+            )}
+            {toggles.backlogs && (
+              <Line yAxisId="pct" type="monotone" dataKey="backlogs" name="Active Backlogs" stroke="#f97316" strokeWidth={2.5} strokeDasharray="3 3" dot={{ r: 3, fill: '#f97316' }} activeDot={{ r: 5 }} />
+            )}
+            {toggles.sgpa && (
+              <Area yAxisId="cgpa" type="monotone" dataKey="sgpa" name="SGPA (0-10)" stroke="#6366f1" strokeWidth={3.5} fill="url(#studentCgpaGrad)" dot={{ r: 4, fill: '#6366f1' }} activeDot={{ r: 6, fill: '#a5b4fc' }} />
+            )}
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+});
 
 interface Props {
   year: string;
@@ -142,6 +253,17 @@ interface StudentRow {
   crtScore?: number;
   extraScore?: number;
   backlogSubjects?: any[];
+  prevSgpa?: number;
+  latestSgpa?: number;
+  cgpaDelta?: number;
+  cgpaStatus?: 'UPGRADED' | 'DOWNGRADED' | 'STABLE';
+  prevAttPct?: number;
+  latestAttPct?: number;
+  attDelta?: number;
+  attStatus?: 'UPGRADED' | 'DOWNGRADED' | 'STABLE';
+  backlogStatus?: 'UPGRADED' | 'DOWNGRADED' | 'STABLE';
+  overallTrajectory?: 'UPGRADED' | 'DOWNGRADED' | 'STABLE';
+  counsellingPriority?: 'URGENT' | 'HIGH' | 'NONE';
 }
 
 interface StudentProfileState {
@@ -305,6 +427,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
 
   const [studentSearch, setStudentSearch] = useState('');
   const [selectedRange, setSelectedRange] = useState('');
+  const [trajectoryFilter, setTrajectoryFilter] = useState<'ALL' | 'UPGRADED' | 'DOWNGRADED'>('ALL');
   const [placementStatus, setPlacementStatus] = useState('ALL');
   const [backlogsOnly, setBacklogsOnly] = useState(false);
   const [sortBy, setSortBy] = useState('rollNumber');
@@ -379,13 +502,14 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     }
   };
 
-  const fetchStudents = async (overridePage = page, overrideExport = false, overrideRange = selectedRange) => {
+  const fetchStudents = async (overridePage = page, overrideExport = false, overrideRange = selectedRange, overrideTrajectory = trajectoryFilter) => {
     try {
       setStudentLoading(true);
       const params = buildBaseParams(filters, modalYear, modalBranch);
       params.set('metric', activeKpi);
       if (selectedDepartment?.department) params.set('department', selectedDepartment.department);
       if (overrideRange) params.set('range', overrideRange);
+      if (overrideTrajectory && overrideTrajectory !== 'ALL') params.set('trajectory', overrideTrajectory);
       params.set('search', studentSearch);
       params.set('placementStatus', placementStatus);
       params.set('backlogsOnly', String(backlogsOnly));
@@ -1306,6 +1430,44 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                       </div>
                     )}
 
+                    {/* ── Trajectory & Counselling Action Toolbar ── */}
+                    <div className="bg-slate-900 text-white rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md border border-slate-800">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="h-4.5 w-4.5 text-amber-400 shrink-0" />
+                        <div>
+                          <span className="text-xs font-black uppercase tracking-wider text-amber-400 block">
+                            Student Trajectory & Counselling Filter
+                          </span>
+                          <span className="text-[10px] text-slate-300">
+                            Identify students with upgraded trajectories vs downgraded students requiring faculty counselling.
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { label: 'All Trajectories', val: 'ALL', style: 'bg-slate-800 text-slate-200 border-slate-700' },
+                          { label: '📈 Upgraded (Improved)', val: 'UPGRADED', style: 'bg-emerald-600 text-white border-emerald-500 shadow-sm' },
+                          { label: '📉 Downgraded (Needs Counselling)', val: 'DOWNGRADED', style: 'bg-rose-600 text-white border-rose-500 shadow-sm' },
+                        ].map((tab) => (
+                          <button
+                            key={tab.val}
+                            onClick={() => {
+                              setTrajectoryFilter(tab.val as any);
+                              setPage(1);
+                              void fetchStudents(1, false, selectedRange, tab.val as any);
+                            }}
+                            className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                              trajectoryFilter === tab.val
+                                ? `${tab.style} ring-2 ring-white/20`
+                                : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-white hover:bg-slate-800'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                       <div className="relative md:col-span-2">
                         <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
@@ -1364,6 +1526,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                               <th className="px-4 py-3 font-bold">Certs & Projects Score</th>
                               <th className="px-4 py-3 font-bold">Co/Extra-Curricular</th>
                               <th className="px-4 py-3 font-bold">Backlogs</th>
+                              <th className="px-4 py-3 font-bold text-center">Trajectory & Counselling</th>
                               <th className="px-4 py-3 font-bold text-right">Details</th>
                             </tr>
                           ) : (
@@ -1389,6 +1552,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   )}
                                 </>
                               )}
+                              <th className="px-4 py-3 font-bold text-center">Trajectory & Counselling</th>
                               <th className="px-4 py-3 font-bold text-right">Action</th>
                             </tr>
                           )}
@@ -1440,6 +1604,32 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   </td>
                                   <td className="px-4 py-3 font-bold text-slate-800">
                                     <span>{student.activeBacklogs || 0}</span>
+                                  </td>
+                                  <td className="px-4 py-3 text-center">
+                                    {student.overallTrajectory === 'DOWNGRADED' || (student.cgpaDelta || 0) < -0.15 || (student.attDelta || 0) < -3 ? (
+                                      <div className="flex flex-col items-center gap-0.5">
+                                        <span className="px-2 py-0.5 text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300 rounded-md">
+                                          📉 Downgraded ({student.cgpaDelta && student.cgpaDelta < 0 ? `${student.cgpaDelta} CGPA` : student.attDelta ? `${student.attDelta}% Att` : 'At-Risk'})
+                                        </span>
+                                        {student.counsellingPriority === 'URGENT' ? (
+                                          <span className="text-[9px] font-extrabold text-rose-600 uppercase tracking-tight flex items-center gap-0.5">
+                                            <AlertTriangle className="h-3 w-3 text-rose-600 inline" /> Urgent Counselling
+                                          </span>
+                                        ) : (
+                                          <span className="text-[9px] font-bold text-amber-700 uppercase tracking-tight">
+                                            Counsel Student
+                                          </span>
+                                        )}
+                                      </div>
+                                    ) : student.overallTrajectory === 'UPGRADED' || (student.cgpaDelta || 0) > 0.15 ? (
+                                      <span className="px-2 py-0.5 text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-md">
+                                        📈 Upgraded (+{student.cgpaDelta && student.cgpaDelta > 0 ? `${student.cgpaDelta} CGPA` : `${student.attDelta}% Att`})
+                                      </span>
+                                    ) : (
+                                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-600 rounded-md">
+                                        ➡️ Stable
+                                      </span>
+                                    )}
                                   </td>
                                   <td className="px-4 py-3 text-right">
                                     <button onClick={() => void openProfile(student)} className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-2 text-[10px] font-bold text-white hover:bg-purple-700 shadow-sm">
@@ -1515,6 +1705,32 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                       )}
                                     </>
                                   )}
+                                  <td className="px-4 py-3 text-center">
+                                    {student.overallTrajectory === 'DOWNGRADED' || (student.cgpaDelta || 0) < -0.15 || (student.attDelta || 0) < -3 ? (
+                                      <div className="flex flex-col items-center gap-0.5">
+                                        <span className="px-2 py-0.5 text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300 rounded-md">
+                                          📉 Downgraded ({student.cgpaDelta && student.cgpaDelta < 0 ? `${student.cgpaDelta} CGPA` : student.attDelta ? `${student.attDelta}% Att` : 'At-Risk'})
+                                        </span>
+                                        {student.counsellingPriority === 'URGENT' ? (
+                                          <span className="text-[9px] font-extrabold text-rose-600 uppercase tracking-tight flex items-center gap-0.5">
+                                            <AlertTriangle className="h-3 w-3 text-rose-600 inline" /> Urgent Counselling
+                                          </span>
+                                        ) : (
+                                          <span className="text-[9px] font-bold text-amber-700 uppercase tracking-tight">
+                                            Counsel Student
+                                          </span>
+                                        )}
+                                      </div>
+                                    ) : student.overallTrajectory === 'UPGRADED' || (student.cgpaDelta || 0) > 0.15 ? (
+                                      <span className="px-2 py-0.5 text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-md">
+                                        📈 Upgraded (+{student.cgpaDelta && student.cgpaDelta > 0 ? `${student.cgpaDelta} CGPA` : `${student.attDelta}% Att`})
+                                      </span>
+                                    ) : (
+                                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-600 rounded-md">
+                                        ➡️ Stable
+                                      </span>
+                                    )}
+                                  </td>
                                   <td className="px-4 py-3 text-right">
                                     <button onClick={() => void openProfile(student)} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-[10px] font-bold text-white hover:bg-slate-800">
                                       <Eye className="h-3.5 w-3.5" /> Profile
@@ -1666,19 +1882,8 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                         </div>
 
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                          <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-                            <div className="text-xs font-black uppercase tracking-widest text-slate-400 mb-3">Academic Trend</div>
-                            <div className="h-56">
-                              <ResponsiveContainer width="100%" height="100%">
-                                <LineChart data={studentProfile.analytics.academicTrend || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                                  <XAxis dataKey="semester" stroke="#64748b" fontSize={10} />
-                                  <YAxis stroke="#64748b" fontSize={10} domain={[0, 10]} />
-                                  <Tooltip />
-                                  <Line type="monotone" dataKey="sgpa" stroke="#8b5cf6" strokeWidth={3} dot={{ r: 4 }} />
-                                </LineChart>
-                              </ResponsiveContainer>
-                            </div>
+                          <div>
+                            <StudentMultiMetricTrendChart data={studentProfile.analytics.academicTrend || []} />
                           </div>
                           <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
                             <div className="text-xs font-black uppercase tracking-widest text-slate-400 mb-3">Subject Attendance</div>
