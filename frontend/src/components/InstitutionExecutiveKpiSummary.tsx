@@ -63,13 +63,15 @@ const StudentMultiMetricTrendChart: React.FC<{ data: any[] }> = React.memo(({ da
 
   const chartData = useMemo(() => {
     if (!data || data.length === 0) return [];
-    return data.map((d: any, i: number) => ({
-      label: d.label || d.sem || `Sem ${d.semester || i + 1}`,
-      sgpa: Number(d.sgpa || d.avgCgpa || 0),
-      attendancePct: Number(d.attendancePct || d.avgAttendance || d.pct || 0),
-      profileScore: Number(d.profileScore || d.avgProfileScore || 0),
-      backlogs: Number(d.backlogs || 0),
-    }));
+    return data
+      .filter((d: any) => d && (Number(d.sgpa || d.avgCgpa || 0) > 0 || Number(d.attendancePct || d.avgAttendance || d.pct || 0) > 0 || Number(d.profileScore || d.avgProfileScore || 0) > 0))
+      .map((d: any, i: number) => ({
+        label: d.label || d.sem || `Sem ${d.semester || i + 1}`,
+        sgpa: Number(d.sgpa || d.avgCgpa || 0),
+        attendancePct: Number(d.attendancePct || d.avgAttendance || d.pct || 0),
+        profileScore: Number(d.profileScore || d.avgProfileScore || 0),
+        backlogs: Number(d.backlogs || 0),
+      }));
   }, [data]);
 
   return (
@@ -1526,7 +1528,6 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                               <th className="px-4 py-3 font-bold">Certs & Projects Score</th>
                               <th className="px-4 py-3 font-bold">Co/Extra-Curricular</th>
                               <th className="px-4 py-3 font-bold">Backlogs</th>
-                              <th className="px-4 py-3 font-bold text-center">Trajectory & Counselling</th>
                               <th className="px-4 py-3 font-bold text-right">Details</th>
                             </tr>
                           ) : (
@@ -1552,7 +1553,6 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   )}
                                 </>
                               )}
-                              <th className="px-4 py-3 font-bold text-center">Trajectory & Counselling</th>
                               <th className="px-4 py-3 font-bold text-right">Action</th>
                             </tr>
                           )}
@@ -1560,11 +1560,11 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                         <tbody className="divide-y divide-slate-100 text-slate-700">
                           {studentLoading ? (
                             <tr>
-                              <td colSpan={11} className="px-4 py-10 text-center text-slate-500">Loading student scores...</td>
+                              <td colSpan={10} className="px-4 py-10 text-center text-slate-500">Loading student scores...</td>
                             </tr>
                           ) : students.length === 0 ? (
                             <tr>
-                              <td colSpan={11} className="px-4 py-10 text-center text-slate-500">No students match the current filters.</td>
+                              <td colSpan={10} className="px-4 py-10 text-center text-slate-500">No students match the current filters.</td>
                             </tr>
                           ) : (
                             students.map((student) => (
@@ -1604,32 +1604,6 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   </td>
                                   <td className="px-4 py-3 font-bold text-slate-800">
                                     <span>{student.activeBacklogs || 0}</span>
-                                  </td>
-                                  <td className="px-4 py-3 text-center">
-                                    {student.overallTrajectory === 'DOWNGRADED' || (student.cgpaDelta || 0) < -0.15 || (student.attDelta || 0) < -3 ? (
-                                      <div className="flex flex-col items-center gap-0.5">
-                                        <span className="px-2 py-0.5 text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300 rounded-md">
-                                          📉 Downgraded ({student.cgpaDelta && student.cgpaDelta < 0 ? `${student.cgpaDelta} CGPA` : student.attDelta ? `${student.attDelta}% Att` : 'At-Risk'})
-                                        </span>
-                                        {student.counsellingPriority === 'URGENT' ? (
-                                          <span className="text-[9px] font-extrabold text-rose-600 uppercase tracking-tight flex items-center gap-0.5">
-                                            <AlertTriangle className="h-3 w-3 text-rose-600 inline" /> Urgent Counselling
-                                          </span>
-                                        ) : (
-                                          <span className="text-[9px] font-bold text-amber-700 uppercase tracking-tight">
-                                            Counsel Student
-                                          </span>
-                                        )}
-                                      </div>
-                                    ) : student.overallTrajectory === 'UPGRADED' || (student.cgpaDelta || 0) > 0.15 ? (
-                                      <span className="px-2 py-0.5 text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-md">
-                                        📈 Upgraded (+{student.cgpaDelta && student.cgpaDelta > 0 ? `${student.cgpaDelta} CGPA` : `${student.attDelta}% Att`})
-                                      </span>
-                                    ) : (
-                                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-600 rounded-md">
-                                        ➡️ Stable
-                                      </span>
-                                    )}
                                   </td>
                                   <td className="px-4 py-3 text-right">
                                     <button onClick={() => void openProfile(student)} className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-2 text-[10px] font-bold text-white hover:bg-purple-700 shadow-sm">
@@ -1705,32 +1679,6 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                       )}
                                     </>
                                   )}
-                                  <td className="px-4 py-3 text-center">
-                                    {student.overallTrajectory === 'DOWNGRADED' || (student.cgpaDelta || 0) < -0.15 || (student.attDelta || 0) < -3 ? (
-                                      <div className="flex flex-col items-center gap-0.5">
-                                        <span className="px-2 py-0.5 text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-300 rounded-md">
-                                          📉 Downgraded ({student.cgpaDelta && student.cgpaDelta < 0 ? `${student.cgpaDelta} CGPA` : student.attDelta ? `${student.attDelta}% Att` : 'At-Risk'})
-                                        </span>
-                                        {student.counsellingPriority === 'URGENT' ? (
-                                          <span className="text-[9px] font-extrabold text-rose-600 uppercase tracking-tight flex items-center gap-0.5">
-                                            <AlertTriangle className="h-3 w-3 text-rose-600 inline" /> Urgent Counselling
-                                          </span>
-                                        ) : (
-                                          <span className="text-[9px] font-bold text-amber-700 uppercase tracking-tight">
-                                            Counsel Student
-                                          </span>
-                                        )}
-                                      </div>
-                                    ) : student.overallTrajectory === 'UPGRADED' || (student.cgpaDelta || 0) > 0.15 ? (
-                                      <span className="px-2 py-0.5 text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-md">
-                                        📈 Upgraded (+{student.cgpaDelta && student.cgpaDelta > 0 ? `${student.cgpaDelta} CGPA` : `${student.attDelta}% Att`})
-                                      </span>
-                                    ) : (
-                                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-600 rounded-md">
-                                        ➡️ Stable
-                                      </span>
-                                    )}
-                                  </td>
                                   <td className="px-4 py-3 text-right">
                                     <button onClick={() => void openProfile(student)} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-[10px] font-bold text-white hover:bg-slate-800">
                                       <Eye className="h-3.5 w-3.5" /> Profile

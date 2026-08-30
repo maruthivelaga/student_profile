@@ -954,7 +954,19 @@ export const InstitutionDashboard: React.FC = () => {
     const profileBase = parseFloat(summary.avgProfileScore) || 68;
     const totalBacklogs = summary.studentsWithBacklogs !== undefined ? summary.studentsWithBacklogs : (summary.totalBacklogs ?? 15);
 
-    const semLabels = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8'];
+    // Determine valid semesters to display based on selected Academic Year filter
+    let maxSem = 6; // Default to valid completed semesters (Sem 1 to Sem 6), as Sem 7/8 are not completed yet
+    const yrNum = parseInt(filterYear);
+    if (yrNum === 1) maxSem = 2; // 1st Year -> Sem 1, Sem 2
+    else if (yrNum === 2) maxSem = 4; // 2nd Year -> Sem 1, Sem 2, Sem 3, Sem 4
+    else if (yrNum === 3) maxSem = 6; // 3rd Year -> Sem 1, Sem 2, Sem 3, Sem 4, Sem 5, Sem 6
+    else if (yrNum === 4) maxSem = semData.length > 6 ? Math.min(8, semData.length) : 6;
+    else if (semData.length > 0) {
+      maxSem = Math.min(6, semData.length);
+    }
+
+    const allSemLabels = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8'];
+    const semLabels = allSemLabels.slice(0, maxSem);
 
     return semLabels.map((sem, i) => {
       const d = semData[i] || {};
@@ -979,7 +991,7 @@ export const InstitutionDashboard: React.FC = () => {
         poor,
       };
     });
-  }, [data?.attendanceTrend, summary.avgCGPA, summary.avgAttendance, summary.avgProfileScore, summary.studentsWithBacklogs, summary.totalBacklogs]);
+  }, [data?.attendanceTrend, summary.avgCGPA, summary.avgAttendance, summary.avgProfileScore, summary.studentsWithBacklogs, summary.totalBacklogs, filterYear]);
 
   const cgpaTradingData = useMemo(() => {
     return masterTrendData.map((d: any) => ({
