@@ -36,7 +36,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const isDarkDashboard = location.pathname.includes('/institution/dashboard');
+  const isDarkDashboard = user?.role === 'ADMIN' || location.pathname.includes('/institution/dashboard') || location.pathname.includes('/admin/');
 
   const handleLogout = () => {
     dispatch(logout());
@@ -150,14 +150,14 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
 
   return (
     <div className={`min-h-screen flex flex-col md:flex-row relative ${
-      isDarkDashboard ? 'bg-[#020617] text-slate-100' : 'bg-background text-foreground'
+      isDarkDashboard ? 'bg-[#081026] text-slate-100' : 'bg-background text-foreground'
     }`}>
       {/* Mobile Top Bar */}
       <div className={`md:hidden flex items-center justify-between px-4 py-3 border-b sticky top-0 z-40 shadow-sm ${
-        isDarkDashboard ? 'bg-[#0b1120] border-slate-800 text-white' : 'bg-white border-border/80 text-foreground'
+        isDarkDashboard ? 'bg-[#0c1838] border-blue-900/40 text-white' : 'bg-white border-border/80 text-foreground'
       }`}>
         <div className="flex items-center gap-2">
-          <Award className={`h-6 w-6 ${isDarkDashboard ? 'text-amber-500' : 'text-primary'}`} />
+          <Award className={`h-6 w-6 ${isDarkDashboard ? 'text-amber-400' : 'text-primary'}`} />
           <span className={`font-bold tracking-tight ${isDarkDashboard ? 'text-white' : 'text-slate-800'}`}>VFSTR AEPS SYSTEM</span>
         </div>
         <div className="flex items-center gap-3">
@@ -166,12 +166,12 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
             <button
               onClick={() => setShowNotifications(!showNotifications)}
               className={`p-1.5 rounded-lg transition-all relative ${
-                isDarkDashboard ? 'hover:bg-slate-800 text-slate-400 hover:text-white' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+                isDarkDashboard ? 'hover:bg-[#12224d] text-slate-300 hover:text-white' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-800'
               }`}
             >
               <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-4 w-4 bg-primary text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 h-4 w-4 bg-amber-500 text-slate-950 text-[9px] font-bold rounded-full flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
@@ -180,7 +180,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           <button
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             className={`p-1.5 rounded-lg transition-all ${
-              isDarkDashboard ? 'hover:bg-slate-800 text-slate-400 hover:text-white' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+              isDarkDashboard ? 'hover:bg-[#12224d] text-slate-300 hover:text-white' : 'hover:bg-slate-100 text-slate-500 hover:text-slate-800'
             }`}
           >
             {isSidebarOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -192,7 +192,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
       <aside
         className={`fixed inset-y-0 left-0 z-50 md:sticky w-64 border-r flex flex-col justify-between p-4 transform transition-transform duration-300 ease-in-out md:translate-x-0 ${
           isDarkDashboard
-            ? 'bg-[#0b1120] border-slate-800 text-slate-200'
+            ? 'bg-[#0c1838] border-blue-900/40 text-slate-200'
             : 'bg-white border-border text-slate-700'
         } ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
@@ -201,9 +201,9 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           <div className="flex items-center justify-between mb-4 px-2">
             <div className="flex items-center gap-3">
               <div className={`p-2 rounded-xl border ${
-                isDarkDashboard ? 'bg-amber-500/10 border-amber-500/20 text-amber-500' : 'bg-primary/10 border-primary/20 text-primary'
+                isDarkDashboard ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' : 'bg-primary/10 border-primary/20 text-primary'
               }`}>
-                <Award className={`h-6 w-6 ${isDarkDashboard ? 'text-amber-500' : 'text-primary'}`} />
+                <Award className={`h-6 w-6 ${isDarkDashboard ? 'text-amber-400' : 'text-primary'}`} />
               </div>
               <span className={`font-extrabold tracking-tight text-lg ${isDarkDashboard ? 'text-white' : 'text-slate-800'}`}>
                 VFSTR AEPS SYSTEM
@@ -216,16 +216,16 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
 
           {/* User badge */}
           <div className={`px-2 py-3 border rounded-xl flex items-center gap-3 ${
-            isDarkDashboard ? 'bg-[#111c38]/40 border-slate-800' : 'bg-slate-50 border-border'
+            isDarkDashboard ? 'bg-[#12224d]/70 border-blue-900/50 shadow-inner' : 'bg-slate-50 border-border'
           }`}>
             <div className={`h-9 w-9 font-bold rounded-full border flex items-center justify-center text-sm ${
-              isDarkDashboard ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' : 'bg-primary/10 text-primary border-primary/20'
+              isDarkDashboard ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' : 'bg-primary/10 text-primary border-primary/20'
             }`}>
               {user?.name.charAt(0)}
             </div>
             <div className="min-w-0 flex-1">
-              <p className={`text-xs font-semibold truncate ${isDarkDashboard ? 'text-slate-200' : 'text-slate-800'}`}>{user?.name}</p>
-              <span className={`text-[10px] uppercase font-semibold tracking-wider ${isDarkDashboard ? 'text-amber-500/80' : 'text-muted-foreground'}`}>
+              <p className={`text-xs font-semibold truncate ${isDarkDashboard ? 'text-slate-100' : 'text-slate-800'}`}>{user?.name}</p>
+              <span className={`text-[10px] uppercase font-semibold tracking-wider ${isDarkDashboard ? 'text-amber-400' : 'text-muted-foreground'}`}>
                 {user?.role.replace('_', ' ')}
               </span>
             </div>
@@ -251,25 +251,25 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
                   className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group ${
                     isActive
                       ? isDarkDashboard
-                        ? 'bg-amber-500/10 border border-amber-500/20 text-amber-500 font-semibold'
+                        ? 'bg-amber-500/15 border border-amber-500/30 text-amber-400 font-semibold shadow-sm'
                         : 'bg-primary/10 border border-primary/20 text-primary font-semibold'
                       : isDarkDashboard
-                        ? 'text-slate-400 hover:bg-[#111c38] hover:text-white border border-transparent'
+                        ? 'text-slate-300 hover:bg-[#12224d] hover:text-white border border-transparent'
                         : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800 border border-transparent'
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <Icon className={`h-4 w-4 transition-colors ${
                       isActive
-                        ? isDarkDashboard ? 'text-amber-500' : 'text-primary'
+                        ? isDarkDashboard ? 'text-amber-400' : 'text-primary'
                         : isDarkDashboard ? 'text-slate-400 group-hover:text-slate-200' : 'text-slate-400 group-hover:text-slate-600'
                     }`} />
                     <span>{item.name}</span>
                   </div>
                   <ChevronRight className={`h-4.5 w-4.5 transition-transform ${
                     isActive
-                      ? 'translate-x-0.5 ' + (isDarkDashboard ? 'text-amber-500' : 'text-primary')
-                      : isDarkDashboard ? 'text-slate-500 group-hover:translate-x-0.5 group-hover:text-slate-200' : 'text-slate-400 group-hover:translate-x-0.5'
+                      ? 'translate-x-0.5 ' + (isDarkDashboard ? 'text-amber-400' : 'text-primary')
+                      : isDarkDashboard ? 'text-slate-400 group-hover:translate-x-0.5 group-hover:text-slate-200' : 'text-slate-400 group-hover:translate-x-0.5'
                   }`} />
                 </Link>
               );

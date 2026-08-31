@@ -738,14 +738,14 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
         <h2 className="text-sm font-serif font-bold text-white uppercase tracking-wider">Institution Vitals</h2>
       </div>
 
-      <div className="bg-[#0b1120] border border-slate-800 rounded-xl overflow-hidden shadow-md">
-        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-800">
+      <div className="bg-[#0c1838] border border-blue-900/40 rounded-xl overflow-hidden shadow-md">
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-blue-900/40">
           {/* Column 1: Total Students */}
           <button
             type="button"
             onClick={() => void openKpi('totalStudents')}
-            className={`p-5 flex flex-col justify-between items-start text-left w-full hover:bg-[#111c38]/20 transition-all group ${
-              isOpen && activeKpi === 'totalStudents' ? 'bg-[#111c38]/30 ring-2 ring-amber-500/50' : ''
+            className={`p-5 flex flex-col justify-between items-start text-left w-full hover:bg-[#12224d]/30 transition-all group ${
+              isOpen && activeKpi === 'totalStudents' ? 'bg-[#12224d]/50 ring-2 ring-amber-500/50' : ''
             }`}
           >
             <div>
@@ -765,8 +765,8 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
           <button
             type="button"
             onClick={() => void openKpi('avgCgpa')}
-            className={`p-5 flex flex-col justify-between items-start text-left w-full hover:bg-[#111c38]/20 transition-all group ${
-              isOpen && activeKpi === 'avgCgpa' ? 'bg-[#111c38]/30 ring-2 ring-amber-500/50' : ''
+            className={`p-5 flex flex-col justify-between items-start text-left w-full hover:bg-[#12224d]/30 transition-all group ${
+              isOpen && activeKpi === 'avgCgpa' ? 'bg-[#12224d]/50 ring-2 ring-amber-500/50' : ''
             }`}
           >
             <div>
@@ -774,7 +774,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
               <div className="text-3xl font-serif font-bold text-white mt-2 leading-none">
                 {summaryLoading ? '—' : (summary?.avgCgpa || 0).toFixed(2)}
               </div>
-              <span className="text-[10px] text-slate-450 block mt-3">Scale of 10.0</span>
+              <span className="text-[10px] text-slate-400 block mt-3">Scale of 10.0</span>
             </div>
           </button>
 
@@ -782,8 +782,8 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
           <button
             type="button"
             onClick={() => void openKpi('avgAttendance')}
-            className={`p-5 flex flex-col justify-between items-start text-left w-full hover:bg-[#111c38]/20 transition-all group ${
-              isOpen && activeKpi === 'avgAttendance' ? 'bg-[#111c38]/30 ring-2 ring-amber-500/50' : ''
+            className={`p-5 flex flex-col justify-between items-start text-left w-full hover:bg-[#12224d]/30 transition-all group ${
+              isOpen && activeKpi === 'avgAttendance' ? 'bg-[#12224d]/50 ring-2 ring-amber-500/50' : ''
             }`}
           >
             <div>
@@ -808,8 +808,8 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
         <button
           type="button"
           onClick={() => void openKpi('avgProfileScore')}
-          className={`group w-full text-left rounded-xl bg-[#0b1120] border border-slate-800 border-l-4 border-l-red-500 p-5 hover:bg-[#111c38]/20 transition-all ${(summary?.avgProfileScore ?? 0) < 40 ? 'animate-border-blink-red' : (summary?.avgProfileScore ?? 0) < 70 ? 'animate-border-blink-orange' : 'animate-border-blink-green'} ${
-            isOpen && activeKpi === 'avgProfileScore' ? 'ring-2 ring-red-500/50 bg-[#111c38]/30' : ''
+          className={`group w-full text-left rounded-xl bg-[#0c1838] border border-blue-900/40 border-l-4 border-l-red-500 p-5 hover:bg-[#12224d]/30 transition-all ${(summary?.avgProfileScore ?? 0) < 40 ? 'animate-border-blink-red' : (summary?.avgProfileScore ?? 0) < 70 ? 'animate-border-blink-orange' : 'animate-border-blink-green'} ${
+            isOpen && activeKpi === 'avgProfileScore' ? 'ring-2 ring-red-500/50 bg-[#12224d]/50' : ''
           }`}
         >
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Average Profile Score</span>
@@ -823,8 +823,8 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
         <button
           type="button"
           onClick={() => void openKpi('studentsWithBacklogs')}
-          className={`group w-full text-left rounded-xl bg-[#0b1120] border border-slate-800 border-l-4 border-l-red-500 p-5 hover:bg-[#111c38]/20 transition-all ${(summary?.studentsWithBacklogs ?? 0) > 0 ? 'animate-border-blink-red' : ''} ${
-            isOpen && activeKpi === 'studentsWithBacklogs' ? 'ring-2 ring-red-500/50 bg-[#111c38]/30' : ''
+          className={`group w-full text-left rounded-xl bg-[#0c1838] border border-blue-900/40 border-l-4 border-l-red-500 p-5 hover:bg-[#12224d]/30 transition-all ${(summary?.studentsWithBacklogs ?? 0) > 0 ? 'animate-border-blink-red' : ''} ${
+            isOpen && activeKpi === 'studentsWithBacklogs' ? 'ring-2 ring-red-500/50 bg-[#12224d]/50' : ''
           }`}
         >
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Students with Backlogs</span>

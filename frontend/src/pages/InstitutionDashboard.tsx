@@ -1058,9 +1058,9 @@ export const InstitutionDashboard: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 bg-[#060d1f] text-slate-100 -m-6 md:-m-8 p-6 md:p-8 min-h-screen font-sans">
+    <div className="space-y-6 bg-[#081026] text-slate-100 -m-6 md:-m-8 p-6 md:p-8 min-h-screen font-sans">
       {/* Header Banner */}
-      <div className="bg-[#0b1120] border border-slate-800/80 text-white p-4 rounded-xl flex items-center justify-between shadow-md">
+      <div className="bg-[#0c1838] border border-blue-900/40 text-white p-4 rounded-xl flex items-center justify-between shadow-md">
         <div className="flex items-center gap-3">
           <GraduationCap className="h-7 w-7 text-amber-500" />
           <h1 className="text-base md:text-lg font-serif font-bold uppercase tracking-wider text-white">Executive Institution Analytics</h1>
@@ -1074,20 +1074,20 @@ export const InstitutionDashboard: React.FC = () => {
       </div>
 
       {/* Global Filter Bar */}
-      <div className="bg-[#0b1120] p-4 rounded-xl border border-slate-800 shadow-sm grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="bg-[#0c1838] p-4 rounded-xl border border-blue-900/40 shadow-sm grid grid-cols-2 md:grid-cols-4 gap-4">
         {/* Academic Year Filter */}
         <div className="space-y-1">
           <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Academic Year</label>
           <select
             value={filterYear}
             onChange={(e) => setFilterYear(e.target.value)}
-            className="w-full px-3 py-2 bg-[#111c38] border border-slate-800 rounded-lg text-xs font-semibold text-slate-100 cursor-pointer focus:outline-none focus:border-amber-500 transition-all"
+            className="w-full px-3 py-2 bg-[#12224d] border border-blue-900/50 rounded-lg text-xs font-semibold text-slate-100 cursor-pointer focus:outline-none focus:border-amber-500 transition-all"
           >
-            <option value="" className="bg-[#0b1120]">All Years</option>
-            <option value="1" className="bg-[#0b1120]">1st Year</option>
-            <option value="2" className="bg-[#0b1120]">2nd Year</option>
-            <option value="3" className="bg-[#0b1120]">3rd Year</option>
-            <option value="4" className="bg-[#0b1120]">4th Year</option>
+            <option value="" className="bg-[#0c1838]">All Years</option>
+            <option value="1" className="bg-[#0c1838]">1st Year</option>
+            <option value="2" className="bg-[#0c1838]">2nd Year</option>
+            <option value="3" className="bg-[#0c1838]">3rd Year</option>
+            <option value="4" className="bg-[#0c1838]">4th Year</option>
           </select>
         </div>
 
@@ -1097,11 +1097,11 @@ export const InstitutionDashboard: React.FC = () => {
           <select
             value={filterDept}
             onChange={(e) => setFilterDept(e.target.value)}
-            className="w-full px-3 py-2 bg-[#111c38] border border-slate-800 rounded-lg text-xs font-semibold text-slate-100 cursor-pointer focus:outline-none focus:border-amber-500 transition-all"
+            className="w-full px-3 py-2 bg-[#12224d] border border-blue-900/50 rounded-lg text-xs font-semibold text-slate-100 cursor-pointer focus:outline-none focus:border-amber-500 transition-all"
           >
-            <option value="" className="bg-[#0b1120]">All Branches</option>
+            <option value="" className="bg-[#0c1838]">All Branches</option>
             {(allBranches.length > 0 ? allBranches : comparison.map((d: any) => d.department)).map((deptName: string) => (
-              <option key={deptName} value={deptName} className="bg-[#0b1120]">
+              <option key={deptName} value={deptName} className="bg-[#0c1838]">
                 {deptName}
               </option>
             ))}
