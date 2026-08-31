@@ -120,7 +120,13 @@ export const apiFetch = async (endpoint: string, options: FetchOptions = {}): Pr
         }
       }
 
-      const data = await response.json();
+      let data: any = {};
+      const text = await response.text();
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch (parseErr) {
+        data = { message: text || `HTTP error ${response.status}` };
+      }
 
       if (!response.ok) {
         throw new Error(data.message || 'Something went wrong');
