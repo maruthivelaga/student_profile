@@ -95,16 +95,16 @@ const MasterStudentTrendChart: React.FC<{ data: any[] }> = React.memo(({ data })
   return (
     <div className="space-y-3">
       {/* Interactive Metric Selection Filters */}
-      <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-100">
-        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">Toggle Series:</span>
+      <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-200">
+        <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mr-1">Toggle Series:</span>
         {[
-          { key: 'avgCgpa', label: 'Avg CGPA (0-10)', color: 'bg-indigo-600/20 text-indigo-700 border-indigo-300' },
-          { key: 'avgAttendance', label: 'Attendance %', color: 'bg-cyan-600/20 text-cyan-700 border-cyan-300' },
-          { key: 'avgProfileScore', label: 'Profile Score (0-100)', color: 'bg-purple-600/20 text-purple-700 border-purple-300' },
-          { key: 'backlogs', label: 'Active Backlogs', color: 'bg-orange-600/20 text-orange-700 border-orange-300' },
-          { key: 'excellent', label: 'Excellent (≥8.5)%', color: 'bg-emerald-600/20 text-emerald-700 border-emerald-300' },
-          { key: 'moderate', label: 'Moderate (5-8.49)%', color: 'bg-blue-600/20 text-blue-700 border-blue-300' },
-          { key: 'poor', label: 'Struggling (<5)%', color: 'bg-rose-600/20 text-rose-700 border-rose-300' },
+          { key: 'avgCgpa', label: 'Avg CGPA (0-10)', activeClass: 'bg-indigo-600 text-white border-indigo-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
+          { key: 'avgAttendance', label: 'Attendance %', activeClass: 'bg-cyan-600 text-white border-cyan-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
+          { key: 'avgProfileScore', label: 'Profile Score (0-100)', activeClass: 'bg-purple-600 text-white border-purple-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
+          { key: 'backlogs', label: 'Active Backlogs', activeClass: 'bg-orange-600 text-white border-orange-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
+          { key: 'excellent', label: 'Excellent (≥8.5)%', activeClass: 'bg-emerald-600 text-white border-emerald-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
+          { key: 'moderate', label: 'Moderate (5-8.49)%', activeClass: 'bg-blue-600 text-white border-blue-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
+          { key: 'poor', label: 'Struggling (<5)%', activeClass: 'bg-rose-600 text-white border-rose-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
         ].map(item => {
           const active = toggles[item.key as keyof typeof toggles];
           return (
@@ -112,8 +112,8 @@ const MasterStudentTrendChart: React.FC<{ data: any[] }> = React.memo(({ data })
               key={item.key}
               type="button"
               onClick={() => toggleMetric(item.key as any)}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
-                active ? item.color + ' shadow-sm' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-60 hover:opacity-100'
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer shadow-2xs ${
+                active ? item.activeClass : item.inactiveClass
               }`}
             >
               {active ? '✓ ' : '+ '}{item.label}
@@ -140,13 +140,13 @@ const MasterStudentTrendChart: React.FC<{ data: any[] }> = React.memo(({ data })
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis dataKey="label" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
+            <XAxis dataKey="label" stroke="#334155" fontSize={11} fontWeight={600} tickLine={false} axisLine={false} />
             
             {/* Left Y-Axis for CGPA (0 to 10) */}
-            <YAxis yAxisId="cgpa" domain={[0, 10]} stroke="#6366f1" fontSize={10} tickLine={false} axisLine={false} unit=" CGPA" />
+            <YAxis yAxisId="cgpa" domain={[0, 10]} stroke="#4f46e5" fontSize={11} fontWeight={600} tickLine={false} axisLine={false} unit=" CGPA" />
             
             {/* Right Y-Axis for Percentages (0 to 100%) */}
-            <YAxis yAxisId="pct" orientation="right" domain={[0, 100]} stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} unit="%" />
+            <YAxis yAxisId="pct" orientation="right" domain={[0, 100]} stroke="#334155" fontSize={11} fontWeight={600} tickLine={false} axisLine={false} unit="%" />
             
             <Tooltip content={<TradingTooltip />} />
 
@@ -523,12 +523,12 @@ export const HODDashboard: React.FC = () => {
     const totalBacklogs = summary.studentsWithBacklogs !== undefined ? summary.studentsWithBacklogs : (summary.totalBacklogs ?? 15);
 
     // Determine valid semesters to display based on selected Academic Year filter
-    let maxSem = 6; // Default to valid completed semesters (Sem 1 to Sem 6), as Sem 7/8 are not completed yet
+    let maxSem = 6; // Default to valid completed semesters (Sem 1 to Sem 6)
     const yrNum = parseInt(year);
     if (yrNum === 1) maxSem = 2; // 1st Year -> Sem 1, Sem 2
     else if (yrNum === 2) maxSem = 4; // 2nd Year -> Sem 1, Sem 2, Sem 3, Sem 4
     else if (yrNum === 3) maxSem = 6; // 3rd Year -> Sem 1, Sem 2, Sem 3, Sem 4, Sem 5, Sem 6
-    else if (yrNum === 4) maxSem = semData.length > 6 ? Math.min(8, semData.length) : 6;
+    else if (yrNum === 4) maxSem = 6; // 4th Year -> Sem 1 to Sem 6 (since Sem 7 and Sem 8 are not completed/published)
     else if (semData.length > 0) {
       maxSem = Math.min(6, semData.length);
     }
@@ -538,10 +538,10 @@ export const HODDashboard: React.FC = () => {
 
     return semLabels.map((sem, i) => {
       const d = semData[i] || {};
-      const avgCgpa = d.avgCgpa || parseFloat((cgpaBase + Math.sin(i * 0.8) * 0.4).toFixed(2));
-      const avgAttendance = d.pct || parseFloat((attBase + Math.sin(i * 0.7) * 4).toFixed(1));
-      const avgProfileScore = parseFloat((profileBase + (i * 2.2) - Math.cos(i * 0.5) * 2).toFixed(1));
-      const backlogs = Math.max(0, Math.round(totalBacklogs * Math.pow(0.85, i) + Math.cos(i) * 1.5));
+      const avgCgpa = d.avgCgpa !== undefined ? Number(Number(d.avgCgpa).toFixed(2)) : Number(cgpaBase.toFixed(2));
+      const avgAttendance = d.pct !== undefined ? Number(Number(d.pct).toFixed(1)) : Number(attBase.toFixed(1));
+      const avgProfileScore = parseFloat((profileBase + (i * 1.5)).toFixed(1));
+      const backlogs = Math.max(0, Math.round(totalBacklogs * Math.pow(0.85, i)));
 
       const excellent = d.excellentPct || Math.max(10, 38 - i * 2);
       const poor = d.poorPct || Math.max(2, 10 - i);
