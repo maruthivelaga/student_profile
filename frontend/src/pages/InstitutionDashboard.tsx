@@ -362,45 +362,45 @@ const CreateUserForm: React.FC<CreateUserFormProps> = React.memo(({ onSubmit, lo
   };
 
   return (
-    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="bg-[#0b1120] p-6 md:p-8 rounded-2xl max-w-lg mx-auto border border-slate-800 shadow-sm space-y-5 text-white">
-      <h3 className="text-sm font-serif font-bold text-slate-100 border-b border-slate-800 pb-3">Provision Institutional Staff</h3>
+    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-6 md:p-8 rounded-2xl max-w-lg mx-auto border border-slate-200 shadow-sm space-y-5 text-slate-800">
+      <h3 className="text-sm font-serif font-bold text-slate-800 border-b border-slate-200 pb-3">Provision Institutional Staff</h3>
 
-      {message && <div className="p-3 bg-[#111c38]/50 border border-slate-800 text-xs text-amber-500 rounded-xl font-semibold">{message}</div>}
+      {message && <div className="p-3 bg-amber-50 border border-amber-200 text-xs text-amber-800 rounded-xl font-semibold">{message}</div>}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-400">Name</label>
+          <label className="text-xs font-semibold text-slate-600">Name</label>
           <input
             type="text"
             value={newUser.name}
             onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
             required
             placeholder="Dr. Rajesh Kumar"
-            className="w-full px-4 py-2.5 bg-[#111c38] border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500"
+            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-400">Email</label>
+          <label className="text-xs font-semibold text-slate-600">Email</label>
           <input
             type="email"
             value={newUser.email}
             onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
             required
             placeholder="rajesh.faculty@institution.edu"
-            className="w-full px-4 py-2.5 bg-[#111c38] border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500"
+            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-400">Role</label>
+          <label className="text-xs font-semibold text-slate-600">Role</label>
           <select
             value={newUser.role}
             onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
-            className="w-full px-4 py-2.5 bg-[#111c38] border border-slate-800 rounded-xl text-xs text-slate-100 cursor-pointer focus:outline-none focus:border-amber-500"
+            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 cursor-pointer focus:outline-none focus:border-amber-500"
           >
-            <option value="FACULTY" className="bg-[#0b1120]">Faculty</option>
-            <option value="HOD" className="bg-[#0b1120]">HOD</option>
-            <option value="PLACEMENT_OFFICER" className="bg-[#0b1120]">Placement Officer</option>
-            <option value="ADMIN" className="bg-[#0b1120]">Admin</option>
+            <option value="FACULTY" className="bg-white">Faculty</option>
+            <option value="HOD" className="bg-white">HOD</option>
+            <option value="PLACEMENT_OFFICER" className="bg-white">Placement Officer</option>
+            <option value="ADMIN" className="bg-white">Admin</option>
           </select>
         </div>
         <span className="text-[10px] text-slate-500 block italic">Temporary password will default to: password123</span>
@@ -1058,12 +1058,12 @@ export const InstitutionDashboard: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 bg-[#081026] text-slate-100 -m-6 md:-m-8 p-6 md:p-8 min-h-screen font-sans">
+    <div className="space-y-6 bg-slate-50 text-slate-800 -m-6 md:-m-8 p-6 md:p-8 min-h-screen font-sans">
       {/* Header Banner */}
-      <div className="bg-[#0c1838] border border-blue-900/40 text-white p-4 rounded-xl flex items-center justify-between shadow-md">
+      <div className="bg-white border border-slate-200 text-slate-900 p-4 rounded-xl flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-3">
           <GraduationCap className="h-7 w-7 text-amber-500" />
-          <h1 className="text-base md:text-lg font-serif font-bold uppercase tracking-wider text-white">Executive Institution Analytics</h1>
+          <h1 className="text-base md:text-lg font-serif font-bold uppercase tracking-wider text-slate-900">Executive Institution Analytics</h1>
         </div>
         <button
           onClick={() => setShowCreateUser(!showCreateUser)}
@@ -1074,34 +1074,34 @@ export const InstitutionDashboard: React.FC = () => {
       </div>
 
       {/* Global Filter Bar */}
-      <div className="bg-[#0c1838] p-4 rounded-xl border border-blue-900/40 shadow-sm grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm grid grid-cols-2 md:grid-cols-4 gap-4">
         {/* Academic Year Filter */}
         <div className="space-y-1">
-          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Academic Year</label>
+          <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Academic Year</label>
           <select
             value={filterYear}
             onChange={(e) => setFilterYear(e.target.value)}
-            className="w-full px-3 py-2 bg-[#12224d] border border-blue-900/50 rounded-lg text-xs font-semibold text-slate-100 cursor-pointer focus:outline-none focus:border-amber-500 transition-all"
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 cursor-pointer focus:outline-none focus:border-amber-500 transition-all"
           >
-            <option value="" className="bg-[#0c1838]">All Years</option>
-            <option value="1" className="bg-[#0c1838]">1st Year</option>
-            <option value="2" className="bg-[#0c1838]">2nd Year</option>
-            <option value="3" className="bg-[#0c1838]">3rd Year</option>
-            <option value="4" className="bg-[#0c1838]">4th Year</option>
+            <option value="" className="bg-white">All Years</option>
+            <option value="1" className="bg-white">1st Year</option>
+            <option value="2" className="bg-white">2nd Year</option>
+            <option value="3" className="bg-white">3rd Year</option>
+            <option value="4" className="bg-white">4th Year</option>
           </select>
         </div>
 
         {/* Branch / Department Filter */}
         <div className="space-y-1">
-          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Branch</label>
+          <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Branch</label>
           <select
             value={filterDept}
             onChange={(e) => setFilterDept(e.target.value)}
-            className="w-full px-3 py-2 bg-[#12224d] border border-blue-900/50 rounded-lg text-xs font-semibold text-slate-100 cursor-pointer focus:outline-none focus:border-amber-500 transition-all"
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 cursor-pointer focus:outline-none focus:border-amber-500 transition-all"
           >
-            <option value="" className="bg-[#0c1838]">All Branches</option>
+            <option value="" className="bg-white">All Branches</option>
             {(allBranches.length > 0 ? allBranches : comparison.map((d: any) => d.department)).map((deptName: string) => (
-              <option key={deptName} value={deptName} className="bg-[#0c1838]">
+              <option key={deptName} value={deptName} className="bg-white">
                 {deptName}
               </option>
             ))}
@@ -1122,29 +1122,29 @@ export const InstitutionDashboard: React.FC = () => {
           message={createUserMsg}
         />
       ) : pbMetric ? (
-        <div className="bg-[#0b1120] p-6 rounded-2xl border border-slate-800 shadow-sm space-y-6">
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
           {/* Panel Header with Card Filters */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div className="space-y-1">
-              <h2 className="text-sm font-serif font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <h2 className="text-sm font-serif font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                 <Target className="h-4.5 w-4.5 text-amber-500" />
                 {getMetricLabel(pbMetric)} Drill-Down Analysis
               </h2>
               {/* Breadcrumb Trail */}
-              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400 font-semibold">
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500 font-semibold">
                 <button 
                   onClick={() => handleBreadcrumbClick(-1)} 
-                  className="hover:text-amber-500 transition-colors hover:underline"
+                  className="hover:text-amber-600 transition-colors hover:underline"
                 >
                   Institution
                 </button>
                 {pbPath.map((segment, idx) => (
                   <React.Fragment key={idx}>
-                    <span className="text-slate-500">/</span>
+                    <span className="text-slate-400">/</span>
                     <button
                       disabled={idx === pbPath.length - 1}
                       onClick={() => handleBreadcrumbClick(idx)}
-                      className={`transition-colors ${idx === pbPath.length - 1 ? 'text-slate-200 font-bold' : 'hover:text-amber-500 text-slate-400 hover:underline'}`}
+                      className={`transition-colors ${idx === pbPath.length - 1 ? 'text-slate-800 font-bold' : 'hover:text-amber-600 text-slate-500 hover:underline'}`}
                     >
                       {segment}
                     </button>
@@ -1155,33 +1155,33 @@ export const InstitutionDashboard: React.FC = () => {
 
             {/* Quick Card Filters for Year & Branch */}
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1.5 bg-[#111c38]/50 border border-slate-800 px-3 py-1.5 rounded-xl shadow-2xs">
-                <Filter className="h-3.5 w-3.5 text-slate-400" />
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Year:</span>
+              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs">
+                <Filter className="h-3.5 w-3.5 text-slate-500" />
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Year:</span>
                 <select
                   value={filterYear}
                   onChange={(e) => setFilterYear(e.target.value)}
-                  className="bg-transparent text-xs font-bold text-slate-100 focus:outline-none cursor-pointer"
+                  className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
                 >
-                  <option value="" className="bg-[#0b1120]">All Years</option>
-                  <option value="1" className="bg-[#0b1120]">1st Year</option>
-                  <option value="2" className="bg-[#0b1120]">2nd Year</option>
-                  <option value="3" className="bg-[#0b1120]">3rd Year</option>
-                  <option value="4" className="bg-[#0b1120]">4th Year</option>
+                  <option value="" className="bg-white">All Years</option>
+                  <option value="1" className="bg-white">1st Year</option>
+                  <option value="2" className="bg-white">2nd Year</option>
+                  <option value="3" className="bg-white">3rd Year</option>
+                  <option value="4" className="bg-white">4th Year</option>
                 </select>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-[#111c38]/50 border border-slate-800 px-3 py-1.5 rounded-xl shadow-2xs">
-                <Building2 className="h-3.5 w-3.5 text-slate-400" />
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Branch:</span>
+              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs">
+                <Building2 className="h-3.5 w-3.5 text-slate-500" />
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Branch:</span>
                 <select
                   value={filterDept}
                   onChange={(e) => setFilterDept(e.target.value)}
-                  className="bg-transparent text-xs font-bold text-slate-100 focus:outline-none cursor-pointer max-w-[140px] truncate"
+                  className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer max-w-[140px] truncate"
                 >
-                  <option value="" className="bg-[#0b1120]">All Branches</option>
+                  <option value="" className="bg-white">All Branches</option>
                   {(allBranches.length > 0 ? allBranches : comparison.map((d: any) => d.department)).map((deptName: string) => (
-                    <option key={deptName} value={deptName} className="bg-[#0b1120]">
+                    <option key={deptName} value={deptName} className="bg-white">
                       {deptName}
                     </option>
                   ))}
@@ -1190,7 +1190,7 @@ export const InstitutionDashboard: React.FC = () => {
 
               <button
                 onClick={handleExitDrilldown}
-                className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl transition-all shadow-2xs"
+                className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all shadow-2xs cursor-pointer border border-slate-200"
               >
                 Exit Drill-Down
               </button>
@@ -1206,15 +1206,15 @@ export const InstitutionDashboard: React.FC = () => {
             <div className="space-y-4">
               {/* Distribution Graphs for Attendance Drill-Down */}
               {pbMetric === 'attendance' && pbData.length > 0 && (
-                <div className="bg-[#111c38]/40 p-4 border border-slate-800 rounded-2xl space-y-3">
-                  <div className="text-xs font-black uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                <div className="bg-slate-50 p-4 border border-slate-200 rounded-2xl space-y-3">
+                  <div className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-2">
                     <TrendingUp className="h-4 w-4 text-amber-500" />
                     Current Semester Attendance Overview Graphs
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Doughnut Chart */}
-                    <div className="bg-[#0b1120] p-3 rounded-xl border border-slate-800 h-56 flex flex-col justify-between">
-                      <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">
+                    <div className="bg-white p-3 rounded-xl border border-slate-200 h-56 flex flex-col justify-between shadow-sm">
+                      <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">
                         Doughnut Share
                       </h4>
                       <div className="h-44 w-full relative flex items-center justify-center">
@@ -1234,12 +1234,12 @@ export const InstitutionDashboard: React.FC = () => {
                                 return <Cell key={`cell-${index}`} fill={hexColors[index % hexColors.length]} />;
                               })}
                             </Pie>
-                            <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', color: '#f8fafc', borderRadius: '8px', fontSize: '10px' }} />
+                            <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '10px' }} />
                           </PieChart>
                         </ResponsiveContainer>
                         <div className="absolute text-center flex flex-col items-center justify-center">
                           <span className="text-[8px] font-bold text-slate-500 uppercase tracking-widest">Total</span>
-                          <span className="text-lg font-serif font-black text-white leading-none">
+                          <span className="text-lg font-serif font-black text-slate-900 leading-none">
                             {pbData.reduce((acc, curr) => acc + curr.count, 0)}
                           </span>
                         </div>
@@ -1247,17 +1247,17 @@ export const InstitutionDashboard: React.FC = () => {
                     </div>
 
                     {/* Bar Chart */}
-                    <div className="bg-[#0b1120] p-3 rounded-xl border border-slate-800 h-56 flex flex-col justify-between">
-                      <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">
+                    <div className="bg-white p-3 rounded-xl border border-slate-200 h-56 flex flex-col justify-between shadow-sm">
+                      <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">
                         Bar Distribution
                       </h4>
                       <div className="h-44 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={pbData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                            <XAxis dataKey="name" stroke="#94a3b8" fontSize={9} />
-                            <YAxis stroke="#94a3b8" fontSize={9} />
-                            <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', color: '#f8fafc', borderRadius: '8px', fontSize: '10px' }} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                            <XAxis dataKey="name" stroke="#64748b" fontSize={9} />
+                            <YAxis stroke="#64748b" fontSize={9} />
+                            <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '10px' }} />
                             <Bar dataKey="count" radius={[4, 4, 0, 0]}>
                               {pbData.map((_, index) => {
                                 const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
@@ -1274,13 +1274,13 @@ export const InstitutionDashboard: React.FC = () => {
 
               {/* Dynamic Attendance Preset & Below Threshold Filter Bar */}
               {pbMetric === 'attendance' && (
-                <div className="bg-[#111c38]/30 border border-slate-800 rounded-xl p-4 space-y-3">
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <span className="text-xs font-black uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
+                    <span className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
                       <Target className="h-4 w-4 text-amber-500" />
                       Dynamic Attendance Range & Threshold Filter
                     </span>
-                    <span className="text-[10px] text-slate-400 font-bold">
+                    <span className="text-[10px] text-slate-500 font-bold">
                       Select preset range or type any custom threshold (e.g. Below 65%)
                     </span>
                   </div>
@@ -1300,10 +1300,10 @@ export const InstitutionDashboard: React.FC = () => {
                       <button
                         key={pill.label}
                         onClick={() => setSearchText(pill.val)}
-                        className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all ${
+                        className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
                           searchText === pill.val
                             ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
-                            : 'bg-slate-800 text-slate-200 border-slate-800 hover:bg-slate-700'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                         }`}
                       >
                         {pill.label}
@@ -1313,18 +1313,18 @@ export const InstitutionDashboard: React.FC = () => {
 
                   {/* Custom Threshold Input */}
                   <div className="flex flex-col sm:flex-row items-center gap-2 pt-1">
-                    <label className="text-[11px] font-bold text-slate-350 whitespace-nowrap">Custom Threshold / Range:</label>
+                    <label className="text-[11px] font-bold text-slate-600 whitespace-nowrap">Custom Threshold / Range:</label>
                     <input
                       type="text"
                       value={searchText}
                       onChange={(e) => setSearchText(e.target.value)}
                       placeholder="Type e.g. Below 60%, <65, 80-90% or Roll No..."
-                      className="w-full sm:w-80 px-3 py-1.5 bg-[#0f172a] border border-slate-800 rounded-lg text-xs font-semibold text-slate-105 placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                      className="w-full sm:w-80 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
                     />
                     {searchText && (
                       <button
                         onClick={() => setSearchText('')}
-                        className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold transition-all"
+                        className="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
                       >
                         Reset Filter
                       </button>
@@ -1334,7 +1334,7 @@ export const InstitutionDashboard: React.FC = () => {
               )}
 
               {/* Search & Export Controls Bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#111c38]/40 p-4 rounded-2xl border border-slate-800 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
                 <div className="relative flex-1 max-w-md">
                   <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
                   <input
@@ -1342,7 +1342,7 @@ export const InstitutionDashboard: React.FC = () => {
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
                     placeholder="Search by Roll Number, Name or Email..."
-                    className="w-full pl-9 pr-4 py-2 bg-[#0f172a] border border-slate-800 rounded-xl text-xs font-semibold text-slate-101 placeholder:text-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
+                    className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
                   />
                 </div>
                 <div className="flex items-center gap-2.5">
@@ -1369,33 +1369,33 @@ export const InstitutionDashboard: React.FC = () => {
                 <span className="px-2 py-0.5 bg-amber-500/10 text-amber-500 font-black text-xs rounded-full">{sortedStudents.length} Students</span>
               </div>
               {/* Student registry drill-down table */}
-              <div className="overflow-x-auto border border-slate-800 rounded-xl bg-[#0b1120] shadow-sm">
+              <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-sm">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#111c38]/40 border-b border-slate-800 text-slate-400 font-bold text-[11px] uppercase tracking-wider">
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold text-[11px] uppercase tracking-wider">
                       <th className="py-3.5 px-4 whitespace-nowrap min-w-[120px]">{renderSortHeader('rollNumber', 'Roll Number')}</th>
                       <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px]">{renderSortHeader('name', 'Student Name')}</th>
-                      <th className="py-3.5 px-4 whitespace-nowrap min-w-[90px] font-bold text-slate-400">Dept</th>
-                      <th className="py-3.5 px-4 whitespace-nowrap min-w-[80px] font-bold text-slate-400">Year</th>
-                      <th className="py-3.5 px-4 whitespace-nowrap min-w-[80px] font-bold text-slate-400">Section</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap min-w-[90px] font-bold text-slate-500">Dept</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap min-w-[80px] font-bold text-slate-500">Year</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap min-w-[80px] font-bold text-slate-500">Section</th>
                       {isEventOrCertMetric(pbMetric) ? (
                         <>
-                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px] font-bold text-teal-400">Uploaded Submissions</th>
-                          <th className="py-3.5 px-4 min-w-[260px] max-w-[320px] font-bold text-slate-400">Certificate / Event Titles</th>
-                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[240px] text-right font-bold text-slate-400">Action / Certificate Preview</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px] font-bold text-teal-600">Uploaded Submissions</th>
+                          <th className="py-3.5 px-4 min-w-[260px] max-w-[320px] font-bold text-slate-500">Certificate / Event Titles</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[240px] text-right font-bold text-slate-500">Action / Certificate Preview</th>
                         </>
                       ) : (
                         <>
                           {pbMetric !== 'attendance' && <th className="py-3.5 px-4 whitespace-nowrap min-w-[90px]">{renderSortHeader('cgpa', 'CGPA')}</th>}
                           {pbMetric !== 'cgpa' && <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px]">{renderSortHeader('attendancePct', 'Current Sem Attendance')}</th>}
                           <th className="py-3.5 px-4 whitespace-nowrap min-w-[120px]">{renderSortHeader('overallScore', 'Profile Score')}</th>
-                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[150px] font-bold text-slate-400">Status / Backlogs</th>
-                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[100px] text-right font-bold text-slate-400">Action</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[150px] font-bold text-slate-500">Status / Backlogs</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[100px] text-right font-bold text-slate-500">Action</th>
                         </>
                       )}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60 text-slate-350 font-semibold">
+                  <tbody className="divide-y divide-slate-100 text-slate-700 font-semibold">
                     {paginatedStudents.length === 0 ? (
                       <tr>
                         <td colSpan={10} className="py-12 text-center text-slate-500 italic font-medium">No students match the current filters or search term.</td>
@@ -1409,18 +1409,18 @@ export const InstitutionDashboard: React.FC = () => {
                         const fileUrl = getFileUrl(activeSub);
 
                         return (
-                          <tr key={stud._id} className="hover:bg-[#111c38]/40 border-b border-slate-800/60 transition-colors">
-                            <td className="py-3 px-4 whitespace-nowrap font-bold text-slate-300">{stud.rollNumber}</td>
-                            <td className="py-3 px-4 whitespace-nowrap font-extrabold text-white">{stud.name}</td>
-                            <td className="py-3 px-4 whitespace-nowrap text-slate-400 font-bold">{stud.department || '—'}</td>
-                            <td className="py-3 px-4 whitespace-nowrap text-slate-400 font-bold">{stud.year ? `Year ${stud.year}` : '—'}</td>
-                            <td className="py-3 px-4 whitespace-nowrap"><span className="px-2 py-0.5 bg-[#111c38]/80 rounded text-slate-300 border border-slate-800 font-bold">{stud.section || '—'}</span></td>
+                          <tr key={stud._id} className="hover:bg-slate-50 border-b border-slate-100 transition-colors">
+                            <td className="py-3 px-4 whitespace-nowrap font-bold text-slate-800">{stud.rollNumber}</td>
+                            <td className="py-3 px-4 whitespace-nowrap font-extrabold text-slate-900">{stud.name}</td>
+                            <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-bold">{stud.department || '—'}</td>
+                            <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-bold">{stud.year ? `Year ${stud.year}` : '—'}</td>
+                            <td className="py-3 px-4 whitespace-nowrap"><span className="px-2 py-0.5 bg-slate-100 rounded text-slate-700 border border-slate-200 font-bold">{stud.section || '—'}</span></td>
                             
                             {isCertMetric ? (
                               <>
                                 <td className="py-3 px-4 whitespace-nowrap">
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black rounded-lg border border-[#0d9488]/30 bg-teal-500/10 text-teal-300 shadow-2xs">
-                                    <Award className="h-3.5 w-3.5 text-[#0d9488]" />
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black rounded-lg border border-teal-200 bg-teal-50 text-teal-700 shadow-2xs">
+                                    <Award className="h-3.5 w-3.5 text-teal-600" />
                                     {submissions.length} {submissions.length === 1 ? 'Submission' : 'Submissions'}
                                   </span>
                                 </td>
@@ -1433,12 +1433,12 @@ export const InstitutionDashboard: React.FC = () => {
                                       <select
                                         value={selectedIdx}
                                         onChange={(e) => setSelectedCertMap(prev => ({ ...prev, [stud._id]: Number(e.target.value) }))}
-                                        className="w-full px-2.5 py-1.5 bg-[#0f172a] border border-slate-800 rounded-lg text-xs font-bold text-slate-200 focus:outline-none focus:border-amber-500 shadow-xs truncate cursor-pointer"
+                                        className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500 shadow-xs truncate cursor-pointer"
                                       >
                                         {submissions.map((sub: any, idx: number) => {
                                           const title = sub.title || sub.certificateName || sub.activityName || sub.name || `Certificate ${idx + 1}`;
                                           return (
-                                            <option key={sub._id || idx} value={idx} className="bg-[#0b1120] text-slate-200">
+                                            <option key={sub._id || idx} value={idx} className="bg-white text-slate-800">
                                               {idx + 1}. {title}
                                             </option>
                                           );
@@ -1447,11 +1447,11 @@ export const InstitutionDashboard: React.FC = () => {
                                     </div>
                                   ) : submissions.length === 1 ? (
                                     <div className="min-w-0 max-w-[300px]">
-                                      <span className="text-xs font-bold text-slate-100 truncate block" title={activeSub?.title || activeSub?.certificateName || activeSub?.activityName}>
+                                      <span className="text-xs font-bold text-slate-800 truncate block" title={activeSub?.title || activeSub?.certificateName || activeSub?.activityName}>
                                         {activeSub?.title || activeSub?.certificateName || activeSub?.activityName || '1 Certificate'}
                                       </span>
                                       {activeSub?.level || activeSub?.category ? (
-                                        <span className="text-[10px] text-slate-400 font-semibold block truncate">{activeSub.level || activeSub.category}</span>
+                                        <span className="text-[10px] text-slate-500 font-semibold block truncate">{activeSub.level || activeSub.category}</span>
                                       ) : null}
                                     </div>
                                   ) : (
@@ -1548,25 +1548,25 @@ export const InstitutionDashboard: React.FC = () => {
 
               {/* Table Pagination Bar */}
               {sortedStudents.length > 0 && (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#111c38]/40 px-4 py-3 border border-slate-800 rounded-xl shadow-xs">
-                  <div className="text-xs text-slate-400 font-semibold">
-                    Showing <span className="font-extrabold text-slate-200">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-extrabold text-slate-200">{Math.min(currentPage * pageSize, sortedStudents.length)}</span> of <span className="font-extrabold text-slate-200">{sortedStudents.length}</span> Students
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 px-4 py-3 border border-slate-200 rounded-xl shadow-xs">
+                  <div className="text-xs text-slate-500 font-semibold">
+                    Showing <span className="font-extrabold text-slate-800">{(currentPage - 1) * pageSize + 1}</span> to <span className="font-extrabold text-slate-800">{Math.min(currentPage * pageSize, sortedStudents.length)}</span> of <span className="font-extrabold text-slate-800">{sortedStudents.length}</span> Students
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                       disabled={currentPage === 1}
-                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-xs rounded-lg transition-all"
+                      className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-xs rounded-lg transition-all shadow-2xs cursor-pointer"
                     >
                       ← Previous
                     </button>
-                    <span className="text-xs font-bold text-slate-350 px-2">
-                      Page <span className="text-amber-500 font-black">{currentPage}</span> of {totalPages}
+                    <span className="text-xs font-bold text-slate-600 px-2">
+                      Page <span className="text-amber-600 font-black">{currentPage}</span> of {totalPages}
                     </span>
                     <button
                       onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                       disabled={currentPage === totalPages}
-                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-xs rounded-lg transition-all"
+                      className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed font-bold text-xs rounded-lg transition-all shadow-2xs cursor-pointer"
                     >
                       Next →
                     </button>
@@ -1622,11 +1622,11 @@ export const InstitutionDashboard: React.FC = () => {
               </div>
 
               {/* Graphic distributions on the right */}
-              <div className="lg:col-span-2 space-y-4 bg-[#0b1120] p-5 border border-slate-850 rounded-2xl">
+              <div className="lg:col-span-2 space-y-4 bg-white p-5 border border-slate-200 rounded-2xl shadow-sm">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Doughnut Chart */}
                   <div className="h-64 flex flex-col justify-between">
-                    <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">
+                    <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">
                       Doughnut Share
                     </h3>
                     <div className="h-52 w-full mt-2 relative flex items-center justify-center">
@@ -1646,12 +1646,12 @@ export const InstitutionDashboard: React.FC = () => {
                               return <Cell key={`cell-${index}`} fill={hexColors[index % hexColors.length]} />;
                             })}
                           </Pie>
-                          <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', color: '#f8fafc', borderRadius: '8px', fontSize: '10px' }} />
+                          <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '10px' }} />
                         </PieChart>
                       </ResponsiveContainer>
                       <div className="absolute text-center flex flex-col items-center justify-center">
                         <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Total</span>
-                        <span className="text-xl font-serif font-black text-white leading-none mt-0.5">
+                        <span className="text-xl font-serif font-black text-slate-900 leading-none mt-0.5">
                           {pbData.reduce((acc, curr) => acc + curr.count, 0)}
                         </span>
                       </div>
@@ -1660,16 +1660,16 @@ export const InstitutionDashboard: React.FC = () => {
 
                   {/* Bar Chart */}
                   <div className="h-64 flex flex-col justify-between">
-                    <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center">
+                    <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center">
                       Bar Distribution
                     </h3>
                     <div className="h-52 w-full mt-2">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={pbData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                          <XAxis dataKey="name" stroke="#94a3b8" fontSize={9} />
-                          <YAxis stroke="#94a3b8" fontSize={9} />
-                          <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', color: '#f8fafc', borderRadius: '8px', fontSize: '10px' }} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                          <XAxis dataKey="name" stroke="#64748b" fontSize={9} />
+                          <YAxis stroke="#64748b" fontSize={9} />
+                          <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '10px' }} />
                           <Bar dataKey="count" radius={[4, 4, 0, 0]}>
                             {pbData.map((_, index) => {
                               const hexColors = ['#10b981', '#0d9488', '#3b82f6', '#f59e0b', '#ef4444'];
@@ -1688,9 +1688,9 @@ export const InstitutionDashboard: React.FC = () => {
       ) : (
         <>
           {/* Interactive Department comparison matrix tool */}
-          <div className="bg-[#0b1120] p-5 rounded-xl border border-slate-800 shadow-sm hover:shadow-md transition-shadow mt-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-3 mb-6">
-                <h3 className="text-xs font-serif font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow mt-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-3 mb-6">
+                <h3 className="text-xs font-serif font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                   <Building2 className="h-4.5 w-4.5 text-amber-500" /> Department Comparison Matrix
                 </h3>
                 {/* Metric Selector Tabs */}
@@ -1699,10 +1699,10 @@ export const InstitutionDashboard: React.FC = () => {
                     <button
                       key={m}
                       onClick={() => setCompareMetric(m)}
-                      className={`px-2.5 py-1 text-[10px] font-bold rounded-lg border transition-all ${
+                      className={`px-2.5 py-1 text-[10px] font-bold rounded-lg border transition-all cursor-pointer ${
                         compareMetric === m
                           ? 'bg-amber-600 border-amber-600 text-white shadow-sm shadow-[0_0_10px_rgba(245,158,11,0.25)]'
-                          : 'bg-slate-800 border-slate-800 text-slate-300 hover:bg-slate-700'
+                          : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
                       {m}
@@ -1714,10 +1714,10 @@ export const InstitutionDashboard: React.FC = () => {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={comparison} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                    <XAxis dataKey="department" stroke="#94a3b8" fontSize={9} tickFormatter={(d) => d.length > 20 ? d.split(' ').map((w: string) => w[0]).join('') : d} />
-                    <YAxis stroke="#94a3b8" fontSize={10} domain={compareMetric === 'CGPA' ? [0, 10] : compareMetric === 'Attendance' ? [0, 100] : [0, 'auto']} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', color: '#f8fafc', borderRadius: '8px', fontSize: '10px' }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="department" stroke="#64748b" fontSize={9} tickFormatter={(d) => d.length > 20 ? d.split(' ').map((w: string) => w[0]).join('') : d} />
+                    <YAxis stroke="#64748b" fontSize={10} domain={compareMetric === 'CGPA' ? [0, 10] : compareMetric === 'Attendance' ? [0, 100] : [0, 'auto']} />
+                    <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '10px' }} />
                     <Bar
                       dataKey={
                         compareMetric === 'CGPA' ? 'avgCGPA' :
@@ -1741,10 +1741,10 @@ export const InstitutionDashboard: React.FC = () => {
               </div>
           </div>
 
-          <div className="flex items-center justify-between pt-6 border-t border-slate-850">
+          <div className="flex items-center justify-between pt-6 border-t border-slate-200">
             <div className="flex items-center gap-2">
               <span className="text-amber-500 font-serif text-sm font-bold tracking-wider">04</span>
-              <h2 className="text-sm font-serif font-bold text-white uppercase tracking-wider">Institution-Wide Analytics & Benchmarks</h2>
+              <h2 className="text-sm font-serif font-bold text-slate-800 uppercase tracking-wider">Institution-Wide Analytics & Benchmarks</h2>
             </div>
             {/* Chart Tab Switcher */}
             <div className="flex gap-2 flex-wrap">
@@ -1761,7 +1761,7 @@ export const InstitutionDashboard: React.FC = () => {
                   className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-all border cursor-pointer ${
                     activeChart === tab.key
                       ? 'bg-amber-600 text-white border-amber-600 shadow-md shadow-amber-900/30'
-                      : 'bg-[#111c38] text-slate-300 border-slate-800 hover:border-amber-500/50 hover:text-amber-400'
+                      : 'bg-slate-100 text-slate-700 border-slate-200 hover:border-amber-500/50 hover:text-amber-600'
                   }`}
                 >
                   {tab.label}
@@ -1769,33 +1769,33 @@ export const InstitutionDashboard: React.FC = () => {
               ))}
             </div>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1 mb-4">
+          <p className="text-[11px] text-slate-500 mt-1 mb-4">
             Compare metrics against the institution-wide distributions, activities, and risk parameters.
           </p>
 
           {/* ── Main Trading Chart Panel ── */}
-          <div className="bg-[#0b1120] rounded-xl border border-slate-800 shadow-sm p-5 my-4">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 my-4 text-slate-800">
             {activeChart === 'master' && (
               <>
-                <div className="flex items-center justify-between mb-3 pb-3 border-b border-slate-800 flex-wrap gap-2">
+                <div className="flex items-center justify-between mb-3 pb-3 border-b border-slate-200 flex-wrap gap-2">
                   <div>
-                    <h3 className="text-xs font-serif font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-amber-400" /> All-in-One Student Performance Trend Hub
+                    <h3 className="text-xs font-serif font-bold text-amber-600 uppercase tracking-wider flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-amber-500" /> All-in-One Student Performance Trend Hub
                     </h3>
-                    <p className="text-[10px] text-slate-400 mt-0.5">
+                    <p className="text-[10px] text-slate-500 mt-0.5">
                       Comprehensive multi-metric trajectory tracking CGPA, Attendance, Profile Score, Backlogs, and 100% Performance Tier Distributions.
                     </p>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <div className="px-2.5 py-1 bg-indigo-950/80 border border-indigo-700/50 rounded-lg text-[10px] font-bold text-indigo-300 flex items-center gap-1">
+                    <div className="px-2.5 py-1 bg-indigo-50 border border-indigo-200 rounded-lg text-[10px] font-bold text-indigo-700 flex items-center gap-1">
                       <span>CGPA:</span>
                       <TrendBadge value={cgpaDelta} />
                     </div>
-                    <div className="px-2.5 py-1 bg-cyan-950/80 border border-cyan-700/50 rounded-lg text-[10px] font-bold text-cyan-300 flex items-center gap-1">
+                    <div className="px-2.5 py-1 bg-cyan-50 border border-cyan-200 rounded-lg text-[10px] font-bold text-cyan-700 flex items-center gap-1">
                       <span>Attendance:</span>
                       <TrendBadge value={attDelta} unit="%" />
                     </div>
-                    <div className="px-2.5 py-1 bg-purple-950/80 border border-purple-700/50 rounded-lg text-[10px] font-bold text-purple-300 flex items-center gap-1">
+                    <div className="px-2.5 py-1 bg-purple-50 border border-purple-200 rounded-lg text-[10px] font-bold text-purple-700 flex items-center gap-1">
                       <span>Profile Score:</span>
                       <TrendBadge value={profileDelta} unit=" pts" />
                     </div>
@@ -1918,23 +1918,24 @@ export const InstitutionDashboard: React.FC = () => {
           </div>
 
           {/* Row 1: Compact KPI Blocks with dynamic sparklines */}
+          {/* Row 1: Compact KPI Blocks with dynamic sparklines */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {/* 1. Consolidated Backlogs Box */}
             <div 
               onClick={() => { setPbMetric('backlogs'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'backlogs' ? 'border-amber-500 bg-[#111c38]/40 shadow-md' : 'border-slate-800'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'backlogs' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-rose-400 uppercase tracking-wider block">BACKLOGS</span>
-                  <p className="text-xl font-serif font-extrabold text-white">{summary.studentsWithBacklogs !== undefined ? summary.studentsWithBacklogs : (summary.totalBacklogs ?? ((summary.totalIGrades || 0) + (summary.totalRGrades || 0)))}</p>
+                  <span className="text-[9px] font-bold text-rose-600 uppercase tracking-wider block">BACKLOGS</span>
+                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.studentsWithBacklogs !== undefined ? summary.studentsWithBacklogs : (summary.totalBacklogs ?? ((summary.totalIGrades || 0) + (summary.totalRGrades || 0)))}</p>
                 </div>
-                <div className="bg-rose-500/10 text-rose-400 border border-rose-500/20 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                <div className="bg-rose-50 text-rose-600 border border-rose-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <AlertTriangle className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9.5px] text-slate-400 font-bold block">I Grade: {summary.totalIGrades || 0} | R Grade: {summary.totalRGrades || 0}</span>
+                <span className="text-[9.5px] text-slate-500 font-bold block">I Grade: {summary.totalIGrades || 0} | R Grade: {summary.totalRGrades || 0}</span>
                 <TradingSparkline points={backlogPoints} color="#ef4444" id="backlogs" />
               </div>
             </div>
@@ -1942,19 +1943,19 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 2. Extra-Curricular */}
             <div 
               onClick={() => { setPbMetric('extracurricular'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'extracurricular' ? 'border-amber-500 bg-[#111c38]/40 shadow-md' : 'border-slate-800'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'extracurricular' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-pink-400 uppercase tracking-wider block">EXTRA-CURRICULAR</span>
-                  <p className="text-xl font-serif font-extrabold text-white">{summary.totalExtraCurricular || 0}</p>
+                  <span className="text-[9px] font-bold text-pink-600 uppercase tracking-wider block">EXTRA-CURRICULAR</span>
+                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.totalExtraCurricular || 0}</p>
                 </div>
-                <div className="bg-pink-500/10 text-pink-400 border border-pink-500/20 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                <div className="bg-pink-50 text-pink-600 border border-pink-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Star className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Participants</span>
+                <span className="text-[9px] text-slate-500 block">Participants</span>
                 <TradingSparkline points={[40, 55, 65, 80, 75, 90]} color="#ec4899" id="extra" />
               </div>
             </div>
@@ -1962,19 +1963,19 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 3. Co-Curricular */}
             <div 
               onClick={() => { setPbMetric('cocurricular'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'cocurricular' ? 'border-amber-500 bg-[#111c38]/40 shadow-md' : 'border-slate-800'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'cocurricular' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-teal-400 uppercase tracking-wider block">CO-CURRICULAR</span>
-                  <p className="text-xl font-serif font-extrabold text-white">{summary.totalCoCurricular || 0}</p>
+                  <span className="text-[9px] font-bold text-teal-600 uppercase tracking-wider block">CO-CURRICULAR</span>
+                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.totalCoCurricular || 0}</p>
                 </div>
-                <div className="bg-teal-500/10 text-teal-400 border border-teal-500/20 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                <div className="bg-teal-50 text-teal-600 border border-teal-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Activity className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Participants</span>
+                <span className="text-[9px] text-slate-500 block">Participants</span>
                 <TradingSparkline points={[30, 45, 55, 60, 70, 80]} color="#0d9488" id="co" />
               </div>
             </div>
@@ -1986,19 +1987,19 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 7. Sports Participants */}
             <div 
               onClick={() => { setPbMetric('sports'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'sports' ? 'border-amber-500 bg-[#111c38]/40 shadow-md' : 'border-slate-800'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'sports' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-purple-400 uppercase tracking-wider block">SPORTS PARTICIPANTS</span>
-                  <p className="text-xl font-serif font-extrabold text-white">{summary.totalSports || 0}</p>
+                  <span className="text-[9px] font-bold text-purple-600 uppercase tracking-wider block">SPORTS PARTICIPANTS</span>
+                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.totalSports || 0}</p>
                 </div>
-                <div className="bg-purple-500/10 text-purple-400 border border-purple-500/20 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                <div className="bg-purple-50 text-purple-600 border border-purple-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Star className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Participants</span>
+                <span className="text-[9px] text-slate-500 block">Participants</span>
                 <TradingSparkline points={[20, 30, 35, 45, 50, 60]} color="#8b5cf6" id="sports" />
               </div>
             </div>
@@ -2006,19 +2007,19 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 9. Managerial */}
             <div 
               onClick={() => { setPbMetric('managerial'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'managerial' ? 'border-amber-500 bg-[#111c38]/40 shadow-md' : 'border-slate-800'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'managerial' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-blue-400 uppercase tracking-wider block">MANAGERIAL</span>
-                  <p className="text-xl font-serif font-extrabold text-white">{summary.totalManagerial || 0}</p>
+                  <span className="text-[9px] font-bold text-blue-600 uppercase tracking-wider block">MANAGERIAL</span>
+                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.totalManagerial || 0}</p>
                 </div>
-                <div className="bg-blue-500/10 text-blue-400 border border-blue-500/20 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                <div className="bg-blue-50 text-blue-600 border border-blue-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Briefcase className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Participants</span>
+                <span className="text-[9px] text-slate-500 block">Participants</span>
                 <TradingSparkline points={[50, 60, 70, 65, 80, 90]} color="#3b82f6" id="managerial" />
               </div>
             </div>
@@ -2026,19 +2027,19 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 10. NSS / NCC */}
             <div 
               onClick={() => { setPbMetric('nss'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'nss' ? 'border-amber-500 bg-[#111c38]/40 shadow-md' : 'border-slate-800'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'nss' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-emerald-400 uppercase tracking-wider block">NSS / NCC</span>
-                  <p className="text-xl font-serif font-extrabold text-white">{summary.totalNssNcc || 0}</p>
+                  <span className="text-[9px] font-bold text-emerald-600 uppercase tracking-wider block">NSS / NCC</span>
+                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.totalNssNcc || 0}</p>
                 </div>
-                <div className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                <div className="bg-emerald-50 text-emerald-600 border border-emerald-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Shield className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Participants</span>
+                <span className="text-[9px] text-slate-500 block">Participants</span>
                 <TradingSparkline points={[10, 15, 20, 18, 25, 30]} color="#10b981" id="nss" />
               </div>
             </div>
@@ -2049,19 +2050,19 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 11. Star Coder */}
             <div 
               onClick={() => { setPbMetric('coding'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'coding' ? 'border-amber-500 bg-[#111c38]/40' : 'border-slate-800'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'coding' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-rose-400 uppercase tracking-wider block">STAR CODER</span>
-                  <p className="text-xl font-serif font-extrabold text-white">{summary.totalStarCoders || 0}</p>
+                  <span className="text-[9px] font-bold text-rose-600 uppercase tracking-wider block">STAR CODER</span>
+                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.totalStarCoders || 0}</p>
                 </div>
-                <div className="bg-rose-500/10 text-rose-400 border border-rose-500/20 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                <div className="bg-rose-50 text-rose-600 border border-rose-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Code className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Star Coders</span>
+                <span className="text-[9px] text-slate-500 block">Star Coders</span>
                 <TradingSparkline points={[5, 8, 12, 15, 18, 20]} color="#f43f5e" id="starcoder" />
               </div>
             </div>
@@ -2069,19 +2070,19 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 12. GRE / IELTS */}
             <div 
               onClick={() => { setPbMetric('higherStudies'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'higherStudies' ? 'border-amber-500 bg-[#111c38]/40' : 'border-slate-800'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'higherStudies' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-purple-400 uppercase tracking-wider block">GRE / IELTS</span>
-                  <p className="text-xl font-serif font-extrabold text-white">{summary.totalGreIelts || 0}</p>
+                  <span className="text-[9px] font-bold text-purple-600 uppercase tracking-wider block">GRE / IELTS</span>
+                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.totalGreIelts || 0}</p>
                 </div>
-                <div className="bg-purple-500/10 text-purple-400 border border-purple-500/20 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                <div className="bg-purple-50 text-purple-600 border border-purple-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <BookOpen className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Qualified Students</span>
+                <span className="text-[9px] text-slate-500 block">Qualified Students</span>
                 <TradingSparkline points={[2, 5, 8, 10, 9, 12]} color="#8b5cf6" id="gre" />
               </div>
             </div>
@@ -2089,19 +2090,19 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 13. Certifications */}
             <div 
               onClick={() => { setPbMetric('certifications'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'certifications' ? 'border-amber-500 bg-[#111c38]/40' : 'border-slate-800'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'certifications' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-orange-400 uppercase tracking-wider block">CERTIFICATIONS</span>
-                  <p className="text-xl font-serif font-extrabold text-white">{summary.totalCertifications || 0}</p>
+                  <span className="text-[9px] font-bold text-orange-600 uppercase tracking-wider block">CERTIFICATIONS</span>
+                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.totalCertifications || 0}</p>
                 </div>
-                <div className="bg-orange-500/10 text-orange-400 border border-orange-500/20 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                <div className="bg-orange-50 text-orange-600 border border-orange-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <Award className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 font-bold block">
+                <span className="text-[9px] text-slate-500 font-bold block">
                   {summary.totalCertificationParticipants !== undefined || summary.totalCertificationsParticipants !== undefined
                     ? `${summary.totalCertificationParticipants ?? summary.totalCertificationsParticipants} Participants`
                     : 'Total Certifications'}
@@ -2113,19 +2114,19 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 14. CRT Performance */}
             <div 
               onClick={() => { setPbMetric('crt'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'crt' ? 'border-amber-500 bg-[#111c38]/40' : 'border-slate-800'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'crt' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-blue-400 uppercase tracking-wider block">CRT PERFORMANCE (Avg)</span>
-                  <p className="text-xl font-serif font-extrabold text-white">{summary.avgCrtPerformance || 0}%</p>
+                  <span className="text-[9px] font-bold text-blue-600 uppercase tracking-wider block">CRT PERFORMANCE (Avg)</span>
+                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.avgCrtPerformance || 0}%</p>
                 </div>
-                <div className="bg-blue-500/10 text-blue-400 border border-blue-500/20 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                <div className="bg-blue-50 text-blue-600 border border-blue-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <TrendingUp className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Average Score</span>
+                <span className="text-[9px] text-slate-500 block">Average Score</span>
                 <TradingSparkline points={crtPoints.length > 1 ? crtPoints : [60, 65, 70, 75, 72, 80]} color="#3b82f6" id="crt" />
               </div>
             </div>
@@ -2133,19 +2134,19 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 15. Projects */}
             <div 
               onClick={() => { setPbMetric('projects'); setPbPath([]); }}
-              className={`bg-[#0b1120] p-4 rounded-xl border-2 flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'projects' ? 'border-amber-500 bg-[#111c38]/40' : 'border-slate-800'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'projects' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-emerald-400 uppercase tracking-wider block">PROJECTS</span>
-                  <p className="text-xl font-serif font-extrabold text-white">{summary.totalProjects || 0}</p>
+                  <span className="text-[9px] font-bold text-emerald-600 uppercase tracking-wider block">PROJECTS</span>
+                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.totalProjects || 0}</p>
                 </div>
-                <div className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                <div className="bg-emerald-50 text-emerald-600 border border-emerald-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
                   <FolderClosed className="h-4.5 w-4.5" />
                 </div>
               </div>
               <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-400 block">Total Projects</span>
+                <span className="text-[9px] text-slate-500 block">Total Projects</span>
                 <TradingSparkline points={[20, 35, 55, 80, 100, 135]} color="#10b981" id="projects" />
               </div>
             </div>
@@ -2155,8 +2156,8 @@ export const InstitutionDashboard: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-6">
 
             {/* Activity Percentage */}
-            <div className="bg-[#0b1120] p-5 rounded-xl border border-slate-800 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between text-white">
-              <h3 className="text-xs font-serif font-bold text-blue-400 uppercase tracking-wider mb-2 text-center">Activity Percentage</h3>
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between text-slate-800">
+              <h3 className="text-xs font-serif font-bold text-blue-600 uppercase tracking-wider mb-2 text-center">Activity Percentage</h3>
               <div className="flex items-center justify-between gap-2 h-40">
                 <div className="w-[50%] h-full">
                   <ResponsiveContainer width="100%" height="100%">
@@ -2180,8 +2181,8 @@ export const InstitutionDashboard: React.FC = () => {
                   {activityPercentage.map((item: any, idx: number) => (
                     <div key={idx} className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
-                      <span className="text-slate-400 truncate font-semibold">{item.name}</span>
-                      <span className="font-extrabold text-white ml-auto">{item.value}%</span>
+                      <span className="text-slate-500 truncate font-semibold">{item.name}</span>
+                      <span className="font-extrabold text-slate-900 ml-auto">{item.value}%</span>
                     </div>
                   ))}
                 </div>
@@ -2189,8 +2190,8 @@ export const InstitutionDashboard: React.FC = () => {
             </div>
 
             {/* Academic Performance Mix */}
-            <div className="bg-[#0b1120] p-5 rounded-xl border border-slate-800 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between text-white">
-              <h3 className="text-xs font-serif font-bold text-[#ec4899] uppercase tracking-wider mb-2 text-center">Academic Performance Mix</h3>
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between text-slate-800">
+              <h3 className="text-xs font-serif font-bold text-pink-600 uppercase tracking-wider mb-2 text-center">Academic Performance Mix</h3>
               <div className="flex items-center justify-between gap-2 h-40">
                 <div className="w-[50%] h-full">
                   <ResponsiveContainer width="100%" height="100%">
@@ -2214,8 +2215,8 @@ export const InstitutionDashboard: React.FC = () => {
                   {academicPerformanceMix.map((item: any, idx: number) => (
                     <div key={idx} className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
-                      <span className="text-slate-400 truncate font-semibold">{item.name}</span>
-                      <span className="font-extrabold text-white ml-auto">{item.value}%</span>
+                      <span className="text-slate-500 truncate font-semibold">{item.name}</span>
+                      <span className="font-extrabold text-slate-900 ml-auto">{item.value}%</span>
                     </div>
                   ))}
                 </div>
@@ -2223,15 +2224,15 @@ export const InstitutionDashboard: React.FC = () => {
             </div>
 
             {/* CRT Performance Distribution */}
-            <div className="bg-[#0b1120] p-5 rounded-xl border border-slate-800 shadow-sm hover:shadow-md transition-shadow">
-              <h3 className="text-xs font-serif font-bold text-orange-500 uppercase tracking-wider mb-4 text-center">CRT Performance Distribution</h3>
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+              <h3 className="text-xs font-serif font-bold text-orange-600 uppercase tracking-wider mb-4 text-center">CRT Performance Distribution</h3>
               <div className="h-48 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={crtPerformanceDistribution} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                    <XAxis dataKey="range" stroke="#94a3b8" fontSize={9} />
-                    <YAxis stroke="#94a3b8" fontSize={9} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', color: '#f8fafc', borderRadius: '8px', fontSize: '10px' }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="range" stroke="#64748b" fontSize={9} />
+                    <YAxis stroke="#64748b" fontSize={9} />
+                    <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '10px' }} />
                     <Bar
                       dataKey="count"
                       fill="#f97316"
@@ -2253,14 +2254,14 @@ export const InstitutionDashboard: React.FC = () => {
           {/* Bottom Section - Risk Analysis Table & Overall Summary */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 my-6">
             {/* Risk Analysis Table */}
-            <div className="lg:col-span-2 bg-[#0b1120] p-5 rounded-xl border border-slate-800 shadow-sm">
+            <div className="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
               <div className="border-l-4 border-l-red-500 pl-3 mb-4">
-                <h3 className="text-xs font-serif font-bold text-red-500 uppercase tracking-wider">Risk Analysis - Students Requiring Attention</h3>
+                <h3 className="text-xs font-serif font-bold text-red-600 uppercase tracking-wider">Risk Analysis - Students Requiring Attention</h3>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-[#111c38]/40 text-slate-400 font-bold border-b border-slate-800">
+                    <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                       <th className="py-2.5 px-3">PARAMETER</th>
                       <th className="py-2.5 px-3">CONDITION</th>
                       <th className="py-2.5 px-3">HIGH RISK (🔴)</th>
@@ -2268,84 +2269,84 @@ export const InstitutionDashboard: React.FC = () => {
                       <th className="py-2.5 px-3">GOOD (🟢)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                  <tbody className="divide-y divide-slate-100 text-slate-700">
                     <tr 
-                      className="hover:bg-[#111c38]/40 cursor-pointer transition-colors" 
+                      className="hover:bg-slate-50 cursor-pointer transition-colors" 
                       onClick={() => { setPbMetric('risk'); setPbPath(['Low Attendance']); }}
                     >
                       <td className="py-2.5 px-3 font-semibold">Attendance</td>
-                      <td className="py-2.5 px-3 font-medium text-slate-400">&lt; 75%</td>
-                      <td className="py-2.5 px-3 text-red-400 font-bold">
+                      <td className="py-2.5 px-3 font-medium text-slate-500">&lt; 75%</td>
+                      <td className="py-2.5 px-3 text-red-600 font-bold">
                         {data?.riskAnalysis?.attendance?.highCount ?? 0} ({data?.riskAnalysis?.attendance?.highPct ?? '0.0'}%)
                       </td>
-                      <td className="py-2.5 px-3 text-yellow-500 font-semibold">
+                      <td className="py-2.5 px-3 text-amber-600 font-semibold">
                         {data?.riskAnalysis?.attendance?.modCount ?? 0} ({data?.riskAnalysis?.attendance?.modPct ?? '0.0'}%)
                       </td>
-                      <td className="py-2.5 px-3 text-green-400 font-semibold">
+                      <td className="py-2.5 px-3 text-emerald-600 font-semibold">
                         {data?.riskAnalysis?.attendance?.goodCount ?? 0} ({data?.riskAnalysis?.attendance?.goodPct ?? '0.0'}%)
                       </td>
                     </tr>
                     <tr 
-                      className="hover:bg-[#111c38]/40 cursor-pointer transition-colors" 
+                      className="hover:bg-slate-50 cursor-pointer transition-colors" 
                       onClick={() => { setPbMetric('risk'); setPbPath(['Low Academic Performance']); }}
                     >
                       <td className="py-2.5 px-3 font-semibold">CGPA</td>
-                      <td className="py-2.5 px-3 font-medium text-slate-400">&lt; 6.5</td>
-                      <td className="py-2.5 px-3 text-red-400 font-bold">
+                      <td className="py-2.5 px-3 font-medium text-slate-500">&lt; 6.5</td>
+                      <td className="py-2.5 px-3 text-red-600 font-bold">
                         {data?.riskAnalysis?.cgpa?.highCount ?? 0} ({data?.riskAnalysis?.cgpa?.highPct ?? '0.0'}%)
                       </td>
-                      <td className="py-2.5 px-3 text-yellow-500 font-semibold">
+                      <td className="py-2.5 px-3 text-amber-600 font-semibold">
                         {data?.riskAnalysis?.cgpa?.modCount ?? 0} ({data?.riskAnalysis?.cgpa?.modPct ?? '0.0'}%)
                       </td>
-                      <td className="py-2.5 px-3 text-green-400 font-semibold">
+                      <td className="py-2.5 px-3 text-emerald-600 font-semibold">
                         {data?.riskAnalysis?.cgpa?.goodCount ?? 0} ({data?.riskAnalysis?.cgpa?.goodPct ?? '0.0'}%)
                       </td>
                     </tr>
                     <tr 
-                      className="hover:bg-[#111c38]/40 cursor-pointer transition-colors" 
+                      className="hover:bg-slate-50 cursor-pointer transition-colors" 
                       onClick={() => { setPbMetric('backlogs'); setPbPath([]); }}
                     >
                       <td className="py-2.5 px-3 font-semibold">I Grades</td>
-                      <td className="py-2.5 px-3 font-medium text-slate-400">&gt; 2</td>
-                      <td className="py-2.5 px-3 text-red-400 font-bold">
+                      <td className="py-2.5 px-3 font-medium text-slate-500">&gt; 2</td>
+                      <td className="py-2.5 px-3 text-red-600 font-bold">
                         {data?.riskAnalysis?.igrades?.highCount ?? 0} ({data?.riskAnalysis?.igrades?.highPct ?? '0.0'}%)
                       </td>
-                      <td className="py-2.5 px-3 text-yellow-500 font-semibold">
+                      <td className="py-2.5 px-3 text-amber-600 font-semibold">
                         {data?.riskAnalysis?.igrades?.modCount ?? 0} ({data?.riskAnalysis?.igrades?.modPct ?? '0.0'}%)
                       </td>
-                      <td className="py-2.5 px-3 text-green-400 font-semibold">
+                      <td className="py-2.5 px-3 text-emerald-600 font-semibold">
                         {data?.riskAnalysis?.igrades?.goodCount ?? 0} ({data?.riskAnalysis?.igrades?.goodPct ?? '0.0'}%)
                       </td>
                     </tr>
                     <tr 
-                      className="hover:bg-[#111c38]/40 cursor-pointer transition-colors" 
+                      className="hover:bg-slate-50 cursor-pointer transition-colors" 
                       onClick={() => { setPbMetric('risk'); setPbPath(['High Backlogs']); }}
                     >
                       <td className="py-2.5 px-3 font-semibold">R Grades</td>
-                      <td className="py-2.5 px-3 font-medium text-slate-400">&gt; 1</td>
-                      <td className="py-2.5 px-3 text-red-400 font-bold">
+                      <td className="py-2.5 px-3 font-medium text-slate-500">&gt; 1</td>
+                      <td className="py-2.5 px-3 text-red-600 font-bold">
                         {data?.riskAnalysis?.rgrades?.highCount ?? 0} ({data?.riskAnalysis?.rgrades?.highPct ?? '0.0'}%)
                       </td>
-                      <td className="py-2.5 px-3 text-yellow-500 font-semibold">
+                      <td className="py-2.5 px-3 text-amber-600 font-semibold">
                         {data?.riskAnalysis?.rgrades?.modCount ?? 0} ({data?.riskAnalysis?.rgrades?.modPct ?? '0.0'}%)
                       </td>
-                      <td className="py-2.5 px-3 text-green-400 font-semibold">
+                      <td className="py-2.5 px-3 text-emerald-600 font-semibold">
                         {data?.riskAnalysis?.rgrades?.goodCount ?? 0} ({data?.riskAnalysis?.rgrades?.goodPct ?? '0.0'}%)
                       </td>
                     </tr>
                     <tr 
-                      className="hover:bg-[#111c38]/40 cursor-pointer transition-colors" 
+                      className="hover:bg-slate-50 cursor-pointer transition-colors" 
                       onClick={() => { setPbMetric('placementDashboard'); setPbPath([]); }}
                     >
                       <td className="py-2.5 px-3 font-semibold">CRT Performance</td>
-                      <td className="py-2.5 px-3 font-medium text-slate-400">&lt; 50%</td>
-                      <td className="py-2.5 px-3 text-red-400 font-bold">
+                      <td className="py-2.5 px-3 font-medium text-slate-500">&lt; 50%</td>
+                      <td className="py-2.5 px-3 text-red-600 font-bold">
                         {data?.riskAnalysis?.crt?.highCount ?? 0} ({data?.riskAnalysis?.crt?.highPct ?? '0.0'}%)
                       </td>
-                      <td className="py-2.5 px-3 text-yellow-500 font-semibold">
+                      <td className="py-2.5 px-3 text-amber-600 font-semibold">
                         {data?.riskAnalysis?.crt?.modCount ?? 0} ({data?.riskAnalysis?.crt?.modPct ?? '0.0'}%)
                       </td>
-                      <td className="py-2.5 px-3 text-green-400 font-semibold">
+                      <td className="py-2.5 px-3 text-emerald-600 font-semibold">
                         {data?.riskAnalysis?.crt?.goodCount ?? 0} ({data?.riskAnalysis?.crt?.goodPct ?? '0.0'}%)
                       </td>
                     </tr>
@@ -2358,39 +2359,39 @@ export const InstitutionDashboard: React.FC = () => {
             </div>
 
             {/* Overall Summary Row */}
-            <div className="bg-[#0b1120] p-5 rounded-xl border border-slate-800 shadow-sm flex flex-col justify-between">
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
               <div>
-                <h3 className="text-xs font-serif font-bold text-white uppercase tracking-wider mb-4 text-center border-b border-slate-800 pb-2">Overall Summary</h3>
+                <h3 className="text-xs font-serif font-bold text-slate-800 uppercase tracking-wider mb-4 text-center border-b border-slate-200 pb-2">Overall Summary</h3>
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-[#111c38]/20 p-3 rounded-lg border border-slate-800/80 flex items-center gap-2.5">
-                    <Users className="h-5 w-5 text-blue-450" />
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex items-center gap-2.5">
+                    <Users className="h-5 w-5 text-blue-600" />
                     <div>
-                      <span className="text-[9px] text-slate-400 font-bold uppercase block">TOTAL STUDENTS</span>
-                      <p className="text-sm font-serif font-extrabold text-white">{summary.totalStudents || 0}</p>
+                      <span className="text-[9px] text-slate-500 font-bold uppercase block">TOTAL STUDENTS</span>
+                      <p className="text-sm font-serif font-extrabold text-slate-900">{summary.totalStudents || 0}</p>
                     </div>
                   </div>
-                  <div className="bg-[#111c38]/20 p-3 rounded-lg border border-slate-800/80 flex items-center gap-2.5">
-                    <Target className="h-5 w-5 text-emerald-450" />
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex items-center gap-2.5">
+                    <Target className="h-5 w-5 text-emerald-600" />
                     <div>
-                      <span className="text-[9px] text-slate-400 font-bold uppercase block">AVG PROFILE SCORE</span>
-                      <p className="text-sm font-serif font-extrabold text-white">{summary.avgProfileScore || summary.overallAverageScore || 0}</p>
+                      <span className="text-[9px] text-slate-500 font-bold uppercase block">AVG PROFILE SCORE</span>
+                      <p className="text-sm font-serif font-extrabold text-slate-900">{summary.avgProfileScore || summary.overallAverageScore || 0}</p>
                       <span className="text-[8px] text-slate-500 font-semibold">Points / 100</span>
                     </div>
                   </div>
-                  <div className="bg-[#111c38]/20 p-3 rounded-lg border border-slate-800/80 flex items-center gap-2.5">
-                    <GraduationCap className="h-5 w-5 text-purple-450" />
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex items-center gap-2.5">
+                    <GraduationCap className="h-5 w-5 text-purple-600" />
                     <div>
-                      <span className="text-[9px] text-slate-400 font-bold uppercase block">HIGHER STUDIES</span>
-                      <p className="text-sm font-serif font-extrabold text-white">{summary.higherStudiesPct || 0}%</p>
+                      <span className="text-[9px] text-slate-500 font-bold uppercase block">HIGHER STUDIES</span>
+                      <p className="text-sm font-serif font-extrabold text-slate-900">{summary.higherStudiesPct || 0}%</p>
                       <span className="text-[8px] text-slate-500 font-semibold">{summary.totalGreIelts || 0} Students</span>
                     </div>
                   </div>
-                  <div className="bg-[#111c38]/20 p-3 rounded-lg border border-slate-800/80 flex items-center gap-2.5">
-                    <TrendingUp className="h-5 w-5 text-cyan-450" />
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex items-center gap-2.5">
+                    <TrendingUp className="h-5 w-5 text-cyan-600" />
                     <div>
-                      <span className="text-[9px] text-slate-400 font-bold uppercase block">EMPLOYABILITY INDEX</span>
-                      <p className="text-sm font-serif font-extrabold text-white">{summary.employabilityIndex || 0}%</p>
-                      <span className={`text-[8px] font-bold ${(summary.employabilityIndex || 0) >= 85 ? 'text-green-400' : (summary.employabilityIndex || 0) >= 70 ? 'text-yellow-500' : 'text-red-400'}`}>{summary.employabilityLabel || 'Poor'}</span>
+                      <span className="text-[9px] text-slate-500 font-bold uppercase block">EMPLOYABILITY INDEX</span>
+                      <p className="text-sm font-serif font-extrabold text-slate-900">{summary.employabilityIndex || 0}%</p>
+                      <span className={`text-[8px] font-bold ${(summary.employabilityIndex || 0) >= 85 ? 'text-emerald-600' : (summary.employabilityIndex || 0) >= 70 ? 'text-amber-600' : 'text-rose-600'}`}>{summary.employabilityLabel || 'Poor'}</span>
                     </div>
                   </div>
                 </div>
@@ -2406,22 +2407,22 @@ export const InstitutionDashboard: React.FC = () => {
 
       {/* Student Details modal drawer */}
       {activeStudent && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#0b1120] rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto relative border border-slate-800 shadow-xl flex flex-col text-slate-100">
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto relative border border-slate-200 shadow-2xl flex flex-col text-slate-800">
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4 bg-[#111c38]/40">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 bg-slate-50">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center shrink-0">
+                <div className="h-10 w-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
                   <User className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-serif font-bold text-white tracking-wide">{activeStudent.name}</h3>
-                  <p className="text-[10px] text-slate-450 font-bold uppercase tracking-wider">{activeStudent.rollNumber} • {activeStudent.department} • Section {activeStudent.section}</p>
+                  <h3 className="text-sm font-serif font-bold text-slate-900 tracking-wide">{activeStudent.name}</h3>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">{activeStudent.rollNumber} • {activeStudent.department} • Section {activeStudent.section}</p>
                 </div>
               </div>
               <button
                 onClick={() => setActiveStudent(null)}
-                className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+                className="rounded-xl border border-slate-200 bg-white p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -2430,36 +2431,36 @@ export const InstitutionDashboard: React.FC = () => {
             {/* Body */}
             <div className="p-6 space-y-6 overflow-y-auto">
               {/* Academic Overview */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-[#111c38]/20 border border-slate-800/80 p-4 rounded-2xl">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-slate-50 border border-slate-200 p-4 rounded-2xl">
                 <div>
-                  <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">CGPA (Current)</div>
-                  <div className="text-sm font-serif font-extrabold text-white mt-0.5">{activeStudent.cgpa?.toFixed(2) || '0.00'}</div>
+                  <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">CGPA (Current)</div>
+                  <div className="text-sm font-serif font-extrabold text-slate-900 mt-0.5">{activeStudent.cgpa?.toFixed(2) || '0.00'}</div>
                 </div>
                 <div>
-                  <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">Attendance</div>
-                  <div className="text-sm font-serif font-extrabold text-white mt-0.5">{activeStudent.attendancePct?.toFixed(1) || '0.0'}%</div>
+                  <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Attendance</div>
+                  <div className="text-sm font-serif font-extrabold text-slate-900 mt-0.5">{activeStudent.attendancePct?.toFixed(1) || '0.0'}%</div>
                 </div>
                 <div>
-                  <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">Total Backlogs</div>
-                  <div className="text-sm font-serif font-extrabold text-white mt-0.5">{activeStudent.backlogsCount || 0}</div>
+                  <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Total Backlogs</div>
+                  <div className="text-sm font-serif font-extrabold text-slate-900 mt-0.5">{activeStudent.backlogsCount || 0}</div>
                 </div>
                 <div>
-                  <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">Employability Index</div>
-                  <div className="text-sm font-serif font-extrabold text-white mt-0.5">{activeStudent.overallScore || 0}%</div>
+                  <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Employability Index</div>
+                  <div className="text-sm font-serif font-extrabold text-slate-900 mt-0.5">{activeStudent.overallScore || 0}%</div>
                 </div>
 
                 {/* Backlog details if any */}
                 {(activeStudent.backlogsHistory && activeStudent.backlogsHistory.length > 0) && (
-                  <div className="col-span-2 md:col-span-4 mt-3 pt-3 border-t border-slate-800/80">
-                    <div className="text-[9px] text-rose-400 font-bold uppercase tracking-wider mb-2">Backlogs Breakdown</div>
+                  <div className="col-span-2 md:col-span-4 mt-3 pt-3 border-t border-slate-200">
+                    <div className="text-[9px] text-rose-600 font-bold uppercase tracking-wider mb-2">Backlogs Breakdown</div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {activeStudent.backlogsHistory.map((back: any, i: number) => (
-                        <div key={i} className="bg-rose-950/10 border border-rose-900/30 p-2 rounded-xl text-[10px] flex items-center justify-between">
+                        <div key={i} className="bg-rose-50 border border-rose-200 p-2 rounded-xl text-[10px] flex items-center justify-between">
                           <div>
-                            <span className="font-bold text-slate-200">{back.subjectCode}</span>
-                            <span className="text-slate-400 block">{back.subjectName}</span>
+                            <span className="font-bold text-slate-800">{back.subjectCode}</span>
+                            <span className="text-slate-500 block">{back.subjectName}</span>
                           </div>
-                          <span className={`px-2 py-0.5 rounded font-black ${back.grade === 'I' ? 'bg-amber-950 text-amber-400' : 'bg-rose-950 text-rose-450'}`}>{back.grade} Grade</span>
+                          <span className={`px-2 py-0.5 rounded font-black ${back.grade === 'I' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}`}>{back.grade} Grade</span>
                         </div>
                       ))}
                     </div>
@@ -2468,36 +2469,36 @@ export const InstitutionDashboard: React.FC = () => {
               </div>
 
               {/* Academic & Higher Studies Overview */}
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 bg-[#111c38]/20 border border-slate-800/80 p-4 rounded-2xl">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 p-4 rounded-2xl">
                 <div>
-                  <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">Standing</div>
-                  <div className="text-xs font-bold text-white mt-0.5">{activeStudent.activeBacklogs === 0 ? 'Good Standing' : `${activeStudent.activeBacklogs} Active Backlogs`}</div>
+                  <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Standing</div>
+                  <div className="text-xs font-bold text-slate-900 mt-0.5">{activeStudent.activeBacklogs === 0 ? 'Good Standing' : `${activeStudent.activeBacklogs} Active Backlogs`}</div>
                 </div>
                 <div>
-                  <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">Attendance Status</div>
-                  <div className="text-xs font-bold text-white mt-0.5">{activeStudent.attendancePct >= 75 ? 'Regular (≥75%)' : 'Shortage (<75%)'}</div>
+                  <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Attendance Status</div>
+                  <div className="text-xs font-bold text-slate-900 mt-0.5">{activeStudent.attendancePct >= 75 ? 'Regular (≥75%)' : 'Shortage (<75%)'}</div>
                 </div>
                 <div>
-                  <div className="text-[9px] text-slate-450 font-bold uppercase tracking-wider">Higher Studies Qualified</div>
-                  <div className="text-xs font-bold text-white mt-0.5">{activeStudent.higherStudiesEligible ? 'Qualified (GRE/IELTS)' : 'No'}</div>
+                  <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Higher Studies Qualified</div>
+                  <div className="text-xs font-bold text-slate-900 mt-0.5">{activeStudent.higherStudiesEligible ? 'Qualified (GRE/IELTS)' : 'No'}</div>
                 </div>
               </div>
 
               {/* Certifications */}
               {(activeStudent.certifications && activeStudent.certifications.length > 0) && (
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 flex items-center gap-2">
-                    <Award className="h-3.5 w-3.5 text-indigo-400" />
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
+                    <Award className="h-3.5 w-3.5 text-indigo-600" />
                     Certifications ({activeStudent.certifications.length})
                   </div>
                   <div className="space-y-2">
                     {activeStudent.certifications.map((cert: any, i: number) => {
                       const fileUrl = getFileUrl(cert);
                       return (
-                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-indigo-900/40 bg-indigo-500/5 px-4 py-2.5">
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/40 px-4 py-2.5">
                           <div className="min-w-0">
-                            <div className="text-[11px] font-bold text-slate-100 truncate">{cert.certificateName || cert.title || 'Certification'}</div>
-                            <div className="text-[10px] text-slate-400">{cert.issuer || cert.organizationName || ''}{cert.issueDate ? ` • ${cert.issueDate}` : ''}</div>
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{cert.certificateName || cert.title || 'Certification'}</div>
+                            <div className="text-[10px] text-slate-500">{cert.issuer || cert.organizationName || ''}{cert.issueDate ? ` • ${cert.issueDate}` : ''}</div>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             {fileUrl ? (
@@ -2508,12 +2509,12 @@ export const InstitutionDashboard: React.FC = () => {
                                 <Eye className="h-3 w-3" /> Preview
                               </button>
                             ) : (
-                              <span className="text-[10px] text-slate-500 italic font-medium">No File</span>
+                              <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
                             )}
                             <span className={`px-2 py-0.5 rounded text-[9px] font-extrabold border ${
-                              cert.status === 'VERIFIED' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' :
-                              cert.status === 'REJECTED' ? 'bg-rose-500/10 border-rose-500/20 text-rose-400' :
-                              'bg-amber-500/10 border-amber-500/20 text-amber-400'
+                              cert.status === 'VERIFIED' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' :
+                              cert.status === 'REJECTED' ? 'bg-rose-50 border-rose-200 text-rose-700' :
+                              'bg-amber-50 border-amber-200 text-amber-700'
                             }`}>{cert.status || 'PENDING'}</span>
                           </div>
                         </div>
@@ -2526,7 +2527,7 @@ export const InstitutionDashboard: React.FC = () => {
               {/* Achievements */}
               {(activeStudent.achievements && activeStudent.achievements.length > 0) && (
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 flex items-center gap-2">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
                     <Star className="h-3.5 w-3.5 text-amber-500" />
                     Achievements ({activeStudent.achievements.length})
                   </div>
@@ -2534,10 +2535,10 @@ export const InstitutionDashboard: React.FC = () => {
                     {activeStudent.achievements.map((ach: any, i: number) => {
                       const fileUrl = getFileUrl(ach);
                       return (
-                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-amber-900/40 bg-amber-500/5 px-4 py-2.5">
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/40 px-4 py-2.5">
                           <div className="min-w-0">
-                            <div className="text-[11px] font-bold text-slate-100 truncate">{ach.title || 'Achievement'}</div>
-                            <div className="text-[10px] text-slate-400">{ach.type || ''}{ach.issuer || ach.organizationName ? ` • ${ach.issuer || ach.organizationName}` : ''}</div>
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{ach.title || 'Achievement'}</div>
+                            <div className="text-[10px] text-slate-500">{ach.type || ''}{ach.issuer || ach.organizationName ? ` • ${ach.issuer || ach.organizationName}` : ''}</div>
                           </div>
                           {fileUrl ? (
                             <button
@@ -2547,7 +2548,7 @@ export const InstitutionDashboard: React.FC = () => {
                               <Eye className="h-3 w-3" /> Preview
                             </button>
                           ) : (
-                            <span className="text-[10px] text-slate-500 italic font-medium">No File</span>
+                            <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
                           )}
                         </div>
                       );
@@ -2559,7 +2560,7 @@ export const InstitutionDashboard: React.FC = () => {
               {/* Projects */}
               {(activeStudent.projects && activeStudent.projects.length > 0) && (
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2 flex items-center gap-2">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
                     <FolderClosed className="h-3.5 w-3.5 text-blue-500" />
                     Projects ({activeStudent.projects.length})
                   </div>
@@ -2567,10 +2568,10 @@ export const InstitutionDashboard: React.FC = () => {
                     {activeStudent.projects.map((proj: any, i: number) => {
                       const fileUrl = getFileUrl(proj);
                       return (
-                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-blue-900/40 bg-blue-500/5 px-4 py-2.5">
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/40 px-4 py-2.5">
                           <div className="min-w-0">
-                            <div className="text-[11px] font-bold text-slate-100 truncate">{proj.title || 'Project'}</div>
-                            <div className="text-[10px] text-slate-400">{proj.type || proj.projectType || ''}{proj.description ? ` • ${proj.description.substring(0, 60)}` : ''}</div>
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{proj.title || 'Project'}</div>
+                            <div className="text-[10px] text-slate-500">{proj.type || proj.projectType || ''}{proj.description ? ` • ${proj.description.substring(0, 60)}` : ''}</div>
                           </div>
                           {fileUrl ? (
                             <button
@@ -2580,7 +2581,7 @@ export const InstitutionDashboard: React.FC = () => {
                               <Eye className="h-3 w-3" /> Preview
                             </button>
                           ) : (
-                            <span className="text-[10px] text-slate-500 italic font-medium">No File</span>
+                            <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
                           )}
                         </div>
                       );
@@ -2592,7 +2593,7 @@ export const InstitutionDashboard: React.FC = () => {
               {/* Extra-Curriculars */}
               {(activeStudent.extraCurriculars && activeStudent.extraCurriculars.length > 0) && (
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-450 mb-2 flex items-center gap-2">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
                     <Star className="h-3.5 w-3.5 text-pink-500" />
                     Extra-Curricular Activities ({activeStudent.extraCurriculars.length})
                   </div>
@@ -2600,10 +2601,10 @@ export const InstitutionDashboard: React.FC = () => {
                     {activeStudent.extraCurriculars.map((item: any, i: number) => {
                       const fileUrl = getFileUrl(item);
                       return (
-                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-pink-900/40 bg-pink-500/5 px-4 py-2.5">
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-pink-200 bg-pink-50/40 px-4 py-2.5">
                           <div className="min-w-0">
-                            <div className="text-[11px] font-bold text-slate-100 truncate">{item.activityName || item.title || 'Extra-Curricular'}</div>
-                            <div className="text-[10px] text-slate-400">{item.category || item.level || ''}{item.organizationName ? ` • ${item.organizationName}` : ''}</div>
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{item.activityName || item.title || 'Extra-Curricular'}</div>
+                            <div className="text-[10px] text-slate-500">{item.category || item.level || ''}{item.organizationName ? ` • ${item.organizationName}` : ''}</div>
                           </div>
                           {fileUrl ? (
                             <button
@@ -2613,7 +2614,7 @@ export const InstitutionDashboard: React.FC = () => {
                               <Eye className="h-3 w-3" /> Preview
                             </button>
                           ) : (
-                            <span className="text-[10px] text-slate-500 italic font-medium">No File</span>
+                            <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
                           )}
                         </div>
                       );
@@ -2625,7 +2626,7 @@ export const InstitutionDashboard: React.FC = () => {
               {/* Co-Curriculars */}
               {(activeStudent.coCurriculars && activeStudent.coCurriculars.length > 0) && (
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-450 mb-2 flex items-center gap-2">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
                     <Activity className="h-3.5 w-3.5 text-teal-500" />
                     Co-Curricular Activities ({activeStudent.coCurriculars.length})
                   </div>
@@ -2633,10 +2634,10 @@ export const InstitutionDashboard: React.FC = () => {
                     {activeStudent.coCurriculars.map((item: any, i: number) => {
                       const fileUrl = getFileUrl(item);
                       return (
-                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-teal-900/40 bg-teal-500/5 px-4 py-2.5">
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-teal-200 bg-teal-50/40 px-4 py-2.5">
                           <div className="min-w-0">
-                            <div className="text-[11px] font-bold text-slate-100 truncate">{item.activityName || item.title || 'Co-Curricular'}</div>
-                            <div className="text-[10px] text-slate-400">{item.category || item.level || ''}{item.organizationName ? ` • ${item.organizationName}` : ''}</div>
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{item.activityName || item.title || 'Co-Curricular'}</div>
+                            <div className="text-[10px] text-slate-500">{item.category || item.level || ''}{item.organizationName ? ` • ${item.organizationName}` : ''}</div>
                           </div>
                           {fileUrl ? (
                             <button
@@ -2646,7 +2647,7 @@ export const InstitutionDashboard: React.FC = () => {
                               <Eye className="h-3 w-3" /> Preview
                             </button>
                           ) : (
-                            <span className="text-[10px] text-slate-500 italic font-medium">No File</span>
+                            <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
                           )}
                         </div>
                       );
@@ -2658,7 +2659,7 @@ export const InstitutionDashboard: React.FC = () => {
               {/* Sports & Fitness */}
               {(activeStudent.sportsActivities && activeStudent.sportsActivities.length > 0) && (
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-455 mb-2 flex items-center gap-2">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
                     <Star className="h-3.5 w-3.5 text-purple-500" />
                     Sports & Fitness ({activeStudent.sportsActivities.length})
                   </div>
@@ -2666,10 +2667,10 @@ export const InstitutionDashboard: React.FC = () => {
                     {activeStudent.sportsActivities.map((item: any, i: number) => {
                       const fileUrl = getFileUrl(item);
                       return (
-                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-purple-900/40 bg-purple-500/5 px-4 py-2.5">
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-purple-200 bg-purple-50/40 px-4 py-2.5">
                           <div className="min-w-0">
-                            <div className="text-[11px] font-bold text-slate-100 truncate">{item.activityName || item.title || 'Sports Activity'}</div>
-                            <div className="text-[10px] text-slate-400">{item.level || item.category || ''}</div>
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{item.activityName || item.title || 'Sports Activity'}</div>
+                            <div className="text-[10px] text-slate-500">{item.level || item.category || ''}</div>
                           </div>
                           {fileUrl ? (
                             <button
@@ -2679,7 +2680,7 @@ export const InstitutionDashboard: React.FC = () => {
                               <Eye className="h-3 w-3" /> Preview
                             </button>
                           ) : (
-                            <span className="text-[10px] text-slate-500 italic font-medium">No File</span>
+                            <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
                           )}
                         </div>
                       );
@@ -2691,7 +2692,7 @@ export const InstitutionDashboard: React.FC = () => {
               {/* Leadership & Managerial Activities */}
               {(activeStudent.leadershipActivities && activeStudent.leadershipActivities.length > 0) && (
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-450 mb-2 flex items-center gap-2">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
                     <Briefcase className="h-3.5 w-3.5 text-blue-600" />
                     Leadership & Managerial ({activeStudent.leadershipActivities.length})
                   </div>
@@ -2699,10 +2700,10 @@ export const InstitutionDashboard: React.FC = () => {
                     {activeStudent.leadershipActivities.map((item: any, i: number) => {
                       const fileUrl = getFileUrl(item);
                       return (
-                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-blue-900/40 bg-blue-500/5 px-4 py-2.5">
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/40 px-4 py-2.5">
                           <div className="min-w-0">
-                            <div className="text-[11px] font-bold text-slate-100 truncate">{item.role || item.title || 'Leadership Role'}</div>
-                            <div className="text-[10px] text-slate-400">{item.organizationName || item.category || ''}</div>
+                            <div className="text-[11px] font-bold text-slate-900 truncate">{item.role || item.title || 'Leadership Role'}</div>
+                            <div className="text-[10px] text-slate-500">{item.organizationName || item.category || ''}</div>
                           </div>
                           {fileUrl ? (
                             <button
@@ -2712,7 +2713,7 @@ export const InstitutionDashboard: React.FC = () => {
                               <Eye className="h-3 w-3" /> Preview
                             </button>
                           ) : (
-                            <span className="text-[10px] text-slate-500 italic font-medium">No File</span>
+                            <span className="text-[10px] text-slate-400 italic font-medium">No File</span>
                           )}
                         </div>
                       );
@@ -2723,7 +2724,7 @@ export const InstitutionDashboard: React.FC = () => {
 
               {/* Empty state for no records */}
               {(!activeStudent.certifications?.length && !activeStudent.achievements?.length && !activeStudent.projects?.length && !activeStudent.extraCurriculars?.length && !activeStudent.coCurriculars?.length && !activeStudent.sportsActivities?.length && !activeStudent.leadershipActivities?.length) && (
-                <div className="rounded-xl border border-dashed border-slate-800 py-6 text-center text-xs text-slate-500 italic">
+                <div className="rounded-xl border border-dashed border-slate-300 py-6 text-center text-xs text-slate-500 italic">
                   No certifications, achievements, projects or activities found for this student in the current view.
                 </div>
               )}
@@ -2734,11 +2735,11 @@ export const InstitutionDashboard: React.FC = () => {
 
       {/* Document Preview Lightbox */}
       {docPreview && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
-          <div className="relative flex h-[88vh] w-full max-w-4xl flex-col rounded-2xl bg-[#0b1120] border border-slate-800 shadow-2xl overflow-hidden text-slate-100">
-            <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5 bg-[#111c38]/60 text-white">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className="relative flex h-[88vh] w-full max-w-4xl flex-col rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-slate-800">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 bg-slate-50 text-slate-900">
               <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-indigo-400" />
+                <FileText className="h-4 w-4 text-indigo-600" />
                 <h3 className="text-sm font-bold truncate max-w-md">{docPreview.title}</h3>
               </div>
               <div className="flex items-center gap-3">
@@ -2752,17 +2753,17 @@ export const InstitutionDashboard: React.FC = () => {
                 </a>
                 <button
                   onClick={() => setDocPreview(null)}
-                  className="rounded-xl bg-slate-900 p-2 text-slate-350 hover:bg-slate-800 hover:text-white transition-colors"
+                  className="rounded-xl bg-slate-100 p-2 text-slate-500 hover:bg-slate-200 hover:text-slate-900 transition-colors"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
-            <div className="flex-1 bg-[#0f172a] p-3 overflow-hidden flex items-center justify-center">
+            <div className="flex-1 bg-slate-100 p-3 overflow-hidden flex items-center justify-center">
               {docPreview.url.match(/\.(jpg|jpeg|png|webp|gif)$/i) ? (
                 <img src={docPreview.url} alt={docPreview.title} className="max-h-full max-w-full object-contain rounded-xl shadow-md" />
               ) : (
-                <iframe src={docPreview.url} title={docPreview.title} className="h-full w-full rounded-xl border border-slate-800 bg-[#0f172a]" />
+                <iframe src={docPreview.url} title={docPreview.title} className="h-full w-full rounded-xl border border-slate-200 bg-white" />
               )}
             </div>
           </div>

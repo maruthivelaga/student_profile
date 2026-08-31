@@ -36,7 +36,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const isDarkDashboard = user?.role === 'ADMIN' || location.pathname.includes('/institution/dashboard') || location.pathname.includes('/admin/');
+  const isDarkDashboard = false;
 
   const handleLogout = () => {
     dispatch(logout());
