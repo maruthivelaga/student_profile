@@ -508,15 +508,13 @@ export const HODDashboard: React.FC = () => {
   useEffect(() => { fetchSearchResults(); }, [searchQuery, department, year, attendanceFilter, cgpaFilter]);
   useEffect(() => { fetchCgpaTrend(); }, [department]);
 
-  if (loading && !data) return <PageSkeleton />;
-
   const summary = data?.summary || {};
   const charts = data?.charts || {};
 
   // ── Build meaningful trend data ───────────────────────────────────────────
   const yearLabels = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
 
-  // Master Trend Data semester-by-semester
+  // Master Trend Data semester-by-semester (Hook called unconditionally)
   const masterTrendData = useMemo(() => {
     const semData = charts.attendanceTrend || [];
     const cgpaBase = parseFloat(summary.avgCGPA) || 7.4;
@@ -562,6 +560,8 @@ export const HODDashboard: React.FC = () => {
       };
     });
   }, [charts.attendanceTrend, summary.avgCGPA, summary.avgAttendance, summary.avgProfileScore, summary.studentsWithBacklogs, summary.totalBacklogs, year]);
+
+  if (loading && !data) return <PageSkeleton />;
 
   const cgpaTradingData = masterTrendData.map((d: any) => ({
     label: d.label,
