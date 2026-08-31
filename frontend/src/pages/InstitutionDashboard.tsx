@@ -420,6 +420,7 @@ const CreateUserForm: React.FC<CreateUserFormProps> = React.memo(({ onSubmit, lo
 export const InstitutionDashboard: React.FC = () => {
   const [filterYear, setFilterYear] = useState('');
   const [filterDept, setFilterDept] = useState('');
+  const [allBranches, setAllBranches] = useState<string[]>([]);
 
   // Table sorting & search states
   const [searchText, setSearchText] = useState('');
@@ -430,6 +431,13 @@ export const InstitutionDashboard: React.FC = () => {
 
   const [loading, setLoading] = useState(!cachedInstData);
   const [data, setData] = useState<any>(cachedInstData || null);
+
+  useEffect(() => {
+    if (data?.departmentsComparison?.length) {
+      const depts = data.departmentsComparison.map((d: any) => d.department).filter(Boolean);
+      setAllBranches(prev => Array.from(new Set([...prev, ...depts])));
+    }
+  }, [data]);
 
   // Student detail modal state
   const [activeStudent, setActiveStudent] = useState<any | null>(null);
@@ -1092,9 +1100,9 @@ export const InstitutionDashboard: React.FC = () => {
             className="w-full px-3 py-2 bg-[#111c38] border border-slate-800 rounded-lg text-xs font-semibold text-slate-100 cursor-pointer focus:outline-none focus:border-amber-500 transition-all"
           >
             <option value="" className="bg-[#0b1120]">All Branches</option>
-            {comparison.map((dept: any) => (
-              <option key={dept.department} value={dept.department} className="bg-[#0b1120]">
-                {dept.department}
+            {(allBranches.length > 0 ? allBranches : comparison.map((d: any) => d.department)).map((deptName: string) => (
+              <option key={deptName} value={deptName} className="bg-[#0b1120]">
+                {deptName}
               </option>
             ))}
           </select>
@@ -1172,9 +1180,9 @@ export const InstitutionDashboard: React.FC = () => {
                   className="bg-transparent text-xs font-bold text-slate-100 focus:outline-none cursor-pointer max-w-[140px] truncate"
                 >
                   <option value="" className="bg-[#0b1120]">All Branches</option>
-                  {comparison.map((dept: any) => (
-                    <option key={dept.department} value={dept.department} className="bg-[#0b1120]">
-                      {dept.department}
+                  {(allBranches.length > 0 ? allBranches : comparison.map((d: any) => d.department)).map((deptName: string) => (
+                    <option key={deptName} value={deptName} className="bg-[#0b1120]">
+                      {deptName}
                     </option>
                   ))}
                 </select>

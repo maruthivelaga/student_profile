@@ -1253,12 +1253,14 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
     // ────────────────────────────────────────────────────────────────────────
 
 
-    if (type === 'registry' || (department && year && !type)) {
+    if (type === 'registry') {
       // 1. DRILLDOWN REGISTRY QUERY
       const filter: any = {
-        department: String(department),
-        year: Number(year),
+        ...buildDeptQuery(department ? String(department) : undefined),
       };
+      if (year && !isNaN(Number(year))) {
+        filter.year = Number(year);
+      }
 
       const students = await Student.find(filter).populate('userId', 'name email').lean();
       const studentIds = students.map(s => s._id);
@@ -1340,9 +1342,10 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
     }
 
     // 2. OVERVIEW METRICS QUERY
-    const filter: any = {};
-    if (department) filter.department = String(department);
-    if (year) filter.year = Number(year);
+    const filter: any = {
+      ...buildDeptQuery(department ? String(department) : undefined),
+    };
+    if (year && !isNaN(Number(year))) filter.year = Number(year);
 
     const [
       students,
@@ -4208,8 +4211,9 @@ export const getHODEnterpriseSearch = async (req: AuthenticatedRequest, res: Res
       deptFilter = req.user.department || undefined;
     }
 
-    const studentFilter: any = {};
-    if (deptFilter) studentFilter.department = deptFilter;
+    const studentFilter: any = {
+      ...buildDeptQuery(deptFilter),
+    };
     if (year) studentFilter.year = Number(year);
     if (section) studentFilter.section = String(section);
 
@@ -4379,8 +4383,9 @@ export const getHODCgpaTrend = async (req: AuthenticatedRequest, res: Response):
     let deptFilter = req.query.department ? String(req.query.department) : undefined;
     if (req.user.role === 'HOD') deptFilter = req.user.department || undefined;
 
-    const studentFilter: any = {};
-    if (deptFilter) studentFilter.department = deptFilter;
+    const studentFilter: any = {
+      ...buildDeptQuery(deptFilter),
+    };
 
     const students = await Student.find(studentFilter).select('_id');
     const studentIds = students.map((s: any) => s._id);
