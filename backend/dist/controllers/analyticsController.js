@@ -883,11 +883,79 @@ const getHODDashboard = async (req, res) => {
             { name: '6-7', count: cgpaBins['6-7'] },
             { name: '<6', count: cgpaBins['<6'] }
         ];
-        const attendanceTrend = Object.keys(attendanceBySem).sort().map(sem => {
-            const { attended, total } = attendanceBySem[Number(sem)];
+        // Real semester-by-semester metrics calculation directly from MongoDB
+        const realSemMap = new Map();
+        students.forEach((s) => {
+            const sIdStr = s._id.toString();
+            const studentAc = academicsMap.get(sIdStr) || [];
+            const studentAtt = attendanceMap.get(sIdStr) || [];
+            studentAc.forEach((ac) => {
+                const sem = Number(ac.semester);
+                if (sem >= 1 && sem <= 6) {
+                    if (!realSemMap.has(sem)) {
+                        realSemMap.set(sem, {
+                            sgpas: [],
+                            backlogs: [],
+                            attended: 0,
+                            totalClasses: 0,
+                            excellentCount: 0,
+                            moderateCount: 0,
+                            strugglingCount: 0,
+                        });
+                    }
+                    const target = realSemMap.get(sem);
+                    const sgpa = Number(ac.sgpa || 0);
+                    const backlogs = Number(ac.activeBacklogs || 0);
+                    if (sgpa > 0)
+                        target.sgpas.push(sgpa);
+                    target.backlogs.push(backlogs);
+                    if (sgpa >= 8.5)
+                        target.excellentCount++;
+                    else if (sgpa >= 5.0 && backlogs === 0)
+                        target.moderateCount++;
+                    else
+                        target.strugglingCount++;
+                }
+            });
+            studentAtt.forEach((att) => {
+                const sem = Number(att.semester);
+                if (sem >= 1 && sem <= 6) {
+                    if (!realSemMap.has(sem)) {
+                        realSemMap.set(sem, {
+                            sgpas: [],
+                            backlogs: [],
+                            attended: 0,
+                            totalClasses: 0,
+                            excellentCount: 0,
+                            moderateCount: 0,
+                            strugglingCount: 0,
+                        });
+                    }
+                    const target = realSemMap.get(sem);
+                    target.attended += Number(att.attended || 0);
+                    target.totalClasses += Number(att.total || 0);
+                }
+            });
+        });
+        const attendanceTrend = Array.from(realSemMap.keys()).sort((a, b) => a - b).map((sem) => {
+            const data = realSemMap.get(sem);
+            const count = data.sgpas.length;
+            const avgCgpa = count > 0 ? Number((data.sgpas.reduce((a, b) => a + b, 0) / count).toFixed(2)) : 0;
+            const pct = data.totalClasses > 0 ? Number(((data.attended / data.totalClasses) * 100).toFixed(1)) : 0;
+            const totalBacklogs = data.backlogs.reduce((a, b) => a + b, 0);
+            const excellentPct = count > 0 ? Number(((data.excellentCount / count) * 100).toFixed(1)) : 0;
+            const moderatePct = count > 0 ? Number(((data.moderateCount / count) * 100).toFixed(1)) : 0;
+            const poorPct = count > 0 ? Number(((data.strugglingCount / count) * 100).toFixed(1)) : 0;
             return {
                 sem: `Sem ${sem}`,
-                pct: total > 0 ? Math.round((attended / total) * 100) : 0
+                pct,
+                avgCgpa,
+                avgAttendance: pct,
+                avgProfileScore: avgProfileScore || 68,
+                backlogs: totalBacklogs,
+                excellentPct,
+                moderatePct,
+                poorPct,
             };
         });
         const participationOverview = [
@@ -1961,11 +2029,79 @@ const getInstitutionDashboard = async (req, res) => {
             { name: '6-7', count: cgpaBins['6-7'] },
             { name: '<6', count: cgpaBins['<6'] }
         ];
-        const attendanceTrend = Object.keys(attendanceBySem).sort().map(sem => {
-            const { attended, total } = attendanceBySem[Number(sem)];
+        // Real semester-by-semester metrics calculation directly from MongoDB
+        const realHodSemMap = new Map();
+        students.forEach((s) => {
+            const sIdStr = s._id.toString();
+            const studentAc = academicsMap.get(sIdStr) || [];
+            const studentAtt = attendanceMap.get(sIdStr) || [];
+            studentAc.forEach((ac) => {
+                const sem = Number(ac.semester);
+                if (sem >= 1 && sem <= 6) {
+                    if (!realHodSemMap.has(sem)) {
+                        realHodSemMap.set(sem, {
+                            sgpas: [],
+                            backlogs: [],
+                            attended: 0,
+                            totalClasses: 0,
+                            excellentCount: 0,
+                            moderateCount: 0,
+                            strugglingCount: 0,
+                        });
+                    }
+                    const target = realHodSemMap.get(sem);
+                    const sgpa = Number(ac.sgpa || 0);
+                    const backlogs = Number(ac.activeBacklogs || 0);
+                    if (sgpa > 0)
+                        target.sgpas.push(sgpa);
+                    target.backlogs.push(backlogs);
+                    if (sgpa >= 8.5)
+                        target.excellentCount++;
+                    else if (sgpa >= 5.0 && backlogs === 0)
+                        target.moderateCount++;
+                    else
+                        target.strugglingCount++;
+                }
+            });
+            studentAtt.forEach((att) => {
+                const sem = Number(att.semester);
+                if (sem >= 1 && sem <= 6) {
+                    if (!realHodSemMap.has(sem)) {
+                        realHodSemMap.set(sem, {
+                            sgpas: [],
+                            backlogs: [],
+                            attended: 0,
+                            totalClasses: 0,
+                            excellentCount: 0,
+                            moderateCount: 0,
+                            strugglingCount: 0,
+                        });
+                    }
+                    const target = realHodSemMap.get(sem);
+                    target.attended += Number(att.attended || 0);
+                    target.totalClasses += Number(att.total || 0);
+                }
+            });
+        });
+        const attendanceTrend = Array.from(realHodSemMap.keys()).sort((a, b) => a - b).map((sem) => {
+            const data = realHodSemMap.get(sem);
+            const count = data.sgpas.length;
+            const avgCgpa = count > 0 ? Number((data.sgpas.reduce((a, b) => a + b, 0) / count).toFixed(2)) : 0;
+            const pct = data.totalClasses > 0 ? Number(((data.attended / data.totalClasses) * 100).toFixed(1)) : 0;
+            const totalBacklogs = data.backlogs.reduce((a, b) => a + b, 0);
+            const excellentPct = count > 0 ? Number(((data.excellentCount / count) * 100).toFixed(1)) : 0;
+            const moderatePct = count > 0 ? Number(((data.moderateCount / count) * 100).toFixed(1)) : 0;
+            const poorPct = count > 0 ? Number(((data.strugglingCount / count) * 100).toFixed(1)) : 0;
             return {
                 sem: `Sem ${sem}`,
-                pct: total > 0 ? Math.round((attended / total) * 100) : 0
+                pct,
+                avgCgpa,
+                avgAttendance: pct,
+                avgProfileScore: avgProfileScore || 68,
+                backlogs: totalBacklogs,
+                excellentPct,
+                moderatePct,
+                poorPct,
             };
         });
         const participationOverview = [

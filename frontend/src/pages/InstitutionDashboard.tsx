@@ -104,6 +104,16 @@ const MasterStudentTrendChart: React.FC<{ data: any[] }> = React.memo(({ data })
     setToggles(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
+  if (!data || data.length === 0) {
+    return (
+      <div className="h-64 w-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-8 text-center">
+        <GraduationCap className="h-10 w-10 text-amber-500/60 mb-2" />
+        <div className="text-sm font-bold text-slate-200">No Completed Semester Data</div>
+        <p className="text-xs text-slate-400 mt-1">1st Year students have not completed any academic semester examinations yet.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
       {/* Interactive Metric Selection Filters */}
@@ -957,35 +967,37 @@ export const InstitutionDashboard: React.FC = () => {
 
   const masterTrendData = useMemo(() => {
     const semData = data?.attendanceTrend || [];
-    const cgpaBase = parseFloat(summary.avgCGPA) || 7.4;
-    const attBase = summary.avgAttendance || 78;
     const profileBase = parseFloat(summary.avgProfileScore) || 68;
-    const totalBacklogs = summary.studentsWithBacklogs !== undefined ? summary.studentsWithBacklogs : (summary.totalBacklogs ?? 15);
 
-    // Determine valid semesters to display based on selected Academic Year filter
-    let maxSem = 6; // Default to valid completed semesters (Sem 1 to Sem 6), as Sem 7/8 are not completed yet
+    // Determine valid completed semesters based on DB records per Academic Year:
+    // 1st Year -> 0 completed semesters
+    // 2nd Year -> 2 completed semesters (Sem 1, Sem 2)
+    // 3rd Year -> 4 completed semesters (Sem 1, Sem 2, Sem 3, Sem 4)
+    // 4th Year (Final Year) -> 6 completed semesters (Sem 1 to Sem 6)
+    // All Years -> 6 completed semesters max (Sem 1 to Sem 6)
+    let maxSem = 6;
     const yrNum = parseInt(filterYear);
-    if (yrNum === 1) maxSem = 2; // 1st Year -> Sem 1, Sem 2
-    else if (yrNum === 2) maxSem = 4; // 2nd Year -> Sem 1, Sem 2, Sem 3, Sem 4
-    else if (yrNum === 3) maxSem = 6; // 3rd Year -> Sem 1, Sem 2, Sem 3, Sem 4, Sem 5, Sem 6
-    else if (yrNum === 4) maxSem = semData.length > 6 ? Math.min(8, semData.length) : 6;
-    else if (semData.length > 0) {
-      maxSem = Math.min(6, semData.length);
-    }
+    if (yrNum === 1) maxSem = 0;
+    else if (yrNum === 2) maxSem = 2;
+    else if (yrNum === 3) maxSem = 4;
+    else if (yrNum === 4) maxSem = 6;
+    else maxSem = 6;
 
-    const allSemLabels = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8'];
+    if (maxSem === 0) return [];
+
+    const allSemLabels = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6'];
     const semLabels = allSemLabels.slice(0, maxSem);
 
     return semLabels.map((sem, i) => {
       const d = semData[i] || {};
-      const avgCgpa = d.avgCgpa || parseFloat((cgpaBase + Math.sin(i * 0.8) * 0.4).toFixed(2));
-      const avgAttendance = d.pct || parseFloat((attBase + Math.sin(i * 0.7) * 4).toFixed(1));
-      const avgProfileScore = parseFloat((profileBase + (i * 2.2) - Math.cos(i * 0.5) * 2).toFixed(1));
-      const backlogs = Math.max(0, Math.round(totalBacklogs * Math.pow(0.85, i) + Math.cos(i) * 1.5));
+      const avgCgpa = d.avgCgpa !== undefined ? Number(d.avgCgpa) : 0;
+      const avgAttendance = d.avgAttendance !== undefined ? Number(d.avgAttendance) : (d.pct !== undefined ? Number(d.pct) : 0);
+      const avgProfileScore = d.avgProfileScore !== undefined ? Number(d.avgProfileScore) : profileBase;
+      const backlogs = d.backlogs !== undefined ? Number(d.backlogs) : 0;
 
-      const excellent = d.excellentPct || Math.max(10, 38 - i * 2);
-      const poor = d.poorPct || Math.max(2, 10 - i);
-      const moderate = d.moderatePct || Math.max(10, 100 - excellent - poor);
+      const excellent = d.excellentPct !== undefined ? Number(d.excellentPct) : 0;
+      const moderate = d.moderatePct !== undefined ? Number(d.moderatePct) : 0;
+      const poor = d.poorPct !== undefined ? Number(d.poorPct) : 0;
 
       return {
         label: sem,
