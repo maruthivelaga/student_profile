@@ -896,6 +896,9 @@ const getHODDashboard = async (req, res) => {
                         realSemMap.set(sem, {
                             sgpas: [],
                             backlogs: [],
+                            iGrades: 0,
+                            rGrades: 0,
+                            crtPerfs: [],
                             attended: 0,
                             totalClasses: 0,
                             excellentCount: 0,
@@ -909,6 +912,11 @@ const getHODDashboard = async (req, res) => {
                     if (sgpa > 0)
                         target.sgpas.push(sgpa);
                     target.backlogs.push(backlogs);
+                    target.iGrades += Number(ac.iGradeCount || 0);
+                    target.rGrades += Number(ac.rGradeCount || 0);
+                    if (ac.crtPerformance && ac.crtPerformance > 0) {
+                        target.crtPerfs.push(Number(ac.crtPerformance));
+                    }
                     if (sgpa >= 8.5)
                         target.excellentCount++;
                     else if (sgpa >= 5.0 && backlogs === 0)
@@ -924,6 +932,9 @@ const getHODDashboard = async (req, res) => {
                         realSemMap.set(sem, {
                             sgpas: [],
                             backlogs: [],
+                            iGrades: 0,
+                            rGrades: 0,
+                            crtPerfs: [],
                             attended: 0,
                             totalClasses: 0,
                             excellentCount: 0,
@@ -943,19 +954,95 @@ const getHODDashboard = async (req, res) => {
             const avgCgpa = count > 0 ? Number((data.sgpas.reduce((a, b) => a + b, 0) / count).toFixed(2)) : 0;
             const pct = data.totalClasses > 0 ? Number(((data.attended / data.totalClasses) * 100).toFixed(1)) : 0;
             const totalBacklogs = data.backlogs.reduce((a, b) => a + b, 0);
+            const crtAvg = data.crtPerfs.length > 0 ? Number((data.crtPerfs.reduce((a, b) => a + b, 0) / data.crtPerfs.length).toFixed(1)) : 0;
             const excellentPct = count > 0 ? Number(((data.excellentCount / count) * 100).toFixed(1)) : 0;
             const moderatePct = count > 0 ? Number(((data.moderateCount / count) * 100).toFixed(1)) : 0;
             const poorPct = count > 0 ? Number(((data.strugglingCount / count) * 100).toFixed(1)) : 0;
             return {
                 sem: `Sem ${sem}`,
+                label: `Sem ${sem}`,
+                year: `Sem ${sem}`,
                 pct,
                 avgCgpa,
                 avgAttendance: pct,
                 avgProfileScore: avgProfileScore || 68,
                 backlogs: totalBacklogs,
+                totalBacklogs,
+                iGrades: data.iGrades,
+                rGrades: data.rGrades,
+                crtAvg,
+                certifications: 0,
                 excellentPct,
                 moderatePct,
                 poorPct,
+            };
+        });
+        const yearMetricsMap = new Map();
+        [1, 2, 3, 4].forEach((yr) => {
+            yearMetricsMap.set(yr, {
+                iGrades: 0,
+                rGrades: 0,
+                backlogs: 0,
+                profileSum: 0,
+                profileCount: 0,
+                crtSum: 0,
+                crtCount: 0,
+                certifications: 0,
+            });
+        });
+        const studentMap = new Map();
+        students.forEach((s) => {
+            studentMap.set(s._id.toString(), s);
+            const yr = Number(s.year);
+            if (yearMetricsMap.has(yr)) {
+                const target = yearMetricsMap.get(yr);
+                const profile = Number(s.overallScore || 0);
+                if (profile > 0) {
+                    target.profileSum += profile;
+                    target.profileCount++;
+                }
+            }
+        });
+        allAcademics.forEach((ac) => {
+            if (studentIdsSet.has(ac.studentId.toString())) {
+                const s = studentMap.get(ac.studentId.toString());
+                const yr = s ? Number(s.year) : 0;
+                if (yearMetricsMap.has(yr)) {
+                    const target = yearMetricsMap.get(yr);
+                    target.iGrades += Number(ac.iGradeCount || 0);
+                    target.rGrades += Number(ac.rGradeCount || 0);
+                    target.backlogs += Number(ac.activeBacklogs || 0);
+                    if (ac.crtPerformance && ac.crtPerformance > 0) {
+                        target.crtSum += Number(ac.crtPerformance);
+                        target.crtCount++;
+                    }
+                }
+            }
+        });
+        allCertifications.forEach((c) => {
+            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
+                const s = studentMap.get(c.studentId.toString());
+                const yr = s ? Number(s.year) : 0;
+                if (yearMetricsMap.has(yr)) {
+                    const target = yearMetricsMap.get(yr);
+                    target.certifications++;
+                }
+            }
+        });
+        const byYearBreakdown = [1, 2, 3, 4].map((yr) => {
+            const d = yearMetricsMap.get(yr);
+            const label = `${yr}${yr === 1 ? 'st' : yr === 2 ? 'nd' : yr === 3 ? 'rd' : 'th'} Year`;
+            const avgProfileScore = d.profileCount > 0 ? Number((d.profileSum / d.profileCount).toFixed(1)) : 0;
+            const crtAvg = d.crtCount > 0 ? Number((d.crtSum / d.crtCount).toFixed(1)) : 0;
+            return {
+                label,
+                year: yr,
+                iGrades: d.iGrades,
+                rGrades: d.rGrades,
+                totalBacklogs: d.backlogs,
+                avgProfileScore,
+                crtAvg,
+                certifications: d.certifications,
             };
         });
         const participationOverview = [
@@ -1110,6 +1197,7 @@ const getHODDashboard = async (req, res) => {
                 cgpaVsAttendance,
                 cgpaDistribution,
                 attendanceTrend,
+                byYearBreakdown,
                 employabilityBreakdown,
                 participationOverview,
                 activityPercentage,
