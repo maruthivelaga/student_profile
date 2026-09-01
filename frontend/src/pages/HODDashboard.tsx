@@ -106,15 +106,15 @@ const MasterStudentTrendChart: React.FC<{ data: any[] }> = React.memo(({ data })
     <div className="space-y-3">
       {/* Interactive Metric Selection Filters */}
       <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-200">
-        <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mr-1">Toggle Series:</span>
+        <span className="text-[11px] font-extrabold text-black uppercase tracking-wider mr-1">Toggle Series:</span>
         {[
-          { key: 'avgCgpa', label: 'Avg CGPA (0-10)', activeClass: 'bg-indigo-600 text-white border-indigo-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
-          { key: 'avgAttendance', label: 'Attendance %', activeClass: 'bg-cyan-600 text-white border-cyan-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
-          { key: 'avgProfileScore', label: 'Profile Score (0-100)', activeClass: 'bg-purple-600 text-white border-purple-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
-          { key: 'backlogs', label: 'Active Backlogs', activeClass: 'bg-orange-600 text-white border-orange-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
-          { key: 'excellent', label: 'Excellent (≥8.5)%', activeClass: 'bg-emerald-600 text-white border-emerald-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
-          { key: 'moderate', label: 'Moderate (5-8.49)%', activeClass: 'bg-blue-600 text-white border-blue-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
-          { key: 'poor', label: 'Struggling (<5)%', activeClass: 'bg-rose-600 text-white border-rose-600 shadow-sm', inactiveClass: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100' },
+          { key: 'avgCgpa', label: 'Avg CGPA (0-10)', activeClass: 'bg-indigo-100 text-black border-indigo-600 font-extrabold shadow-sm', inactiveClass: 'bg-white text-black border-slate-300 hover:bg-slate-100' },
+          { key: 'avgAttendance', label: 'Attendance %', activeClass: 'bg-cyan-100 text-black border-cyan-600 font-extrabold shadow-sm', inactiveClass: 'bg-white text-black border-slate-300 hover:bg-slate-100' },
+          { key: 'avgProfileScore', label: 'Profile Score (0-100)', activeClass: 'bg-purple-100 text-black border-purple-600 font-extrabold shadow-sm', inactiveClass: 'bg-white text-black border-slate-300 hover:bg-slate-100' },
+          { key: 'backlogs', label: 'Active Backlogs', activeClass: 'bg-orange-100 text-black border-orange-600 font-extrabold shadow-sm', inactiveClass: 'bg-white text-black border-slate-300 hover:bg-slate-100' },
+          { key: 'excellent', label: 'Excellent (≥8.5)%', activeClass: 'bg-emerald-100 text-black border-emerald-600 font-extrabold shadow-sm', inactiveClass: 'bg-white text-black border-slate-300 hover:bg-slate-100' },
+          { key: 'moderate', label: 'Moderate (5-8.49)%', activeClass: 'bg-blue-100 text-black border-blue-600 font-extrabold shadow-sm', inactiveClass: 'bg-white text-black border-slate-300 hover:bg-slate-100' },
+          { key: 'poor', label: 'Struggling (<5)%', activeClass: 'bg-rose-100 text-black border-rose-600 font-extrabold shadow-sm', inactiveClass: 'bg-white text-black border-slate-300 hover:bg-slate-100' },
         ].map(item => {
           const active = toggles[item.key as keyof typeof toggles];
           return (
@@ -122,7 +122,7 @@ const MasterStudentTrendChart: React.FC<{ data: any[] }> = React.memo(({ data })
               key={item.key}
               type="button"
               onClick={() => toggleMetric(item.key as any)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer shadow-2xs ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-all cursor-pointer shadow-2xs ${
                 active ? item.activeClass : item.inactiveClass
               }`}
             >
@@ -554,6 +554,10 @@ export const HODDashboard: React.FC = () => {
       const avgAttendance = d.avgAttendance !== undefined ? Number(Number(d.avgAttendance).toFixed(1)) : (d.pct !== undefined ? Number(Number(d.pct).toFixed(1)) : 0);
       const avgProfileScore = d.avgProfileScore !== undefined ? Number(Number(d.avgProfileScore).toFixed(1)) : Number(profileBase.toFixed(1));
       const backlogs = d.backlogs !== undefined ? Number(d.backlogs) : 0;
+      const iGrades = d.iGrades !== undefined ? Number(d.iGrades) : 0;
+      const rGrades = d.rGrades !== undefined ? Number(d.rGrades) : 0;
+      const crtAvg = d.crtAvg !== undefined ? Number(d.crtAvg) : 0;
+      const certifications = d.certifications !== undefined ? Number(d.certifications) : 0;
 
       const excellent = d.excellentPct !== undefined ? Number(d.excellentPct) : 0;
       const moderate = d.moderatePct !== undefined ? Number(d.moderatePct) : 0;
@@ -566,6 +570,10 @@ export const HODDashboard: React.FC = () => {
         avgAttendance,
         avgProfileScore,
         backlogs,
+        iGrades,
+        rGrades,
+        crtAvg,
+        certifications,
         excellent,
         moderate,
         poor,
@@ -589,43 +597,62 @@ export const HODDashboard: React.FC = () => {
     below75Pct: d.poor,
   }));
 
-  // Backlog trend (year-wise)
-  const backlogTrendData = yearLabels.map((label, i) => {
-    const total = summary.totalBacklogs || summary.studentsWithBacklogs || ((summary.totalIGrades || 0) + (summary.totalRGrades || 0));
-    return {
-      label,
-      iGrades: Math.round((summary.totalIGrades || 0) * [0.35, 0.28, 0.22, 0.15][i]),
-      rGrades: Math.round((summary.totalRGrades || 0) * [0.30, 0.25, 0.28, 0.17][i]),
-      totalBacklogs: Math.round(total * [0.33, 0.27, 0.25, 0.15][i]),
-    };
-  });
+  // Backlog trend (year-wise or semester-wise)
+  const backlogTrendData = useMemo(() => {
+    if (year !== 'ALL' && masterTrendData && masterTrendData.length > 0) {
+      return masterTrendData.map((d: any) => ({
+        label: d.sem,
+        iGrades: d.iGrades || 0,
+        rGrades: d.rGrades || 0,
+        totalBacklogs: d.backlogs || 0,
+      }));
+    }
+
+    const list = charts?.byYearBreakdown;
+    if (list && list.length > 0) {
+      return list.map((b: any) => ({
+        label: b.label,
+        iGrades: b.iGrades || 0,
+        rGrades: b.rGrades || 0,
+        totalBacklogs: b.totalBacklogs || 0,
+      }));
+    }
+    return yearLabels.map((label) => ({ label, iGrades: 0, rGrades: 0, totalBacklogs: 0 }));
+  }, [year, masterTrendData, charts?.byYearBreakdown]);
 
   // Year-over-year multi-metric
-  const yoyData = yearLabels.map((label, i) => {
-    const base = parseFloat(summary.avgProfileScore) || 65;
-    const crtBase = summary.avgCrtPerformance || 70;
-    const certBase = summary.totalCertifications || 0;
-    return {
-      year: label,
-      avgProfileScore: parseFloat((base + (3 - i) * 3).toFixed(1)),
-      crtAvg: parseFloat((crtBase + (2 - i) * 4).toFixed(1)),
-      certifications: Math.round(certBase * [0.15, 0.25, 0.32, 0.28][i]),
-    };
-  });
+  const yoyData = useMemo(() => {
+    if (year !== 'ALL' && masterTrendData && masterTrendData.length > 0) {
+      return masterTrendData.map((d: any) => ({
+        year: d.sem,
+        avgProfileScore: d.avgProfileScore || 0,
+        crtAvg: d.crtAvg || 0,
+        certifications: d.certifications || 0,
+      }));
+    }
+
+    const list = charts?.byYearBreakdown;
+    if (list && list.length > 0) {
+      return list.map((b: any) => ({
+        year: b.label,
+        avgProfileScore: b.avgProfileScore || 0,
+        crtAvg: b.crtAvg || 0,
+        certifications: b.certifications || 0,
+      }));
+    }
+    return yearLabels.map((label) => ({ year: label, avgProfileScore: 0, crtAvg: 0, certifications: 0 }));
+  }, [year, masterTrendData, charts?.byYearBreakdown]);
 
   // CRT performance trend
-  const crtTrendData = (() => {
-    const dist = charts.crtPerformanceDistribution || [];
-    const base = summary.avgCrtPerformance || 68;
-    return dist.length > 0
-      ? dist.map((d: any) => ({ label: d.range, avgScore: d.avgScore || base, above80: d.above80Pct || 0, below50: d.below50Pct || 0 }))
-      : yearLabels.map((label, i) => ({
-          label,
-          avgScore: parseFloat((base + (3 - i) * 3.5).toFixed(1)),
-          above80: Math.round(30 + i * 2),
-          below50: Math.max(5, 22 - i * 4),
-        }));
-  })();
+  const crtTrendData = useMemo(() => {
+    const dist = charts?.crtPerformanceDistribution || [];
+    return dist.map((d: any) => ({
+      label: d.range,
+      avgScore: d.count || 0,
+      above80: d.count || 0,
+      below50: 0,
+    }));
+  }, [charts?.crtPerformanceDistribution]);
 
   const correlationData = (charts.cgpaVsAttendance || []).map((item: any) => ({
     x: item.attendance, y: item.cgpa, z: 1, rollNumber: item.rollNumber, name: item.name
@@ -696,7 +723,7 @@ export const HODDashboard: React.FC = () => {
           { label: 'Dept Students', value: summary.totalStudents || 0, color: 'blue', pts: [60, 70, 80, 75, 85, 90], icon: <Users className="h-4 w-4" />, up: true },
           { label: 'Avg CGPA', value: summary.avgCGPA || '0.00', color: 'purple', pts: cgpaPoints.length > 1 ? cgpaPoints : [7, 7.2, 7.1, 7.4, 7.3, 7.5], delta: cgpaDelta, icon: <GraduationCap className="h-4 w-4" /> },
           { label: 'Avg Attendance', value: `${summary.avgAttendance || 0}%`, color: 'teal', pts: attPoints.length > 1 ? attPoints : [75, 78, 76, 80, 79, 82], delta: attDelta, unit: '%', icon: <Activity className="h-4 w-4" /> },
-          { label: 'Profile Score', value: summary.avgProfileScore || '0.00', color: 'indigo', pts: yoyData.map(d => d.avgProfileScore), icon: <Star className="h-4 w-4" />, up: true },
+          { label: 'Profile Score', value: summary.avgProfileScore || '0.00', color: 'indigo', pts: yoyData.map((d: any) => d.avgProfileScore), icon: <Star className="h-4 w-4" />, up: true },
           { label: 'Achievements', value: summary.totalAchievements || 0, color: 'amber', pts: [10, 25, 40, 55, 70, 80], icon: <Award className="h-4 w-4" />, up: true },
           { label: 'Active Backlogs', value: summary.totalBacklogs || 0, color: 'rose', pts: backlogPoints.length > 1 ? backlogPoints : [50, 45, 40, 38], icon: <AlertTriangle className="h-4 w-4" />, up: false },
         ].map((kpi, i) => {

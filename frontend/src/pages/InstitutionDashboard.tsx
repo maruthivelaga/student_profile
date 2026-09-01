@@ -118,15 +118,15 @@ const MasterStudentTrendChart: React.FC<{ data: any[] }> = React.memo(({ data })
     <div className="space-y-3">
       {/* Interactive Metric Selection Filters */}
       <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-800">
-        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">Toggle Series:</span>
+        <span className="text-[10px] font-extrabold text-black uppercase tracking-wider mr-1">Toggle Series:</span>
         {[
-          { key: 'avgCgpa', label: 'Avg CGPA (0-10)', color: 'bg-indigo-600/40 text-indigo-300 border-indigo-500' },
-          { key: 'avgAttendance', label: 'Attendance %', color: 'bg-cyan-600/40 text-cyan-300 border-cyan-500' },
-          { key: 'avgProfileScore', label: 'Profile Score (0-100)', color: 'bg-purple-600/40 text-purple-300 border-purple-500' },
-          { key: 'backlogs', label: 'Active Backlogs', color: 'bg-orange-600/40 text-orange-300 border-orange-500' },
-          { key: 'excellent', label: 'Excellent (≥8.5)%', color: 'bg-emerald-600/40 text-emerald-300 border-emerald-500' },
-          { key: 'moderate', label: 'Moderate (5-8.49)%', color: 'bg-blue-600/40 text-blue-300 border-blue-500' },
-          { key: 'poor', label: 'Struggling (<5)%', color: 'bg-rose-600/40 text-rose-300 border-rose-500' },
+          { key: 'avgCgpa', label: 'Avg CGPA (0-10)', color: 'bg-indigo-100 text-black border-indigo-500 font-extrabold' },
+          { key: 'avgAttendance', label: 'Attendance %', color: 'bg-cyan-100 text-black border-cyan-500 font-extrabold' },
+          { key: 'avgProfileScore', label: 'Profile Score (0-100)', color: 'bg-purple-100 text-black border-purple-500 font-extrabold' },
+          { key: 'backlogs', label: 'Active Backlogs', color: 'bg-orange-100 text-black border-orange-500 font-extrabold' },
+          { key: 'excellent', label: 'Excellent (≥8.5)%', color: 'bg-emerald-100 text-black border-emerald-500 font-extrabold' },
+          { key: 'moderate', label: 'Moderate (5-8.49)%', color: 'bg-blue-100 text-black border-blue-500 font-extrabold' },
+          { key: 'poor', label: 'Struggling (<5)%', color: 'bg-rose-100 text-black border-rose-500 font-extrabold' },
         ].map(item => {
           const active = toggles[item.key as keyof typeof toggles];
           return (
@@ -134,8 +134,8 @@ const MasterStudentTrendChart: React.FC<{ data: any[] }> = React.memo(({ data })
               key={item.key}
               type="button"
               onClick={() => toggleMetric(item.key as any)}
-              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
-                active ? item.color + ' shadow-sm' : 'bg-slate-900/60 text-slate-500 border-slate-800 opacity-60 hover:opacity-100'
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition-all cursor-pointer ${
+                active ? item.color + ' shadow-sm' : 'bg-slate-900/60 text-slate-400 border-slate-800 opacity-60 hover:opacity-100'
               }`}
             >
               {active ? '✓ ' : '+ '}{item.label}
@@ -994,6 +994,10 @@ export const InstitutionDashboard: React.FC = () => {
       const avgAttendance = d.avgAttendance !== undefined ? Number(d.avgAttendance) : (d.pct !== undefined ? Number(d.pct) : 0);
       const avgProfileScore = d.avgProfileScore !== undefined ? Number(d.avgProfileScore) : profileBase;
       const backlogs = d.backlogs !== undefined ? Number(d.backlogs) : 0;
+      const iGrades = d.iGrades !== undefined ? Number(d.iGrades) : 0;
+      const rGrades = d.rGrades !== undefined ? Number(d.rGrades) : 0;
+      const crtAvg = d.crtAvg !== undefined ? Number(d.crtAvg) : 0;
+      const certifications = d.certifications !== undefined ? Number(d.certifications) : 0;
 
       const excellent = d.excellentPct !== undefined ? Number(d.excellentPct) : 0;
       const moderate = d.moderatePct !== undefined ? Number(d.moderatePct) : 0;
@@ -1006,6 +1010,10 @@ export const InstitutionDashboard: React.FC = () => {
         avgAttendance,
         avgProfileScore,
         backlogs,
+        iGrades,
+        rGrades,
+        crtAvg,
+        certifications,
         excellent,
         moderate,
         poor,
@@ -1032,28 +1040,48 @@ export const InstitutionDashboard: React.FC = () => {
   }, [masterTrendData]);
 
   const backlogTrendData = useMemo(() => {
-    const total = summary.totalBacklogs || summary.studentsWithBacklogs || ((summary.totalIGrades || 0) + (summary.totalRGrades || 0));
-    return yearLabels.map((label, i) => ({
-      label,
-      iGrades: Math.round((summary.totalIGrades || 0) * [0.35, 0.28, 0.22, 0.15][i]),
-      rGrades: Math.round((summary.totalRGrades || 0) * [0.30, 0.25, 0.28, 0.17][i]),
-      totalBacklogs: Math.round(total * [0.33, 0.27, 0.25, 0.15][i]),
-    }));
-  }, [summary.totalBacklogs, summary.studentsWithBacklogs, summary.totalIGrades, summary.totalRGrades]);
+    if (filterYear !== 'ALL' && masterTrendData && masterTrendData.length > 0) {
+      return masterTrendData.map((d: any) => ({
+        label: d.sem,
+        iGrades: d.iGrades || 0,
+        rGrades: d.rGrades || 0,
+        totalBacklogs: d.backlogs || 0,
+      }));
+    }
+
+    const list = data?.charts?.byYearBreakdown;
+    if (list && list.length > 0) {
+      return list.map((b: any) => ({
+        label: b.label,
+        iGrades: b.iGrades || 0,
+        rGrades: b.rGrades || 0,
+        totalBacklogs: b.totalBacklogs || 0,
+      }));
+    }
+    return yearLabels.map((label) => ({ label, iGrades: 0, rGrades: 0, totalBacklogs: 0 }));
+  }, [filterYear, masterTrendData, data?.charts?.byYearBreakdown]);
 
   const yoyData = useMemo(() => {
-    return yearLabels.map((label, i) => {
-      const base = parseFloat(summary.avgProfileScore) || 65;
-      const crtBase = summary.avgCrtPerformance || 70;
-      const certBase = summary.totalCertifications || 0;
-      return {
-        year: label,
-        avgProfileScore: parseFloat((base + (3 - i) * 3).toFixed(1)),
-        crtAvg: parseFloat((crtBase + (2 - i) * 4).toFixed(1)),
-        certifications: Math.round(certBase * [0.15, 0.25, 0.32, 0.28][i]),
-      };
-    });
-  }, [summary.avgProfileScore, summary.avgCrtPerformance, summary.totalCertifications]);
+    if (filterYear !== 'ALL' && masterTrendData && masterTrendData.length > 0) {
+      return masterTrendData.map((d: any) => ({
+        year: d.sem,
+        avgProfileScore: d.avgProfileScore || 0,
+        crtAvg: d.crtAvg || 0,
+        certifications: d.certifications || 0,
+      }));
+    }
+
+    const list = data?.charts?.byYearBreakdown;
+    if (list && list.length > 0) {
+      return list.map((b: any) => ({
+        year: b.label,
+        avgProfileScore: b.avgProfileScore || 0,
+        crtAvg: b.crtAvg || 0,
+        certifications: b.certifications || 0,
+      }));
+    }
+    return yearLabels.map((label) => ({ year: label, avgProfileScore: 0, crtAvg: 0, certifications: 0 }));
+  }, [filterYear, masterTrendData, data?.charts?.byYearBreakdown]);
 
   const cgpaPoints = useMemo(() => masterTrendData.map((d: any) => d.avgCgpa), [masterTrendData]);
   const attPoints = useMemo(() => masterTrendData.map((d: any) => d.avgAttendance), [masterTrendData]);
