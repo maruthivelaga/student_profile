@@ -258,9 +258,8 @@ const BacklogTrendChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
       <XAxis dataKey="label" stroke="#475569" fontSize={10} tickLine={false} axisLine={false} />
       <YAxis stroke="#475569" fontSize={10} tickLine={false} axisLine={false} />
       <Tooltip content={<TradingTooltip />} />
-      <Bar dataKey="iGrades" name="I Grades" stackId="a" fill="#f87171" radius={[0, 0, 0, 0]} maxBarSize={32} />
-      <Bar dataKey="rGrades" name="R Grades" stackId="a" fill="#dc2626" radius={[4, 4, 0, 0]} maxBarSize={32} />
-      <Line type="monotone" dataKey="totalBacklogs" name="Total Backlogs" stroke="#fb923c" strokeWidth={2.5} dot={{ r: 3, fill: '#fb923c' }} activeDot={{ r: 5 }} />
+      <Bar dataKey="totalBacklogs" name="Active Backlogs" fill="#f97316" radius={[4, 4, 0, 0]} maxBarSize={32} />
+      <Line type="monotone" dataKey="totalBacklogs" name="Active Backlog Trend" stroke="#fb923c" strokeWidth={2.5} dot={{ r: 3, fill: '#fb923c' }} activeDot={{ r: 5 }} />
     </ComposedChart>
   </ResponsiveContainer>
 ));
@@ -581,25 +580,27 @@ export const HODDashboard: React.FC = () => {
     });
   }, [charts.attendanceTrend, summary.avgCGPA, summary.avgAttendance, summary.avgProfileScore, summary.studentsWithBacklogs, summary.totalBacklogs, year]);
 
-  if (loading && !data) return <PageSkeleton />;
+  const cgpaTradingData = useMemo(() => {
+    return masterTrendData.map((d: any) => ({
+      label: d.label,
+      avgCgpa: d.avgCgpa,
+      excellent: d.excellent,
+      moderate: d.moderate,
+      poor: d.poor,
+    }));
+  }, [masterTrendData]);
 
-  const cgpaTradingData = masterTrendData.map((d: any) => ({
-    label: d.label,
-    avgCgpa: d.avgCgpa,
-    excellent: d.excellent,
-    moderate: d.moderate,
-    poor: d.poor,
-  }));
-
-  const attendanceTradingData = masterTrendData.map((d: any) => ({
-    sem: d.label,
-    avgAttendance: d.avgAttendance,
-    below75Pct: d.poor,
-  }));
+  const attendanceTradingData = useMemo(() => {
+    return masterTrendData.map((d: any) => ({
+      sem: d.label,
+      avgAttendance: d.avgAttendance,
+      below75Pct: d.poor,
+    }));
+  }, [masterTrendData]);
 
   // Backlog trend (year-wise or semester-wise)
   const backlogTrendData = useMemo(() => {
-    if (year !== 'ALL' && masterTrendData && masterTrendData.length > 0) {
+    if (year !== 'ALL' && year !== '' && masterTrendData && masterTrendData.length > 0) {
       return masterTrendData.map((d: any) => ({
         label: d.sem,
         iGrades: d.iGrades || 0,
@@ -622,7 +623,7 @@ export const HODDashboard: React.FC = () => {
 
   // Year-over-year multi-metric
   const yoyData = useMemo(() => {
-    if (year !== 'ALL' && masterTrendData && masterTrendData.length > 0) {
+    if (year !== 'ALL' && year !== '' && masterTrendData && masterTrendData.length > 0) {
       return masterTrendData.map((d: any) => ({
         year: d.sem,
         avgProfileScore: d.avgProfileScore || 0,
@@ -653,6 +654,8 @@ export const HODDashboard: React.FC = () => {
       below50: 0,
     }));
   }, [charts?.crtPerformanceDistribution]);
+
+  if (loading && !data) return <PageSkeleton />;
 
   const correlationData = (charts.cgpaVsAttendance || []).map((item: any) => ({
     x: item.attendance, y: item.cgpa, z: 1, rollNumber: item.rollNumber, name: item.name
@@ -847,17 +850,16 @@ export const HODDashboard: React.FC = () => {
           <>
             <ChartHeader
               icon={<AlertTriangle className="h-4 w-4" />}
-              title="Backlog Distribution — Year-over-Year"
-              subtitle="I-Grades and R-Grades stacked by academic year. Orange line shows cumulative backlog trend"
+              title="Active Backlog Distribution — Across Semesters"
+              subtitle="Shows total active backlogs trend across semesters and academic year cohorts"
             />
             <div className="h-72 w-full">
               <BacklogTrendChart data={backlogTrendData} />
             </div>
             <div className="flex gap-5 mt-3 flex-wrap">
               {[
-                { color: '#f87171', label: 'I Grades', box: true },
-                { color: '#dc2626', label: 'R Grades', box: true },
-                { color: '#fb923c', label: 'Total Backlog Trend (line)', solid: true },
+                { color: '#f97316', label: 'Active Backlogs (Bar)', box: true },
+                { color: '#fb923c', label: 'Active Backlog Trend (Line)', solid: true },
               ].map((l, i) => (
                 <div key={i} className="flex items-center gap-1.5 text-[9px] text-slate-500">
                   {(l as any).box

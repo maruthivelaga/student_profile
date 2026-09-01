@@ -270,9 +270,8 @@ const BacklogTrendChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
       <XAxis dataKey="label" stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
       <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} axisLine={false} />
       <Tooltip content={<TradingTooltip />} />
-      <Bar dataKey="iGrades" name="I Grades" stackId="a" fill="#f87171" radius={[0, 0, 0, 0]} maxBarSize={32} />
-      <Bar dataKey="rGrades" name="R Grades" stackId="a" fill="#dc2626" radius={[4, 4, 0, 0]} maxBarSize={32} />
-      <Line type="monotone" dataKey="totalBacklogs" name="Total Backlogs" stroke="#fb923c" strokeWidth={2.5} dot={{ r: 3, fill: '#fb923c' }} activeDot={{ r: 5 }} />
+      <Bar dataKey="totalBacklogs" name="Active Backlogs" fill="#f97316" radius={[4, 4, 0, 0]} maxBarSize={32} />
+      <Line type="monotone" dataKey="totalBacklogs" name="Active Backlog Trend" stroke="#fb923c" strokeWidth={2.5} dot={{ r: 3, fill: '#fb923c' }} activeDot={{ r: 5 }} />
     </ComposedChart>
   </ResponsiveContainer>
 ));
@@ -1905,8 +1904,8 @@ export const InstitutionDashboard: React.FC = () => {
               <>
                 <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
                   <div>
-                    <h3 className="text-xs font-serif font-bold text-rose-400 uppercase tracking-wider">Backlog Distribution — Year-over-Year</h3>
-                    <p className="text-[10px] text-slate-400 mt-0.5">I-Grades and R-Grades stacked by academic year. Orange line shows cumulative backlog trend</p>
+                    <h3 className="text-xs font-serif font-bold text-rose-400 uppercase tracking-wider">Active Backlog Distribution — Across Semesters</h3>
+                    <p className="text-[10px] text-slate-400 mt-0.5">Shows total active backlogs trend across semesters and academic year cohorts</p>
                   </div>
                 </div>
                 <div className="h-64 w-full">
@@ -1914,9 +1913,8 @@ export const InstitutionDashboard: React.FC = () => {
                 </div>
                 <div className="flex gap-5 mt-3 flex-wrap">
                   {[
-                    { color: '#f87171', label: 'I Grades', box: true },
-                    { color: '#dc2626', label: 'R Grades', box: true },
-                    { color: '#fb923c', label: 'Total Backlog Trend (line)', solid: true },
+                    { color: '#f97316', label: 'Active Backlogs (Bar)', box: true },
+                    { color: '#fb923c', label: 'Active Backlog Trend (Line)', solid: true },
                   ].map((l, i) => (
                     <div key={i} className="flex items-center gap-1.5 text-[9px] text-slate-400">
                       {(l as any).box
