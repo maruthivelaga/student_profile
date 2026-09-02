@@ -66,7 +66,7 @@ const warmupScores = async () => {
 };
 
 connectDB().then(() => {
-  warmupScores();
+  setTimeout(() => warmupScores(), 100);
 });
 
 // Middleware

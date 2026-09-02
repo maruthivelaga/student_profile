@@ -61,7 +61,7 @@ const warmupScores = async () => {
     }
 };
 (0, db_1.default)().then(() => {
-    warmupScores();
+    setTimeout(() => warmupScores(), 100);
 });
 // Middleware
 app.use((0, cors_1.default)({

@@ -47,11 +47,12 @@ function cacheGet(key) {
 function cacheSet(key, data, ttlMs) {
     _cache.set(key, { data, expiresAt: Date.now() + ttlMs });
 }
-/** Call this to bust admin dashboard cache (e.g. after approving an achievement) */
+/** Call this to bust analytics dashboard caches (e.g. after approving an achievement) */
 function bustInstitutionCache() {
     for (const key of _cache.keys()) {
-        if (key.startsWith('inst:'))
+        if (key.startsWith('inst:') || key.startsWith('hod:') || key.startsWith('dept:')) {
             _cache.delete(key);
+        }
     }
 }
 // ─────────────────────────────────────────────────────────────────────────────
@@ -325,6 +326,12 @@ exports.getFacultyDashboard = getFacultyDashboard;
 const getHODDashboard = async (req, res) => {
     try {
         const { department, year } = req.query;
+        const cacheKey = `hod:dashboard:${department || ''}:${year || ''}`;
+        const cached = cacheGet(cacheKey);
+        if (cached) {
+            res.status(200).json(cached);
+            return;
+        }
         const filter = {
             ...buildDeptQuery(department ? String(department) : undefined)
         };
@@ -1154,7 +1161,7 @@ const getHODDashboard = async (req, res) => {
                 goodPct: totalStudents > 0 ? Number(((crtGood / totalStudents) * 100).toFixed(1)) : 0,
             },
         };
-        res.status(200).json({
+        const resultData = {
             summary: {
                 totalStudents,
                 avgCGPA,
@@ -1206,7 +1213,9 @@ const getHODDashboard = async (req, res) => {
             },
             riskAnalysis,
             lastUpdated: new Date().toLocaleString()
-        });
+        };
+        cacheSet(cacheKey, resultData, TTL_5MIN);
+        res.status(200).json(resultData);
     }
     catch (error) {
         res.status(500).json({ message: error.message });
@@ -2130,6 +2139,9 @@ const getInstitutionDashboard = async (req, res) => {
                         realHodSemMap.set(sem, {
                             sgpas: [],
                             backlogs: [],
+                            iGrades: 0,
+                            rGrades: 0,
+                            crtPerfs: [],
                             attended: 0,
                             totalClasses: 0,
                             excellentCount: 0,
@@ -2143,6 +2155,11 @@ const getInstitutionDashboard = async (req, res) => {
                     if (sgpa > 0)
                         target.sgpas.push(sgpa);
                     target.backlogs.push(backlogs);
+                    target.iGrades += Number(ac.iGradeCount || 0);
+                    target.rGrades += Number(ac.rGradeCount || 0);
+                    if (ac.crtPerformance && ac.crtPerformance > 0) {
+                        target.crtPerfs.push(Number(ac.crtPerformance));
+                    }
                     if (sgpa >= 8.5)
                         target.excellentCount++;
                     else if (sgpa >= 5.0 && backlogs === 0)
@@ -2158,6 +2175,9 @@ const getInstitutionDashboard = async (req, res) => {
                         realHodSemMap.set(sem, {
                             sgpas: [],
                             backlogs: [],
+                            iGrades: 0,
+                            rGrades: 0,
+                            crtPerfs: [],
                             attended: 0,
                             totalClasses: 0,
                             excellentCount: 0,
@@ -2177,19 +2197,100 @@ const getInstitutionDashboard = async (req, res) => {
             const avgCgpa = count > 0 ? Number((data.sgpas.reduce((a, b) => a + b, 0) / count).toFixed(2)) : 0;
             const pct = data.totalClasses > 0 ? Number(((data.attended / data.totalClasses) * 100).toFixed(1)) : 0;
             const totalBacklogs = data.backlogs.reduce((a, b) => a + b, 0);
+            const crtAvg = data.crtPerfs.length > 0 ? Number((data.crtPerfs.reduce((a, b) => a + b, 0) / data.crtPerfs.length).toFixed(1)) : 0;
             const excellentPct = count > 0 ? Number(((data.excellentCount / count) * 100).toFixed(1)) : 0;
             const moderatePct = count > 0 ? Number(((data.moderateCount / count) * 100).toFixed(1)) : 0;
             const poorPct = count > 0 ? Number(((data.strugglingCount / count) * 100).toFixed(1)) : 0;
             return {
                 sem: `Sem ${sem}`,
+                label: `Sem ${sem}`,
+                year: `Sem ${sem}`,
                 pct,
                 avgCgpa,
                 avgAttendance: pct,
                 avgProfileScore: avgProfileScore || 68,
                 backlogs: totalBacklogs,
+                totalBacklogs,
+                iGrades: data.iGrades,
+                rGrades: data.rGrades,
+                crtAvg,
+                certifications: 0,
                 excellentPct,
                 moderatePct,
                 poorPct,
+            };
+        });
+        const yearMetricsMap = new Map();
+        [1, 2, 3, 4].forEach((yr) => {
+            yearMetricsMap.set(yr, {
+                iGrades: 0,
+                rGrades: 0,
+                backlogs: 0,
+                profileSum: 0,
+                profileCount: 0,
+                crtSum: 0,
+                crtCount: 0,
+                certifications: 0,
+            });
+        });
+        const studentMap = new Map();
+        students.forEach((s) => {
+            studentMap.set(s._id.toString(), s);
+        });
+        allAcademics.forEach((ac) => {
+            const sid = ac.studentId.toString();
+            const s = studentMap.get(sid);
+            if (s) {
+                const yr = s.year;
+                if (yr >= 1 && yr <= 4) {
+                    const target = yearMetricsMap.get(yr);
+                    target.iGrades += Number(ac.iGradeCount || 0);
+                    target.rGrades += Number(ac.rGradeCount || 0);
+                    target.backlogs += Number(ac.activeBacklogs || 0);
+                    if (ac.crtPerformance && ac.crtPerformance > 0) {
+                        target.crtSum += Number(ac.crtPerformance);
+                        target.crtCount++;
+                    }
+                }
+            }
+        });
+        certScores.forEach((cs) => {
+            const sid = cs.studentId.toString();
+            const s = studentMap.get(sid);
+            if (s) {
+                const yr = s.year;
+                if (yr >= 1 && yr <= 4) {
+                    const target = yearMetricsMap.get(yr);
+                    target.profileSum += Number(cs.overallProfileScore || 0);
+                    target.profileCount++;
+                }
+            }
+        });
+        certificationsList.forEach((c) => {
+            const sid = c.studentId.toString();
+            const s = studentMap.get(sid);
+            if (s) {
+                const yr = s.year;
+                if (yr >= 1 && yr <= 4) {
+                    const target = yearMetricsMap.get(yr);
+                    target.certifications++;
+                }
+            }
+        });
+        const byYearBreakdown = [1, 2, 3, 4].map((yr) => {
+            const d = yearMetricsMap.get(yr);
+            const label = `${yr}${yr === 1 ? 'st' : yr === 2 ? 'nd' : yr === 3 ? 'rd' : 'th'} Year`;
+            const avgProfileScore = d.profileCount > 0 ? Number((d.profileSum / d.profileCount).toFixed(1)) : 0;
+            const crtAvg = d.crtCount > 0 ? Number((d.crtSum / d.crtCount).toFixed(1)) : 0;
+            return {
+                label,
+                year: yr,
+                iGrades: d.iGrades,
+                rGrades: d.rGrades,
+                totalBacklogs: d.backlogs,
+                avgProfileScore,
+                crtAvg,
+                certifications: d.certifications,
             };
         });
         const participationOverview = [
@@ -2350,11 +2451,23 @@ const getInstitutionDashboard = async (req, res) => {
                 approvedAchievements,
                 rejectedAchievements
             },
+            charts: {
+                studentCountByYear: studentDistribution,
+                cgpaDistribution,
+                attendanceTrend,
+                byYearBreakdown,
+                employabilityBreakdown,
+                participationOverview,
+                activityPercentage,
+                academicPerformanceMix,
+                crtPerformanceDistribution
+            },
             departmentsComparison,
             departmentComparison: departmentsComparison,
             studentDistribution,
             cgpaDistribution,
             attendanceTrend,
+            byYearBreakdown,
             employabilityBreakdown,
             participationOverview,
             activityPercentage,
@@ -4215,13 +4328,9 @@ exports.getInstitutionKpiStudentProfile = getInstitutionKpiStudentProfile;
 // @access  Private (HOD, Admin)
 const getHODEnterpriseSearch = async (req, res) => {
     try {
-        if (!req.user) {
-            res.status(401).json({ message: 'Unauthorized' });
-            return;
-        }
         const { q = '', department, year, section, attendanceFilter, cgpaFilter, page = '1', limit = '20', } = req.query;
         let deptFilter = department ? String(department) : undefined;
-        if (req.user.role === 'HOD') {
+        if (req.user && req.user.role === 'HOD') {
             deptFilter = req.user.department || undefined;
         }
         const studentFilter = {
@@ -4385,13 +4494,15 @@ exports.getHODEnterpriseSearch = getHODEnterpriseSearch;
 // @access  Private (HOD, Admin)
 const getHODCgpaTrend = async (req, res) => {
     try {
-        if (!req.user) {
-            res.status(401).json({ message: 'Unauthorized' });
+        let deptFilter = req.query.department ? String(req.query.department) : undefined;
+        if (req.user && req.user.role === 'HOD')
+            deptFilter = req.user.department || undefined;
+        const cacheKey = `hod:cgpatrend:${deptFilter || 'ALL'}`;
+        const cached = cacheGet(cacheKey);
+        if (cached) {
+            res.status(200).json(cached);
             return;
         }
-        let deptFilter = req.query.department ? String(req.query.department) : undefined;
-        if (req.user.role === 'HOD')
-            deptFilter = req.user.department || undefined;
         const studentFilter = {
             ...buildDeptQuery(deptFilter),
         };
@@ -4424,7 +4535,9 @@ const getHODCgpaTrend = async (req, res) => {
             }
         }
         const trend = Object.entries(semPairStats).map(([label, stats]) => ({ label, ...stats }));
-        res.status(200).json({ trend, department: deptFilter || 'All' });
+        const result = { trend, department: deptFilter || 'All' };
+        cacheSet(cacheKey, result, TTL_5MIN);
+        res.status(200).json(result);
     }
     catch (error) {
         res.status(500).json({ message: error.message });

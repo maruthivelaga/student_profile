@@ -460,12 +460,19 @@ export const HODDashboard: React.FC = () => {
       const query = `?department=${encodeURIComponent(department)}${year ? `&year=${year}` : ''}`;
       const cached = getCachedData(`/analytics/hod/dashboard${query}`);
       if (isInitial && !cached && !data) setLoading(true);
-      const res = await apiFetch(`/analytics/hod/dashboard${query}`);
-      setData(res);
+
+      const [resDash, resTrend] = await Promise.all([
+        apiFetch(`/analytics/hod/dashboard${query}`),
+        apiFetch(`/analytics/hod/cgpa-trend?department=${encodeURIComponent(department)}`),
+      ]);
+
+      setData(resDash);
+      if (resTrend?.trend) setCgpaTrendData(resTrend.trend);
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
+      setLoadingTrend(false);
     }
   };
 
@@ -486,19 +493,6 @@ export const HODDashboard: React.FC = () => {
     }
   };
 
-  const fetchCgpaTrend = async () => {
-    try {
-      setLoadingTrend(true);
-      const query = `?department=${encodeURIComponent(department)}`;
-      const res = await apiFetch(`/analytics/hod/cgpa-trend${query}`);
-      setCgpaTrendData(res.trend || []);
-    } catch (err) {
-      console.error('Error fetching CGPA trend:', err);
-    } finally {
-      setLoadingTrend(false);
-    }
-  };
-
   useEffect(() => {
     const query = `?department=${encodeURIComponent(department)}${year ? `&year=${year}` : ''}`;
     const cached = getCachedData(`/analytics/hod/dashboard${query}`);
@@ -515,7 +509,6 @@ export const HODDashboard: React.FC = () => {
   }, [department, year]);
 
   useEffect(() => { fetchSearchResults(); }, [searchQuery, department, year, attendanceFilter, cgpaFilter]);
-  useEffect(() => { fetchCgpaTrend(); }, [department]);
 
   const summary = data?.summary || {};
   const charts = data?.charts || {};

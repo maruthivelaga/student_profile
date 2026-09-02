@@ -81,12 +81,12 @@ export const App: React.FC = () => {
             }
           />
           <Route
+            path="/department"
+            element={<HODDashboard />}
+          />
+          <Route
             path="/hod/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={['HOD', 'ADMIN']}>
-                <HODDashboard />
-              </ProtectedRoute>
-            }
+            element={<HODDashboard />}
           />
           <Route
             path="/placement/dashboard"

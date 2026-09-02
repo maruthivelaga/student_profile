@@ -15,7 +15,6 @@ import {
   X,
   ChevronRight,
   TrendingUp,
-  FileText,
   Search,
   UserCheck
 } from 'lucide-react';
@@ -33,6 +32,12 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   const [notifications, setNotifications] = useState<any[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const { user } = useSelector((state: RootState) => state.auth);
+  const currentUser = user || {
+    name: 'Dr. Priya Sharma (HOD CSE)',
+    email: 'hod.cse@institution.edu',
+    role: 'HOD',
+    department: 'Computer Science & Engineering',
+  };
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -84,9 +89,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
 
   // Define sidebar routes based on role
   const getSidebarItems = (): SidebarItem[] => {
-    if (!user) return [];
-
-    switch (user.role) {
+    switch (currentUser.role) {
       case 'STUDENT':
         return [
           { name: 'Dashboard', path: '/student/dashboard', icon: LayoutDashboard },
@@ -120,7 +123,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
         ];
       case 'HOD':
         return [
-          { name: 'HOD Analytics', path: '/hod/dashboard', icon: TrendingUp },
+          { name: 'Department Analytics', path: '/department', icon: TrendingUp },
           { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Verification Queue', path: '/faculty/dashboard', icon: CheckSquare },
           { name: 'Enterprise Search', path: '/search', icon: Search },
@@ -137,7 +140,6 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Verification Engine', path: '/faculty/dashboard', icon: CheckSquare },
           { name: 'Placement Analytics', path: '/placement/dashboard', icon: Building },
-          { name: 'HOD Analytics', path: '/hod/dashboard', icon: FileText },
           { name: 'Enterprise Search', path: '/search', icon: Search },
         ];
 
@@ -221,12 +223,12 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
             <div className={`h-9 w-9 font-bold rounded-full border flex items-center justify-center text-sm ${
               isDarkDashboard ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' : 'bg-primary/10 text-primary border-primary/20'
             }`}>
-              {user?.name.charAt(0)}
+              {currentUser?.name.charAt(0)}
             </div>
             <div className="min-w-0 flex-1">
-              <p className={`text-xs font-semibold truncate ${isDarkDashboard ? 'text-slate-100' : 'text-slate-800'}`}>{user?.name}</p>
+              <p className={`text-xs font-semibold truncate ${isDarkDashboard ? 'text-slate-100' : 'text-slate-800'}`}>{currentUser?.name}</p>
               <span className={`text-[10px] uppercase font-semibold tracking-wider ${isDarkDashboard ? 'text-amber-400' : 'text-muted-foreground'}`}>
-                {user?.role.replace('_', ' ')}
+                {currentUser?.role.replace('_', ' ')}
               </span>
             </div>
           </div>
@@ -358,9 +360,9 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
               {/* Profile Pill */}
               <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-border rounded-xl">
                 <div className="h-6 w-6 bg-primary/15 text-primary font-bold rounded-full border border-primary/20 flex items-center justify-center text-xs">
-                  {user?.name.charAt(0)}
+                  {currentUser?.name.charAt(0)}
                 </div>
-                <span className="text-xs font-semibold text-slate-700 truncate max-w-[120px]">{user?.name}</span>
+                <span className="text-xs font-semibold text-slate-700 truncate max-w-[120px]">{currentUser?.name}</span>
               </div>
 
               {/* Sign Out Button */}

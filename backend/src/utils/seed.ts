@@ -45,7 +45,7 @@ const seedData = async () => {
 
     // 1. Create Admins, HOD, Faculty, Placement Officer
     const admin = await User.create({
-      name: 'Dr. Ramesh Kumar (Admin)',
+      name: 'Dr.K.V. Krishna Kishore',
       email: 'admin@institution.edu',
       password: 'password123',
       role: 'ADMIN',
