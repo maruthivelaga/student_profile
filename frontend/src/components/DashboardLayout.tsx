@@ -89,6 +89,15 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
 
   // Define sidebar routes based on role
   const getSidebarItems = (): SidebarItem[] => {
+    if (location.pathname === '/department' || location.pathname === '/hod/dashboard') {
+      return [
+        { name: 'Department Analytics', path: '/department', icon: TrendingUp },
+        { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
+        { name: 'Verification Queue', path: '/faculty/dashboard', icon: CheckSquare },
+        { name: 'Enterprise Search', path: '/search', icon: Search },
+      ];
+    }
+
     switch (currentUser.role) {
       case 'STUDENT':
         return [

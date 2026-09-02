@@ -379,8 +379,6 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
     const studentIds = students.map(s => s._id);
     const studentIdsSet = new Set(studentIds.map(id => id.toString()));
 
-    const targetSemesters = year ? [Number(year) * 2 - 1, Number(year) * 2] : [];
-
     const [
       allAcademics,
       allAttendance,
@@ -442,7 +440,6 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
 
     const academicsMap = new Map<string, any[]>();
     allAcademics.forEach(ac => {
-      if (year && !targetSemesters.includes(ac.semester)) return;
       const sid = ac.studentId.toString();
       if (!academicsMap.has(sid)) academicsMap.set(sid, []);
       academicsMap.get(sid)!.push(ac);
@@ -450,7 +447,6 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
 
     const attendanceMap = new Map<string, any[]>();
     allAttendance.forEach(att => {
-      if (year && !targetSemesters.includes(att.semester)) return;
       const sid = att.studentId.toString();
       if (!attendanceMap.has(sid)) attendanceMap.set(sid, []);
       attendanceMap.get(sid)!.push(att);

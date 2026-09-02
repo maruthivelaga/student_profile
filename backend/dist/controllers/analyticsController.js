@@ -340,7 +340,6 @@ const getHODDashboard = async (req, res) => {
         const students = await Student_1.default.find(filter).populate('userId', 'name email').lean();
         const studentIds = students.map(s => s._id);
         const studentIdsSet = new Set(studentIds.map(id => id.toString()));
-        const targetSemesters = year ? [Number(year) * 2 - 1, Number(year) * 2] : [];
         const [allAcademics, allAttendance, allAchievements, allCertifications, allProjects, allCambridge, allCoCurricular, allExtraCurricular, allSports, allCoding, allLeadership, certScores, codingScores, projScores, leadScores, commScores, coScores, extraScores, fitScores, companies] = await Promise.all([
             Academic_1.default.find({ studentId: { $in: studentIds } }).lean(),
             Attendance_1.default.find({ studentId: { $in: studentIds } }).lean(),
@@ -378,8 +377,6 @@ const getHODDashboard = async (req, res) => {
         const certificationsList = allCertifications;
         const academicsMap = new Map();
         allAcademics.forEach(ac => {
-            if (year && !targetSemesters.includes(ac.semester))
-                return;
             const sid = ac.studentId.toString();
             if (!academicsMap.has(sid))
                 academicsMap.set(sid, []);
@@ -387,8 +384,6 @@ const getHODDashboard = async (req, res) => {
         });
         const attendanceMap = new Map();
         allAttendance.forEach(att => {
-            if (year && !targetSemesters.includes(att.semester))
-                return;
             const sid = att.studentId.toString();
             if (!attendanceMap.has(sid))
                 attendanceMap.set(sid, []);
