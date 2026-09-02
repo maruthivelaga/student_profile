@@ -743,7 +743,10 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
       const isPlaced = placedStudentIdsSet.has(sIdStr);
       if (isPlaced) placedCount++;
 
-      const overallProfileScore = computeOverallScoreVal(sIdStr, student.rollNumber);
+      let overallProfileScore = (student as any).overallScore;
+      if (!overallProfileScore) {
+        overallProfileScore = computeOverallScoreVal(sIdStr, student.rollNumber);
+      }
       profileScoreSum += overallProfileScore;
 
       const hasBacklogs = activeBacklogs > 0;
@@ -1119,6 +1122,21 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
             target.crtSum += Number(ac.crtPerformance);
             target.crtCount++;
           }
+        }
+      }
+    });
+
+    students.forEach((s: any) => {
+      const yr = Number(s.year);
+      if (yr >= 1 && yr <= 4 && yearMetricsMap.has(yr)) {
+        const target = yearMetricsMap.get(yr)!;
+        let score = Number(s.overallScore || 0);
+        if (!score) {
+          score = computeOverallScoreVal(s._id.toString(), s.rollNumber);
+        }
+        if (score > 0) {
+          target.profileSum += score;
+          target.profileCount++;
         }
       }
     });
@@ -2449,14 +2467,16 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       }
     });
 
-    certScores.forEach((cs: any) => {
-      const sid = cs.studentId.toString();
-      const s = studentMap.get(sid);
-      if (s) {
-        const yr = s.year;
-        if (yr >= 1 && yr <= 4) {
-          const target = yearMetricsMap.get(yr)!;
-          target.profileSum += Number(cs.overallProfileScore || 0);
+    students.forEach((s: any) => {
+      const yr = Number(s.year);
+      if (yr >= 1 && yr <= 4 && yearMetricsMap.has(yr)) {
+        const target = yearMetricsMap.get(yr)!;
+        let score = Number(s.overallScore || 0);
+        if (!score) {
+          score = computeOverallScoreVal(s._id.toString(), s.rollNumber);
+        }
+        if (score > 0) {
+          target.profileSum += score;
           target.profileCount++;
         }
       }
