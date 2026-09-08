@@ -65,14 +65,6 @@ jobs:
           npm install
           npm run build
 
-      # ── 6. Recalculate Student Profile Scores ─────────────────────────────────
-      - name: Recalculate Student Scores
-        run: |
-          echo "=== Recalculating Student Scores in Database ==="
-          cd backend
-          npm run recalculate:scores || true
-          echo "=== Score recalculation complete ==="
-
       # ── 7. Install & Build Frontend (Vite) ───────────────────────────────────
       - name: Build Frontend
         run: |

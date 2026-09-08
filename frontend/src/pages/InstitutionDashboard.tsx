@@ -29,7 +29,6 @@ import {
   Briefcase,
   Shield,
   BookOpen,
-  Code,
   FolderClosed,
   Activity,
   Star,
