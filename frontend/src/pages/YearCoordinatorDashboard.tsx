@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store';
 import PageSkeleton from '../components/PageSkeleton';
@@ -9,7 +9,9 @@ import {
   CheckSquare,
   Trophy,
   AlertTriangle,
-  Search as SearchIcon
+  Search as SearchIcon,
+  ChevronDown,
+  Filter
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 
@@ -17,17 +19,30 @@ export const YearCoordinatorDashboard: React.FC = () => {
   const { user } = useSelector((state: RootState) => state.auth);
 
   const assignedYear = (user as any)?.assignedYear || 2;
-  const [coordSection, setCoordSection] = useState<string>('');
+  const [coordSections, setCoordSections] = useState<string[]>([]);
+  const [isSectionDropdownOpen, setIsSectionDropdownOpen] = useState<boolean>(false);
   const [coordFilterTab, setCoordFilterTab] = useState<'all' | 'zero' | 'one' | 'multi'>('all');
   const [coordSearch, setCoordSearch] = useState<string>('');
   const [coordData, setCoordData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close section dropdown on click outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsSectionDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const loadData = async () => {
     try {
       setLoading(true);
       const params = new URLSearchParams();
-      if (coordSection) params.append('section', coordSection);
+      if (coordSections.length > 0) params.append('section', coordSections.join(','));
       const res = await apiFetch(`/analytics/year-coordinator?${params.toString()}`);
       setCoordData(res);
     } catch (err) {
@@ -39,7 +54,25 @@ export const YearCoordinatorDashboard: React.FC = () => {
 
   useEffect(() => {
     loadData();
-  }, [assignedYear, coordSection]);
+  }, [assignedYear, coordSections]);
+
+  const availableSections: string[] = coordData?.availableSections || [];
+
+  const handleToggleSection = (sec: string) => {
+    if (coordSections.includes(sec)) {
+      setCoordSections(prev => prev.filter(s => s !== sec));
+    } else {
+      setCoordSections(prev => [...prev, sec]);
+    }
+  };
+
+  const handleSelectAllSections = () => {
+    if (coordSections.length === availableSections.length) {
+      setCoordSections([]);
+    } else {
+      setCoordSections([...availableSections]);
+    }
+  };
 
   const downloadCSV = () => {
     if (!coordData || !coordData.students || coordData.students.length === 0) return;
@@ -76,12 +109,13 @@ export const YearCoordinatorDashboard: React.FC = () => {
       ];
     });
 
+    const secLabel = coordSections.length > 0 ? coordSections.join('-') : 'All';
     const csvContent = [headers.join(','), ...rows.map((r: any) => r.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Year_${coordData.targetYear || assignedYear}_Section_${coordSection || 'All'}_Coordinator_Report.csv`;
+    link.download = `Year_${coordData.targetYear || assignedYear}_Section_${secLabel}_Coordinator_Report.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -115,6 +149,16 @@ export const YearCoordinatorDashboard: React.FC = () => {
 
   const summary = coordData?.summary || {};
 
+  const getSectionDisplayText = () => {
+    if (coordSections.length === 0 || coordSections.length === availableSections.length) {
+      return 'All Sections';
+    }
+    if (coordSections.length === 1) {
+      return `Section ${coordSections[0]}`;
+    }
+    return `${coordSections.length} Sections Selected`;
+  };
+
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Year Coordinator Banner */}
@@ -140,18 +184,78 @@ export const YearCoordinatorDashboard: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
           {/* Section Filter Dropdown */}
-          <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-xl border border-white/20">
-            <span className="text-xs font-bold text-slate-200 uppercase">Section:</span>
-            <select
-              value={coordSection}
-              onChange={(e) => setCoordSection(e.target.value)}
-              className="bg-slate-900 text-white text-xs font-bold rounded-lg px-2.5 py-1 border border-white/20 outline-none focus:ring-2 focus:ring-amber-400"
+          <div className="relative flex items-center gap-1.5 bg-white/10 px-3 py-1.5 rounded-xl border border-white/20" ref={dropdownRef}>
+            <span className="text-xs font-bold text-slate-200 uppercase flex items-center gap-1">
+              <Filter className="h-3.5 w-3.5 text-amber-400" /> Section:
+            </span>
+            
+            <button
+              type="button"
+              onClick={() => setIsSectionDropdownOpen(!isSectionDropdownOpen)}
+              className="bg-slate-900 text-white text-xs font-bold rounded-lg px-3 py-1 border border-white/20 flex items-center gap-2 focus:ring-2 focus:ring-amber-400 hover:bg-slate-800 transition-colors"
             >
-              <option value="">All Sections</option>
-              {coordData?.availableSections?.map((sec: string) => (
-                <option key={sec} value={sec}>Section {sec}</option>
-              ))}
-            </select>
+              <span>{getSectionDisplayText()}</span>
+              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${isSectionDropdownOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {/* Dropdown Menu */}
+            {isSectionDropdownOpen && (
+              <div className="absolute right-0 top-full mt-2 w-56 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-50 p-2 text-white animate-in fade-in zoom-in-95 duration-150">
+                <div className="flex items-center justify-between px-2 py-1.5 border-b border-slate-800 mb-1">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Select Sections</span>
+                  {coordSections.length > 0 && (
+                    <button
+                      onClick={() => setCoordSections([])}
+                      className="text-[10px] text-amber-400 hover:underline font-bold"
+                    >
+                      Clear All
+                    </button>
+                  )}
+                </div>
+
+                {/* Select All Option */}
+                <label className="flex items-center gap-2.5 px-2.5 py-1.5 hover:bg-slate-800 rounded-lg cursor-pointer text-xs font-bold text-amber-300 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={availableSections.length > 0 && (coordSections.length === availableSections.length || coordSections.length === 0)}
+                    onChange={handleSelectAllSections}
+                    className="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 bg-slate-800 border-slate-600 cursor-pointer accent-amber-500"
+                  />
+                  <span>All Sections</span>
+                </label>
+
+                <div className="border-t border-slate-800 my-1"></div>
+
+                {/* Section List */}
+                <div className="max-h-48 overflow-y-auto space-y-0.5 custom-scrollbar pr-1">
+                  {availableSections.length > 0 ? (
+                    availableSections.map((sec: string) => {
+                      const isChecked = coordSections.includes(sec);
+                      return (
+                        <label
+                          key={sec}
+                          className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer text-xs font-semibold transition-colors ${
+                            isChecked ? 'bg-indigo-950/80 text-white border border-indigo-500/30' : 'text-slate-300 hover:bg-slate-800/80'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => handleToggleSection(sec)}
+                            className="w-4 h-4 rounded text-indigo-500 focus:ring-indigo-400 bg-slate-800 border-slate-600 cursor-pointer accent-indigo-500"
+                          />
+                          <span>Section {sec}</span>
+                        </label>
+                      );
+                    })
+                  ) : (
+                    <div className="text-center py-2 text-xs text-slate-400 font-medium">
+                      No sections available
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Download CSV Button */}

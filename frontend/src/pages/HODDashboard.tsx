@@ -284,7 +284,6 @@ const YearOverYearChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
       <Tooltip content={<TradingTooltip />} />
       <Area type="monotone" dataKey="avgProfileScore" name="Profile Score" stroke="#a78bfa" strokeWidth={2.5} fill="url(#profileGrad)" dot={{ r: 3, fill: '#a78bfa', strokeWidth: 0 }} activeDot={{ r: 5 }} />
       <Area type="monotone" dataKey="crtAvg" name="CRT Avg %" stroke="#fb923c" strokeWidth={2} fill="url(#crtGrad)" dot={{ r: 3, fill: '#fb923c', strokeWidth: 0 }} activeDot={{ r: 5 }} />
-      <Line type="monotone" dataKey="certifications" name="Certifications" stroke="#34d399" strokeWidth={2} strokeDasharray="6 3" dot={{ r: 3, fill: '#34d399' }} activeDot={{ r: 5 }} />
     </ComposedChart>
   </ResponsiveContainer>
 ));
@@ -871,7 +870,7 @@ export const HODDashboard: React.FC = () => {
             <ChartHeader
               icon={<Target className="h-4 w-4" />}
               title="Year-over-Year Multi-Metric Performance"
-              subtitle="Compares Profile Score, CRT Avg, and Certifications across 1st → 4th year cohorts"
+              subtitle="Compares Profile Score and CRT Avg across 1st → 4th year cohorts"
             />
             <div className="h-72 w-full">
               <YearOverYearChart data={yoyData} />
@@ -880,7 +879,6 @@ export const HODDashboard: React.FC = () => {
               {[
                 { color: '#a78bfa', label: 'Avg Profile Score', solid: true },
                 { color: '#fb923c', label: 'CRT Avg %', solid: true },
-                { color: '#34d399', label: 'Certifications Count', solid: false },
               ].map((l, i) => (
                 <div key={i} className="flex items-center gap-1.5 text-[9px] text-slate-500">
                   <span className="w-8 border-t-2" style={{ borderColor: l.color, borderStyle: l.solid ? 'solid' : 'dashed' }} />
@@ -1180,15 +1178,30 @@ export const HODDashboard: React.FC = () => {
                 </h3>
                 <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                   {selectedStudent.certifications?.length > 0 ? (
-                    selectedStudent.certifications.map((c: any, idx: number) => (
-                      <div key={idx} className="bg-white p-3 rounded-lg border border-slate-150 flex justify-between items-center shadow-sm">
-                        <div>
-                          <span className="text-[11px] font-bold text-slate-800 block">{c.name}</span>
-                          <span className="text-[9px] text-slate-450 block mt-0.5">Provider: {c.issuer} | {c.category}</span>
+                    selectedStudent.certifications.map((c: any, idx: number) => {
+                      const fileUrl = c.fileUrl ? (c.fileUrl.startsWith('http') ? c.fileUrl : `http://localhost:6002${c.fileUrl.startsWith('/') ? c.fileUrl : `/${c.fileUrl}`}`) : '';
+                      return (
+                        <div key={idx} className="bg-white p-3 rounded-lg border border-slate-150 flex justify-between items-center shadow-sm gap-2">
+                          <div>
+                            <span className="text-[11px] font-bold text-slate-800 block">{c.name}</span>
+                            <span className="text-[9px] text-slate-450 block mt-0.5">Provider: {c.issuer} | {c.category}</span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {fileUrl && (
+                              <a
+                                href={fileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-0.5 text-[9px] font-bold text-white hover:bg-slate-900 transition-colors"
+                              >
+                                <ExternalLink className="h-2.5 w-2.5" /> View
+                              </a>
+                            )}
+                            <span className="bg-amber-50 text-amber-700 text-[10px] font-black px-2 py-0.5 rounded border border-amber-150">+{c.score || 0} pts</span>
+                          </div>
                         </div>
-                        <span className="bg-amber-50 text-amber-700 text-[10px] font-black px-2 py-0.5 rounded border border-amber-150">+{c.score || 0} pts</span>
-                      </div>
-                    ))
+                      );
+                    })
                   ) : (
                     <div className="text-xs text-slate-400 italic text-center py-4">No verified certifications found.</div>
                   )}

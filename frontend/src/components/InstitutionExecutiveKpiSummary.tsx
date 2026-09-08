@@ -22,6 +22,7 @@ import {
   Award,
   ChevronRight,
   Download,
+  ExternalLink,
   Eye,
   FileText,
   GraduationCap,
@@ -1892,12 +1893,28 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   ['HackerRank', studentProfile.student.profiles?.hackerrank],
                                   ['CodeChef', studentProfile.student.profiles?.codechef],
                                   ['Portfolio', studentProfile.student.profiles?.portfolio],
-                                ].map(([label, value]) => (
-                                  <div key={String(label)} className="rounded-xl bg-white p-3">
-                                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</div>
-                                    <div className="mt-1 text-[11px] font-bold text-slate-900 break-all">{value || 'Not linked'}</div>
-                                  </div>
-                                ))}
+                                ].map(([label, value]) => {
+                                  const strVal = value ? String(value).trim() : '';
+                                  const hrefUrl = strVal.startsWith('http://') || strVal.startsWith('https://') ? strVal : `https://${strVal}`;
+                                  return (
+                                    <div key={String(label)} className="rounded-xl bg-white p-3 border border-slate-100 shadow-2xs">
+                                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</div>
+                                      {strVal ? (
+                                        <a
+                                          href={hrefUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="mt-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline break-all inline-flex items-center gap-1 group"
+                                        >
+                                          <span className="truncate max-w-[120px]">{strVal}</span>
+                                          <ExternalLink className="h-3 w-3 shrink-0 opacity-75 group-hover:opacity-100" />
+                                        </a>
+                                      ) : (
+                                        <div className="mt-1 text-[11px] font-bold text-slate-400 break-all">Not linked</div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </div>
                           </div>
@@ -1911,50 +1928,80 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                 <div className="text-xs text-slate-500 py-3 text-center">No certifications or uploaded achievements found.</div>
                               ) : (
                                 <>
-                                  {(studentProfile.analytics.certifications || []).map((cert: any, index: number) => (
-                                    <div key={`cert-${index}`} className="rounded-xl bg-white border border-slate-200/80 p-2.5 flex items-center justify-between gap-3 shadow-xs">
-                                      <div>
-                                        <div className="text-[11px] font-bold text-slate-900">{cert.name}</div>
-                                        <div className="text-[10px] text-slate-500">{cert.issuer} {cert.category ? `• ${cert.category}` : ''}</div>
-                                      </div>
-                                      <div className="flex items-center gap-2 shrink-0">
-                                        {cert.fileUrl ? (
-                                          <button
-                                            onClick={() => setDocPreview({ url: cert.fileUrl, title: cert.name })}
-                                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-700 shadow-xs transition-colors"
-                                          >
-                                            <Eye className="h-3 w-3" /> Preview Document
-                                          </button>
-                                        ) : (
-                                          <span className="text-[10px] text-slate-400 italic">No File</span>
-                                        )}
-                                      </div>
-                                    </div>
-                                  ))}
-
-                                  {(studentProfile.analytics.achievements || []).map((ach: any, index: number) => (
-                                    <div key={`ach-${index}`} className="rounded-xl bg-white border border-slate-200/80 p-2.5 flex items-center justify-between gap-3 shadow-xs">
-                                      <div>
-                                        <div className="flex items-center gap-1.5">
-                                          <span className="text-[11px] font-bold text-slate-900">{ach.title}</span>
-                                          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[9px] font-bold text-emerald-700">{ach.type || 'ACHIEVEMENT'}</span>
+                                  {(studentProfile.analytics.certifications || []).map((cert: any, index: number) => {
+                                    const fileUrl = cert.fileUrl ? (cert.fileUrl.startsWith('http') ? cert.fileUrl : `http://localhost:6002${cert.fileUrl.startsWith('/') ? cert.fileUrl : `/${cert.fileUrl}`}`) : '';
+                                    return (
+                                      <div key={`cert-${index}`} className="rounded-xl bg-white border border-slate-200/80 p-2.5 flex items-center justify-between gap-3 shadow-xs">
+                                        <div>
+                                          <div className="text-[11px] font-bold text-slate-900">{cert.name}</div>
+                                          <div className="text-[10px] text-slate-500">{cert.issuer} {cert.category ? `• ${cert.category}` : ''}</div>
                                         </div>
-                                        <div className="text-[10px] text-slate-500 mt-0.5">{ach.issuer} {ach.description ? `• ${ach.description}` : ''}</div>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                          {fileUrl ? (
+                                            <>
+                                              <button
+                                                onClick={() => setDocPreview({ url: cert.fileUrl, title: cert.name })}
+                                                className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-indigo-700 shadow-xs transition-colors"
+                                                title="Preview Document"
+                                              >
+                                                <Eye className="h-3 w-3" /> Preview
+                                              </button>
+                                              <a
+                                                href={fileUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2 py-1 text-[10px] font-bold text-white hover:bg-slate-900 shadow-xs transition-colors"
+                                                title="Open File in New Tab"
+                                              >
+                                                <ExternalLink className="h-3 w-3" /> Open
+                                              </a>
+                                            </>
+                                          ) : (
+                                            <span className="text-[10px] text-slate-400 italic">No File</span>
+                                          )}
+                                        </div>
                                       </div>
-                                      <div className="flex items-center gap-2 shrink-0">
-                                        {ach.fileUrl ? (
-                                          <button
-                                            onClick={() => setDocPreview({ url: ach.fileUrl, title: ach.title })}
-                                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-700 shadow-xs transition-colors"
-                                          >
-                                            <Eye className="h-3 w-3" /> Preview Document
-                                          </button>
-                                        ) : (
-                                          <span className="text-[10px] text-slate-400 italic">No File</span>
-                                        )}
+                                    );
+                                  })}
+
+                                  {(studentProfile.analytics.achievements || []).map((ach: any, index: number) => {
+                                    const fileUrl = ach.fileUrl ? (ach.fileUrl.startsWith('http') ? ach.fileUrl : `http://localhost:6002${ach.fileUrl.startsWith('/') ? ach.fileUrl : `/${ach.fileUrl}`}`) : '';
+                                    return (
+                                      <div key={`ach-${index}`} className="rounded-xl bg-white border border-slate-200/80 p-2.5 flex items-center justify-between gap-3 shadow-xs">
+                                        <div>
+                                          <div className="flex items-center gap-1.5">
+                                            <span className="text-[11px] font-bold text-slate-900">{ach.title}</span>
+                                            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[9px] font-bold text-emerald-700">{ach.type || 'ACHIEVEMENT'}</span>
+                                          </div>
+                                          <div className="text-[10px] text-slate-500 mt-0.5">{ach.issuer} {ach.description ? `• ${ach.description}` : ''}</div>
+                                        </div>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                          {fileUrl ? (
+                                            <>
+                                              <button
+                                                onClick={() => setDocPreview({ url: ach.fileUrl, title: ach.title })}
+                                                className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-indigo-700 shadow-xs transition-colors"
+                                                title="Preview Document"
+                                              >
+                                                <Eye className="h-3 w-3" /> Preview
+                                              </button>
+                                              <a
+                                                href={fileUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2 py-1 text-[10px] font-bold text-white hover:bg-slate-900 shadow-xs transition-colors"
+                                                title="Open File in New Tab"
+                                              >
+                                                <ExternalLink className="h-3 w-3" /> Open
+                                              </a>
+                                            </>
+                                          ) : (
+                                            <span className="text-[10px] text-slate-400 italic">No File</span>
+                                          )}
+                                        </div>
                                       </div>
-                                    </div>
-                                  ))}
+                                    );
+                                  })}
                                 </>
                               )}
                             </div>

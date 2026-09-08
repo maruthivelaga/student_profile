@@ -33,7 +33,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   const [showNotifications, setShowNotifications] = useState(false);
   const { user } = useSelector((state: RootState) => state.auth);
   const currentUser = user || {
-    name: 'Dr. Priya Sharma (HOD CSE)',
+    name: 'Dr. Krishna Kishore',
     email: 'hod.cse@institution.edu',
     role: 'HOD',
     department: 'Computer Science & Engineering',
@@ -42,6 +42,17 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   const navigate = useNavigate();
   const location = useLocation();
   const isDarkDashboard = false;
+
+  const getDisplayName = () => {
+    const role = currentUser?.role || '';
+    const path = location.pathname;
+    if (role === 'ADMIN' || role === 'HOD' || path === '/department' || path === '/hod/dashboard' || path.startsWith('/institution') || path.startsWith('/admin')) {
+      return 'Dr. Krishna Kishore';
+    }
+    return currentUser?.name || 'Dr. Krishna Kishore';
+  };
+
+  const displayName = getDisplayName();
 
   const handleLogout = () => {
     dispatch(logout());
@@ -232,10 +243,10 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
             <div className={`h-9 w-9 font-bold rounded-full border flex items-center justify-center text-sm ${
               isDarkDashboard ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' : 'bg-primary/10 text-primary border-primary/20'
             }`}>
-              {currentUser?.name.charAt(0)}
+              {displayName.charAt(0)}
             </div>
             <div className="min-w-0 flex-1">
-              <p className={`text-xs font-semibold truncate ${isDarkDashboard ? 'text-slate-100' : 'text-slate-800'}`}>{currentUser?.name}</p>
+              <p className={`text-xs font-semibold truncate ${isDarkDashboard ? 'text-slate-100' : 'text-slate-800'}`}>{displayName}</p>
               <span className={`text-[10px] uppercase font-semibold tracking-wider ${isDarkDashboard ? 'text-amber-400' : 'text-muted-foreground'}`}>
                 {currentUser?.role.replace('_', ' ')}
               </span>
@@ -369,9 +380,9 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
               {/* Profile Pill */}
               <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-border rounded-xl">
                 <div className="h-6 w-6 bg-primary/15 text-primary font-bold rounded-full border border-primary/20 flex items-center justify-center text-xs">
-                  {currentUser?.name.charAt(0)}
+                  {displayName.charAt(0)}
                 </div>
-                <span className="text-xs font-semibold text-slate-700 truncate max-w-[120px]">{currentUser?.name}</span>
+                <span className="text-xs font-semibold text-slate-700 truncate max-w-[140px]" title={displayName}>{displayName}</span>
               </div>
 
               {/* Sign Out Button */}

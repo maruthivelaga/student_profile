@@ -296,7 +296,6 @@ const YearOverYearChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
       <Tooltip content={<TradingTooltip />} />
       <Area type="monotone" dataKey="avgProfileScore" name="Profile Score" stroke="#a78bfa" strokeWidth={2.5} fill="url(#instProfileGrad)" dot={{ r: 3, fill: '#a78bfa', strokeWidth: 0 }} activeDot={{ r: 5 }} />
       <Area type="monotone" dataKey="crtAvg" name="CRT Avg %" stroke="#fb923c" strokeWidth={2} fill="url(#instCrtGrad)" dot={{ r: 3, fill: '#fb923c', strokeWidth: 0 }} activeDot={{ r: 5 }} />
-      <Line type="monotone" dataKey="certifications" name="Certifications" stroke="#34d399" strokeWidth={2} strokeDasharray="6 3" dot={{ r: 3, fill: '#34d399' }} activeDot={{ r: 5 }} />
     </ComposedChart>
   </ResponsiveContainer>
 ));
@@ -1933,7 +1932,7 @@ export const InstitutionDashboard: React.FC = () => {
                 <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
                   <div>
                     <h3 className="text-xs font-serif font-bold text-amber-400 uppercase tracking-wider">Year-over-Year Multi-Metric Performance</h3>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Compares Profile Score, CRT Avg, and Certifications across 1st → 4th year cohorts</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">Compares Profile Score and CRT Avg across 1st → 4th year cohorts</p>
                   </div>
                 </div>
                 <div className="h-64 w-full">
@@ -1943,7 +1942,6 @@ export const InstitutionDashboard: React.FC = () => {
                   {[
                     { color: '#a78bfa', label: 'Avg Profile Score', solid: true },
                     { color: '#fb923c', label: 'CRT Avg %', solid: true },
-                    { color: '#34d399', label: 'Certifications Count', solid: false },
                   ].map((l, i) => (
                     <div key={i} className="flex items-center gap-1.5 text-[9px] text-slate-400">
                       <span className="w-8 border-t-2" style={{ borderColor: l.color, borderStyle: l.solid ? 'solid' : 'dashed' }} />
