@@ -38,9 +38,9 @@ import {
   Download,
   ArrowUpDown,
   AlertTriangle,
-  X,
+  X, 
   ExternalLink,
-  FileText,
+  FileText, 
   Filter,
   ArrowUpRight,
   ArrowDownRight,
@@ -50,6 +50,7 @@ import {
 import { motion } from 'framer-motion';
 import { apiFetch, getCachedData } from '../utils/api';
 import InstitutionExecutiveKpiSummary from '../components/InstitutionExecutiveKpiSummary';
+import { SemesterAspectsProgression } from '../components/SemesterAspectsProgression';
 
 // ─── Trading-style custom tooltip (Dark theme) ────────────────────────────────
 const TradingTooltip = ({ active, payload, label }: any) => {
@@ -604,6 +605,7 @@ export const InstitutionDashboard: React.FC = () => {
       case 'sports': return 'Sports Participants';
       case 'managerial': return 'Managerial & Leadership';
       case 'nss': return 'NSS / NCC Services';
+      case 'crt': return 'CRT Performance';
       default: return metric;
     }
   };
@@ -720,6 +722,12 @@ export const InstitutionDashboard: React.FC = () => {
       } else if (sortField === 'overallScore') {
         aVal = a.overallScore || 0;
         bVal = b.overallScore || 0;
+      } else if (sortField === 'crtAvgPerformance') {
+        aVal = a.crtAvgPerformance || 0;
+        bVal = b.crtAvgPerformance || 0;
+      } else if (sortField === 'crtAvgAttendance') {
+        aVal = a.crtAvgAttendance || 0;
+        bVal = b.crtAvgAttendance || 0;
       }
 
       if (aVal === undefined || aVal === null) return 1;
@@ -785,6 +793,23 @@ export const InstitutionDashboard: React.FC = () => {
           'Uploaded Submissions Count': subs.length,
           'Certificate Titles': certTitles || 'None',
           'Certificate Document Preview': previewLinkText,
+          'Email': s.email || ''
+        };
+      }
+
+      if (pbMetric === 'crt') {
+        return {
+          'Roll Number': s.rollNumber,
+          'Name': s.name,
+          'Department': s.department || '',
+          'Year': s.year ? `Year ${s.year}` : '',
+          'Section': s.section || '',
+          'CRT Avg Performance %': `${s.crtAvgPerformance || 0}%`,
+          'CRT Avg Attendance %': `${s.crtAvgAttendance || 0}%`,
+          'CGPA': s.cgpa?.toFixed(2) || '0.00',
+          'Profile Score': `${s.overallScore || 0}%`,
+          'Attendance %': `${s.attendancePct || 0}%`,
+          'Placement Status': s.isPlaced ? `Placed (${s.placedCompany})` : 'Not Placed',
           'Email': s.email || ''
         };
       }
@@ -1416,7 +1441,16 @@ export const InstitutionDashboard: React.FC = () => {
                       <th className="py-3.5 px-4 whitespace-nowrap min-w-[90px] font-bold text-slate-500">Dept</th>
                       <th className="py-3.5 px-4 whitespace-nowrap min-w-[80px] font-bold text-slate-500">Year</th>
                       <th className="py-3.5 px-4 whitespace-nowrap min-w-[80px] font-bold text-slate-500">Section</th>
-                      {isEventOrCertMetric(pbMetric) ? (
+                      {pbMetric === 'crt' ? (
+                        <>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[140px]">{renderSortHeader('crtAvgPerformance', 'CRT Performance')}</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[140px]">{renderSortHeader('crtAvgAttendance', 'CRT Attendance')}</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[90px]">{renderSortHeader('cgpa', 'CGPA')}</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[120px]">{renderSortHeader('overallScore', 'Profile Score')}</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[150px] font-bold text-slate-500">Status / Backlogs</th>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[100px] text-right font-bold text-slate-500">Action</th>
+                        </>
+                      ) : isEventOrCertMetric(pbMetric) ? (
                         <>
                           <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px] font-bold text-teal-600">Uploaded Submissions</th>
                           <th className="py-3.5 px-4 min-w-[260px] max-w-[320px] font-bold text-slate-500">Certificate / Event Titles</th>
@@ -1454,7 +1488,66 @@ export const InstitutionDashboard: React.FC = () => {
                             <td className="py-3 px-4 whitespace-nowrap text-slate-600 font-bold">{stud.year ? `Year ${stud.year}` : '—'}</td>
                             <td className="py-3 px-4 whitespace-nowrap"><span className="px-2 py-0.5 bg-slate-100 rounded text-slate-700 border border-slate-200 font-bold">{stud.section || '—'}</span></td>
                             
-                            {isCertMetric ? (
+                            {pbMetric === 'crt' ? (
+                              <>
+                                <td className="py-3 px-4 whitespace-nowrap">
+                                  <span className={`px-2.5 py-1 text-xs font-black rounded-lg border ${
+                                    (stud.crtAvgPerformance || 0) >= 75 ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' :
+                                    (stud.crtAvgPerformance || 0) >= 50 ? 'bg-amber-500/10 text-amber-600 border-amber-500/20' :
+                                    (stud.crtAvgPerformance || 0) > 0 ? 'bg-rose-500/10 text-rose-600 border-rose-500/20 font-extrabold' :
+                                    'bg-slate-100 text-slate-500 border-slate-200'
+                                  }`}>
+                                    {(stud.crtAvgPerformance || 0) > 0 ? `${(stud.crtAvgPerformance || 0).toFixed(1)}%` : 'No Data'}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-4 whitespace-nowrap">
+                                  <span className="px-2.5 py-1 text-xs font-bold text-slate-700 bg-slate-100 rounded-lg border border-slate-200">
+                                    {(stud.crtAvgAttendance || 0) > 0 ? `${(stud.crtAvgAttendance || 0).toFixed(1)}%` : '—'}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-4 whitespace-nowrap text-slate-800 font-bold">{stud.cgpa?.toFixed(2) || '0.00'}</td>
+                                <td className="py-3 px-4 whitespace-nowrap">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-slate-700">{stud.overallScore || 0}%</span>
+                                    <div className="w-12 bg-slate-200 h-1.5 rounded-full overflow-hidden shrink-0">
+                                      <div 
+                                        className="h-full rounded-full" 
+                                        style={{ 
+                                          width: `${stud.overallScore || 0}%`,
+                                          backgroundColor: 
+                                            (stud.overallScore || 0) === 100 ? '#10b981' :
+                                            (stud.overallScore || 0) >= 90 ? '#0d9488' :
+                                            (stud.overallScore || 0) >= 80 ? '#3b82f6' :
+                                            (stud.overallScore || 0) >= 70 ? '#f59e0b' : '#ef4444'
+                                        }} 
+                                      />
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="py-3 px-4 whitespace-nowrap">
+                                  <div className="space-y-1">
+                                    {stud.isPlaced ? (
+                                      <span className="inline-block text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.75 rounded-full border border-emerald-200">
+                                        Placed ({stud.placedCompany})
+                                      </span>
+                                    ) : (
+                                      <span className="inline-block text-[10px] font-bold text-slate-600 bg-slate-100 px-2.5 py-0.75 rounded-full border border-slate-200">
+                                        Not Placed
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="py-3 px-4 whitespace-nowrap text-right">
+                                  <button
+                                    onClick={() => setActiveStudent(stud)}
+                                    title="View Student Full Profile & Details"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-[10px] rounded-lg transition-all cursor-pointer shadow-2xs"
+                                  >
+                                    <Eye className="h-3.5 w-3.5" /> Full Profile
+                                  </button>
+                                </td>
+                              </>
+                            ) : isCertMetric ? (
                               <>
                                 <td className="py-3 px-4 whitespace-nowrap">
                                   <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black rounded-lg border border-teal-200 bg-teal-50 text-teal-700 shadow-2xs">
@@ -2188,6 +2281,14 @@ export const InstitutionDashboard: React.FC = () => {
             </div>
           </div>
 
+          {/* ── Semester-over-Semester Multi-Aspect Progression Analytics ── */}
+          <div className="my-6">
+            <SemesterAspectsProgression
+              department={filterDept || 'ALL'}
+              year={filterYear || 'ALL'}
+            />
+          </div>
+
           {/* Row 2 of Charts */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-6">
 
@@ -2372,7 +2473,7 @@ export const InstitutionDashboard: React.FC = () => {
                     </tr>
                     <tr 
                       className="hover:bg-slate-50 cursor-pointer transition-colors" 
-                      onClick={() => { setPbMetric('placementDashboard'); setPbPath([]); }}
+                      onClick={() => { setPbMetric('crt'); setPbPath([]); }}
                     >
                       <td className="py-2.5 px-3 font-semibold">CRT Performance</td>
                       <td className="py-2.5 px-3 font-medium text-slate-500">&lt; 50%</td>

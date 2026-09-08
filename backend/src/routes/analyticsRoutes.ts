@@ -14,6 +14,7 @@ import {
   getInstitutionKpiStudents,
   getInstitutionKpiStudentProfile,
   getYearCoordinatorStats,
+  getSemesterAspectsTrend,
 } from '../controllers/analyticsController';
 import { protect, restrictTo } from '../middleware/auth';
 
@@ -25,6 +26,7 @@ router.get('/faculty/dashboard', protect, restrictTo('FACULTY', 'HOD', 'ADMIN', 
 router.get('/hod/dashboard', getHODDashboard);
 router.get('/hod/enterprise-search', getHODEnterpriseSearch);
 router.get('/hod/cgpa-trend', getHODCgpaTrend);
+router.get('/semester-aspects-trend', getSemesterAspectsTrend);
 router.get('/placement/dashboard', protect, restrictTo('PLACEMENT_OFFICER', 'ADMIN'), getPlacementDashboard);
 router.get('/institution/dashboard', protect, restrictTo('ADMIN'), getInstitutionDashboard);
 router.get('/institution/drilldown', protect, restrictTo('ADMIN'), getInstitutionDrilldown);

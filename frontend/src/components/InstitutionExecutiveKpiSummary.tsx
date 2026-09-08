@@ -25,6 +25,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  Globe,
   GraduationCap,
   Search,
   Sparkles,
@@ -1736,7 +1737,102 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                           <div>
                             <div className="text-xs font-bold uppercase tracking-widest text-slate-400">Student Profile</div>
                             <h4 className="mt-1 text-xl font-black text-slate-900">{studentProfile.student.name}</h4>
-                            <p className="mt-1 text-[10px] text-slate-500">Roll Number: {studentProfile.student.rollNumber}</p>
+                            <div className="flex flex-wrap items-center gap-2 mt-1">
+                              <span className="text-[11px] font-semibold text-slate-500">Roll: <strong className="text-slate-800">{studentProfile.student.rollNumber}</strong></span>
+                              <span className="text-slate-300">•</span>
+                              <span className="text-[11px] font-semibold text-slate-500">{studentProfile.student.department || selectedStudent.department}</span>
+                            </div>
+
+                            {/* Quick Profile Check Badges */}
+                            <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+                              {studentProfile.student.profiles?.linkedin && (
+                                <a
+                                  href={studentProfile.student.profiles.linkedin.startsWith('http') ? studentProfile.student.profiles.linkedin : `https://${studentProfile.student.profiles.linkedin}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#0077b5]/10 hover:bg-[#0077b5]/20 text-[#0077b5] border border-[#0077b5]/30 rounded-lg text-[11px] font-bold transition-all shadow-2xs hover:scale-105"
+                                  title="Check LinkedIn Profile"
+                                >
+                                  <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+                                  <span>LinkedIn</span>
+                                  <ExternalLink className="h-2.5 w-2.5" />
+                                </a>
+                              )}
+                              {studentProfile.student.profiles?.github && (
+                                <a
+                                  href={studentProfile.student.profiles.github.startsWith('http') ? studentProfile.student.profiles.github : `https://${studentProfile.student.profiles.github}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-900 text-white hover:bg-slate-800 rounded-lg text-[11px] font-bold transition-all shadow-2xs hover:scale-105"
+                                  title="Check GitHub Profile"
+                                >
+                                  <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.1-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/></svg>
+                                  <span>GitHub</span>
+                                  <ExternalLink className="h-2.5 w-2.5" />
+                                </a>
+                              )}
+                              {studentProfile.student.profiles?.portfolio && (
+                                <a
+                                  href={studentProfile.student.profiles.portfolio.startsWith('http') ? studentProfile.student.profiles.portfolio : `https://${studentProfile.student.profiles.portfolio}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-lg text-[11px] font-bold transition-all shadow-2xs hover:scale-105"
+                                  title="Check Portfolio Website"
+                                >
+                                  <Globe className="h-3 w-3" />
+                                  <span>Portfolio</span>
+                                  <ExternalLink className="h-2.5 w-2.5" />
+                                </a>
+                              )}
+                              {studentProfile.student.profiles?.leetcode && (
+                                <a
+                                  href={studentProfile.student.profiles.leetcode.startsWith('http') ? studentProfile.student.profiles.leetcode : `https://${studentProfile.student.profiles.leetcode}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-[11px] font-bold transition-all shadow-2xs hover:scale-105"
+                                  title="Check LeetCode Profile"
+                                >
+                                  <span>⚡ LeetCode</span>
+                                  <ExternalLink className="h-2.5 w-2.5" />
+                                </a>
+                              )}
+                              {studentProfile.student.profiles?.codechef && (
+                                <a
+                                  href={studentProfile.student.profiles.codechef.startsWith('http') ? studentProfile.student.profiles.codechef : `https://${studentProfile.student.profiles.codechef}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-yellow-50 hover:bg-yellow-100 text-yellow-800 border border-yellow-300 rounded-lg text-[11px] font-bold transition-all shadow-2xs hover:scale-105"
+                                  title="Check CodeChef Profile"
+                                >
+                                  <span>🍳 CodeChef</span>
+                                  <ExternalLink className="h-2.5 w-2.5" />
+                                </a>
+                              )}
+                              {studentProfile.student.profiles?.hackerrank && (
+                                <a
+                                  href={studentProfile.student.profiles.hackerrank.startsWith('http') ? studentProfile.student.profiles.hackerrank : `https://${studentProfile.student.profiles.hackerrank}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-green-50 hover:bg-green-100 text-green-800 border border-green-300 rounded-lg text-[11px] font-bold transition-all shadow-2xs hover:scale-105"
+                                  title="Check HackerRank Profile"
+                                >
+                                  <span>🟢 HackerRank</span>
+                                  <ExternalLink className="h-2.5 w-2.5" />
+                                </a>
+                              )}
+                              {studentProfile.student.profiles?.hackerearth && (
+                                <a
+                                  href={studentProfile.student.profiles.hackerearth.startsWith('http') ? studentProfile.student.profiles.hackerearth : `https://${studentProfile.student.profiles.hackerearth}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-300 rounded-lg text-[11px] font-bold transition-all shadow-2xs hover:scale-105"
+                                  title="Check HackerEarth Profile"
+                                >
+                                  <span>🌐 HackerEarth</span>
+                                  <ExternalLink className="h-2.5 w-2.5" />
+                                </a>
+                              )}
+                            </div>
                           </div>
                           <button
                             onClick={handleGoBack}
@@ -1885,33 +1981,47 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                                   )}
                                 </div>
                               </div>
-                              <div className="grid grid-cols-2 gap-3 pt-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                                 {[
-                                  ['GitHub', studentProfile.student.profiles?.github],
-                                  ['LinkedIn', studentProfile.student.profiles?.linkedin],
-                                  ['LeetCode', studentProfile.student.profiles?.leetcode],
-                                  ['HackerRank', studentProfile.student.profiles?.hackerrank],
-                                  ['CodeChef', studentProfile.student.profiles?.codechef],
-                                  ['Portfolio', studentProfile.student.profiles?.portfolio],
-                                ].map(([label, value]) => {
-                                  const strVal = value ? String(value).trim() : '';
+                                  { label: 'LinkedIn', value: studentProfile.student.profiles?.linkedin, color: 'text-[#0077b5]', bg: 'bg-[#0077b5]/10', border: 'border-[#0077b5]/30' },
+                                  { label: 'GitHub', value: studentProfile.student.profiles?.github, color: 'text-slate-900', bg: 'bg-slate-100', border: 'border-slate-300' },
+                                  { label: 'Portfolio', value: studentProfile.student.profiles?.portfolio, color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-300' },
+                                  { label: 'LeetCode', value: studentProfile.student.profiles?.leetcode, color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-300' },
+                                  { label: 'CodeChef', value: studentProfile.student.profiles?.codechef, color: 'text-yellow-800', bg: 'bg-yellow-50', border: 'border-yellow-300' },
+                                  { label: 'HackerRank', value: studentProfile.student.profiles?.hackerrank, color: 'text-green-800', bg: 'bg-green-50', border: 'border-green-300' },
+                                  { label: 'HackerEarth', value: studentProfile.student.profiles?.hackerearth, color: 'text-blue-800', bg: 'bg-blue-50', border: 'border-blue-300' },
+                                ].map((item) => {
+                                  const strVal = item.value ? String(item.value).trim() : '';
                                   const hrefUrl = strVal.startsWith('http://') || strVal.startsWith('https://') ? strVal : `https://${strVal}`;
                                   return (
-                                    <div key={String(label)} className="rounded-xl bg-white p-3 border border-slate-100 shadow-2xs">
-                                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</div>
+                                    <div key={item.label} className="rounded-xl bg-white p-3 border border-slate-200 shadow-2xs flex items-center justify-between gap-2 hover:border-indigo-300 transition-colors">
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{item.label}</span>
+                                          {strVal ? (
+                                            <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 text-[9px] font-extrabold rounded">LINKED</span>
+                                          ) : (
+                                            <span className="px-1.5 py-0.2 bg-slate-100 text-slate-400 text-[9px] font-bold rounded">NOT LINKED</span>
+                                          )}
+                                        </div>
+                                        {strVal ? (
+                                          <p className="mt-1 text-[11px] font-semibold text-slate-700 truncate max-w-[180px]">{strVal}</p>
+                                        ) : (
+                                          <p className="mt-1 text-[11px] text-slate-400 italic">No URL provided</p>
+                                        )}
+                                      </div>
                                       {strVal ? (
                                         <a
                                           href={hrefUrl}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="mt-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline break-all inline-flex items-center gap-1 group"
+                                          className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all shadow-2xs hover:scale-105 ${item.bg} ${item.color} border ${item.border}`}
+                                          title={`Check ${item.label} profile in new tab`}
                                         >
-                                          <span className="truncate max-w-[120px]">{strVal}</span>
-                                          <ExternalLink className="h-3 w-3 shrink-0 opacity-75 group-hover:opacity-100" />
+                                          <span>Check</span>
+                                          <ExternalLink className="h-3 w-3" />
                                         </a>
-                                      ) : (
-                                        <div className="mt-1 text-[11px] font-bold text-slate-400 break-all">Not linked</div>
-                                      )}
+                                      ) : null}
                                     </div>
                                   );
                                 })}

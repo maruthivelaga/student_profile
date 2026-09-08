@@ -33,7 +33,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   const [showNotifications, setShowNotifications] = useState(false);
   const { user } = useSelector((state: RootState) => state.auth);
   const currentUser = user || {
-    name: 'Dr.K.V.Krishna Kishore',
+    name: 'Dr. S.V Phani Kumar',
     email: 'hod.cse@institution.edu',
     role: 'HOD',
     department: 'Computer Science & Engineering',
@@ -159,7 +159,6 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           { name: 'Executive Insights', path: '/institution/dashboard', icon: TrendingUp },
           { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Verification Engine', path: '/faculty/dashboard', icon: CheckSquare },
-          { name: 'Placement Analytics', path: '/placement/dashboard', icon: Building },
           { name: 'Enterprise Search', path: '/search', icon: Search },
         ];
 
@@ -209,8 +208,8 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
       {/* Sidebar Navigation */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 md:sticky w-64 border-r flex flex-col justify-between p-4 transform transition-transform duration-300 ease-in-out md:translate-x-0 ${isDarkDashboard
-            ? 'bg-[#0c1838] border-blue-900/40 text-slate-200'
-            : 'bg-white border-border text-slate-700'
+          ? 'bg-[#0c1838] border-blue-900/40 text-slate-200'
+          : 'bg-white border-border text-slate-700'
           } ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="space-y-6">
@@ -263,24 +262,24 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
                     }
                   }}
                   className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all group ${isActive
-                      ? isDarkDashboard
-                        ? 'bg-amber-500/15 border border-amber-500/30 text-amber-400 font-semibold shadow-sm'
-                        : 'bg-primary/10 border border-primary/20 text-primary font-semibold'
-                      : isDarkDashboard
-                        ? 'text-slate-300 hover:bg-[#12224d] hover:text-white border border-transparent'
-                        : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800 border border-transparent'
+                    ? isDarkDashboard
+                      ? 'bg-amber-500/15 border border-amber-500/30 text-amber-400 font-semibold shadow-sm'
+                      : 'bg-primary/10 border border-primary/20 text-primary font-semibold'
+                    : isDarkDashboard
+                      ? 'text-slate-300 hover:bg-[#12224d] hover:text-white border border-transparent'
+                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800 border border-transparent'
                     }`}
                 >
                   <div className="flex items-center gap-3">
                     <Icon className={`h-4 w-4 transition-colors ${isActive
-                        ? isDarkDashboard ? 'text-amber-400' : 'text-primary'
-                        : isDarkDashboard ? 'text-slate-400 group-hover:text-slate-200' : 'text-slate-400 group-hover:text-slate-600'
+                      ? isDarkDashboard ? 'text-amber-400' : 'text-primary'
+                      : isDarkDashboard ? 'text-slate-400 group-hover:text-slate-200' : 'text-slate-400 group-hover:text-slate-600'
                       }`} />
                     <span>{item.name}</span>
                   </div>
                   <ChevronRight className={`h-4.5 w-4.5 transition-transform ${isActive
-                      ? 'translate-x-0.5 ' + (isDarkDashboard ? 'text-amber-400' : 'text-primary')
-                      : isDarkDashboard ? 'text-slate-400 group-hover:translate-x-0.5 group-hover:text-slate-200' : 'text-slate-400 group-hover:translate-x-0.5'
+                    ? 'translate-x-0.5 ' + (isDarkDashboard ? 'text-amber-400' : 'text-primary')
+                    : isDarkDashboard ? 'text-slate-400 group-hover:translate-x-0.5 group-hover:text-slate-200' : 'text-slate-400 group-hover:translate-x-0.5'
                     }`} />
                 </Link>
               );
@@ -292,8 +291,8 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
         <button
           onClick={handleLogout}
           className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-semibold border rounded-xl transition-all cursor-pointer ${isDarkDashboard
-              ? 'text-red-400 bg-red-500/10 border-red-500/20 hover:bg-red-500/20 hover:text-red-300'
-              : 'text-red-600 bg-red-50 border-red-200 hover:bg-red-100 hover:text-red-700'
+            ? 'text-red-400 bg-red-500/10 border-red-500/20 hover:bg-red-500/20 hover:text-red-300'
+            : 'text-red-600 bg-red-50 border-red-200 hover:bg-red-100 hover:text-red-700'
             }`}
         >
           <LogOut className="h-4 w-4" />

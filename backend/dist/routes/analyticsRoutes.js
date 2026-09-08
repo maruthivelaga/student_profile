@@ -10,6 +10,7 @@ router.get('/faculty/dashboard', auth_1.protect, (0, auth_1.restrictTo)('FACULTY
 router.get('/hod/dashboard', analyticsController_1.getHODDashboard);
 router.get('/hod/enterprise-search', analyticsController_1.getHODEnterpriseSearch);
 router.get('/hod/cgpa-trend', analyticsController_1.getHODCgpaTrend);
+router.get('/semester-aspects-trend', analyticsController_1.getSemesterAspectsTrend);
 router.get('/placement/dashboard', auth_1.protect, (0, auth_1.restrictTo)('PLACEMENT_OFFICER', 'ADMIN'), analyticsController_1.getPlacementDashboard);
 router.get('/institution/dashboard', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionDashboard);
 router.get('/institution/drilldown', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionDrilldown);

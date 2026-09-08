@@ -609,105 +609,208 @@ export const Search: React.FC = () => {
                 <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                   <Code className="h-4 w-4 text-primary" /> Coding & Professional Profiles
                 </h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {/* LeetCode */}
-                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase">LeetCode</p>
-                      <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[120px]">
-                        {selectedStudent.profiles?.leetcode ? 'Linked' : 'Not Linked'}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {/* LinkedIn */}
+                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between bg-white shadow-2xs hover:border-indigo-300 transition-colors">
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase">LinkedIn</span>
+                        {selectedStudent.profiles?.linkedin ? (
+                          <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 text-[9px] font-extrabold rounded">LINKED</span>
+                        ) : (
+                          <span className="px-1.5 py-0.2 bg-slate-100 text-slate-400 text-[9px] font-bold rounded">NOT LINKED</span>
+                        )}
+                      </div>
+                      <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[150px]">
+                        {selectedStudent.profiles?.linkedin || 'Not linked'}
                       </p>
+                    </div>
+                    {selectedStudent.profiles?.linkedin && (
+                      <a
+                        href={selectedStudent.profiles.linkedin.startsWith('http') ? selectedStudent.profiles.linkedin : `https://${selectedStudent.profiles.linkedin}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 bg-[#0077b5]/10 hover:bg-[#0077b5]/20 text-[#0077b5] border border-[#0077b5]/30 rounded-lg text-xs font-bold transition-all shadow-2xs hover:scale-105"
+                        title="Check LinkedIn Profile"
+                      >
+                        <span>Check</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+
+                  {/* GitHub */}
+                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between bg-white shadow-2xs hover:border-indigo-300 transition-colors">
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase">GitHub</span>
+                        {selectedStudent.profiles?.github ? (
+                          <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 text-[9px] font-extrabold rounded">LINKED</span>
+                        ) : (
+                          <span className="px-1.5 py-0.2 bg-slate-100 text-slate-400 text-[9px] font-bold rounded">NOT LINKED</span>
+                        )}
+                      </div>
+                      <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[150px]">
+                        {selectedStudent.profiles?.github || 'Not linked'}
+                      </p>
+                    </div>
+                    {selectedStudent.profiles?.github && (
+                      <a
+                        href={selectedStudent.profiles.github.startsWith('http') ? selectedStudent.profiles.github : `https://${selectedStudent.profiles.github}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 bg-slate-900 text-white hover:bg-slate-800 rounded-lg text-xs font-bold transition-all shadow-2xs hover:scale-105"
+                        title="Check GitHub Profile"
+                      >
+                        <span>Check</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+
+                  {/* Personal Portfolio */}
+                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between bg-white shadow-2xs hover:border-indigo-300 transition-colors">
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase">Portfolio</span>
+                        {selectedStudent.profiles?.portfolio ? (
+                          <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 text-[9px] font-extrabold rounded">LINKED</span>
+                        ) : (
+                          <span className="px-1.5 py-0.2 bg-slate-100 text-slate-400 text-[9px] font-bold rounded">NOT LINKED</span>
+                        )}
+                      </div>
+                      <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[150px]">
+                        {selectedStudent.profiles?.portfolio || 'Not linked'}
+                      </p>
+                    </div>
+                    {selectedStudent.profiles?.portfolio && (
+                      <a
+                        href={selectedStudent.profiles.portfolio.startsWith('http') ? selectedStudent.profiles.portfolio : `https://${selectedStudent.profiles.portfolio}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-lg text-xs font-bold transition-all shadow-2xs hover:scale-105"
+                        title="Check Portfolio Website"
+                      >
+                        <span>Visit</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+
+                  {/* LeetCode */}
+                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between bg-white shadow-2xs hover:border-indigo-300 transition-colors">
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase">LeetCode</span>
+                        {selectedStudent.profiles?.leetcode ? (
+                          <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 text-[9px] font-extrabold rounded">LINKED</span>
+                        ) : (
+                          <span className="px-1.5 py-0.2 bg-slate-100 text-slate-400 text-[9px] font-bold rounded">NOT LINKED</span>
+                        )}
+                      </div>
                       <p className="text-[10px] font-bold text-amber-600">
                         {selectedStudent.codingMetrics?.leetcodeProblemsSolved || 0} Solved
+                        {selectedStudent.codingMetrics?.leetcodeRank > 0 && ` • Rank #${selectedStudent.codingMetrics.leetcodeRank}`}
                       </p>
-                      {selectedStudent.codingMetrics?.leetcodeRank > 0 && (
-                        <p className="text-[9px] font-bold text-slate-500">
-                          Rank: #{selectedStudent.codingMetrics.leetcodeRank}
-                        </p>
-                      )}
                     </div>
                     {selectedStudent.profiles?.leetcode && (
                       <a
-                        href={selectedStudent.profiles.leetcode}
+                        href={selectedStudent.profiles.leetcode.startsWith('http') ? selectedStudent.profiles.leetcode : `https://${selectedStudent.profiles.leetcode}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-1 hover:bg-slate-100 rounded-lg text-primary"
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-xs font-bold transition-all shadow-2xs hover:scale-105"
+                        title="Check LeetCode Profile"
                       >
-                        <ExternalLink className="h-4 w-4" />
+                        <span>Check</span>
+                        <ExternalLink className="h-3 w-3" />
                       </a>
                     )}
                   </div>
 
                   {/* CodeChef */}
-                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase">CodeChef</p>
-                      <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[120px]">
-                        {selectedStudent.profiles?.codechef ? 'Linked' : 'Not Linked'}
-                      </p>
+                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between bg-white shadow-2xs hover:border-indigo-300 transition-colors">
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase">CodeChef</span>
+                        {selectedStudent.profiles?.codechef ? (
+                          <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 text-[9px] font-extrabold rounded">LINKED</span>
+                        ) : (
+                          <span className="px-1.5 py-0.2 bg-slate-100 text-slate-400 text-[9px] font-bold rounded">NOT LINKED</span>
+                        )}
+                      </div>
                       <p className="text-[10px] font-bold text-yellow-700">
                         {selectedStudent.codingMetrics?.codechefChallenges || 0} Challenges
+                        {selectedStudent.codingMetrics?.codechefRank > 0 && ` • Rank #${selectedStudent.codingMetrics.codechefRank}`}
                       </p>
-                      {selectedStudent.codingMetrics?.codechefRank > 0 && (
-                        <p className="text-[9px] font-bold text-slate-500">
-                          Rank: #{selectedStudent.codingMetrics.codechefRank}
-                        </p>
-                      )}
                     </div>
                     {selectedStudent.profiles?.codechef && (
                       <a
-                        href={selectedStudent.profiles.codechef}
+                        href={selectedStudent.profiles.codechef.startsWith('http') ? selectedStudent.profiles.codechef : `https://${selectedStudent.profiles.codechef}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-1 hover:bg-slate-100 rounded-lg text-primary"
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 bg-yellow-50 hover:bg-yellow-100 text-yellow-800 border border-yellow-300 rounded-lg text-xs font-bold transition-all shadow-2xs hover:scale-105"
+                        title="Check CodeChef Profile"
                       >
-                        <ExternalLink className="h-4 w-4" />
+                        <span>Check</span>
+                        <ExternalLink className="h-3 w-3" />
                       </a>
                     )}
                   </div>
 
                   {/* HackerRank */}
-                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase">HackerRank</p>
-                      <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[120px]">
-                        {selectedStudent.profiles?.hackerrank ? 'Linked' : 'Not Linked'}
-                      </p>
+                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between bg-white shadow-2xs hover:border-indigo-300 transition-colors">
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase">HackerRank</span>
+                        {selectedStudent.profiles?.hackerrank ? (
+                          <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 text-[9px] font-extrabold rounded">LINKED</span>
+                        ) : (
+                          <span className="px-1.5 py-0.2 bg-slate-100 text-slate-400 text-[9px] font-bold rounded">NOT LINKED</span>
+                        )}
+                      </div>
                       <p className="text-[10px] font-bold text-emerald-600">
                         {selectedStudent.codingMetrics?.hackerrankBadges || 0} Badges
                       </p>
                     </div>
                     {selectedStudent.profiles?.hackerrank && (
                       <a
-                        href={selectedStudent.profiles.hackerrank}
+                        href={selectedStudent.profiles.hackerrank.startsWith('http') ? selectedStudent.profiles.hackerrank : `https://${selectedStudent.profiles.hackerrank}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-1 hover:bg-slate-100 rounded-lg text-primary"
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 bg-green-50 hover:bg-green-100 text-green-800 border border-green-300 rounded-lg text-xs font-bold transition-all shadow-2xs hover:scale-105"
+                        title="Check HackerRank Profile"
                       >
-                        <ExternalLink className="h-4 w-4" />
+                        <span>Check</span>
+                        <ExternalLink className="h-3 w-3" />
                       </a>
                     )}
                   </div>
 
                   {/* HackerEarth */}
-                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase">HackerEarth</p>
-                      <p className="text-[11px] font-semibold text-slate-700 truncate max-w-[120px]">
-                        {selectedStudent.profiles?.hackerearth ? 'Linked' : 'Not Linked'}
-                      </p>
+                  <div className="p-3 border border-slate-200 rounded-xl flex items-center justify-between bg-white shadow-2xs hover:border-indigo-300 transition-colors">
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase">HackerEarth</span>
+                        {selectedStudent.profiles?.hackerearth ? (
+                          <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-800 text-[9px] font-extrabold rounded">LINKED</span>
+                        ) : (
+                          <span className="px-1.5 py-0.2 bg-slate-100 text-slate-400 text-[9px] font-bold rounded">NOT LINKED</span>
+                        )}
+                      </div>
                       <p className="text-[10px] font-bold text-blue-600">
                         {selectedStudent.codingMetrics?.hackerearthBadges || 0} Badges
                       </p>
                     </div>
                     {selectedStudent.profiles?.hackerearth && (
                       <a
-                        href={selectedStudent.profiles.hackerearth}
+                        href={selectedStudent.profiles.hackerearth.startsWith('http') ? selectedStudent.profiles.hackerearth : `https://${selectedStudent.profiles.hackerearth}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-1 hover:bg-slate-100 rounded-lg text-primary"
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-300 rounded-lg text-xs font-bold transition-all shadow-2xs hover:scale-105"
+                        title="Check HackerEarth Profile"
                       >
-                        <ExternalLink className="h-4 w-4" />
+                        <span>Check</span>
+                        <ExternalLink className="h-3 w-3" />
                       </a>
                     )}
                   </div>

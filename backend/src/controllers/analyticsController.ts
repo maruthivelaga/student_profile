@@ -2769,6 +2769,8 @@ const getMetricRanges = (metric: string): string[] => {
         'Blood Donation',
         'Not Uploaded (0 Submissions)'
       ];
+    case 'crt':
+      return ['90-100%', '75-89%', '50-74%', 'Below 50%', 'No CRT Data'];
     default:
       return [];
   }
@@ -2988,6 +2990,12 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
       }
       const isEligible = (student.overallScore || 0) >= 40;
 
+      // CRT Performance & Attendance from academic records
+      const crtPerfValues = studentAc.map(r => r.crtPerformance).filter((val: any) => val !== undefined && val !== null && Number(val) > 0);
+      const crtAvgPerformance = crtPerfValues.length > 0 ? Number((crtPerfValues.reduce((a: number, b: number) => a + b, 0) / crtPerfValues.length).toFixed(1)) : 0;
+      const crtAttValues = studentAc.map(r => r.crtAttendance).filter((val: any) => val !== undefined && val !== null && Number(val) > 0);
+      const crtAvgAttendance = crtAttValues.length > 0 ? Number((crtAttValues.reduce((a: number, b: number) => a + b, 0) / crtAttValues.length).toFixed(1)) : 0;
+
       return {
         value: {
           cgpa,
@@ -3004,7 +3012,9 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
           salaryPackage,
           selectedOffers,
           isEligible,
-          overallScore: student.overallScore || 0
+          overallScore: student.overallScore || 0,
+          crtAvgPerformance,
+          crtAvgAttendance
         }
       };
     };
@@ -3148,6 +3158,15 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
           return !approvedCerts.some(c => String(c.title || c.issuer || c.certificateName || '').match(/gre|ielts|toefl|gate/i));
         }
         return matched;
+      }
+      if (metricStr === 'crt') {
+        const crtPerf = value.crtAvgPerformance;
+        if (targetRange === '90-100%') return crtPerf >= 90;
+        if (targetRange === '75-89%') return crtPerf >= 75 && crtPerf < 90;
+        if (targetRange === '50-74%') return crtPerf >= 50 && crtPerf < 75;
+        if (targetRange === 'Below 50%') return crtPerf > 0 && crtPerf < 50;
+        if (targetRange === 'No CRT Data') return crtPerf === 0;
+        return crtPerf > 0;
       }
       if (['extracurricular', 'cocurricular', 'sports', 'managerial', 'nss'].includes(metricStr)) {
         const sId = student._id.toString();
@@ -3354,6 +3373,8 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
           placedCompany: value.placedCompany,
           salaryPackage: value.salaryPackage,
           overallScore: value.overallScore,
+          crtAvgPerformance: value.crtAvgPerformance,
+          crtAvgAttendance: value.crtAvgAttendance,
           profiles: profilesMap.get(sIdStr)?.profiles || {},
           achievements: (achievementsMap.get(sIdStr) || []).filter(isApproved),
           projects: (projectsMap.get(sIdStr) || []).filter(isApproved),
@@ -3440,6 +3461,8 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         placedCompany: value.placedCompany,
         salaryPackage: value.salaryPackage,
         overallScore: value.overallScore,
+        crtAvgPerformance: value.crtAvgPerformance,
+        crtAvgAttendance: value.crtAvgAttendance,
         profiles: profilesMap.get(sIdStr)?.profiles || {},
         achievements: (achievementsMap.get(sIdStr) || []).filter(isApproved),
         projects: (projectsMap.get(sIdStr) || []).filter(isApproved),
@@ -4500,6 +4523,7 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
       leetcode: (profile as any)?.profiles?.leetcode || '',
       hackerrank: (profile as any)?.profiles?.hackerrank || '',
       codechef: (profile as any)?.profiles?.codechef || '',
+      hackerearth: (profile as any)?.profiles?.hackerearth || '',
       github: (profile as any)?.profiles?.github || '',
       linkedin: (profile as any)?.profiles?.linkedin || '',
       portfolio: (profile as any)?.profiles?.portfolio || '',
@@ -4792,6 +4816,9 @@ export const getHODEnterpriseSearch = async (req: AuthenticatedRequest, res: Res
         hackerrank: (profile?.profiles as any)?.hackerrank || '',
         codechef: (profile?.profiles as any)?.codechef || '',
         hackerearth: (profile?.profiles as any)?.hackerearth || '',
+        github: (profile?.profiles as any)?.github || '',
+        linkedin: (profile?.profiles as any)?.linkedin || '',
+        portfolio: (profile?.profiles as any)?.portfolio || '',
       };
       
       const codingMetrics = (profile as any)?.codingMetrics || {
@@ -4825,6 +4852,7 @@ export const getHODEnterpriseSearch = async (req: AuthenticatedRequest, res: Res
           date: c.completionDate,
           score: c.facultyApprovedScore,
         })),
+        profiles: (profile as any)?.profiles || codingAccounts,
         codingAccounts,
         codingMetrics,
         profileCompletion: profile?.profileCompletion || 0,
@@ -4885,6 +4913,528 @@ export const getHODCgpaTrend = async (req: AuthenticatedRequest, res: Response):
 
     const trend = Object.entries(semPairStats).map(([label, stats]) => ({ label, ...stats }));
     const result = { trend, department: deptFilter || 'All' };
+    cacheSet(cacheKey, result, TTL_5MIN);
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Get Semester-to-Semester Multi-Aspect Performance Progression Trend (SGPA, Attendance, Backlogs, Composite)
+// @route   GET /api/analytics/semester-aspects-trend
+// @access  Public / Authenticated (HOD, ADMIN, FACULTY, COUNSELLOR)
+export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    let deptFilter = req.query.department ? String(req.query.department) : undefined;
+    if (req.user && req.user.role === 'HOD') deptFilter = req.user.department || undefined;
+    const yearFilter = req.query.year ? String(req.query.year) : undefined;
+
+    const cacheKey = `analytics:semester-aspects-trend:${deptFilter || 'ALL'}:${yearFilter || 'ALL'}`;
+    const cached = cacheGet(cacheKey);
+    if (cached) {
+      res.status(200).json(cached);
+      return;
+    }
+
+    const studentFilter: any = {
+      ...buildDeptQuery(deptFilter),
+    };
+    if (yearFilter && yearFilter !== 'ALL' && yearFilter !== 'all') {
+      const yNum = Number(yearFilter);
+      if (!isNaN(yNum) && yNum >= 1 && yNum <= 4) {
+        studentFilter.year = yNum;
+      }
+    }
+
+    const students = await Student.find(studentFilter)
+      .populate('userId', 'name email')
+      .lean();
+    const studentIds = students.map((s: any) => s._id);
+
+    const studentMap = new Map<string, any>();
+    students.forEach((s: any) => studentMap.set(s._id.toString(), s));
+
+    const [allAcademics, allAttendances] = await Promise.all([
+      Academic.find({ studentId: { $in: studentIds } } as any).sort({ semester: 1 }).lean(),
+      Attendance.find({ studentId: { $in: studentIds } } as any).sort({ semester: 1 }).lean(),
+    ]);
+
+    // Student records mapped by studentId -> semester -> data
+    const studentAcadMap = new Map<string, Map<number, any>>();
+    for (const a of allAcademics) {
+      const sid = a.studentId.toString();
+      if (!studentAcadMap.has(sid)) studentAcadMap.set(sid, new Map());
+      studentAcadMap.get(sid)!.set(Number(a.semester), a);
+    }
+
+    const studentAttMap = new Map<string, Map<number, any>>();
+    for (const att of allAttendances) {
+      const sid = att.studentId.toString();
+      if (!studentAttMap.has(sid)) studentAttMap.set(sid, new Map());
+      studentAttMap.get(sid)!.set(Number(att.semester), att);
+    }
+
+    // ── 1. Calculate Semester Aggregates (Strictly Sem 1 to 6) ──
+    const semestersAgg: any[] = [];
+    for (let sem = 1; sem <= 6; sem++) {
+      const semSgpas: number[] = [];
+      const semBacklogs: number[] = [];
+      const semProfileScores: number[] = [];
+      let excellentCount = 0;
+      let moderateCount = 0;
+      let strugglingCount = 0;
+
+      let totalAttended = 0;
+      let totalClasses = 0;
+      let lowAttCount = 0;
+      let attRecordsCount = 0;
+
+      for (const s of students) {
+        const sid = s._id.toString();
+        const ac = studentAcadMap.get(sid)?.get(sem);
+        const att = studentAttMap.get(sid)?.get(sem);
+
+        let sgpa = 0;
+        let backlogs = 0;
+        let pct = 0;
+
+        if (ac) {
+          sgpa = Number(ac.sgpa || 0);
+          backlogs = Number(ac.activeBacklogs || 0);
+          semSgpas.push(sgpa);
+          semBacklogs.push(backlogs);
+
+          if (sgpa >= 8.5) excellentCount++;
+          else if (sgpa >= 5.0 && backlogs === 0) moderateCount++;
+          else strugglingCount++;
+        }
+
+        if (att) {
+          attRecordsCount++;
+          const attended = Number(att.attended || 0);
+          const total = Number(att.total || 0);
+          totalAttended += attended;
+          totalClasses += total;
+          pct = total > 0 ? (attended / total) * 100 : (Number(att.percentage) || 0);
+          if (pct < 75) lowAttCount++;
+        }
+
+        if (ac || att) {
+          const semScore = Number(Math.min(100, Math.max(0, (sgpa * 10) * 0.55 + (pct || 75) * 0.45 - (backlogs * 5))).toFixed(1));
+          semProfileScores.push(semScore);
+        }
+      }
+
+      if (semSgpas.length > 0 || totalClasses > 0) {
+        const count = semSgpas.length;
+        const avgSgpa = count > 0 ? Number((semSgpas.reduce((a, b) => a + b, 0) / count).toFixed(2)) : 0;
+        const avgAttendance = totalClasses > 0 ? Number(((totalAttended / totalClasses) * 100).toFixed(1)) : 0;
+        const totalBacklogs = semBacklogs.reduce((a, b) => a + b, 0);
+        const studentsWithBacklogs = semBacklogs.filter(b => b > 0).length;
+        const backlogFreeStudents = count - studentsWithBacklogs;
+        const avgBacklogsPerStudent = count > 0 ? totalBacklogs / count : 0;
+        const avgProfileScore = semProfileScores.length > 0 ? Number((semProfileScores.reduce((a, b) => a + b, 0) / semProfileScores.length).toFixed(1)) : 0;
+
+        // Composite Performance Index (0-100)
+        const compositeIndex = Number(
+          Math.min(100, Math.max(0, (avgSgpa * 10) * 0.5 + (avgAttendance) * 0.4 - (avgBacklogsPerStudent * 4))).toFixed(1)
+        );
+
+        semestersAgg.push({
+          semester: sem,
+          semLabel: `Sem ${sem}`,
+          studentCount: count || attRecordsCount,
+          avgSgpa,
+          avgProfileScore,
+          sgpaDistribution: {
+            excellent: excellentCount,
+            moderate: moderateCount,
+            struggling: strugglingCount,
+            excellentPct: count > 0 ? Number(((excellentCount / count) * 100).toFixed(1)) : 0,
+            moderatePct: count > 0 ? Number(((moderateCount / count) * 100).toFixed(1)) : 0,
+            strugglingPct: count > 0 ? Number(((strugglingCount / count) * 100).toFixed(1)) : 0,
+          },
+          avgAttendance,
+          lowAttendanceCount: lowAttCount,
+          lowAttendancePct: attRecordsCount > 0 ? Number(((lowAttCount / attRecordsCount) * 100).toFixed(1)) : 0,
+          totalBacklogs,
+          studentsWithBacklogs,
+          backlogFreeStudents,
+          compositeIndex,
+        });
+      }
+    }
+
+    // ── 2. Calculate Semester-to-Semester Transitions ──
+    const transitions: any[] = [];
+    const availableSems = semestersAgg.map(s => s.semester);
+
+    for (let i = 0; i < availableSems.length - 1; i++) {
+      const sA = availableSems[i];
+      const sB = availableSems[i + 1];
+
+      // Eligible students with data in both semesters
+      const sgpaEligibleStudents: any[] = [];
+      const profileEligibleStudents: any[] = [];
+      const attEligibleStudents: any[] = [];
+      const backlogEligibleStudents: any[] = [];
+      const underperformingStudents: any[] = [];
+
+      let sgpaImproved = 0;
+      let sgpaCriticalDrop = 0; // Drop >= 0.5 SGPA (Underperforming)
+      let sgpaModerateDecline = 0; // Drop between 0.1 and 0.5
+      let sgpaMarginalOk = 0; // Drop <= 0.1 (OK)
+      let sgpaStable = 0;
+
+      let profileImproved = 0;
+      let profileCriticalDrop = 0; // Drop >= 5.0 pts
+      let profileModerateDecline = 0;
+      let profileMarginalOk = 0;
+      let profileStable = 0;
+
+      let attImproved = 0;
+      let attCriticalDrop = 0; // Drop >= 5% or dropped below 75%
+      let attModerateDecline = 0;
+      let attStable = 0;
+
+      let backlogCleared = 0;
+      let backlogIncreased = 0;
+      let backlogStable = 0;
+
+      for (const s of students) {
+        const sid = s._id.toString();
+        const acA = studentAcadMap.get(sid)?.get(sA);
+        const acB = studentAcadMap.get(sid)?.get(sB);
+        const attA = studentAttMap.get(sid)?.get(sA);
+        const attB = studentAttMap.get(sid)?.get(sB);
+
+        const studentName = (s.userId as any)?.name || (s as any).name || s.rollNumber;
+        const studentUnderperformFlags: string[] = [];
+        const underperformReasons: string[] = [];
+
+        let valA = 0;
+        let valB = 0;
+        let sDiff = 0;
+        let sStatus = 'STABLE';
+
+        let bValA = 0;
+        let bValB = 0;
+
+        if (acA && acB) {
+          valA = Number(acA.sgpa || 0);
+          valB = Number(acB.sgpa || 0);
+          sDiff = Number((valB - valA).toFixed(2));
+
+          if (sDiff > 0.1) {
+            sStatus = 'IMPROVED';
+            sgpaImproved++;
+          } else if (sDiff <= -0.5) {
+            sStatus = 'CRITICAL_DROP';
+            sgpaCriticalDrop++;
+            studentUnderperformFlags.push('CRITICAL_SGPA_DROP');
+            underperformReasons.push(`SGPA dropped by ${Math.abs(sDiff).toFixed(2)} (${valA.toFixed(2)} → ${valB.toFixed(2)})`);
+          } else if (sDiff < -0.1) {
+            sStatus = 'MODERATE_DECLINE';
+            sgpaModerateDecline++;
+            studentUnderperformFlags.push('MODERATE_SGPA_DROP');
+            underperformReasons.push(`SGPA dipped by ${Math.abs(sDiff).toFixed(2)} (${valA.toFixed(2)} → ${valB.toFixed(2)})`);
+          } else if (sDiff < 0) {
+            sStatus = 'MARGINAL_DIP';
+            sgpaMarginalOk++;
+          } else {
+            sStatus = 'STABLE';
+            sgpaStable++;
+          }
+
+          sgpaEligibleStudents.push({
+            studentId: sid,
+            rollNumber: s.rollNumber,
+            name: studentName,
+            department: s.department,
+            year: s.year,
+            section: s.section || 'A',
+            fromValue: valA,
+            toValue: valB,
+            diff: sDiff,
+            status: sStatus,
+            isUnderperforming: sDiff <= -0.5,
+          });
+
+          // Backlogs comparison
+          bValA = Number(acA.activeBacklogs || 0);
+          bValB = Number(acB.activeBacklogs || 0);
+          const bDiff = bValB - bValA; // negative means backlogs reduced (improvement)
+          let bStatus: 'CLEARED' | 'INCREASED' | 'STABLE' = 'STABLE';
+          if (bDiff < 0) {
+            bStatus = 'CLEARED';
+            backlogCleared++;
+          } else if (bDiff > 0) {
+            bStatus = 'INCREASED';
+            backlogIncreased++;
+            studentUnderperformFlags.push('NEW_BACKLOGS');
+            underperformReasons.push(`Incurred +${bDiff} active arrears (${bValA} → ${bValB})`);
+          } else {
+            bStatus = 'STABLE';
+            backlogStable++;
+          }
+
+          backlogEligibleStudents.push({
+            studentId: sid,
+            rollNumber: s.rollNumber,
+            name: studentName,
+            department: s.department,
+            year: s.year,
+            section: s.section || 'A',
+            fromValue: bValA,
+            toValue: bValB,
+            diff: bDiff,
+            status: bStatus,
+            isUnderperforming: bDiff > 0,
+          });
+        }
+
+        let pctA = 0;
+        let pctB = 0;
+        let aDiff = 0;
+        let aStatus = 'STABLE';
+
+        if (attA && attB) {
+          pctA = attA.total > 0 ? (attA.attended / attA.total) * 100 : Number(attA.percentage || 0);
+          pctB = attB.total > 0 ? (attB.attended / attB.total) * 100 : Number(attB.percentage || 0);
+          aDiff = Number((pctB - pctA).toFixed(1));
+
+          if (aDiff > 1.0) {
+            aStatus = 'IMPROVED';
+            attImproved++;
+          } else if (aDiff <= -5.0 || pctB < 75) {
+            aStatus = 'CRITICAL_DROP';
+            attCriticalDrop++;
+            studentUnderperformFlags.push('ATTENDANCE_DROP');
+            underperformReasons.push(`Attendance dropped by ${Math.abs(aDiff).toFixed(1)}% (${pctA.toFixed(1)}% → ${pctB.toFixed(1)}%)`);
+          } else if (aDiff < -1.0) {
+            aStatus = 'MODERATE_DECLINE';
+            attModerateDecline++;
+          } else {
+            aStatus = 'STABLE';
+            attStable++;
+          }
+
+          attEligibleStudents.push({
+            studentId: sid,
+            rollNumber: s.rollNumber,
+            name: studentName,
+            department: s.department,
+            year: s.year,
+            section: s.section || 'A',
+            fromValue: Number(pctA.toFixed(1)),
+            toValue: Number(pctB.toFixed(1)),
+            diff: aDiff,
+            status: aStatus,
+            isUnderperforming: aDiff <= -5.0 || pctB < 75,
+          });
+        }
+
+        // Profile Score Calculation for student in Sem A and Sem B
+        const pScoreA = Number(Math.min(100, Math.max(0, (valA * 10) * 0.55 + (pctA || 75) * 0.45 - (bValA * 5))).toFixed(1));
+        const pScoreB = Number(Math.min(100, Math.max(0, (valB * 10) * 0.55 + (pctB || 75) * 0.45 - (bValB * 5))).toFixed(1));
+        const pDiff = Number((pScoreB - pScoreA).toFixed(1));
+        let pStatus = 'STABLE';
+
+        if (acA && acB) {
+          if (pDiff > 2.0) {
+            pStatus = 'IMPROVED';
+            profileImproved++;
+          } else if (pDiff <= -5.0) {
+            pStatus = 'CRITICAL_DROP';
+            profileCriticalDrop++;
+            studentUnderperformFlags.push('CRITICAL_PROFILE_DROP');
+            underperformReasons.push(`Profile Score dropped by ${Math.abs(pDiff).toFixed(1)} pts (${pScoreA} → ${pScoreB})`);
+          } else if (pDiff < -1.0) {
+            pStatus = 'MODERATE_DECLINE';
+            profileModerateDecline++;
+            studentUnderperformFlags.push('MODERATE_PROFILE_DROP');
+          } else if (pDiff < 0) {
+            pStatus = 'MARGINAL_DIP';
+            profileMarginalOk++;
+          } else {
+            pStatus = 'STABLE';
+            profileStable++;
+          }
+
+          profileEligibleStudents.push({
+            studentId: sid,
+            rollNumber: s.rollNumber,
+            name: studentName,
+            department: s.department,
+            year: s.year,
+            section: s.section || 'A',
+            fromValue: pScoreA,
+            toValue: pScoreB,
+            diff: pDiff,
+            status: pStatus,
+            isUnderperforming: pDiff <= -5.0,
+          });
+        }
+
+        // Add to Underperforming Students roster if ANY critical drop occurred
+        if (studentUnderperformFlags.length > 0) {
+          underperformingStudents.push({
+            studentId: sid,
+            rollNumber: s.rollNumber,
+            name: studentName,
+            department: s.department,
+            year: s.year,
+            section: s.section || 'A',
+            sgpaFrom: valA,
+            sgpaTo: valB,
+            sgpaDiff: sDiff,
+            sgpaStatus: sStatus,
+            profileFrom: pScoreA,
+            profileTo: pScoreB,
+            profileDiff: pDiff,
+            profileStatus: pStatus,
+            attFrom: Number(pctA.toFixed(1)),
+            attTo: Number(pctB.toFixed(1)),
+            attDiff: aDiff,
+            attStatus: aStatus,
+            backlogsFrom: acA ? Number(acA.activeBacklogs || 0) : 0,
+            backlogsTo: acB ? Number(acB.activeBacklogs || 0) : 0,
+            underperformFlags: studentUnderperformFlags,
+            primaryReason: underperformReasons.join(' • '),
+            severity: studentUnderperformFlags.includes('CRITICAL_SGPA_DROP') || studentUnderperformFlags.includes('CRITICAL_PROFILE_DROP') || studentUnderperformFlags.includes('NEW_BACKLOGS') ? 'HIGH' : 'MEDIUM',
+          });
+        }
+      }
+
+      const aggA = semestersAgg.find(s => s.semester === sA);
+      const aggB = semestersAgg.find(s => s.semester === sB);
+
+      const sgpaDelta = aggA && aggB ? Number((aggB.avgSgpa - aggA.avgSgpa).toFixed(2)) : 0;
+      const profileDelta = aggA && aggB ? Number((aggB.avgProfileScore - aggA.avgProfileScore).toFixed(1)) : 0;
+      const attDelta = aggA && aggB ? Number((aggB.avgAttendance - aggA.avgAttendance).toFixed(1)) : 0;
+      const backlogDelta = aggA && aggB ? aggB.totalBacklogs - aggA.totalBacklogs : 0;
+      const compositeDelta = aggA && aggB ? Number((aggB.compositeIndex - aggA.compositeIndex).toFixed(1)) : 0;
+
+      const totalSgpaStudents = sgpaEligibleStudents.length || 1;
+      const totalProfileStudents = profileEligibleStudents.length || 1;
+      const totalAttStudents = attEligibleStudents.length || 1;
+      const totalBacklogStudents = backlogEligibleStudents.length || 1;
+
+      transitions.push({
+        fromSem: sA,
+        toSem: sB,
+        transitionLabel: `Sem ${sA} → Sem ${sB}`,
+        eligibleStudentsCount: sgpaEligibleStudents.length,
+        aspects: {
+          sgpa: {
+            fromAvg: aggA?.avgSgpa || 0,
+            toAvg: aggB?.avgSgpa || 0,
+            delta: sgpaDelta,
+            trend: sgpaDelta > 0.05 ? 'INCREASED' : sgpaDelta < -0.05 ? 'DECREASED' : 'STABLE',
+            improvedCount: sgpaImproved,
+            improvedPct: Number(((sgpaImproved / totalSgpaStudents) * 100).toFixed(1)),
+            criticalDropCount: sgpaCriticalDrop,
+            criticalDropPct: Number(((sgpaCriticalDrop / totalSgpaStudents) * 100).toFixed(1)),
+            moderateDeclineCount: sgpaModerateDecline,
+            moderateDeclinePct: Number(((sgpaModerateDecline / totalSgpaStudents) * 100).toFixed(1)),
+            marginalOkCount: sgpaMarginalOk,
+            declinedCount: sgpaCriticalDrop + sgpaModerateDecline,
+            declinedPct: Number((((sgpaCriticalDrop + sgpaModerateDecline) / totalSgpaStudents) * 100).toFixed(1)),
+            stableCount: sgpaStable + sgpaMarginalOk,
+            stablePct: Number((((sgpaStable + sgpaMarginalOk) / totalSgpaStudents) * 100).toFixed(1)),
+            students: sgpaEligibleStudents,
+          },
+          profileScore: {
+            fromAvg: aggA?.avgProfileScore || 0,
+            toAvg: aggB?.avgProfileScore || 0,
+            delta: profileDelta,
+            trend: profileDelta > 0.5 ? 'INCREASED' : profileDelta < -0.5 ? 'DECREASED' : 'STABLE',
+            improvedCount: profileImproved,
+            improvedPct: Number(((profileImproved / totalProfileStudents) * 100).toFixed(1)),
+            criticalDropCount: profileCriticalDrop,
+            criticalDropPct: Number(((profileCriticalDrop / totalProfileStudents) * 100).toFixed(1)),
+            moderateDeclineCount: profileModerateDecline,
+            declinedCount: profileCriticalDrop + profileModerateDecline,
+            declinedPct: Number((((profileCriticalDrop + profileModerateDecline) / totalProfileStudents) * 100).toFixed(1)),
+            stableCount: profileStable + profileMarginalOk,
+            stablePct: Number((((profileStable + profileMarginalOk) / totalProfileStudents) * 100).toFixed(1)),
+            students: profileEligibleStudents,
+          },
+          attendance: {
+            fromAvg: aggA?.avgAttendance || 0,
+            toAvg: aggB?.avgAttendance || 0,
+            delta: attDelta,
+            trend: attDelta > 0.5 ? 'INCREASED' : attDelta < -0.5 ? 'DECREASED' : 'STABLE',
+            improvedCount: attImproved,
+            improvedPct: Number(((attImproved / totalAttStudents) * 100).toFixed(1)),
+            criticalDropCount: attCriticalDrop,
+            criticalDropPct: Number(((attCriticalDrop / totalAttStudents) * 100).toFixed(1)),
+            moderateDeclineCount: attModerateDecline,
+            declinedCount: attCriticalDrop + attModerateDecline,
+            declinedPct: Number((((attCriticalDrop + attModerateDecline) / totalAttStudents) * 100).toFixed(1)),
+            stableCount: attStable,
+            stablePct: Number(((attStable / totalAttStudents) * 100).toFixed(1)),
+            students: attEligibleStudents,
+          },
+          backlogs: {
+            fromTotal: aggA?.totalBacklogs || 0,
+            toTotal: aggB?.totalBacklogs || 0,
+            delta: backlogDelta,
+            trend: backlogDelta < 0 ? 'CLEARED' : backlogDelta > 0 ? 'INCREASED' : 'STABLE',
+            improvedCount: backlogCleared,
+            improvedPct: Number(((backlogCleared / totalBacklogStudents) * 100).toFixed(1)),
+            declinedCount: backlogIncreased,
+            declinedPct: Number(((backlogIncreased / totalBacklogStudents) * 100).toFixed(1)),
+            stableCount: backlogStable,
+            stablePct: Number(((backlogStable / totalBacklogStudents) * 100).toFixed(1)),
+            students: backlogEligibleStudents,
+          },
+          composite: {
+            fromScore: aggA?.compositeIndex || 0,
+            toScore: aggB?.compositeIndex || 0,
+            delta: compositeDelta,
+            trend: compositeDelta > 0.5 ? 'INCREASED' : compositeDelta < -0.5 ? 'DECREASED' : 'STABLE',
+            momentumStatus:
+              compositeDelta >= 2
+                ? 'STRONG_GROWTH'
+                : compositeDelta >= 0.5
+                ? 'MODERATE_GROWTH'
+                : compositeDelta <= -2
+                ? 'CRITICAL_DROP'
+                : compositeDelta <= -0.5
+                ? 'DECLINING'
+                : 'STEADY',
+          },
+          underperformance: {
+            totalUnderperformingCount: underperformingStudents.length,
+            criticalSgpaDropCount: sgpaCriticalDrop,
+            criticalProfileDropCount: profileCriticalDrop,
+            attendanceDropCount: attCriticalDrop,
+            newBacklogsCount: backlogIncreased,
+            students: underperformingStudents,
+          },
+        },
+      });
+    }
+
+    // ── 3. High-Level Summary Matrix ──
+    const summary = {
+      totalStudentsAnalyzed: students.length,
+      activeDepartment: deptFilter || 'All Departments',
+      activeYear: yearFilter || 'All Years',
+      semestersCount: semestersAgg.length,
+      transitionsCount: transitions.length,
+      latestTransition: transitions[transitions.length - 1] || null,
+      fastestImprovingSem: [...transitions].sort((a, b) => b.aspects.composite.delta - a.aspects.composite.delta)[0]?.transitionLabel || 'N/A',
+      highestRiskDropSem: [...transitions].sort((a, b) => a.aspects.composite.delta - b.aspects.composite.delta)[0]?.transitionLabel || 'N/A',
+    };
+
+    const result = {
+      semesters: semestersAgg,
+      transitions,
+      summary,
+    };
+
     cacheSet(cacheKey, result, TTL_5MIN);
     res.status(200).json(result);
   } catch (error: any) {
