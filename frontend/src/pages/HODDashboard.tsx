@@ -1954,14 +1954,13 @@ export const HODDashboard: React.FC = () => {
             <p className="text-[10px] text-slate-500 mt-0.5">Participation counts with live sparkline trends per activity category. Click any card to drill-down.</p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
             {[
               { key: 'extracurricular', label: 'Extra-Curricular', value: summary.totalExtraCurricular || 0, sub: 'Participants', color: '#ec4899', border: 'border-pink-200', pts: [40, 55, 65, 80, 75, 90] },
               { key: 'cocurricular', label: 'Co-Curricular', value: summary.totalCoCurricular || 0, sub: 'Participants', color: '#0d9488', border: 'border-teal-200', pts: [30, 45, 55, 60, 70, 80] },
               { key: 'sports', label: 'Sports', value: summary.totalSports || 0, sub: 'Participants', color: '#8b5cf6', border: 'border-purple-200', pts: [20, 30, 35, 45, 50, 60] },
               { key: 'managerial', label: 'Managerial', value: summary.totalManagerial || 0, sub: 'Participants', color: '#3b82f6', border: 'border-blue-200', pts: [50, 60, 70, 65, 80, 90] },
               { key: 'nss', label: 'NSS / NCC', value: summary.totalNssNcc || 0, sub: 'Participants', color: '#10b981', border: 'border-emerald-200', pts: [10, 15, 20, 18, 25, 30] },
-              { key: 'coding', label: 'Star Coders', value: summary.totalStarCoders || 0, sub: 'Top Coders', color: '#f43f5e', border: 'border-rose-200', pts: [5, 8, 12, 15, 18, 20] },
             ].map((item, i) => {
               const isUp = item.pts[item.pts.length - 1] >= item.pts[0];
               const isActive = pbMetric === item.key;
