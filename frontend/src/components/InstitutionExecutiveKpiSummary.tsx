@@ -28,7 +28,6 @@ import {
   Globe,
   GraduationCap,
   Search,
-  Sparkles,
   Target,
   TrendingUp,
   Users,
@@ -80,7 +79,7 @@ const StudentMultiMetricTrendChart: React.FC<{ data: any[] }> = React.memo(({ da
     <div className="space-y-3 bg-slate-900 text-white p-4 rounded-2xl border border-slate-800 shadow-md">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
         <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400">
-          <Sparkles className="h-4 w-4 text-amber-400" />
+          <TrendingUp className="h-4 w-4 text-amber-400" />
           <span>Student Multi-Metric Semester Trajectory</span>
         </div>
         <div className="flex flex-wrap items-center gap-1">
@@ -1438,7 +1437,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                     {/* ── Trajectory & Counselling Action Toolbar ── */}
                     <div className="bg-white text-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm border border-slate-200">
                       <div className="flex items-center gap-2">
-                        <Sparkles className="h-4.5 w-4.5 text-amber-500 shrink-0" />
+                        <TrendingUp className="h-4.5 w-4.5 text-amber-500 shrink-0" />
                         <div>
                           <span className="text-xs font-black uppercase tracking-wider text-amber-600 block">
                             Student Trajectory & Counselling Filter
@@ -1850,7 +1849,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
                             <div>
                               <div className="flex items-center gap-2">
-                                <Sparkles className="h-5 w-5 text-indigo-400 animate-pulse" />
+                                <Award className="h-5 w-5 text-indigo-400" />
                                 <h3 className="text-xs font-black uppercase tracking-wider text-white">QUANTIFIED PROFILE SCORE</h3>
                               </div>
                               <p className="text-[10px] text-indigo-200 mt-1">Rule-based scoring calculation out of 100 based on CGPA, attendance, and verified achievements.</p>

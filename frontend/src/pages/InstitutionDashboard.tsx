@@ -44,7 +44,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Minus,
-  Sparkles
+  TrendingUp
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { apiFetch, getCachedData } from '../utils/api';
@@ -1925,7 +1925,7 @@ export const InstitutionDashboard: React.FC = () => {
                 <div className="flex items-center justify-between mb-3 pb-3 border-b border-slate-200 flex-wrap gap-2">
                   <div>
                     <h3 className="text-xs font-serif font-bold text-amber-600 uppercase tracking-wider flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-amber-500" /> All-in-One Student Performance Trend Hub
+                      <TrendingUp className="h-3.5 w-3.5 text-amber-500" /> All-in-One Student Performance Trend Hub
                     </h3>
                     <p className="text-[10px] text-slate-500 mt-0.5">
                       Comprehensive multi-metric trajectory tracking CGPA, Attendance, Profile Score, Backlogs, and 100% Performance Tier Distributions.

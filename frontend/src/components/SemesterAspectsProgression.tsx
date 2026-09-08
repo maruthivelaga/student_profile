@@ -19,7 +19,6 @@ import {
   AlertTriangle,
   ArrowUpRight,
   ArrowDownRight,
-  Sparkles,
   Users,
   Search,
   Eye,
@@ -173,9 +172,8 @@ const CustomProgressionTooltip = ({ active, payload, label }: any) => {
         minWidth: 190,
       }}
     >
-      <div className="font-bold text-indigo-300 pb-1.5 mb-2 border-b border-slate-700/80 flex items-center justify-between">
+      <div className="font-bold text-indigo-300 pb-1.5 mb-2 border-b border-slate-700/80">
         <span>{label}</span>
-        <Sparkles className="w-3.5 h-3.5 text-amber-400 inline" />
       </div>
       <div className="space-y-1.5">
         {payload.map((p: any, i: number) => (
@@ -421,7 +419,7 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
           <div>
             <div className="flex items-center gap-2">
               <span className="p-2 bg-indigo-500/20 rounded-xl border border-indigo-400/30 text-indigo-300 shadow-inner">
-                <Sparkles className="h-5 w-5" />
+                <Activity className="h-5 w-5" />
               </span>
               <div>
                 <h2 className="text-lg font-black tracking-tight flex items-center gap-2">
@@ -453,11 +451,11 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
         {/* ── Aspect Navigation Tabs ── */}
         <div className="flex items-center gap-2 pt-4 flex-wrap">
           {[
-            { id: 'all', label: '🌟 All Aspects Composite', icon: Sparkles },
-            { id: 'underperformance', label: '🚨 Underperforming Students Radar', icon: ShieldAlert, badge: activeTransition?.aspects.underperformance?.totalUnderperformingCount },
-            { id: 'sgpa', label: '🎓 Academics (SGPA Progression)', icon: GraduationCap },
-            { id: 'attendance', label: '📊 Attendance % Trajectory', icon: Activity },
-            { id: 'backlogs', label: '⚠️ Backlogs & Clearances', icon: AlertTriangle },
+            { id: 'all', label: 'All Aspects Composite', icon: Layers },
+            { id: 'underperformance', label: 'Underperforming Students Radar', icon: ShieldAlert, badge: activeTransition?.aspects.underperformance?.totalUnderperformingCount },
+            { id: 'sgpa', label: 'Academics (SGPA Progression)', icon: GraduationCap },
+            { id: 'attendance', label: 'Attendance % Trajectory', icon: Activity },
+            { id: 'backlogs', label: 'Backlogs & Clearances', icon: AlertTriangle },
           ].map((tab) => {
             const isSelected = activeAspect === tab.id;
             const Icon = tab.icon;
@@ -743,7 +741,7 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
               <div>
                 <h4 className="text-sm font-black text-slate-800 tracking-tight flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-indigo-600" /> Multi-Aspect Progression Trajectory (Semesters 1 to 6)
+                  <Layers className="h-4 w-4 text-indigo-600" /> Multi-Aspect Progression Trajectory (Semesters 1 to 6)
                 </h4>
                 <p className="text-xs text-slate-500">
                   Simultaneous tracking of SGPA (0-10 Left Axis), Attendance % (0-100 Right Axis), Active Backlogs, and Overall Health Index.
@@ -1051,7 +1049,7 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
                           : 'bg-rose-100 text-rose-800 border border-rose-300'
                       }`}
                     >
-                      <Sparkles className="h-3 w-3" /> {s.compositeIndex} / 100
+                      {s.compositeIndex} / 100
                     </span>
                   </td>
                 </tr>

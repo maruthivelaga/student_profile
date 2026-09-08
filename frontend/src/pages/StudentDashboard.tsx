@@ -25,7 +25,6 @@ import {
   Users,
   Award,
   TrendingUp,
-  Sparkles,
   AlertTriangle
 } from 'lucide-react';
 import { apiFetch, getCachedData, clearApiCache } from '../utils/api';
@@ -255,7 +254,7 @@ export const StudentDashboard: React.FC = () => {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-5">
             <div>
               <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-indigo-400 animate-pulse animate-duration-1000" />
+                <Award className="h-5 w-5 text-indigo-400" />
                 <h2 className="text-xs font-bold uppercase tracking-wider text-white">Quantified Profile Score</h2>
               </div>
               <p className="text-[10px] text-indigo-200 mt-1">Rule-based scoring calculation out of 100 based on CGPA, attendance, and verified achievements. Click a year below to set it as active.</p>
@@ -428,7 +427,7 @@ export const StudentDashboard: React.FC = () => {
               <p className="text-2xl font-black text-slate-800">{summary.profileCompletion || 0}%</p>
             </div>
             <div className="bg-amber-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-              <Sparkles className="h-4.5 w-4.5" />
+              <CheckCircle2 className="h-4.5 w-4.5" />
             </div>
           </div>
           <div className="w-full bg-slate-100 rounded-full h-1.5 mt-2">

@@ -40,7 +40,6 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Minus,
-  Sparkles,
   Building2,
   Eye,
   Download,
@@ -1805,7 +1804,7 @@ export const HODDashboard: React.FC = () => {
             {activeChart === 'master' && (
               <>
                 <ChartHeader
-                  icon={<Sparkles className="h-4 w-4 text-indigo-600" />}
+                  icon={<TrendingUp className="h-4 w-4 text-indigo-600" />}
                   title="All-in-One Student Performance Trend Hub"
                   subtitle="Comprehensive multi-metric trajectory tracking CGPA, Attendance, Profile Score, Backlogs, and 100% Performance Tier Distributions."
                   badge={<TrendBadge value={cgpaDelta} />}
