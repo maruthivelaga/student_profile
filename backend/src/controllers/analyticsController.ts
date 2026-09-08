@@ -5059,7 +5059,8 @@ export const getYearCoordinatorStats = async (req: AuthenticatedRequest, res: Re
     res.status(200).json({
       assignedYear,
       targetYear,
-      targetSection,
+      targetSection: selectedSections.length > 0 ? selectedSections.join(',') : '',
+      selectedSections,
       availableSections: sortedSections,
       summary: {
         totalStudents,
