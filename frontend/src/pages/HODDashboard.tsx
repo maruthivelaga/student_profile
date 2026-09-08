@@ -499,6 +499,14 @@ export const HODDashboard: React.FC = () => {
     ];
   };
 
+  const getDocumentLabel = (metric: string | null) => {
+    if (metric === 'projects') return 'Project PDF';
+    if (metric === 'internships') return 'Internship Report';
+    if (metric === 'certifications') return 'Certificate';
+    if (['extracurricular', 'cocurricular', 'sports', 'managerial', 'nss'].includes(metric || '')) return 'Activity Proof';
+    return 'Document';
+  };
+
   const getMetricLabel = (metric: string) => {
     switch (metric) {
       case 'placementReady': return 'Placement Readiness';
@@ -1361,8 +1369,12 @@ export const HODDashboard: React.FC = () => {
                       ) : isEventOrCertMetric(pbMetric) ? (
                         <>
                           <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px] font-bold text-teal-600">Uploaded Submissions</th>
-                          <th className="py-3.5 px-4 min-w-[260px] max-w-[320px] font-bold text-slate-500">Certificate / Event Titles</th>
-                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[240px] text-right font-bold text-slate-500">Action / Certificate Preview</th>
+                          <th className="py-3.5 px-4 min-w-[260px] max-w-[320px] font-bold text-slate-500">
+                            {pbMetric === 'projects' ? 'Project Titles & Reports' : pbMetric === 'internships' ? 'Internship Titles & Reports' : 'Certificate / Event Titles'}
+                          </th>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[240px] text-right font-bold text-slate-500">
+                            Action / {getDocumentLabel(pbMetric)} Preview
+                          </th>
                         </>
                       ) : (
                         <>
@@ -1383,6 +1395,7 @@ export const HODDashboard: React.FC = () => {
                     ) : (
                       paginatedStudents.map((stud) => {
                         const isCertMetric = isEventOrCertMetric(pbMetric);
+                        const docLabel = getDocumentLabel(pbMetric);
                         const submissions = getStudentSubmissionsForMetric(stud, pbMetric);
                         const selectedIdx = selectedCertMap[stud._id] || 0;
                         const activeSub = submissions[selectedIdx] || submissions[0];
@@ -1467,7 +1480,7 @@ export const HODDashboard: React.FC = () => {
                                   {submissions.length > 1 ? (
                                     <div className="space-y-1">
                                       <span className="text-[9px] font-extrabold text-slate-500 uppercase tracking-wider block whitespace-nowrap">
-                                        SELECT CERTIFICATE ({submissions.length}):
+                                        SELECT {docLabel.toUpperCase()} ({submissions.length}):
                                       </span>
                                       <select
                                         value={selectedIdx}
@@ -1475,7 +1488,7 @@ export const HODDashboard: React.FC = () => {
                                         className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500 shadow-xs truncate cursor-pointer"
                                       >
                                         {submissions.map((sub: any, idx: number) => {
-                                          const title = sub.title || sub.certificateName || sub.activityName || sub.name || `Certificate ${idx + 1}`;
+                                          const title = sub.title || sub.projectTitle || sub.certificateName || sub.activityName || sub.name || `${docLabel} ${idx + 1}`;
                                           return (
                                             <option key={sub._id || idx} value={idx} className="bg-white text-slate-800">
                                               {idx + 1}. {title}
@@ -1486,11 +1499,11 @@ export const HODDashboard: React.FC = () => {
                                     </div>
                                   ) : submissions.length === 1 ? (
                                     <div className="min-w-0 max-w-[300px]">
-                                      <span className="text-xs font-bold text-slate-800 truncate block" title={activeSub?.title || activeSub?.certificateName || activeSub?.activityName}>
-                                        {activeSub?.title || activeSub?.certificateName || activeSub?.activityName || '1 Certificate'}
+                                      <span className="text-xs font-bold text-slate-800 truncate block" title={activeSub?.title || activeSub?.projectTitle || activeSub?.certificateName || activeSub?.activityName}>
+                                        {activeSub?.title || activeSub?.projectTitle || activeSub?.certificateName || activeSub?.activityName || `1 ${docLabel}`}
                                       </span>
-                                      {activeSub?.level || activeSub?.category ? (
-                                        <span className="text-[10px] text-slate-500 font-semibold block truncate">{activeSub.level || activeSub.category}</span>
+                                      {activeSub?.level || activeSub?.category || activeSub?.projectLevel ? (
+                                        <span className="text-[10px] text-slate-500 font-semibold block truncate">{activeSub.level || activeSub.category || activeSub.projectLevel}</span>
                                       ) : null}
                                     </div>
                                   ) : (
@@ -1503,12 +1516,12 @@ export const HODDashboard: React.FC = () => {
                                       <button
                                         onClick={() => setDocPreview({
                                           url: fileUrl,
-                                          title: `${stud.name} - ${activeSub?.title || activeSub?.certificateName || activeSub?.activityName || 'Certificate'}`
+                                          title: `${stud.name} - ${activeSub?.title || activeSub?.projectTitle || activeSub?.certificateName || activeSub?.activityName || docLabel}`
                                         })}
-                                        title="Preview Selected Certificate / Proof Document"
+                                        title={`Preview Selected ${docLabel}`}
                                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0d9488] hover:bg-[#0d9488]/90 text-white font-extrabold text-[11px] rounded-lg transition-all shadow-xs active:scale-95 shrink-0 cursor-pointer"
                                       >
-                                        <Eye className="h-3.5 w-3.5" /> Preview Certificate
+                                        <Eye className="h-3.5 w-3.5" /> Preview {docLabel}
                                       </button>
                                     ) : null}
                                     <button

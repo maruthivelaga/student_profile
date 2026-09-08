@@ -521,6 +521,14 @@ export const InstitutionDashboard: React.FC = () => {
     ];
   };
 
+  const getDocumentLabel = (metric: string | null) => {
+    if (metric === 'projects') return 'Project PDF';
+    if (metric === 'internships') return 'Internship Report';
+    if (metric === 'certifications') return 'Certificate';
+    if (['extracurricular', 'cocurricular', 'sports', 'managerial', 'nss'].includes(metric || '')) return 'Activity Proof';
+    return 'Document';
+  };
+
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 50;
@@ -754,21 +762,22 @@ export const InstitutionDashboard: React.FC = () => {
     return sortedStudents.slice(start, start + pageSize);
   }, [sortedStudents, currentPage, pageSize]);
 
-  const formatExcelPreviewLink = (subs: any[]) => {
+  const formatExcelPreviewLink = (subs: any[], metric: string | null = pbMetric) => {
     if (!subs || subs.length === 0) return 'No File';
     const origin = window.location.origin;
+    const docLabel = getDocumentLabel(metric);
     if (subs.length === 1) {
       const rawUrl = getFileUrl(subs[0]);
       if (!rawUrl) return 'No File';
       const fullUrl = rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
-      return `=HYPERLINK("${fullUrl}", "Preview Certificate")`;
+      return `=HYPERLINK("${fullUrl}", "Preview ${docLabel}")`;
     }
     
     const links = subs.map((sub: any, i: number) => {
       const rawUrl = getFileUrl(sub);
       if (!rawUrl) return null;
       const fullUrl = rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
-      return `HYPERLINK("${fullUrl}", "Preview Certificate ${i + 1}")`;
+      return `HYPERLINK("${fullUrl}", "Preview ${docLabel} ${i + 1}")`;
     }).filter(Boolean);
 
     if (links.length === 0) return 'No File';
@@ -777,10 +786,11 @@ export const InstitutionDashboard: React.FC = () => {
 
   const exportToExcel = (studentsToExport: any[], categoryName: string) => {
     const isCertMetric = isEventOrCertMetric(pbMetric);
+    const docLabel = getDocumentLabel(pbMetric);
     const excelData = studentsToExport.map(s => {
       const subs = getStudentSubmissionsForMetric(s, pbMetric);
-      const certTitles = subs.map((sub: any) => sub.title || sub.certificateName || sub.activityName || sub.name || 'Certificate').join(' | ');
-      const previewLinkText = formatExcelPreviewLink(subs);
+      const certTitles = subs.map((sub: any) => sub.projectTitle || sub.title || sub.certificateName || sub.activityName || sub.name || docLabel).join(' | ');
+      const previewLinkText = formatExcelPreviewLink(subs, pbMetric);
 
       if (isCertMetric) {
         return {
@@ -790,8 +800,8 @@ export const InstitutionDashboard: React.FC = () => {
           'Year': s.year ? `Year ${s.year}` : '',
           'Section': s.section || '',
           'Uploaded Submissions Count': subs.length,
-          'Certificate Titles': certTitles || 'None',
-          'Certificate Document Preview': previewLinkText,
+          [`${docLabel} Titles`]: certTitles || 'None',
+          [`${docLabel} Preview / Link`]: previewLinkText,
           'Email': s.email || ''
         };
       }
@@ -1452,8 +1462,12 @@ export const InstitutionDashboard: React.FC = () => {
                       ) : isEventOrCertMetric(pbMetric) ? (
                         <>
                           <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px] font-bold text-teal-600">Uploaded Submissions</th>
-                          <th className="py-3.5 px-4 min-w-[260px] max-w-[320px] font-bold text-slate-500">Certificate / Event Titles</th>
-                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[240px] text-right font-bold text-slate-500">Action / Certificate Preview</th>
+                          <th className="py-3.5 px-4 min-w-[260px] max-w-[320px] font-bold text-slate-500">
+                            {pbMetric === 'projects' ? 'Project Titles & Reports' : pbMetric === 'internships' ? 'Internship Titles & Proofs' : pbMetric === 'certifications' ? 'Certificate Titles' : 'Activity / Event Titles'}
+                          </th>
+                          <th className="py-3.5 px-4 whitespace-nowrap min-w-[240px] text-right font-bold text-slate-500">
+                            Action / {getDocumentLabel(pbMetric)} Preview
+                          </th>
                         </>
                       ) : (
                         <>
@@ -1474,6 +1488,7 @@ export const InstitutionDashboard: React.FC = () => {
                     ) : (
                       paginatedStudents.map((stud) => {
                         const isCertMetric = isEventOrCertMetric(pbMetric);
+                        const docLabel = getDocumentLabel(pbMetric);
                         const submissions = getStudentSubmissionsForMetric(stud, pbMetric);
                         const selectedIdx = selectedCertMap[stud._id] || 0;
                         const activeSub = submissions[selectedIdx] || submissions[0];
@@ -1558,7 +1573,7 @@ export const InstitutionDashboard: React.FC = () => {
                                   {submissions.length > 1 ? (
                                     <div className="space-y-1">
                                       <span className="text-[9px] font-extrabold text-slate-500 uppercase tracking-wider block whitespace-nowrap">
-                                        SELECT CERTIFICATE ({submissions.length}):
+                                        SELECT {docLabel.toUpperCase()} ({submissions.length}):
                                       </span>
                                       <select
                                         value={selectedIdx}
@@ -1566,7 +1581,7 @@ export const InstitutionDashboard: React.FC = () => {
                                         className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500 shadow-xs truncate cursor-pointer"
                                       >
                                         {submissions.map((sub: any, idx: number) => {
-                                          const title = sub.title || sub.certificateName || sub.activityName || sub.name || `Certificate ${idx + 1}`;
+                                          const title = sub.projectTitle || sub.title || sub.certificateName || sub.activityName || sub.name || `${docLabel} ${idx + 1}`;
                                           return (
                                             <option key={sub._id || idx} value={idx} className="bg-white text-slate-800">
                                               {idx + 1}. {title}
@@ -1577,11 +1592,11 @@ export const InstitutionDashboard: React.FC = () => {
                                     </div>
                                   ) : submissions.length === 1 ? (
                                     <div className="min-w-0 max-w-[300px]">
-                                      <span className="text-xs font-bold text-slate-800 truncate block" title={activeSub?.title || activeSub?.certificateName || activeSub?.activityName}>
-                                        {activeSub?.title || activeSub?.certificateName || activeSub?.activityName || '1 Certificate'}
+                                      <span className="text-xs font-bold text-slate-800 truncate block" title={activeSub?.projectTitle || activeSub?.title || activeSub?.certificateName || activeSub?.activityName}>
+                                        {activeSub?.projectTitle || activeSub?.title || activeSub?.certificateName || activeSub?.activityName || `1 ${docLabel}`}
                                       </span>
-                                      {activeSub?.level || activeSub?.category ? (
-                                        <span className="text-[10px] text-slate-500 font-semibold block truncate">{activeSub.level || activeSub.category}</span>
+                                      {activeSub?.level || activeSub?.category || activeSub?.projectLevel ? (
+                                        <span className="text-[10px] text-slate-500 font-semibold block truncate">{activeSub.level || activeSub.category || activeSub.projectLevel}</span>
                                       ) : null}
                                     </div>
                                   ) : (
@@ -1594,18 +1609,18 @@ export const InstitutionDashboard: React.FC = () => {
                                       <button
                                         onClick={() => setDocPreview({
                                           url: fileUrl,
-                                          title: `${stud.name} - ${activeSub?.title || activeSub?.certificateName || activeSub?.activityName || 'Certificate'}`
+                                          title: `${stud.name} - ${activeSub?.projectTitle || activeSub?.title || activeSub?.certificateName || activeSub?.activityName || docLabel}`
                                         })}
-                                        title="Preview Selected Certificate / Proof Document"
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0d9488] hover:bg-[#0d9488]/90 text-white font-extrabold text-[11px] rounded-lg transition-all shadow-xs active:scale-95 shrink-0"
+                                        title={`Preview Selected ${docLabel}`}
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0d9488] hover:bg-[#0d9488]/90 text-white font-extrabold text-[11px] rounded-lg transition-all shadow-xs active:scale-95 shrink-0 cursor-pointer"
                                       >
-                                        <Eye className="h-3.5 w-3.5" /> Preview Certificate
+                                        <Eye className="h-3.5 w-3.5" /> Preview {docLabel}
                                       </button>
                                     ) : null}
                                     <button
                                       onClick={() => setActiveStudent(stud)}
                                       title="View Full Profile"
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px] rounded-lg transition-all shrink-0"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px] rounded-lg transition-all shrink-0 cursor-pointer"
                                     >
                                       Full Profile
                                     </button>
