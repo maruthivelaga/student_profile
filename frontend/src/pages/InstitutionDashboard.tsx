@@ -2175,28 +2175,8 @@ export const InstitutionDashboard: React.FC = () => {
           </div>
 
           {/* Row 3: Compact KPI Blocks */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mt-4">
-            {/* 11. Star Coder */}
-            <div 
-              onClick={() => { setPbMetric('coding'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'coding' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
-            >
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-rose-600 uppercase tracking-wider block">STAR CODER</span>
-                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.totalStarCoders || 0}</p>
-                </div>
-                <div className="bg-rose-50 text-rose-600 border border-rose-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                  <Code className="h-4.5 w-4.5" />
-                </div>
-              </div>
-              <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-500 block">Star Coders</span>
-                <TradingSparkline points={[5, 8, 12, 15, 18, 20]} color="#f43f5e" id="starcoder" />
-              </div>
-            </div>
-
-            {/* 12. GRE / IELTS */}
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+            {/* 11. GRE / IELTS */}
             <div 
               onClick={() => { setPbMetric('higherStudies'); setPbPath([]); }}
               className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'higherStudies' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}

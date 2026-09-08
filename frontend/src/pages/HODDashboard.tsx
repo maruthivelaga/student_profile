@@ -1039,7 +1039,13 @@ export const HODDashboard: React.FC = () => {
       <div className="bg-[#0b1a50] text-white p-4 rounded-xl flex items-center justify-between shadow-md">
         <div className="flex items-center gap-3">
           <GraduationCap className="h-7 w-7 text-white" />
-          <h1 className="text-base md:text-lg font-bold uppercase tracking-wider text-white">HOD Intelligence Panel</h1>
+          <div>
+            <h1 className="text-base md:text-lg font-bold uppercase tracking-wider text-white">HOD Intelligence Panel</h1>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="text-xs text-amber-300 font-semibold tracking-wide">Dr. S.V Phani Kumar</span>
+              <span className="text-[10px] text-white/70 bg-white/10 px-2 py-0.5 rounded-full font-medium">Head of Department</span>
+            </div>
+          </div>
         </div>
         <p className="hidden md:block text-xs text-white/80 max-w-sm text-right">Live student performance analytics — trends, risks &amp; year-over-year progression.</p>
       </div>

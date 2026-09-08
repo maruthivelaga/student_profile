@@ -46,10 +46,13 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   const getDisplayName = () => {
     const role = currentUser?.role || '';
     const path = location.pathname;
-    if (role === 'ADMIN' || role === 'HOD' || path === '/department' || path === '/hod/dashboard' || path.startsWith('/institution') || path.startsWith('/admin')) {
+    if (role === 'HOD' || path === '/department' || path === '/hod/dashboard') {
+      return 'Dr. S.V Phani Kumar';
+    }
+    if (role === 'ADMIN' || path.startsWith('/institution') || path.startsWith('/admin')) {
       return 'Dr.K.V.Krishna Kishore';
     }
-    return currentUser?.name || 'Dr.K.V.Krishna Kishore';
+    return currentUser?.name || 'Dr. S.V Phani Kumar';
   };
 
   const displayName = getDisplayName();

@@ -816,7 +816,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
         >
           <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">Average Profile Score</span>
           <div className="text-3xl font-serif font-bold text-red-600 mt-2 leading-none">
-            {summaryLoading ? '—' : (summary?.avgProfileScore || 0).toFixed(1)}
+            {summaryLoading ? '—' : (summary?.avgProfileScore || 0).toFixed(2)}
           </div>
           <span className="text-[10px] text-slate-500 block mt-3">Employability baseline</span>
         </button>

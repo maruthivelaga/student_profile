@@ -29,7 +29,7 @@ router.get('/hod/cgpa-trend', getHODCgpaTrend);
 router.get('/semester-aspects-trend', getSemesterAspectsTrend);
 router.get('/placement/dashboard', protect, restrictTo('PLACEMENT_OFFICER', 'ADMIN'), getPlacementDashboard);
 router.get('/institution/dashboard', protect, restrictTo('ADMIN'), getInstitutionDashboard);
-router.get('/institution/drilldown', protect, restrictTo('ADMIN'), getInstitutionDrilldown);
+router.get('/institution/drilldown', protect, restrictTo('ADMIN', 'HOD', 'FACULTY', 'COUNSELLOR', 'PRINCIPAL', 'DIRECTOR'), getInstitutionDrilldown);
 router.get('/institution/kpi-summary', protect, restrictTo('ADMIN'), getInstitutionKpiSummary);
 router.get('/institution/kpi-departments', protect, restrictTo('ADMIN'), getInstitutionKpiDepartments);
 router.get('/institution/kpi-department-details', protect, restrictTo('ADMIN'), getInstitutionKpiDepartmentDetails);
