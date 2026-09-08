@@ -3030,9 +3030,8 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         const achCerts = (achievementsMap.get(sId) || []).filter((a: any) => ['APPROVED', 'VERIFIED'].includes(String(a.status || '').toUpperCase()) && String(a.type || '').toUpperCase() === 'CERTIFICATION');
         const totalCertsCount = dedicatedCerts.length + achCerts.length;
 
-        if (!targetRange || targetRange === '' || targetRange === 'ALL') return totalCertsCount > 0;
-        if (targetRange.includes('Uploaded')) return totalCertsCount > 0;
-        if (targetRange.includes('Not Uploaded') || targetRange === '0') return totalCertsCount === 0;
+        if (targetRange.includes('Not Uploaded') || targetRange === '0' || targetRange.includes('0 Certifications')) return totalCertsCount === 0;
+        if (!targetRange || targetRange === '' || targetRange === 'ALL' || targetRange.includes('Uploaded')) return totalCertsCount > 0;
         if (targetRange.startsWith('5+')) return totalCertsCount >= 5;
         if (targetRange.startsWith('3-4')) return totalCertsCount >= 3 && totalCertsCount <= 4;
         if (targetRange.startsWith('1-2')) return totalCertsCount >= 1 && totalCertsCount <= 2;
@@ -3041,9 +3040,8 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
       if (metricStr === 'internships') {
         const sId = student._id.toString();
         const internships = (achievementsMap.get(sId) || []).filter((a: any) => ['APPROVED', 'VERIFIED'].includes(String(a.status || '').toUpperCase()) && String(a.type || '').toUpperCase() === 'INTERNSHIP');
-        if (!targetRange || targetRange === '' || targetRange === 'ALL') return internships.length > 0;
-        if (targetRange.includes('Uploaded')) return internships.length > 0;
-        if (targetRange.includes('Not Uploaded') || targetRange === 'None') return internships.length === 0;
+        if (targetRange.includes('Not Uploaded') || targetRange === 'None' || targetRange.includes('0 Internships')) return internships.length === 0;
+        if (!targetRange || targetRange === '' || targetRange === 'ALL' || targetRange.includes('Uploaded')) return internships.length > 0;
         if (internships.length === 0) return false;
         const text = `${internships[0].title || ''} ${internships[0].description || ''}`.toLowerCase();
         if (targetRange === 'Paid') return text.includes('paid');
@@ -3058,12 +3056,11 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         const achProjs = (achievementsMap.get(sId) || []).filter((a: any) => ['APPROVED', 'VERIFIED'].includes(String(a.status || '').toUpperCase()) && String(a.type || '').toUpperCase() === 'PROJECT');
         const totalProjsCount = dedicatedProjs.length + achProjs.length;
 
-        if (!targetRange || targetRange === '' || targetRange === 'ALL') return totalProjsCount > 0;
-        if (targetRange.includes('Uploaded')) return totalProjsCount > 0;
-        if (targetRange.includes('Not Uploaded') || targetRange === 'None') return totalProjsCount === 0;
+        if (targetRange.includes('Not Uploaded') || targetRange === 'None' || targetRange.includes('0 Projects')) return totalProjsCount === 0;
+        if (!targetRange || targetRange === '' || targetRange === 'ALL' || targetRange.includes('Uploaded')) return totalProjsCount > 0;
         if (totalProjsCount === 0) return false;
 
-        const allProjsText = [...dedicatedProjs, ...achProjs].map(p => `${p.title || ''} ${p.description || ''}`).join(' ').toLowerCase();
+        const allProjsText = [...dedicatedProjs, ...achProjs].map(p => `${p.title || p.projectTitle || ''} ${p.description || p.projectDescription || ''} ${p.projectLevel || p.studentSelectedLevel || ''}`).join(' ').toLowerCase();
         if (targetRange.includes('Major')) return allProjsText.includes('major');
         if (targetRange.includes('Minor')) return allProjsText.includes('minor');
         if (targetRange.includes('Research')) return allProjsText.includes('research') || allProjsText.includes('industry');
@@ -3081,8 +3078,8 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         const isStarCoder = starCodersSet.has(sId);
 
         if (targetRange === 'Star Coders') return isStarCoder;
+        if (targetRange.includes('Not Uploaded') || targetRange === 'None' || targetRange.includes('0 Profiles')) return !isStarCoder && codingPlatformsList.length === 0;
         if (!targetRange || targetRange === '' || targetRange === 'ALL' || targetRange.includes('Uploaded')) return isStarCoder || codingPlatformsList.length > 0;
-        if (targetRange.includes('Not Uploaded') || targetRange === 'None') return !isStarCoder && codingPlatformsList.length === 0;
         return codingPlatformsList.includes(targetRange);
       }
       if (metricStr === 'placementDashboard') {
@@ -3151,15 +3148,11 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
           ...matchedAchs,
         ];
 
-        if (!targetRange || targetRange === '' || targetRange === 'ALL') {
-          return allStudentItems.length > 0;
-        }
-
-        if (targetRange.includes('Uploaded') || targetRange === 'Uploaded (At Least 1 Submission)') {
-          return allStudentItems.length > 0;
-        }
-        if (targetRange.includes('Not Uploaded') || targetRange === 'None') {
+        if (targetRange.includes('Not Uploaded') || targetRange === 'None' || targetRange.includes('0 Submissions')) {
           return allStudentItems.length === 0;
+        }
+        if (!targetRange || targetRange === '' || targetRange === 'ALL' || targetRange.includes('Uploaded') || targetRange === 'Uploaded (At Least 1 Submission)') {
+          return allStudentItems.length > 0;
         }
         if (allStudentItems.length === 0) return false;
 
