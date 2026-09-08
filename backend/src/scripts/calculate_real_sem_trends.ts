@@ -80,15 +80,17 @@ async function run() {
         const sgpa = Number(ac.sgpa || 0);
         const backlogs = Number(ac.activeBacklogs || 0);
 
-        target.sgpas.push(sgpa);
-        target.backlogs.push(backlogs);
+        if (sgpa > 0) {
+          target.sgpas.push(sgpa);
+          target.backlogs.push(backlogs);
 
-        if (sgpa >= 8.5) {
-          target.excellentCount++;
-        } else if (sgpa >= 5.0 && backlogs === 0) {
-          target.moderateCount++;
-        } else {
-          target.strugglingCount++;
+          if (sgpa >= 8.5) {
+            target.excellentCount++;
+          } else if (sgpa >= 5.0 && backlogs === 0) {
+            target.moderateCount++;
+          } else {
+            target.strugglingCount++;
+          }
         }
       }
     });

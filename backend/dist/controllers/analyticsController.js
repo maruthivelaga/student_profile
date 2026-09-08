@@ -897,37 +897,38 @@ const getHODDashboard = async (req, res) => {
             studentAc.forEach((ac) => {
                 const sem = Number(ac.semester);
                 if (sem >= 1 && sem <= 6) {
-                    if (!realSemMap.has(sem)) {
-                        realSemMap.set(sem, {
-                            sgpas: [],
-                            backlogs: [],
-                            iGrades: 0,
-                            rGrades: 0,
-                            crtPerfs: [],
-                            attended: 0,
-                            totalClasses: 0,
-                            excellentCount: 0,
-                            moderateCount: 0,
-                            strugglingCount: 0,
-                        });
-                    }
-                    const target = realSemMap.get(sem);
                     const sgpa = Number(ac.sgpa || 0);
                     const backlogs = Number(ac.activeBacklogs || 0);
-                    if (sgpa > 0)
+                    if (sgpa > 0) {
+                        if (!realSemMap.has(sem)) {
+                            realSemMap.set(sem, {
+                                sgpas: [],
+                                backlogs: [],
+                                iGrades: 0,
+                                rGrades: 0,
+                                crtPerfs: [],
+                                attended: 0,
+                                totalClasses: 0,
+                                excellentCount: 0,
+                                moderateCount: 0,
+                                strugglingCount: 0,
+                            });
+                        }
+                        const target = realSemMap.get(sem);
                         target.sgpas.push(sgpa);
-                    target.backlogs.push(backlogs);
-                    target.iGrades += Number(ac.iGradeCount || 0);
-                    target.rGrades += Number(ac.rGradeCount || 0);
-                    if (ac.crtPerformance && ac.crtPerformance > 0) {
-                        target.crtPerfs.push(Number(ac.crtPerformance));
+                        target.backlogs.push(backlogs);
+                        target.iGrades += Number(ac.iGradeCount || 0);
+                        target.rGrades += Number(ac.rGradeCount || 0);
+                        if (ac.crtPerformance && ac.crtPerformance > 0) {
+                            target.crtPerfs.push(Number(ac.crtPerformance));
+                        }
+                        if (sgpa >= 8.5)
+                            target.excellentCount++;
+                        else if (sgpa >= 5.0 && backlogs === 0)
+                            target.moderateCount++;
+                        else
+                            target.strugglingCount++;
                     }
-                    if (sgpa >= 8.5)
-                        target.excellentCount++;
-                    else if (sgpa >= 5.0 && backlogs === 0)
-                        target.moderateCount++;
-                    else
-                        target.strugglingCount++;
                 }
             });
             studentAtt.forEach((att) => {
@@ -2147,37 +2148,38 @@ const getInstitutionDashboard = async (req, res) => {
             studentAc.forEach((ac) => {
                 const sem = Number(ac.semester);
                 if (sem >= 1 && sem <= 6) {
-                    if (!realHodSemMap.has(sem)) {
-                        realHodSemMap.set(sem, {
-                            sgpas: [],
-                            backlogs: [],
-                            iGrades: 0,
-                            rGrades: 0,
-                            crtPerfs: [],
-                            attended: 0,
-                            totalClasses: 0,
-                            excellentCount: 0,
-                            moderateCount: 0,
-                            strugglingCount: 0,
-                        });
-                    }
-                    const target = realHodSemMap.get(sem);
                     const sgpa = Number(ac.sgpa || 0);
                     const backlogs = Number(ac.activeBacklogs || 0);
-                    if (sgpa > 0)
+                    if (sgpa > 0) {
+                        if (!realHodSemMap.has(sem)) {
+                            realHodSemMap.set(sem, {
+                                sgpas: [],
+                                backlogs: [],
+                                iGrades: 0,
+                                rGrades: 0,
+                                crtPerfs: [],
+                                attended: 0,
+                                totalClasses: 0,
+                                excellentCount: 0,
+                                moderateCount: 0,
+                                strugglingCount: 0,
+                            });
+                        }
+                        const target = realHodSemMap.get(sem);
                         target.sgpas.push(sgpa);
-                    target.backlogs.push(backlogs);
-                    target.iGrades += Number(ac.iGradeCount || 0);
-                    target.rGrades += Number(ac.rGradeCount || 0);
-                    if (ac.crtPerformance && ac.crtPerformance > 0) {
-                        target.crtPerfs.push(Number(ac.crtPerformance));
+                        target.backlogs.push(backlogs);
+                        target.iGrades += Number(ac.iGradeCount || 0);
+                        target.rGrades += Number(ac.rGradeCount || 0);
+                        if (ac.crtPerformance && ac.crtPerformance > 0) {
+                            target.crtPerfs.push(Number(ac.crtPerformance));
+                        }
+                        if (sgpa >= 8.5)
+                            target.excellentCount++;
+                        else if (sgpa >= 5.0 && backlogs === 0)
+                            target.moderateCount++;
+                        else
+                            target.strugglingCount++;
                     }
-                    if (sgpa >= 8.5)
-                        target.excellentCount++;
-                    else if (sgpa >= 5.0 && backlogs === 0)
-                        target.moderateCount++;
-                    else
-                        target.strugglingCount++;
                 }
             });
             studentAtt.forEach((att) => {
