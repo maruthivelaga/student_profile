@@ -251,6 +251,13 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
     return data.transitions[selectedTransitionIdx];
   }, [data, selectedTransitionIdx]);
 
+  const semRangeLabel = useMemo(() => {
+    if (!data?.semesters || data.semesters.length === 0) return 'Sem 1 to 6';
+    const first = data.semesters[0].semLabel;
+    const last = data.semesters[data.semesters.length - 1].semLabel;
+    return first === last ? first : `${first} to ${last}`;
+  }, [data?.semesters]);
+
   // Filtered Students for Drill-down Modal
   const modalStudents = useMemo(() => {
     if (!activeTransition) return [];
@@ -410,13 +417,6 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
   }
 
   const { semesters, transitions, summary } = data || { semesters: [], transitions: [], summary: {} };
-
-  const semRangeLabel = useMemo(() => {
-    if (!semesters || semesters.length === 0) return 'Sem 1 to 6';
-    const first = semesters[0].semLabel;
-    const last = semesters[semesters.length - 1].semLabel;
-    return first === last ? first : `${first} to ${last}`;
-  }, [semesters]);
 
   return (
     <div className="space-y-6">
