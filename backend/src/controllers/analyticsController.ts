@@ -51,6 +51,189 @@ export function bustInstitutionCache(): void {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ─── Quick Insights Helper ────────────────────────────────────────────────────
+/**
+ * Computes the 6 "Quick Insight" student lists requested by the chairperson.
+ * Called from both getHODDashboard and getInstitutionDashboard so both roles
+ * (HOD and Admin/Institution) get the same one-click analytics.
+ */
+function computeQuickInsights(
+  students: any[],
+  academicsMap: Map<string, any[]>,
+  attendanceMap: Map<string, any[]>,
+  allProjects: any[],
+  allCertifications: any[],
+  allCodingChallenges: any[],
+  codingScoresMap: Map<string, any>
+) {
+  // ─── Build per-student project / cert / coding counts ─────────────────────
+  const projectCountMap = new Map<string, number>();
+  for (const p of allProjects) {
+    if (['APPROVED', 'VERIFIED'].includes(String(p.status || '').toUpperCase())) {
+      const sid = p.studentId.toString();
+      projectCountMap.set(sid, (projectCountMap.get(sid) || 0) + 1);
+    }
+  }
+
+  const certCountMap = new Map<string, number>();
+  for (const c of allCertifications) {
+    if (['APPROVED', 'VERIFIED'].includes(String(c.status || '').toUpperCase())) {
+      const sid = c.studentId.toString();
+      certCountMap.set(sid, (certCountMap.get(sid) || 0) + 1);
+    }
+  }
+
+  const codingCountMap = new Map<string, number>();
+  for (const ch of allCodingChallenges) {
+    if (['APPROVED', 'VERIFIED'].includes(String(ch.status || '').toUpperCase())) {
+      const sid = ch.studentId.toString();
+      codingCountMap.set(sid, (codingCountMap.get(sid) || 0) + 1);
+    }
+  }
+
+  // ─── Build per-student summary rows ───────────────────────────────────────
+  const rows = students.map((student: any) => {
+    const sId = student._id.toString();
+    const studentAc = academicsMap.get(sId) || [];
+    const studentAtt = attendanceMap.get(sId) || [];
+
+    // CGPA (average of all positive SGPAs)
+    const sgpas = studentAc.map((r: any) => Number(r.sgpa || 0)).filter(v => v > 0);
+    const cgpa = sgpas.length > 0
+      ? Number((sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2))
+      : 0;
+
+    // Semester-ordered SGPAs for improvement/deterioration checks
+    const semSgpas: { sem: number; sgpa: number }[] = studentAc
+      .filter((r: any) => r.sgpa > 0)
+      .map((r: any) => ({ sem: Number(r.semester), sgpa: Number(r.sgpa) }))
+      .sort((a: any, b: any) => a.sem - b.sem);
+
+    // Improvement: max semester-over-semester CGPA jump
+    let maxCgpaJump = 0;
+    let prevSgpa: number | null = null;
+    for (const { sgpa } of semSgpas) {
+      if (prevSgpa !== null) {
+        const jump = sgpa - prevSgpa;
+        if (jump > maxCgpaJump) maxCgpaJump = jump;
+      }
+      prevSgpa = sgpa;
+    }
+
+    // Also detect overall CGPA improvement (first half vs second half sems)
+    const firstHalfSgpas = semSgpas.filter(s => s.sem <= 4).map(s => s.sgpa);
+    const secondHalfSgpas = semSgpas.filter(s => s.sem > 4).map(s => s.sgpa);
+    const firstHalfAvg = firstHalfSgpas.length > 0 ? firstHalfSgpas.reduce((a, b) => a + b, 0) / firstHalfSgpas.length : 0;
+    const secondHalfAvg = secondHalfSgpas.length > 0 ? secondHalfSgpas.reduce((a, b) => a + b, 0) / secondHalfSgpas.length : 0;
+    const overallCgpaJump = firstHalfAvg > 0 && secondHalfAvg > 0 ? secondHalfAvg - firstHalfAvg : 0;
+
+    // Deterioration: max semester-over-semester CGPA drop
+    let maxCgpaDrop = 0;
+    prevSgpa = null;
+    for (const { sgpa } of semSgpas) {
+      if (prevSgpa !== null) {
+        const drop = prevSgpa - sgpa;
+        if (drop > maxCgpaDrop) maxCgpaDrop = drop;
+      }
+      prevSgpa = sgpa;
+    }
+
+    // Attendance
+    const totalClasses = studentAtt.reduce((acc: number, a: any) => acc + (a.total || 0), 0);
+    const totalAttended = studentAtt.reduce((acc: number, a: any) => acc + (a.attended || 0), 0);
+    const attendancePct = totalClasses > 0
+      ? Number(((totalAttended / totalClasses) * 100).toFixed(1))
+      : 0;
+    const missedClasses = totalClasses - totalAttended;
+
+    // Active backlogs
+    const activeBacklogs = studentAc.reduce((acc: number, r: any) => acc + (r.activeBacklogs || 0), 0);
+
+    // Coding score (highest year score found)
+    let codingScore = 0;
+    for (let yr = 1; yr <= 4; yr++) {
+      const cs = codingScoresMap?.get(`${sId}-${yr}`);
+      if (cs && cs.score > codingScore) codingScore = cs.score;
+    }
+    const codingChallengeCount = codingCountMap.get(sId) || 0;
+
+    const projectCount = projectCountMap.get(sId) || 0;
+    const certCount = certCountMap.get(sId) || 0;
+
+    return {
+      id: student._id,
+      name: (student.userId as any)?.name || 'Unknown',
+      email: (student.userId as any)?.email || '',
+      rollNumber: student.rollNumber,
+      department: student.department,
+      section: student.section,
+      year: student.year,
+      cgpa,
+      attendancePct,
+      missedClasses,
+      activeBacklogs,
+      maxCgpaJump,
+      maxCgpaDrop,
+      overallCgpaJump,
+      codingScore,
+      codingChallengeCount,
+      projectCount,
+      certCount,
+      overallScore: Number(student.overallScore || 0),
+    };
+  });
+
+  // ─── 1. Top Excellent Students (top 100 by Profile Score desc) ───────────
+  const topExcellent = [...rows]
+    .sort((a, b) => b.overallScore - a.overallScore || b.cgpa - a.cgpa)
+    .slice(0, 100)
+    .map((r, i) => ({ ...r, rank: i + 1 }));
+
+  // ─── 2. Lowest Performers (bottom 100 by Profile Score asc) ───────────────
+  const lowestPerformers = [...rows]
+    .sort((a, b) => a.overallScore - b.overallScore || a.cgpa - b.cgpa)
+    .slice(0, 100)
+    .map((r, i) => ({ ...r, rank: i + 1 }));
+
+  // ─── 3. Improved Exceptionally (sem-over-sem CGPA jump ≥ 1.0) ─────────────
+  const improvedExceptionally = [...rows]
+    .filter(r => r.maxCgpaJump >= 1.0 || r.overallCgpaJump >= 1.0)
+    .sort((a, b) => Math.max(b.maxCgpaJump, b.overallCgpaJump) - Math.max(a.maxCgpaJump, a.overallCgpaJump))
+    .map((r, i) => ({ ...r, rank: i + 1, improvementJump: Number(Math.max(r.maxCgpaJump, r.overallCgpaJump).toFixed(2)) }));
+
+  // ─── 4. Deteriorated Students ──────────────────────────────────────────────
+  const deteriorated = [...rows]
+    .filter(r =>
+      (r.attendancePct > 0 && r.attendancePct < 75) ||
+      r.maxCgpaDrop >= 0.5 ||
+      r.missedClasses > 15
+    )
+    .sort((a, b) => b.maxCgpaDrop - a.maxCgpaDrop || a.attendancePct - b.attendancePct)
+    .map((r, i) => ({ ...r, rank: i + 1, cgpaDrop: Number(r.maxCgpaDrop.toFixed(2)) }));
+
+  // ─── 5. Students with No Projects ─────────────────────────────────────────
+  const noProjects = [...rows]
+    .filter(r => r.projectCount === 0)
+    .sort((a, b) => a.rollNumber.localeCompare(b.rollNumber))
+    .map((r, i) => ({ ...r, rank: i + 1 }));
+
+  // ─── 6. Multi-Project Stars (≥ 3 approved projects) ──────────────────────
+  const multiProjectStars = [...rows]
+    .filter(r => r.projectCount >= 3)
+    .sort((a, b) => b.projectCount - a.projectCount)
+    .map((r, i) => ({ ...r, rank: i + 1 }));
+
+  return {
+    topExcellent,
+    lowestPerformers,
+    improvedExceptionally,
+    deteriorated,
+    noProjects,
+    multiProjectStars,
+  };
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 // Helper to calculate CGPA
 const calculateCGPA = (academics: any[], studentYear: number = 1): number => {
   if (!academics || academics.length === 0) return 0;
@@ -1336,6 +1519,15 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
         crtPerformanceDistribution
       },
       riskAnalysis,
+      quickInsights: computeQuickInsights(
+        students,
+        academicsMap,
+        attendanceMap,
+        allProjects as any[],
+        allCertifications as any[],
+        allCoding as any[],
+        codingScoresMap
+      ),
       lastUpdated: new Date().toLocaleString()
     };
 
@@ -2649,6 +2841,15 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       academicPerformanceMix,
       crtPerformanceDistribution,
       riskAnalysis,
+      quickInsights: computeQuickInsights(
+        students,
+        academicsMap,
+        attendanceMap,
+        allProjects as any[],
+        allCertifications as any[],
+        allCoding as any[],
+        codingScoresMap
+      ),
       lastUpdated: new Date()
     };
     cacheSet(cacheKey, overviewResult, TTL_5MIN); // 5-min cache for overview

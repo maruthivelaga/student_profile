@@ -49,6 +49,7 @@ import { motion } from 'framer-motion';
 import { apiFetch, getCachedData } from '../utils/api';
 import InstitutionExecutiveKpiSummary from '../components/InstitutionExecutiveKpiSummary';
 import { SemesterAspectsProgression } from '../components/SemesterAspectsProgression';
+import { QuickInsights } from '../components/QuickInsights';
 
 // ─── Trading-style custom tooltip (Dark theme) ────────────────────────────────
 const TradingTooltip = ({ active, payload, label }: any) => {
@@ -1185,6 +1186,13 @@ export const InstitutionDashboard: React.FC = () => {
         year={filterYear}
         branch={filterDept}
       />
+
+      {/* ── Quick Insights (One-Click Analytics for Admin & HOD) ── */}
+      {data?.quickInsights && (
+        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+          <QuickInsights data={data.quickInsights} />
+        </div>
+      )}
 
       {showCreateUser ? (
         <CreateUserForm

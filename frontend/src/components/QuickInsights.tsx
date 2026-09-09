@@ -1,0 +1,238 @@
+import React, { useState, useMemo } from "react";
+import * as XLSX from "xlsx";
+import {
+  Trophy, AlertTriangle, TrendingUp, TrendingDown,
+  FolderX, Layers, X, Download,
+  Search, ExternalLink, ChevronUp, ChevronDown, ChevronsUpDown,
+} from "lucide-react";
+
+interface QuickInsightStudent {
+  id: string; name: string; email?: string; rollNumber: string;
+  department?: string; section?: string; year?: number; cgpa?: number;
+  attendancePct?: number; missedClasses?: number; projectCount?: number;
+  certCount?: number; codingScore?: number; codingChallengeCount?: number;
+  improvementJump?: number; cgpaDrop?: number; overallScore?: number; rank?: number;
+}
+
+export interface QuickInsightsData {
+  topExcellent?: QuickInsightStudent[];
+  lowestPerformers?: QuickInsightStudent[];
+  improvedExceptionally?: QuickInsightStudent[];
+  deteriorated?: QuickInsightStudent[];
+  noProjects?: QuickInsightStudent[];
+  multiProjectStars?: QuickInsightStudent[];
+}
+
+interface QuickInsightsProps {
+  data: QuickInsightsData;
+}
+
+const CARDS = [
+  {
+    key: "topExcellent" as const,
+    icon: Trophy,
+    label: "Top Excellent Students",
+    desc: "Highest profile score — top 100 ranked",
+    gradient: "from-amber-50 to-yellow-50",
+    iconBg: "bg-amber-100",
+    iconColor: "text-amber-600",
+    border: "border-amber-200",
+    badge: "bg-amber-100 text-amber-800",
+    btnColor: "text-amber-700",
+    extraCol: { label: "Profile Score", key: "overallScore", unit: " pts" },
+  },
+  {
+    key: "lowestPerformers" as const,
+    icon: AlertTriangle,
+    label: "Lowest Performers",
+    desc: "Lowest profile score — intervention needed",
+    gradient: "from-red-50 to-rose-50",
+    iconBg: "bg-red-100",
+    iconColor: "text-red-600",
+    border: "border-red-200",
+    badge: "bg-red-100 text-red-800",
+    btnColor: "text-red-700",
+    extraCol: { label: "Profile Score", key: "overallScore", unit: " pts" },
+  },
+  {
+    key: "improvedExceptionally" as const,
+    icon: TrendingUp,
+    label: "Improved Exceptionally",
+    desc: "CGPA jumped 1.0+ point semester-over-semester",
+    gradient: "from-emerald-50 to-green-50",
+    iconBg: "bg-emerald-100",
+    iconColor: "text-emerald-600",
+    border: "border-emerald-200",
+    badge: "bg-emerald-100 text-emerald-800",
+    btnColor: "text-emerald-700",
+    extraCol: { label: "CGPA Jump", key: "improvementJump", unit: " pts" },
+  },
+  {
+    key: "deteriorated" as const,
+    icon: TrendingDown,
+    label: "Deteriorated Students",
+    desc: "Dropped attendance or CGPA — needs intervention",
+    gradient: "from-orange-50 to-amber-50",
+    iconBg: "bg-orange-100",
+    iconColor: "text-orange-600",
+    border: "border-orange-200",
+    badge: "bg-orange-100 text-orange-800",
+    btnColor: "text-orange-700",
+    extraCol: { label: "CGPA Drop", key: "cgpaDrop", unit: " pts" },
+  },
+  {
+    key: "noProjects" as const,
+    icon: FolderX,
+    label: "No Projects",
+    desc: "Students with 0 approved project submissions",
+    gradient: "from-slate-50 to-gray-50",
+    iconBg: "bg-slate-100",
+    iconColor: "text-slate-600",
+    border: "border-slate-200",
+    badge: "bg-slate-100 text-slate-800",
+    btnColor: "text-slate-700",
+    extraCol: { label: "Projects", key: "projectCount", unit: "" },
+  },
+  {
+    key: "multiProjectStars" as const,
+    icon: Layers,
+    label: "Multi-Project Stars",
+    desc: "3+ approved projects — development leaders",
+    gradient: "from-indigo-50 to-blue-50",
+    iconBg: "bg-indigo-100",
+    iconColor: "text-indigo-600",
+    border: "border-indigo-200",
+    badge: "bg-indigo-100 text-indigo-800",
+    btnColor: "text-indigo-700",
+    extraCol: { label: "Projects", key: "projectCount", unit: "" },
+  },
+];
+
+type SortDir = "asc" | "desc";
+const SortIco: React.FC<{ f: string; sf: string; sd: SortDir }> = ({ f, sf, sd }) =>
+  sf !== f ? <ChevronsUpDown className="h-3 w-3 text-slate-300 inline ml-0.5" /> :
+  sd === "asc" ? <ChevronUp className="h-3 w-3 text-indigo-500 inline ml-0.5" /> :
+  <ChevronDown className="h-3 w-3 text-indigo-500 inline ml-0.5" />;
+
+const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; onClose: () => void }> = ({ card, students, onClose }) => {
+  const [search, setSearch] = useState("");
+  const [sf, setSf] = useState("rank");
+  const [sd, setSd] = useState<SortDir>("asc");
+  const sort = (f: string) => { if (sf === f) setSd(p => p === "asc" ? "desc" : "asc"); else { setSf(f); setSd("asc"); } };
+  const rows = useMemo(() => {
+    const q = search.toLowerCase();
+    const r = students.filter(s => !q || s.name?.toLowerCase().includes(q) || s.rollNumber?.toLowerCase().includes(q) || s.section?.toLowerCase().includes(q) || s.department?.toLowerCase().includes(q));
+    r.sort((a: any, b: any) => { const av = a[sf] ?? ""; const bv = b[sf] ?? ""; if (typeof av === "string") return sd === "asc" ? av.localeCompare(bv) : bv.localeCompare(av); return sd === "asc" ? av - bv : bv - av; });
+    return r;
+  }, [students, search, sf, sd]);
+  const exportXlsx = () => {
+    const d = rows.map((s, i) => ({ "#": s.rank ?? i+1, "Roll No": s.rollNumber, "Name": s.name, "Department": s.department||"", "Section": s.section||"", "Year": s.year ? "Year "+s.year : "", "CGPA": s.cgpa??"", "Attendance %": s.attendancePct??"", [card.extraCol.label]: (s as any)[card.extraCol.key]??"" }));
+    const ws = XLSX.utils.json_to_sheet(d); const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, card.key.slice(0,31));
+    XLSX.writeFile(wb, card.key+"_"+new Date().toISOString().slice(0,10)+".xlsx");
+  };
+  const Th = ({ f, label }: { f: string; label: string }) => (
+    <th onClick={() => sort(f)} className="px-3 py-2.5 text-left text-[10px] font-extrabold uppercase tracking-wider text-slate-500 cursor-pointer select-none hover:text-indigo-600 whitespace-nowrap">
+      {label}<SortIco f={f} sf={sf} sd={sd} />
+    </th>
+  );
+  const cc = (v?: number) => !v ? "" : v >= 8.5 ? "text-emerald-700 font-black" : v < 6 ? "text-red-600 font-bold" : "font-semibold";
+  const ac = (v?: number) => !v ? "" : v < 75 ? "text-red-600 font-bold" : v >= 90 ? "text-emerald-700 font-bold" : "";
+  return (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6" style={{background:"rgba(15,23,42,0.6)",backdropFilter:"blur(8px)"}}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col border border-slate-200 overflow-hidden" style={{animation:"qi-in 0.2s ease"}}>
+        <div className={"flex items-center justify-between px-5 py-4 bg-gradient-to-r "+card.gradient+" border-b border-slate-100"}>
+          <div className="flex items-center gap-3">
+            <div className={"p-2 rounded-xl "+card.iconBg+" "+card.iconColor}><card.icon className="h-5 w-5" /></div>
+            <div>
+              <h2 className="text-sm font-black text-slate-800">{card.label}</h2>
+              <p className="text-[10px] text-slate-500">{card.desc} &middot; <strong>{rows.length}</strong> of {students.length}</p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={exportXlsx} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition-all shadow cursor-pointer"><Download className="h-3 w-3" /> Export Excel</button>
+            <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors cursor-pointer"><X className="h-4 w-4" /></button>
+          </div>
+        </div>
+        <div className="px-5 py-3 bg-slate-50 border-b border-slate-100">
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, roll no, section, dept..." className="w-full pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-indigo-400" />
+          </div>
+        </div>
+        <div className="overflow-auto flex-1">
+          <table className="w-full text-xs border-separate border-spacing-0">
+            <thead className="sticky top-0 bg-slate-50 z-10">
+              <tr className="border-b border-slate-200">
+                <Th f="rank" label="#" /><Th f="rollNumber" label="Roll No" /><Th f="name" label="Name" />
+                <Th f="department" label="Dept" /><Th f="section" label="Sec" /><Th f="year" label="Yr" />
+                <Th f="cgpa" label="CGPA" /><Th f="attendancePct" label="Att %" />
+                <Th f={card.extraCol.key} label={card.extraCol.label} />
+                <th className="px-3 py-2.5" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? <tr><td colSpan={10} className="text-center py-14 text-slate-400 text-xs">No students found</td></tr> :
+              rows.map((s, i) => { const ev = (s as any)[card.extraCol.key]; return (
+                <tr key={String(s.id)+i} className="border-b border-slate-100 hover:bg-indigo-50/30 transition-colors group">
+                  <td className="px-3 py-2 text-slate-400 font-bold text-center w-10">{s.rank??i+1}</td>
+                  <td className="px-3 py-2 font-mono text-slate-700 font-semibold">{s.rollNumber}</td>
+                  <td className="px-3 py-2 text-slate-800 font-semibold max-w-[150px] truncate">{s.name}</td>
+                  <td className="px-3 py-2 text-slate-500 text-[10px] max-w-[90px] truncate">{s.department||"—"}</td>
+                  <td className="px-3 py-2 text-slate-600 font-medium">{s.section||"—"}</td>
+                  <td className="px-3 py-2 text-slate-500">{s.year?"Y"+s.year:"—"}</td>
+                  <td className={"px-3 py-2 "+cc(s.cgpa)}>{s.cgpa??"—"}</td>
+                  <td className={"px-3 py-2 "+ac(s.attendancePct)}>{s.attendancePct!==undefined?s.attendancePct+"%":"—"}</td>
+                  <td className="px-3 py-2 font-bold text-indigo-700">{ev!==undefined?ev+card.extraCol.unit:"—"}</td>
+                  <td className="px-3 py-2"><a href={"/student/"+s.rollNumber} target="_blank" rel="noopener noreferrer" className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-0.5 text-[10px] text-indigo-500 hover:text-indigo-700 transition-opacity"><ExternalLink className="h-2.5 w-2.5" /></a></td>
+                </tr>
+              );})}
+            </tbody>
+          </table>
+        </div>
+        <div className="px-5 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+          <span className="text-[10px] text-slate-400">{rows.length} of {students.length} shown</span>
+          <button onClick={onClose} className="px-4 py-1.5 text-xs font-semibold text-slate-600 bg-slate-200 hover:bg-slate-300 rounded-lg transition-colors cursor-pointer">Close</button>
+        </div>
+      </div>
+      <style>{`@keyframes qi-in{from{opacity:0;transform:translateY(18px) scale(0.97)}to{opacity:1;transform:none}}`}</style>
+    </div>
+  );
+};
+
+const InsightCard: React.FC<{ cfg: typeof CARDS[0]; count: number; onClick: () => void }> = ({ cfg, count, onClick }) => {
+  const Icon = cfg.icon;
+  return (
+    <button onClick={onClick} className={"w-full text-left rounded-2xl border "+cfg.border+" bg-gradient-to-br "+cfg.gradient+" p-4 hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200 group cursor-pointer"}>
+      <div className="flex items-start justify-between mb-3">
+        <div className={"p-2 rounded-xl "+cfg.iconBg+" "+cfg.iconColor+" group-hover:scale-110 transition-transform duration-200"}><Icon className="h-4 w-4" /></div>
+        <span className={"text-[11px] font-black px-2 py-0.5 rounded-full "+cfg.badge}>{count.toLocaleString()}</span>
+      </div>
+      <p className="text-[11px] font-black text-slate-800 leading-tight mb-1">{cfg.label}</p>
+      <p className="text-[10px] text-slate-500 leading-snug">{cfg.desc}</p>
+      <p className={"mt-2.5 text-[10px] font-bold "+cfg.btnColor+" group-hover:underline"}>View Students {String.fromCharCode(8594)}</p>
+    </button>
+  );
+};
+
+export const QuickInsights: React.FC<QuickInsightsProps> = ({ data }) => {
+  const [open, setOpen] = useState<string | null>(null);
+  if (!data) return null;
+  const activeCfg = CARDS.find(c => c.key === open);
+  const activeStudents: QuickInsightStudent[] = open ? ((data as any)[open] || []) : [];
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center gap-2">
+        <div className="h-4 w-1 rounded-full bg-gradient-to-b from-indigo-500 to-purple-500" />
+        <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">Quick Insights</span>
+        <span className="text-[10px] text-slate-400">one-click student analytics</span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {CARDS.map(cfg => <InsightCard key={cfg.key} cfg={cfg} count={((data as any)[cfg.key]||[]).length} onClick={() => setOpen(cfg.key)} />)}
+      </div>
+      {open && activeCfg && <Modal card={activeCfg} students={activeStudents} onClose={() => setOpen(null)} />}
+    </section>
+  );
+};
+
+export default QuickInsights;

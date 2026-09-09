@@ -51,6 +51,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, getCachedData } from '../utils/api';
 import { SemesterAspectsProgression } from '../components/SemesterAspectsProgression';
+import { QuickInsights } from '../components/QuickInsights';
 
 // ─── Trading-style custom tooltip (Dark theme) ────────────────────────────────
 const TradingTooltip = ({ active, payload, label }: any) => {
@@ -1095,6 +1096,13 @@ export const HODDashboard: React.FC = () => {
           </select>
         </div>
       </div>
+
+      {/* ── Quick Insights (One-Click Analytics) ── */}
+      {data?.quickInsights && (
+        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+          <QuickInsights data={data.quickInsights} />
+        </div>
+      )}
 
       {/* ── Drill-Down Panel (Opens when any card is clicked) ── */}
       {pbMetric ? (
