@@ -1922,17 +1922,19 @@ export const HODDashboard: React.FC = () => {
           </div>
 
           {/* ── CRT Trend + Scatter Row ── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white p-5 rounded-xl border border-orange-100 shadow-sm hover:shadow-md transition-shadow">
-              <ChartHeader
-                icon={<TrendingUp className="h-4 w-4 text-orange-500" />}
-                title="CRT Performance Trend"
-                subtitle="Year-wise CRT scores — above 80%, avg, and below 50% segments"
-              />
-              <div className="h-56 w-full">
-                <CRTTrendChart data={crtTrendData} />
+          <div className={`grid grid-cols-1 ${(year === '1' || year === '2') ? 'md:grid-cols-1' : 'md:grid-cols-2'} gap-6`}>
+            {year !== '1' && year !== '2' && (
+              <div className="bg-white p-5 rounded-xl border border-orange-100 shadow-sm hover:shadow-md transition-shadow">
+                <ChartHeader
+                  icon={<TrendingUp className="h-4 w-4 text-orange-500" />}
+                  title="CRT Performance Trend"
+                  subtitle="Year-wise CRT scores — above 80%, avg, and below 50% segments"
+                />
+                <div className="h-56 w-full">
+                  <CRTTrendChart data={crtTrendData} />
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="bg-white p-5 rounded-xl border border-pink-100 shadow-sm hover:shadow-md transition-shadow">
               <ChartHeader
@@ -1992,19 +1994,19 @@ export const HODDashboard: React.FC = () => {
           </div>
 
           {/* Certification & Misc Row */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className={`grid grid-cols-2 ${(year === '1' || year === '2') ? 'sm:grid-cols-3' : 'sm:grid-cols-4'} gap-4`}>
             {[
               { key: 'certifications', label: 'Certifications', value: summary.totalCertifications || 0, sub: `${summary.totalCertificationParticipants ?? summary.totalCertificationsParticipants ?? 0} Participants`, color: '#f97316', border: 'border-orange-200', pts: [100, 200, 350, 500, 450, 600] },
               { key: 'higherStudies', label: 'GRE / IELTS', value: summary.totalGreIelts || 0, sub: 'Qualified Students', color: '#8b5cf6', border: 'border-purple-200', pts: [2, 5, 8, 10, 9, 12] },
-              { 
+              ...(year !== '1' && year !== '2' ? [{ 
                 key: 'crt', 
                 label: 'CRT Avg Score', 
-                value: (year === '1' || year === '2') ? 'N/A' : `${summary.avgCrtPerformance || 0}%`, 
-                sub: (year === '1' || year === '2') ? '3rd & 4th Year only' : 'Performance', 
+                value: `${summary.avgCrtPerformance || 0}%`, 
+                sub: 'Performance', 
                 color: '#3b82f6', 
                 border: 'border-blue-200', 
                 pts: crtPoints.length > 1 ? crtPoints : [60, 65, 70, 75, 72, 80] 
-              },
+              }] : []),
               { key: 'projects', label: 'Projects', value: summary.totalProjects || 0, sub: 'Total Projects', color: '#10b981', border: 'border-emerald-200', pts: [20, 35, 55, 80, 100, 135] },
             ].map((item, i) => {
               const pts = item.pts && item.pts.length > 1 ? item.pts : [5, 5];

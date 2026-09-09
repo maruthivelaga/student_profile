@@ -2188,7 +2188,7 @@ export const InstitutionDashboard: React.FC = () => {
           </div>
 
           {/* Row 3: Compact KPI Blocks */}
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+          <div className={`grid grid-cols-2 sm:grid-cols-2 ${(filterYear === '1' || filterYear === '2') ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-4 mt-4`}>
             {/* 11. GRE / IELTS */}
             <div 
               onClick={() => { setPbMetric('higherStudies'); setPbPath([]); }}
@@ -2233,25 +2233,27 @@ export const InstitutionDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* 14. CRT Performance */}
-            <div 
-              onClick={() => { setPbMetric('crt'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'crt' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
-            >
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <span className="text-[9px] font-bold text-blue-600 uppercase tracking-wider block">CRT PERFORMANCE (Avg)</span>
-                  <p className="text-xl font-serif font-extrabold text-slate-900">{summary.avgCrtPerformance || 0}%</p>
+            {/* 14. CRT Performance (Only for 3rd/4th Years / All Years) */}
+            {filterYear !== '1' && filterYear !== '2' && (
+              <div 
+                onClick={() => { setPbMetric('crt'); setPbPath([]); }}
+                className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'crt' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
+              >
+                <div className="flex items-start justify-between">
+                  <div className="space-y-1">
+                    <span className="text-[9px] font-bold text-blue-600 uppercase tracking-wider block">CRT PERFORMANCE (Avg)</span>
+                    <p className="text-xl font-serif font-extrabold text-slate-900">{summary.avgCrtPerformance || 0}%</p>
+                  </div>
+                  <div className="bg-blue-50 text-blue-600 border border-blue-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
+                    <TrendingUp className="h-4.5 w-4.5" />
+                  </div>
                 </div>
-                <div className="bg-blue-50 text-blue-600 border border-blue-200 p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-                  <TrendingUp className="h-4.5 w-4.5" />
+                <div className="space-y-1 mt-2">
+                  <span className="text-[9px] text-slate-500 block">Average Score</span>
+                  <TradingSparkline points={crtPoints.length > 1 ? crtPoints : [60, 65, 70, 75, 72, 80]} color="#3b82f6" id="crt" />
                 </div>
               </div>
-              <div className="space-y-1 mt-2">
-                <span className="text-[9px] text-slate-500 block">Average Score</span>
-                <TradingSparkline points={crtPoints.length > 1 ? crtPoints : [60, 65, 70, 75, 72, 80]} color="#3b82f6" id="crt" />
-              </div>
-            </div>
+            )}
 
             {/* 15. Projects */}
             <div 
@@ -2283,7 +2285,7 @@ export const InstitutionDashboard: React.FC = () => {
           </div>
 
           {/* Row 2 of Charts */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-6">
+          <div className={`grid grid-cols-1 ${(filterYear === '1' || filterYear === '2') ? 'md:grid-cols-2' : 'md:grid-cols-3'} gap-6 my-6`}>
 
             {/* Activity Percentage */}
             <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between text-slate-800">
@@ -2353,32 +2355,34 @@ export const InstitutionDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* CRT Performance Distribution */}
-            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
-              <h3 className="text-xs font-serif font-bold text-orange-600 uppercase tracking-wider mb-4 text-center">CRT Performance Distribution</h3>
-              <div className="h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={crtPerformanceDistribution} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="range" stroke="#64748b" fontSize={9} />
-                    <YAxis stroke="#64748b" fontSize={9} />
-                    <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '10px' }} />
-                    <Bar
-                      dataKey="count"
-                      fill="#f97316"
-                      radius={[6, 6, 0, 0]}
-                      isAnimationActive={true}
-                      animationDuration={2000}
-                      animationEasing="ease-in-out"
-                    >
-                      {crtPerformanceDistribution.map((_: any, index: number) => (
-                        <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#f97316' : '#fdba74'} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+            {/* CRT Performance Distribution - Only for 3rd/4th Years / All Years */}
+            {filterYear !== '1' && filterYear !== '2' && (
+              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                <h3 className="text-xs font-serif font-bold text-orange-600 uppercase tracking-wider mb-4 text-center">CRT Performance Distribution</h3>
+                <div className="h-48 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={crtPerformanceDistribution} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="range" stroke="#64748b" fontSize={9} />
+                      <YAxis stroke="#64748b" fontSize={9} />
+                      <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '10px' }} />
+                      <Bar
+                        dataKey="count"
+                        fill="#f97316"
+                        radius={[6, 6, 0, 0]}
+                        isAnimationActive={true}
+                        animationDuration={2000}
+                        animationEasing="ease-in-out"
+                      >
+                        {crtPerformanceDistribution.map((_: any, index: number) => (
+                          <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#f97316' : '#fdba74'} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Bottom Section - Risk Analysis Table & Overall Summary */}
