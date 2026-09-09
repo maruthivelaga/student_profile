@@ -4,7 +4,7 @@ import {
   Trophy, AlertTriangle, TrendingUp, TrendingDown,
   FolderX, Layers, BookOpen, X, Download, User,
   Search, ChevronUp, ChevronDown, ChevronsUpDown,
-  ShieldCheck, Mail,
+  ShieldCheck, Mail, Eye, FileText, ExternalLink,
   GraduationCap
 } from "lucide-react";
 import { apiFetch } from "../utils/api";
@@ -154,6 +154,7 @@ const SortIco: React.FC<{ f: string; sf: string; sd: SortDir }> = ({ f, sf, sd }
 const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () => void }> = ({ student, onClose }) => {
   const [profileData, setProfileData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [docPreview, setDocPreview] = useState<{ url: string; title: string } | null>(null);
 
   useEffect(() => {
     const fetchDetail = async () => {
@@ -184,6 +185,19 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
   const cgpa = profileData?.student?.cgpa ?? profileData?.cgpa ?? student.cgpa ?? 0;
   const attendancePct = profileData?.student?.attendancePct ?? profileData?.attendancePct ?? student.attendancePct ?? 0;
   const overallScore = profileData?.student?.overallScore ?? student.overallScore ?? 0;
+
+  const resolveFileUrl = (item: any): string => {
+    const raw = item?.fileUrl || item?.certificateFile || item?.proofDocument || item?.certificateUrl || item?.documentUrl || item?.appointmentLetter || '';
+    if (!raw) return '';
+    const str = String(raw).trim();
+    if (str.startsWith('http://') || str.startsWith('https://')) return str;
+    const cleanPath = str.startsWith('/') ? str : `/${str}`;
+    const apiPrefix = (import.meta as any).env?.VITE_API_URL ? String((import.meta as any).env.VITE_API_URL).replace(/\/mad$/, '').replace(/\/api$/, '') : '';
+    if (apiPrefix && !cleanPath.startsWith(apiPrefix)) {
+      return `${apiPrefix}${cleanPath}`;
+    }
+    return cleanPath;
+  };
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-6" style={{ background: "rgba(15,23,42,0.75)", backdropFilter: "blur(10px)" }}>
@@ -301,26 +315,41 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {certs.map((c: any, idx: number) => {
-                      const fileUrl = c.fileUrl ? (c.fileUrl.startsWith('http') ? c.fileUrl : `http://localhost:6002${c.fileUrl.startsWith('/') ? c.fileUrl : `/${c.fileUrl}`}`) : '';
+                      const fileUrl = resolveFileUrl(c);
+                      const certTitle = c.name || c.certificateName || c.title || c.activityName || "Certification";
+                      const certIssuer = c.issuer || c.provider || c.organizationName || "VFSTR";
+                      const certCat = c.category || c.certificateCategory || c.activityLevel || "Technical";
                       return (
-                        <div key={c._id || idx} className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-start justify-between gap-3">
+                        <div key={c._id || idx} className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-start justify-between gap-3 hover:border-blue-200 transition-colors">
                           <div className="space-y-1 min-w-0">
-                            <p className="text-xs font-bold text-slate-800 truncate">{c.name || c.certificateName || c.title || "Certification"}</p>
-                            <p className="text-[10px] text-slate-500 font-medium">{c.issuer || c.provider || "VFSTR"} &bull; {c.category || c.certificateCategory || "Technical"}</p>
+                            <p className="text-xs font-bold text-slate-800 truncate" title={certTitle}>{certTitle}</p>
+                            <p className="text-[10px] text-slate-500 font-medium">{certIssuer} &bull; {certCat}</p>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
                               Approved
                             </span>
-                            {fileUrl && (
-                              <a
-                                href={fileUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold"
-                              >
-                                Open
-                              </a>
+                            {fileUrl ? (
+                              <>
+                                <button
+                                  onClick={() => setDocPreview({ url: fileUrl, title: certTitle })}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold shadow-xs transition-colors cursor-pointer"
+                                  title="Preview Certificate"
+                                >
+                                  <Eye className="h-3 w-3" /> Preview
+                                </button>
+                                <a
+                                  href={fileUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold shadow-xs transition-colors"
+                                  title="Open Certificate in New Tab"
+                                >
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              </>
+                            ) : (
+                              <span className="text-[10px] text-slate-400 italic">No File</span>
                             )}
                           </div>
                         </div>
@@ -344,22 +373,34 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {projects.map((p: any, idx: number) => {
-                      const fileUrl = p.fileUrl ? (p.fileUrl.startsWith('http') ? p.fileUrl : `http://localhost:6002${p.fileUrl.startsWith('/') ? p.fileUrl : `/${p.fileUrl}`}`) : '';
+                      const fileUrl = resolveFileUrl(p);
+                      const projTitle = p.title || p.projectTitle || "Project";
+                      const projDesc = p.description || p.projectDescription || "No description provided.";
                       return (
-                        <div key={p._id || idx} className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-start justify-between gap-3">
+                        <div key={p._id || idx} className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-start justify-between gap-3 hover:border-indigo-200 transition-colors">
                           <div className="space-y-1 min-w-0">
-                            <p className="text-xs font-bold text-slate-800">{p.title || p.projectTitle || "Project"}</p>
-                            <p className="text-[10px] text-slate-500 line-clamp-2">{p.description || p.projectDescription || "No description provided."}</p>
+                            <p className="text-xs font-bold text-slate-800 truncate" title={projTitle}>{projTitle}</p>
+                            <p className="text-[10px] text-slate-500 line-clamp-2">{projDesc}</p>
                           </div>
                           {fileUrl && (
-                            <a
-                              href={fileUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold shrink-0"
-                            >
-                              Open
-                            </a>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                onClick={() => setDocPreview({ url: fileUrl, title: projTitle })}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold shadow-xs transition-colors cursor-pointer"
+                                title="Preview Project Document"
+                              >
+                                <Eye className="h-3 w-3" /> Preview
+                              </button>
+                              <a
+                                href={fileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold shadow-xs transition-colors"
+                                title="Open Document in New Tab"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            </div>
                           )}
                         </div>
                       );
@@ -379,6 +420,43 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
           </button>
         </div>
       </div>
+
+      {/* Document Preview Lightbox */}
+      {docPreview && (
+        <div className="fixed inset-0 z-[20000] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-md">
+          <div className="relative flex h-[88vh] w-full max-w-4xl flex-col rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-slate-800">
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 bg-slate-50 text-slate-900">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-indigo-600" />
+                <h3 className="text-sm font-bold truncate max-w-md">{docPreview.title}</h3>
+              </div>
+              <div className="flex items-center gap-3">
+                <a
+                  href={docPreview.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" /> Open Full Screen
+                </a>
+                <button
+                  onClick={() => setDocPreview(null)}
+                  className="rounded-xl bg-slate-100 p-2 text-slate-500 hover:bg-slate-200 hover:text-slate-900 transition-colors cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-slate-100 p-3 overflow-hidden flex items-center justify-center">
+              {docPreview.url.match(/\.(jpg|jpeg|png|webp|gif)$/i) ? (
+                <img src={docPreview.url} alt={docPreview.title} className="max-h-full max-w-full object-contain rounded-xl shadow-md" />
+              ) : (
+                <iframe src={docPreview.url} title={docPreview.title} className="h-full w-full rounded-xl border border-slate-200 bg-white" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
