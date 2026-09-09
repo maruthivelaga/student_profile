@@ -3,8 +3,8 @@ import * as XLSX from "xlsx";
 import {
   Trophy, AlertTriangle, TrendingUp, TrendingDown,
   FolderX, Layers, BookOpen, X, Download, User,
-  Search, ExternalLink, ChevronUp, ChevronDown, ChevronsUpDown,
-  Award, CheckCircle2, FileText, Code2, ShieldCheck, Mail, Building,
+  Search, ChevronUp, ChevronDown, ChevronsUpDown,
+  ShieldCheck, Mail,
   GraduationCap
 } from "lucide-react";
 import { apiFetch } from "../utils/api";
@@ -28,6 +28,7 @@ interface QuickInsightStudent {
   cgpaDrop?: number;
   overallScore?: number;
   rank?: number;
+  activeBacklogs?: number;
   fromScore?: number | null;
   toScore?: number | null;
   fromSem?: number | null;
@@ -171,15 +172,12 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
     }
   }, [student.id]);
 
-  const s = profileData?.student || student;
   const academics = profileData?.academics || [];
   const certs = profileData?.certifications || [];
   const projects = profileData?.projects || [];
-  const achievements = profileData?.achievements || [];
   const cgpa = profileData?.cgpa ?? student.cgpa ?? 0;
   const attendancePct = profileData?.attendancePct ?? student.attendancePct ?? 0;
   const overallScore = profileData?.student?.overallScore ?? student.overallScore ?? 0;
-  const activeBacklogs = profileData?.activeBacklogs ?? student.activeBacklogs ?? 0;
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-6" style={{ background: "rgba(15,23,42,0.75)", backdropFilter: "blur(10px)" }}>

@@ -430,7 +430,6 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
 
   const [studentSearch, setStudentSearch] = useState('');
   const [selectedRange, setSelectedRange] = useState('');
-  const [trajectoryFilter, setTrajectoryFilter] = useState<'ALL' | 'UPGRADED' | 'DOWNGRADED'>('ALL');
   const [placementStatus, setPlacementStatus] = useState('ALL');
   const [backlogsOnly, setBacklogsOnly] = useState(false);
   const [sortBy, setSortBy] = useState('rollNumber');
@@ -505,7 +504,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     }
   };
 
-  const fetchStudents = async (overridePage = page, overrideExport = false, overrideRange = selectedRange, overrideTrajectory = trajectoryFilter) => {
+  const fetchStudents = async (overridePage = page, overrideExport = false, overrideRange = selectedRange, overrideTrajectory = 'ALL') => {
     try {
       setStudentLoading(true);
       const params = buildBaseParams(filters, modalYear, modalBranch);
@@ -615,7 +614,6 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
       if (selectedRange) params.set('range', selectedRange);
       if (studentSearch) params.set('search', studentSearch);
       if (placementStatus && placementStatus !== 'ALL') params.set('placementStatus', placementStatus);
-      if (trajectoryFilter && trajectoryFilter !== 'ALL') params.set('trajectory', trajectoryFilter);
       params.set('backlogsOnly', String(backlogsOnly));
       params.set('sortBy', kpiApiToSortField[sortBy] || sortBy);
       params.set('sortOrder', sortOrder);
@@ -705,7 +703,7 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
     if (isOpen && step === 'students') {
       void fetchStudents(1);
     }
-  }, [studentSearch, placementStatus, backlogsOnly, sortBy, sortOrder, pageSize, selectedRange, trajectoryFilter]);
+  }, [studentSearch, placementStatus, backlogsOnly, sortBy, sortOrder, pageSize, selectedRange]);
 
   // Separate effect for page changes to avoid resetting to page 1 on page change
   useEffect(() => {
