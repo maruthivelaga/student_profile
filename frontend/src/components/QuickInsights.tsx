@@ -172,11 +172,17 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
     }
   }, [student.id]);
 
-  const academics = profileData?.academics || [];
-  const certs = profileData?.certifications || [];
-  const projects = profileData?.projects || [];
-  const cgpa = profileData?.cgpa ?? student.cgpa ?? 0;
-  const attendancePct = profileData?.attendancePct ?? student.attendancePct ?? 0;
+  const academics = profileData?.academics || profileData?.analytics?.academicTrend || [];
+  const certs = [
+    ...(profileData?.certifications || profileData?.analytics?.certifications || []),
+    ...(profileData?.achievements || profileData?.analytics?.achievements || []).filter((a: any) => String(a.type || '').toUpperCase() === 'CERTIFICATION' || String(a.category || '').toUpperCase() === 'CERTIFICATION'),
+  ];
+  const projects = [
+    ...(profileData?.projects || []),
+    ...(profileData?.achievements || profileData?.analytics?.achievements || []).filter((a: any) => String(a.type || '').toUpperCase() === 'PROJECT'),
+  ];
+  const cgpa = profileData?.student?.cgpa ?? profileData?.cgpa ?? student.cgpa ?? 0;
+  const attendancePct = profileData?.student?.attendancePct ?? profileData?.attendancePct ?? student.attendancePct ?? 0;
   const overallScore = profileData?.student?.overallScore ?? student.overallScore ?? 0;
 
   return (
@@ -271,9 +277,9 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
                     {academics.map((ac: any) => (
                       <div key={ac._id || ac.semester} className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-center">
                         <span className="text-[10px] font-bold text-slate-400 uppercase block">Sem {ac.semester}</span>
-                        <span className="text-xs font-black text-slate-800">{ac.sgpa ? Number(ac.sgpa).toFixed(2) : "—"}</span>
-                        {ac.activeBacklogs > 0 && (
-                          <span className="text-[9px] text-red-600 font-bold block mt-0.5">{ac.activeBacklogs} backlogs</span>
+                        <span className="text-xs font-black text-slate-800">{ac.sgpa ? Number(ac.sgpa).toFixed(2) : (ac.avgCgpa ? Number(ac.avgCgpa).toFixed(2) : "—")}</span>
+                        {(ac.activeBacklogs || ac.backlogs || 0) > 0 && (
+                          <span className="text-[9px] text-red-600 font-bold block mt-0.5">{ac.activeBacklogs || ac.backlogs} backlogs</span>
                         )}
                       </div>
                     ))}
@@ -294,17 +300,32 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {certs.map((c: any, idx: number) => (
-                      <div key={c._id || idx} className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-start justify-between gap-3">
-                        <div className="space-y-1 min-w-0">
-                          <p className="text-xs font-bold text-slate-800 truncate">{c.certificateName || c.title || "Certification"}</p>
-                          <p className="text-[10px] text-slate-500 font-medium">{c.provider || c.issuer || "VFSTR"} &bull; {c.certificateCategory || "Technical"}</p>
+                    {certs.map((c: any, idx: number) => {
+                      const fileUrl = c.fileUrl ? (c.fileUrl.startsWith('http') ? c.fileUrl : `http://localhost:6002${c.fileUrl.startsWith('/') ? c.fileUrl : `/${c.fileUrl}`}`) : '';
+                      return (
+                        <div key={c._id || idx} className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-start justify-between gap-3">
+                          <div className="space-y-1 min-w-0">
+                            <p className="text-xs font-bold text-slate-800 truncate">{c.name || c.certificateName || c.title || "Certification"}</p>
+                            <p className="text-[10px] text-slate-500 font-medium">{c.issuer || c.provider || "VFSTR"} &bull; {c.category || c.certificateCategory || "Technical"}</p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                              Approved
+                            </span>
+                            {fileUrl && (
+                              <a
+                                href={fileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold"
+                              >
+                                Open
+                              </a>
+                            )}
+                          </div>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">
-                          Approved
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -322,12 +343,27 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {projects.map((p: any, idx: number) => (
-                      <div key={p._id || idx} className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs space-y-1">
-                        <p className="text-xs font-bold text-slate-800">{p.projectTitle || "Project"}</p>
-                        <p className="text-[10px] text-slate-500 line-clamp-2">{p.projectDescription || "No description provided."}</p>
-                      </div>
-                    ))}
+                    {projects.map((p: any, idx: number) => {
+                      const fileUrl = p.fileUrl ? (p.fileUrl.startsWith('http') ? p.fileUrl : `http://localhost:6002${p.fileUrl.startsWith('/') ? p.fileUrl : `/${p.fileUrl}`}`) : '';
+                      return (
+                        <div key={p._id || idx} className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-start justify-between gap-3">
+                          <div className="space-y-1 min-w-0">
+                            <p className="text-xs font-bold text-slate-800">{p.title || p.projectTitle || "Project"}</p>
+                            <p className="text-[10px] text-slate-500 line-clamp-2">{p.description || p.projectDescription || "No description provided."}</p>
+                          </div>
+                          {fileUrl && (
+                            <a
+                              href={fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold shrink-0"
+                            >
+                              Open
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>

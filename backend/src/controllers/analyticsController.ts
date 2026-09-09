@@ -4638,6 +4638,7 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
       achievements,
       certifications,
       cambridgeCertifications,
+      activityCertifications,
       projects,
       extraCurriculars,
       coCurriculars,
@@ -4651,6 +4652,7 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
       Achievement.find({ studentId } as any).sort({ date: -1 }).lean(),
       Certification.find({ studentId } as any).lean(),
       CambridgeCertification.find({ studentId } as any).lean(),
+      ActivityCertification.find({ studentId } as any).lean(),
       Project.find({ studentId } as any).lean(),
       ExtraCurricularActivity.find({ studentId } as any).lean(),
       CoCurricularActivity.find({ studentId } as any).lean(),
@@ -4774,6 +4776,24 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
         status: cert.status || 'APPROVED',
         issueDate: cert.createdAt,
       })),
+      ...(activityCertifications as any[]).map((cert) => ({
+        name: cert.activityName || cert.certificateName || cert.title || 'Activity Certification',
+        issuer: cert.provider || cert.issuer || 'Activity',
+        category: cert.activityLevel || cert.certificateCategory || 'Activity Certification',
+        score: cert.facultyApprovedScore || 0,
+        fileUrl: extractFileUrl(cert),
+        status: cert.status || 'APPROVED',
+        issueDate: cert.createdAt,
+      })),
+      ...(achievements as any[]).filter((a) => String(a.type || '').toUpperCase() === 'CERTIFICATION').map((cert) => ({
+        name: cert.title,
+        issuer: cert.issuer || cert.organizationName || 'N/A',
+        category: 'Certification',
+        score: cert.facultyApprovedScore || 0,
+        fileUrl: extractFileUrl(cert),
+        status: cert.status || 'APPROVED',
+        issueDate: cert.date || cert.createdAt,
+      })),
     ];
 
     const unifiedAchievements = [
@@ -4824,6 +4844,31 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
       })),
     ];
 
+    const academicTrend = (academics as any[]).map((record) => {
+      const sem = Number(record.semester);
+      const semAtt = (attendance as any[]).filter((a) => Number(a.semester) === sem);
+      const totalCls = semAtt.reduce((sum, a) => sum + (a.total || 0), 0);
+      const totalAttd = semAtt.reduce((sum, a) => sum + (a.attended || 0), 0);
+      const attPct = totalCls > 0 ? Number(((totalAttd / totalCls) * 100).toFixed(1)) : attendancePct;
+      const yearNum = Math.ceil(sem / 2);
+      const yrObj = ((student as any).yearScores || []).find((y: any) => y.year === yearNum);
+      const pScore = yrObj ? yrObj.score : Number(student.overallScore || 0);
+
+      return {
+        label: `Sem ${sem}`,
+        sem: `Sem ${sem}`,
+        semester: sem,
+        sgpa: Number(record.sgpa || record.cgpa || 0),
+        avgCgpa: Number(record.sgpa || record.cgpa || 0),
+        attendancePct: attPct,
+        avgAttendance: attPct,
+        profileScore: pScore,
+        avgProfileScore: pScore,
+        backlogs: Number(record.activeBacklogs || 0),
+        activeBacklogs: Number(record.activeBacklogs || 0),
+      };
+    });
+
     res.status(200).json({
       student: {
         id: student._id,
@@ -4851,34 +4896,19 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
         salaryPackage: placement.salaryPackage,
         subjectAttendance,
       },
+      academics: academicTrend,
+      certifications: certificationEntries,
+      projects: [
+        ...(projects as any[]),
+        ...(achievements as any[]).filter((a) => String(a.type || '').toUpperCase() === 'PROJECT')
+      ],
+      achievements: unifiedAchievements,
       analytics: {
         attendanceRisk,
         cgpaRisk,
         overallRisk,
         subjectAttendance,
-        academicTrend: (academics as any[]).map((record) => {
-          const sem = Number(record.semester);
-          const semAtt = (attendance as any[]).filter((a) => Number(a.semester) === sem);
-          const totalCls = semAtt.reduce((sum, a) => sum + (a.total || 0), 0);
-          const totalAttd = semAtt.reduce((sum, a) => sum + (a.attended || 0), 0);
-          const attPct = totalCls > 0 ? Number(((totalAttd / totalCls) * 100).toFixed(1)) : attendancePct;
-          const yearNum = Math.ceil(sem / 2);
-          const yrObj = ((student as any).yearScores || []).find((y: any) => y.year === yearNum);
-          const pScore = yrObj ? yrObj.score : Number(student.overallScore || 0);
-
-          return {
-            label: `Sem ${sem}`,
-            sem: `Sem ${sem}`,
-            semester: sem,
-            sgpa: Number(record.sgpa || record.cgpa || 0),
-            avgCgpa: Number(record.sgpa || record.cgpa || 0),
-            attendancePct: attPct,
-            avgAttendance: attPct,
-            profileScore: pScore,
-            avgProfileScore: pScore,
-            backlogs: Number(record.activeBacklogs || 0),
-          };
-        }),
+        academicTrend,
         certifications: certificationEntries,
         achievements: unifiedAchievements,
         codingAccounts,
