@@ -1996,7 +1996,15 @@ export const HODDashboard: React.FC = () => {
             {[
               { key: 'certifications', label: 'Certifications', value: summary.totalCertifications || 0, sub: `${summary.totalCertificationParticipants ?? summary.totalCertificationsParticipants ?? 0} Participants`, color: '#f97316', border: 'border-orange-200', pts: [100, 200, 350, 500, 450, 600] },
               { key: 'higherStudies', label: 'GRE / IELTS', value: summary.totalGreIelts || 0, sub: 'Qualified Students', color: '#8b5cf6', border: 'border-purple-200', pts: [2, 5, 8, 10, 9, 12] },
-              { key: 'crt', label: 'CRT Avg Score', value: `${summary.avgCrtPerformance || 0}%`, sub: 'Performance', color: '#3b82f6', border: 'border-blue-200', pts: crtPoints.length > 1 ? crtPoints : [60, 65, 70, 75, 72, 80] },
+              { 
+                key: 'crt', 
+                label: 'CRT Avg Score', 
+                value: (year === '1' || year === '2') ? 'N/A' : `${summary.avgCrtPerformance || 0}%`, 
+                sub: (year === '1' || year === '2') ? '3rd & 4th Year only' : 'Performance', 
+                color: '#3b82f6', 
+                border: 'border-blue-200', 
+                pts: crtPoints.length > 1 ? crtPoints : [60, 65, 70, 75, 72, 80] 
+              },
               { key: 'projects', label: 'Projects', value: summary.totalProjects || 0, sub: 'Total Projects', color: '#10b981', border: 'border-emerald-200', pts: [20, 35, 55, 80, 100, 135] },
             ].map((item, i) => {
               const pts = item.pts && item.pts.length > 1 ? item.pts : [5, 5];

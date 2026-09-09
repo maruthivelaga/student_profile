@@ -13,7 +13,7 @@ router.get('/hod/cgpa-trend', analyticsController_1.getHODCgpaTrend);
 router.get('/semester-aspects-trend', analyticsController_1.getSemesterAspectsTrend);
 router.get('/placement/dashboard', auth_1.protect, (0, auth_1.restrictTo)('PLACEMENT_OFFICER', 'ADMIN'), analyticsController_1.getPlacementDashboard);
 router.get('/institution/dashboard', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionDashboard);
-router.get('/institution/drilldown', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionDrilldown);
+router.get('/institution/drilldown', auth_1.protect, (0, auth_1.restrictTo)('ADMIN', 'HOD', 'FACULTY', 'COUNSELLOR', 'PRINCIPAL', 'DIRECTOR'), analyticsController_1.getInstitutionDrilldown);
 router.get('/institution/kpi-summary', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionKpiSummary);
 router.get('/institution/kpi-departments', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionKpiDepartments);
 router.get('/institution/kpi-department-details', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionKpiDepartmentDetails);

@@ -2014,61 +2014,15 @@ const getInstitutionDashboard = async (req, res) => {
             countStatusInArray(allCoding, ['REJECTED']) +
             countStatusInArray(allLeadership, ['REJECTED']);
         const totalAchievements = pendingApprovals + approvedAchievements + rejectedAchievements;
-        const extraCurricularStudentIds = new Set();
-        allExtraCurricular.forEach(c => {
-            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
-                extraCurricularStudentIds.add(c.studentId.toString());
-            }
-        });
-        allAchievements.forEach(a => {
-            if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'EXTRACURRICULAR') {
-                extraCurricularStudentIds.add(a.studentId.toString());
-            }
-        });
-        const totalExtraCurricular = extraCurricularStudentIds.size;
-        const coCurricularStudentIds = new Set();
-        allCoCurricular.forEach(c => {
-            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
-                coCurricularStudentIds.add(c.studentId.toString());
-            }
-        });
-        allAchievements.forEach(a => {
-            if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'COCURRICULAR') {
-                coCurricularStudentIds.add(a.studentId.toString());
-            }
-        });
-        const totalCoCurricular = coCurricularStudentIds.size;
-        const sportsStudentIds = new Set();
-        allSports.forEach(c => {
-            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
-                sportsStudentIds.add(c.studentId.toString());
-            }
-        });
-        allAchievements.forEach(a => {
-            if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'SPORTS') {
-                sportsStudentIds.add(a.studentId.toString());
-            }
-        });
-        const totalSports = sportsStudentIds.size;
-        const nssStudentIds = new Set();
-        allExtraCurricular.forEach(c => {
-            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) && String(c.activityName || c.description || '').match(/nss|ncc/i)) {
-                nssStudentIds.add(c.studentId.toString());
-            }
-        });
-        allAchievements.forEach(a => {
-            if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && String(a.title || a.description || '').match(/nss|ncc/i)) {
-                nssStudentIds.add(a.studentId.toString());
-            }
-        });
-        const totalNssNcc = nssStudentIds.size;
-        const managerialStudentIds = new Set();
-        allLeadership.forEach(c => {
-            if (studentIdsSet.has(c.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase())) {
-                managerialStudentIds.add(c.studentId.toString());
-            }
-        });
-        const totalManagerial = managerialStudentIds.size;
+        const totalExtraCurricular = countStatusInArray(allExtraCurricular, ['APPROVED', 'VERIFIED']);
+        const totalCoCurricular = countStatusInArray(allCoCurricular, ['APPROVED', 'VERIFIED']);
+        const totalSports = countStatusInArray(allSports, ['APPROVED', 'VERIFIED']);
+        const totalNssNcc = extraCurricularList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
+            ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
+            String(c.activityName || c.description || '').match(/nss|ncc/i)).length;
+        const totalManagerial = leadershipList.filter(c => studentIdsSet.has(c.studentId.toString()) &&
+            ['APPROVED', 'VERIFIED'].includes(String(c.status).toUpperCase()) &&
+            String(c.role || c.description || '').match(/coordinator|lead|president|secretary/i)).length;
         const starCodersList = new Set();
         codingScores.forEach(c => {
             if (studentIdsSet.has(c.studentId.toString()) && c.score >= 8) {
@@ -2093,18 +2047,8 @@ const getInstitutionDashboard = async (req, res) => {
         const totalCertificationParticipants = certStudentIds.size;
         const totalCertifications = countStatusInArray(allCertifications, ['APPROVED', 'VERIFIED']) +
             countStatusInArray(allAchievements.filter(a => a.type === 'CERTIFICATION'), ['APPROVED', 'VERIFIED']);
-        const projStudentIds = new Set();
-        allProjects.forEach(p => {
-            if (studentIdsSet.has(p.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(p.status).toUpperCase())) {
-                projStudentIds.add(p.studentId.toString());
-            }
-        });
-        allAchievements.forEach(a => {
-            if (studentIdsSet.has(a.studentId.toString()) && ['APPROVED', 'VERIFIED'].includes(String(a.status).toUpperCase()) && a.type === 'PROJECT') {
-                projStudentIds.add(a.studentId.toString());
-            }
-        });
-        const totalProjects = projStudentIds.size;
+        const totalProjects = countStatusInArray(allProjects, ['APPROVED', 'VERIFIED']) +
+            countStatusInArray(allAchievements.filter(a => a.type === 'PROJECT'), ['APPROVED', 'VERIFIED']);
         const crtPerfs = allAcademics.filter(r => studentIdsSet.has(r.studentId.toString())).map(r => r.crtPerformance).filter(val => val !== undefined && val !== null && val > 0);
         const avgCrtPerformance = crtPerfs.length > 0 ? Math.round(crtPerfs.reduce((a, b) => a + b, 0) / crtPerfs.length) : 0;
         const avgProjectScoreScaled = avgProjectScore > 0 ? (avgProjectScore / 15) * 100 : 0;
@@ -2890,12 +2834,10 @@ const getInstitutionDrilldown = async (req, res) => {
                 const dedicatedCerts = (certificationsMap.get(sId) || []).filter((c) => ['APPROVED', 'VERIFIED'].includes(String(c.status || '').toUpperCase()));
                 const achCerts = (achievementsMap.get(sId) || []).filter((a) => ['APPROVED', 'VERIFIED'].includes(String(a.status || '').toUpperCase()) && String(a.type || '').toUpperCase() === 'CERTIFICATION');
                 const totalCertsCount = dedicatedCerts.length + achCerts.length;
-                if (!targetRange || targetRange === '' || targetRange === 'ALL')
-                    return totalCertsCount > 0;
-                if (targetRange.includes('Uploaded'))
-                    return totalCertsCount > 0;
-                if (targetRange.includes('Not Uploaded') || targetRange === '0')
+                if (targetRange.includes('Not Uploaded') || targetRange === '0' || targetRange.includes('0 Certifications'))
                     return totalCertsCount === 0;
+                if (!targetRange || targetRange === '' || targetRange === 'ALL' || targetRange.includes('Uploaded'))
+                    return totalCertsCount > 0;
                 if (targetRange.startsWith('5+'))
                     return totalCertsCount >= 5;
                 if (targetRange.startsWith('3-4'))
@@ -2907,12 +2849,10 @@ const getInstitutionDrilldown = async (req, res) => {
             if (metricStr === 'internships') {
                 const sId = student._id.toString();
                 const internships = (achievementsMap.get(sId) || []).filter((a) => ['APPROVED', 'VERIFIED'].includes(String(a.status || '').toUpperCase()) && String(a.type || '').toUpperCase() === 'INTERNSHIP');
-                if (!targetRange || targetRange === '' || targetRange === 'ALL')
-                    return internships.length > 0;
-                if (targetRange.includes('Uploaded'))
-                    return internships.length > 0;
-                if (targetRange.includes('Not Uploaded') || targetRange === 'None')
+                if (targetRange.includes('Not Uploaded') || targetRange === 'None' || targetRange.includes('0 Internships'))
                     return internships.length === 0;
+                if (!targetRange || targetRange === '' || targetRange === 'ALL' || targetRange.includes('Uploaded'))
+                    return internships.length > 0;
                 if (internships.length === 0)
                     return false;
                 const text = `${internships[0].title || ''} ${internships[0].description || ''}`.toLowerCase();
@@ -2931,15 +2871,13 @@ const getInstitutionDrilldown = async (req, res) => {
                 const dedicatedProjs = (projectsMap.get(sId) || []).filter((p) => ['APPROVED', 'VERIFIED'].includes(String(p.status || '').toUpperCase()));
                 const achProjs = (achievementsMap.get(sId) || []).filter((a) => ['APPROVED', 'VERIFIED'].includes(String(a.status || '').toUpperCase()) && String(a.type || '').toUpperCase() === 'PROJECT');
                 const totalProjsCount = dedicatedProjs.length + achProjs.length;
-                if (!targetRange || targetRange === '' || targetRange === 'ALL')
-                    return totalProjsCount > 0;
-                if (targetRange.includes('Uploaded'))
-                    return totalProjsCount > 0;
-                if (targetRange.includes('Not Uploaded') || targetRange === 'None')
+                if (targetRange.includes('Not Uploaded') || targetRange === 'None' || targetRange.includes('0 Projects'))
                     return totalProjsCount === 0;
+                if (!targetRange || targetRange === '' || targetRange === 'ALL' || targetRange.includes('Uploaded'))
+                    return totalProjsCount > 0;
                 if (totalProjsCount === 0)
                     return false;
-                const allProjsText = [...dedicatedProjs, ...achProjs].map(p => `${p.title || ''} ${p.description || ''}`).join(' ').toLowerCase();
+                const allProjsText = [...dedicatedProjs, ...achProjs].map(p => `${p.title || p.projectTitle || ''} ${p.description || p.projectDescription || ''} ${p.projectLevel || p.studentSelectedLevel || ''}`).join(' ').toLowerCase();
                 if (targetRange.includes('Major'))
                     return allProjsText.includes('major');
                 if (targetRange.includes('Minor'))
@@ -2963,10 +2901,10 @@ const getInstitutionDrilldown = async (req, res) => {
                 const isStarCoder = starCodersSet.has(sId);
                 if (targetRange === 'Star Coders')
                     return isStarCoder;
+                if (targetRange.includes('Not Uploaded') || targetRange === 'None' || targetRange.includes('0 Profiles'))
+                    return !isStarCoder && codingPlatformsList.length === 0;
                 if (!targetRange || targetRange === '' || targetRange === 'ALL' || targetRange.includes('Uploaded'))
                     return isStarCoder || codingPlatformsList.length > 0;
-                if (targetRange.includes('Not Uploaded') || targetRange === 'None')
-                    return !isStarCoder && codingPlatformsList.length === 0;
                 return codingPlatformsList.includes(targetRange);
             }
             if (metricStr === 'placementDashboard') {
@@ -3042,14 +2980,11 @@ const getInstitutionDrilldown = async (req, res) => {
                     ...dedicatedItems.filter(isApproved),
                     ...matchedAchs,
                 ];
-                if (!targetRange || targetRange === '' || targetRange === 'ALL') {
-                    return allStudentItems.length > 0;
-                }
-                if (targetRange.includes('Uploaded') || targetRange === 'Uploaded (At Least 1 Submission)') {
-                    return allStudentItems.length > 0;
-                }
-                if (targetRange.includes('Not Uploaded') || targetRange === 'None') {
+                if (targetRange.includes('Not Uploaded') || targetRange === 'None' || targetRange.includes('0 Submissions')) {
                     return allStudentItems.length === 0;
+                }
+                if (!targetRange || targetRange === '' || targetRange === 'ALL' || targetRange.includes('Uploaded') || targetRange === 'Uploaded (At Least 1 Submission)') {
+                    return allStudentItems.length > 0;
                 }
                 if (allStudentItems.length === 0)
                     return false;
@@ -4532,7 +4467,10 @@ const getHODEnterpriseSearch = async (req, res) => {
                 total: v.total,
                 pct: v.total > 0 ? Number(((v.attended / v.total) * 100).toFixed(1)) : 0,
             }));
-            const sgpaTrend = academics.map((a) => ({ semester: a.semester, sgpa: a.sgpa }));
+            const maxAllowedSem = student.year === 1 ? 2 : student.year === 2 ? 2 : student.year === 3 ? 4 : 6;
+            const sgpaTrend = academics
+                .filter((a) => a.semester <= maxAllowedSem && a.sgpa > 0)
+                .map((a) => ({ semester: a.semester, sgpa: a.sgpa }));
             const codingAccounts = {
                 leetcode: profile?.profiles?.leetcode || '',
                 hackerrank: profile?.profiles?.hackerrank || '',
@@ -4593,7 +4531,8 @@ const getHODCgpaTrend = async (req, res) => {
         let deptFilter = req.query.department ? String(req.query.department) : undefined;
         if (req.user && req.user.role === 'HOD')
             deptFilter = req.user.department || undefined;
-        const cacheKey = `hod:cgpatrend:${deptFilter || 'ALL'}`;
+        const yearFilter = req.query.year ? String(req.query.year) : undefined;
+        const cacheKey = `hod:cgpatrend:${deptFilter || 'ALL'}:${yearFilter || 'ALL'}`;
         const cached = cacheGet(cacheKey);
         if (cached) {
             res.status(200).json(cached);
@@ -4602,6 +4541,21 @@ const getHODCgpaTrend = async (req, res) => {
         const studentFilter = {
             ...buildDeptQuery(deptFilter),
         };
+        let maxSem = 6;
+        if (yearFilter && yearFilter !== 'ALL' && yearFilter !== 'all') {
+            const yNum = Number(yearFilter);
+            if (!isNaN(yNum) && yNum >= 1 && yNum <= 4) {
+                studentFilter.year = yNum;
+                if (yNum === 1)
+                    maxSem = 2;
+                else if (yNum === 2)
+                    maxSem = 2;
+                else if (yNum === 3)
+                    maxSem = 4;
+                else if (yNum === 4)
+                    maxSem = 6;
+            }
+        }
         const students = await Student_1.default.find(studentFilter).select('_id');
         const studentIds = students.map((s) => s._id);
         const allAcademics = await Academic_1.default.find({ studentId: { $in: studentIds } }).sort({ semester: 1 });
@@ -4614,10 +4568,13 @@ const getHODCgpaTrend = async (req, res) => {
         }
         const semPairStats = {};
         for (const [, semesters] of acadMap.entries()) {
-            const sorted = [...semesters].sort((a, b) => a.semester - b.semester);
+            const validSems = semesters.filter(s => s.sgpa !== undefined && s.sgpa !== null && s.sgpa > 0 && s.semester <= maxSem);
+            const sorted = [...validSems].sort((a, b) => a.semester - b.semester);
             for (let i = 1; i < sorted.length; i++) {
                 const prev = sorted[i - 1];
                 const curr = sorted[i];
+                if (curr.semester - prev.semester !== 1)
+                    continue; // Only consecutive semesters
                 const key = `Sem ${prev.semester}→${curr.semester}`;
                 if (!semPairStats[key])
                     semPairStats[key] = { improved: 0, declined: 0, stable: 0 };
@@ -4658,10 +4615,20 @@ const getSemesterAspectsTrend = async (req, res) => {
         const studentFilter = {
             ...buildDeptQuery(deptFilter),
         };
+        let maxSem = 6;
         if (yearFilter && yearFilter !== 'ALL' && yearFilter !== 'all') {
             const yNum = Number(yearFilter);
             if (!isNaN(yNum) && yNum >= 1 && yNum <= 4) {
                 studentFilter.year = yNum;
+                // 2nd years are currently studying sem 3, so completed semesters are only 1 and 2
+                if (yNum === 1)
+                    maxSem = 2;
+                else if (yNum === 2)
+                    maxSem = 2;
+                else if (yNum === 3)
+                    maxSem = 4;
+                else if (yNum === 4)
+                    maxSem = 6;
             }
         }
         const students = await Student_1.default.find(studentFilter)
@@ -4689,9 +4656,9 @@ const getSemesterAspectsTrend = async (req, res) => {
                 studentAttMap.set(sid, new Map());
             studentAttMap.get(sid).set(Number(att.semester), att);
         }
-        // ── 1. Calculate Semester Aggregates (Strictly Sem 1 to 6) ──
+        // ── 1. Calculate Semester Aggregates (Sem 1 up to maxSem) ──
         const semestersAgg = [];
-        for (let sem = 1; sem <= 6; sem++) {
+        for (let sem = 1; sem <= maxSem; sem++) {
             const semSgpas = [];
             const semBacklogs = [];
             const semProfileScores = [];
@@ -4710,39 +4677,47 @@ const getSemesterAspectsTrend = async (req, res) => {
                 let backlogs = 0;
                 let pct = 0;
                 if (ac) {
-                    sgpa = Number(ac.sgpa || 0);
+                    const rawSgpa = Number(ac.sgpa || 0);
                     backlogs = Number(ac.activeBacklogs || 0);
-                    semSgpas.push(sgpa);
                     semBacklogs.push(backlogs);
-                    if (sgpa >= 8.5)
-                        excellentCount++;
-                    else if (sgpa >= 5.0 && backlogs === 0)
-                        moderateCount++;
-                    else
-                        strugglingCount++;
+                    // Only count positive, valid SGPA
+                    if (rawSgpa > 0) {
+                        sgpa = rawSgpa;
+                        semSgpas.push(sgpa);
+                        if (sgpa >= 8.5)
+                            excellentCount++;
+                        else if (sgpa >= 5.0 && backlogs === 0)
+                            moderateCount++;
+                        else
+                            strugglingCount++;
+                    }
                 }
                 if (att) {
-                    attRecordsCount++;
                     const attended = Number(att.attended || 0);
                     const total = Number(att.total || 0);
-                    totalAttended += attended;
-                    totalClasses += total;
                     pct = total > 0 ? (attended / total) * 100 : (Number(att.percentage) || 0);
-                    if (pct < 75)
-                        lowAttCount++;
+                    if (total > 0 || pct > 0) {
+                        attRecordsCount++;
+                        totalAttended += attended;
+                        totalClasses += total;
+                        if (pct < 75)
+                            lowAttCount++;
+                    }
                 }
-                if (ac || att) {
-                    const semScore = Number(Math.min(100, Math.max(0, (sgpa * 10) * 0.55 + (pct || 75) * 0.45 - (backlogs * 5))).toFixed(1));
+                if (sgpa > 0 || pct > 0) {
+                    const effSgpa = sgpa > 0 ? sgpa : 6.0;
+                    const effPct = pct > 0 ? pct : 75;
+                    const semScore = Number(Math.min(100, Math.max(0, (effSgpa * 10) * 0.55 + effPct * 0.45 - (backlogs * 5))).toFixed(1));
                     semProfileScores.push(semScore);
                 }
             }
-            if (semSgpas.length > 0 || totalClasses > 0) {
+            if (semSgpas.length > 0 || attRecordsCount > 0) {
                 const count = semSgpas.length;
                 const avgSgpa = count > 0 ? Number((semSgpas.reduce((a, b) => a + b, 0) / count).toFixed(2)) : 0;
                 const avgAttendance = totalClasses > 0 ? Number(((totalAttended / totalClasses) * 100).toFixed(1)) : 0;
                 const totalBacklogs = semBacklogs.reduce((a, b) => a + b, 0);
                 const studentsWithBacklogs = semBacklogs.filter(b => b > 0).length;
-                const backlogFreeStudents = count - studentsWithBacklogs;
+                const backlogFreeStudents = (count || students.length) - studentsWithBacklogs;
                 const avgBacklogsPerStudent = count > 0 ? totalBacklogs / count : 0;
                 const avgProfileScore = semProfileScores.length > 0 ? Number((semProfileScores.reduce((a, b) => a + b, 0) / semProfileScores.length).toFixed(1)) : 0;
                 // Composite Performance Index (0-100)
@@ -4815,9 +4790,11 @@ const getSemesterAspectsTrend = async (req, res) => {
                 let sStatus = 'STABLE';
                 let bValA = 0;
                 let bValB = 0;
-                if (acA && acB) {
-                    valA = Number(acA.sgpa || 0);
-                    valB = Number(acB.sgpa || 0);
+                // SGPA Comparison (Only when BOTH semesters have valid grades > 0)
+                const hasValidSgpa = acA && acB && Number(acA.sgpa || 0) > 0 && Number(acB.sgpa || 0) > 0;
+                if (hasValidSgpa) {
+                    valA = Number(acA.sgpa);
+                    valB = Number(acB.sgpa);
                     sDiff = Number((valB - valA).toFixed(2));
                     if (sDiff > 0.1) {
                         sStatus = 'IMPROVED';
@@ -4856,7 +4833,9 @@ const getSemesterAspectsTrend = async (req, res) => {
                         status: sStatus,
                         isUnderperforming: sDiff <= -0.5,
                     });
-                    // Backlogs comparison
+                }
+                // Backlogs comparison
+                if (acA && acB && (Number(acA.sgpa || 0) > 0 || Number(acB.sgpa || 0) > 0 || (acA.activeBacklogs !== undefined && acB.activeBacklogs !== undefined))) {
                     bValA = Number(acA.activeBacklogs || 0);
                     bValB = Number(acB.activeBacklogs || 0);
                     const bDiff = bValB - bValA; // negative means backlogs reduced (improvement)
@@ -4893,7 +4872,8 @@ const getSemesterAspectsTrend = async (req, res) => {
                 let pctB = 0;
                 let aDiff = 0;
                 let aStatus = 'STABLE';
-                if (attA && attB) {
+                const hasValidAtt = attA && attB && (Number(attA.total || 0) > 0 || Number(attA.percentage || 0) > 0) && (Number(attB.total || 0) > 0 || Number(attB.percentage || 0) > 0);
+                if (hasValidAtt) {
                     pctA = attA.total > 0 ? (attA.attended / attA.total) * 100 : Number(attA.percentage || 0);
                     pctB = attB.total > 0 ? (attB.attended / attB.total) * 100 : Number(attB.percentage || 0);
                     aDiff = Number((pctB - pctA).toFixed(1));
@@ -4930,11 +4910,15 @@ const getSemesterAspectsTrend = async (req, res) => {
                     });
                 }
                 // Profile Score Calculation for student in Sem A and Sem B
-                const pScoreA = Number(Math.min(100, Math.max(0, (valA * 10) * 0.55 + (pctA || 75) * 0.45 - (bValA * 5))).toFixed(1));
-                const pScoreB = Number(Math.min(100, Math.max(0, (valB * 10) * 0.55 + (pctB || 75) * 0.45 - (bValB * 5))).toFixed(1));
-                const pDiff = Number((pScoreB - pScoreA).toFixed(1));
-                let pStatus = 'STABLE';
-                if (acA && acB) {
+                if (hasValidSgpa || hasValidAtt) {
+                    const pValA = valA > 0 ? valA : 6.0;
+                    const pValB = valB > 0 ? valB : 6.0;
+                    const pPctA = pctA > 0 ? pctA : 75;
+                    const pPctB = pctB > 0 ? pctB : 75;
+                    const pScoreA = Number(Math.min(100, Math.max(0, (pValA * 10) * 0.55 + pPctA * 0.45 - (bValA * 5))).toFixed(1));
+                    const pScoreB = Number(Math.min(100, Math.max(0, (pValB * 10) * 0.55 + pPctB * 0.45 - (bValB * 5))).toFixed(1));
+                    const pDiff = Number((pScoreB - pScoreA).toFixed(1));
+                    let pStatus = 'STABLE';
                     if (pDiff > 2.0) {
                         pStatus = 'IMPROVED';
                         profileImproved++;
@@ -4985,10 +4969,10 @@ const getSemesterAspectsTrend = async (req, res) => {
                         sgpaTo: valB,
                         sgpaDiff: sDiff,
                         sgpaStatus: sStatus,
-                        profileFrom: pScoreA,
-                        profileTo: pScoreB,
-                        profileDiff: pDiff,
-                        profileStatus: pStatus,
+                        profileFrom: valA > 0 ? Number(Math.min(100, Math.max(0, (valA * 10) * 0.55 + (pctA || 75) * 0.45 - (bValA * 5))).toFixed(1)) : 0,
+                        profileTo: valB > 0 ? Number(Math.min(100, Math.max(0, (valB * 10) * 0.55 + (pctB || 75) * 0.45 - (bValB * 5))).toFixed(1)) : 0,
+                        profileDiff: sDiff,
+                        profileStatus: sStatus,
                         attFrom: Number(pctA.toFixed(1)),
                         attTo: Number(pctB.toFixed(1)),
                         attDiff: aDiff,

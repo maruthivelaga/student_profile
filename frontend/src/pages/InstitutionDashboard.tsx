@@ -44,7 +44,6 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Minus,
-  TrendingUp
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { apiFetch, getCachedData } from '../utils/api';

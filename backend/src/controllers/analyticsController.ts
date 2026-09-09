@@ -4749,7 +4749,10 @@ export const getHODEnterpriseSearch = async (req: AuthenticatedRequest, res: Res
         pct: v.total > 0 ? Number(((v.attended / v.total) * 100).toFixed(1)) : 0,
       }));
 
-      const sgpaTrend = academics.map((a: any) => ({ semester: a.semester, sgpa: a.sgpa }));
+      const maxAllowedSem = student.year === 1 ? 2 : student.year === 2 ? 2 : student.year === 3 ? 4 : 6;
+      const sgpaTrend = academics
+        .filter((a: any) => a.semester <= maxAllowedSem && a.sgpa > 0)
+        .map((a: any) => ({ semester: a.semester, sgpa: a.sgpa }));
 
       const codingAccounts = {
         leetcode: (profile?.profiles as any)?.leetcode || '',
@@ -4812,8 +4815,9 @@ export const getHODCgpaTrend = async (req: AuthenticatedRequest, res: Response):
   try {
     let deptFilter = req.query.department ? String(req.query.department) : undefined;
     if (req.user && req.user.role === 'HOD') deptFilter = req.user.department || undefined;
+    const yearFilter = req.query.year ? String(req.query.year) : undefined;
 
-    const cacheKey = `hod:cgpatrend:${deptFilter || 'ALL'}`;
+    const cacheKey = `hod:cgpatrend:${deptFilter || 'ALL'}:${yearFilter || 'ALL'}`;
     const cached = cacheGet(cacheKey);
     if (cached) {
       res.status(200).json(cached);
@@ -4823,6 +4827,17 @@ export const getHODCgpaTrend = async (req: AuthenticatedRequest, res: Response):
     const studentFilter: any = {
       ...buildDeptQuery(deptFilter),
     };
+    let maxSem = 6;
+    if (yearFilter && yearFilter !== 'ALL' && yearFilter !== 'all') {
+      const yNum = Number(yearFilter);
+      if (!isNaN(yNum) && yNum >= 1 && yNum <= 4) {
+        studentFilter.year = yNum;
+        if (yNum === 1) maxSem = 2;
+        else if (yNum === 2) maxSem = 2;
+        else if (yNum === 3) maxSem = 4;
+        else if (yNum === 4) maxSem = 6;
+      }
+    }
 
     const students = await Student.find(studentFilter).select('_id');
     const studentIds = students.map((s: any) => s._id);
@@ -4838,10 +4853,12 @@ export const getHODCgpaTrend = async (req: AuthenticatedRequest, res: Response):
 
     const semPairStats: Record<string, { improved: number; declined: number; stable: number }> = {};
     for (const [, semesters] of acadMap.entries()) {
-      const sorted = [...semesters].sort((a, b) => a.semester - b.semester);
+      const validSems = semesters.filter(s => s.sgpa !== undefined && s.sgpa !== null && s.sgpa > 0 && s.semester <= maxSem);
+      const sorted = [...validSems].sort((a, b) => a.semester - b.semester);
       for (let i = 1; i < sorted.length; i++) {
         const prev = sorted[i - 1];
         const curr = sorted[i];
+        if (curr.semester - prev.semester !== 1) continue; // Only consecutive semesters
         const key = `Sem ${prev.semester}→${curr.semester}`;
         if (!semPairStats[key]) semPairStats[key] = { improved: 0, declined: 0, stable: 0 };
         const diff = curr.sgpa - prev.sgpa;
@@ -4879,10 +4896,16 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
     const studentFilter: any = {
       ...buildDeptQuery(deptFilter),
     };
+    let maxSem = 6;
     if (yearFilter && yearFilter !== 'ALL' && yearFilter !== 'all') {
       const yNum = Number(yearFilter);
       if (!isNaN(yNum) && yNum >= 1 && yNum <= 4) {
         studentFilter.year = yNum;
+        // 2nd years are currently studying sem 3, so completed semesters are only 1 and 2
+        if (yNum === 1) maxSem = 2;
+        else if (yNum === 2) maxSem = 2;
+        else if (yNum === 3) maxSem = 4;
+        else if (yNum === 4) maxSem = 6;
       }
     }
 
@@ -4914,9 +4937,9 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
       studentAttMap.get(sid)!.set(Number(att.semester), att);
     }
 
-    // ── 1. Calculate Semester Aggregates (Strictly Sem 1 to 6) ──
+    // ── 1. Calculate Semester Aggregates (Sem 1 up to maxSem) ──
     const semestersAgg: any[] = [];
-    for (let sem = 1; sem <= 6; sem++) {
+    for (let sem = 1; sem <= maxSem; sem++) {
       const semSgpas: number[] = [];
       const semBacklogs: number[] = [];
       const semProfileScores: number[] = [];
@@ -4939,39 +4962,48 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
         let pct = 0;
 
         if (ac) {
-          sgpa = Number(ac.sgpa || 0);
+          const rawSgpa = Number(ac.sgpa || 0);
           backlogs = Number(ac.activeBacklogs || 0);
-          semSgpas.push(sgpa);
           semBacklogs.push(backlogs);
 
-          if (sgpa >= 8.5) excellentCount++;
-          else if (sgpa >= 5.0 && backlogs === 0) moderateCount++;
-          else strugglingCount++;
+          // Only count positive, valid SGPA
+          if (rawSgpa > 0) {
+            sgpa = rawSgpa;
+            semSgpas.push(sgpa);
+
+            if (sgpa >= 8.5) excellentCount++;
+            else if (sgpa >= 5.0 && backlogs === 0) moderateCount++;
+            else strugglingCount++;
+          }
         }
 
         if (att) {
-          attRecordsCount++;
           const attended = Number(att.attended || 0);
           const total = Number(att.total || 0);
-          totalAttended += attended;
-          totalClasses += total;
           pct = total > 0 ? (attended / total) * 100 : (Number(att.percentage) || 0);
-          if (pct < 75) lowAttCount++;
+          if (total > 0 || pct > 0) {
+            attRecordsCount++;
+            totalAttended += attended;
+            totalClasses += total;
+            if (pct < 75) lowAttCount++;
+          }
         }
 
-        if (ac || att) {
-          const semScore = Number(Math.min(100, Math.max(0, (sgpa * 10) * 0.55 + (pct || 75) * 0.45 - (backlogs * 5))).toFixed(1));
+        if (sgpa > 0 || pct > 0) {
+          const effSgpa = sgpa > 0 ? sgpa : 6.0;
+          const effPct = pct > 0 ? pct : 75;
+          const semScore = Number(Math.min(100, Math.max(0, (effSgpa * 10) * 0.55 + effPct * 0.45 - (backlogs * 5))).toFixed(1));
           semProfileScores.push(semScore);
         }
       }
 
-      if (semSgpas.length > 0 || totalClasses > 0) {
+      if (semSgpas.length > 0 || attRecordsCount > 0) {
         const count = semSgpas.length;
         const avgSgpa = count > 0 ? Number((semSgpas.reduce((a, b) => a + b, 0) / count).toFixed(2)) : 0;
         const avgAttendance = totalClasses > 0 ? Number(((totalAttended / totalClasses) * 100).toFixed(1)) : 0;
         const totalBacklogs = semBacklogs.reduce((a, b) => a + b, 0);
         const studentsWithBacklogs = semBacklogs.filter(b => b > 0).length;
-        const backlogFreeStudents = count - studentsWithBacklogs;
+        const backlogFreeStudents = (count || students.length) - studentsWithBacklogs;
         const avgBacklogsPerStudent = count > 0 ? totalBacklogs / count : 0;
         const avgProfileScore = semProfileScores.length > 0 ? Number((semProfileScores.reduce((a, b) => a + b, 0) / semProfileScores.length).toFixed(1)) : 0;
 
@@ -5060,9 +5092,11 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
         let bValA = 0;
         let bValB = 0;
 
-        if (acA && acB) {
-          valA = Number(acA.sgpa || 0);
-          valB = Number(acB.sgpa || 0);
+        // SGPA Comparison (Only when BOTH semesters have valid grades > 0)
+        const hasValidSgpa = acA && acB && Number(acA.sgpa || 0) > 0 && Number(acB.sgpa || 0) > 0;
+        if (hasValidSgpa) {
+          valA = Number(acA.sgpa);
+          valB = Number(acB.sgpa);
           sDiff = Number((valB - valA).toFixed(2));
 
           if (sDiff > 0.1) {
@@ -5099,8 +5133,10 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
             status: sStatus,
             isUnderperforming: sDiff <= -0.5,
           });
+        }
 
-          // Backlogs comparison
+        // Backlogs comparison
+        if (acA && acB && (Number(acA.sgpa || 0) > 0 || Number(acB.sgpa || 0) > 0 || (acA.activeBacklogs !== undefined && acB.activeBacklogs !== undefined))) {
           bValA = Number(acA.activeBacklogs || 0);
           bValB = Number(acB.activeBacklogs || 0);
           const bDiff = bValB - bValA; // negative means backlogs reduced (improvement)
@@ -5138,7 +5174,8 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
         let aDiff = 0;
         let aStatus = 'STABLE';
 
-        if (attA && attB) {
+        const hasValidAtt = attA && attB && (Number(attA.total || 0) > 0 || Number(attA.percentage || 0) > 0) && (Number(attB.total || 0) > 0 || Number(attB.percentage || 0) > 0);
+        if (hasValidAtt) {
           pctA = attA.total > 0 ? (attA.attended / attA.total) * 100 : Number(attA.percentage || 0);
           pctB = attB.total > 0 ? (attB.attended / attB.total) * 100 : Number(attB.percentage || 0);
           aDiff = Number((pctB - pctA).toFixed(1));
@@ -5175,12 +5212,16 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
         }
 
         // Profile Score Calculation for student in Sem A and Sem B
-        const pScoreA = Number(Math.min(100, Math.max(0, (valA * 10) * 0.55 + (pctA || 75) * 0.45 - (bValA * 5))).toFixed(1));
-        const pScoreB = Number(Math.min(100, Math.max(0, (valB * 10) * 0.55 + (pctB || 75) * 0.45 - (bValB * 5))).toFixed(1));
-        const pDiff = Number((pScoreB - pScoreA).toFixed(1));
-        let pStatus = 'STABLE';
+        if (hasValidSgpa || hasValidAtt) {
+          const pValA = valA > 0 ? valA : 6.0;
+          const pValB = valB > 0 ? valB : 6.0;
+          const pPctA = pctA > 0 ? pctA : 75;
+          const pPctB = pctB > 0 ? pctB : 75;
+          const pScoreA = Number(Math.min(100, Math.max(0, (pValA * 10) * 0.55 + pPctA * 0.45 - (bValA * 5))).toFixed(1));
+          const pScoreB = Number(Math.min(100, Math.max(0, (pValB * 10) * 0.55 + pPctB * 0.45 - (bValB * 5))).toFixed(1));
+          const pDiff = Number((pScoreB - pScoreA).toFixed(1));
+          let pStatus = 'STABLE';
 
-        if (acA && acB) {
           if (pDiff > 2.0) {
             pStatus = 'IMPROVED';
             profileImproved++;
@@ -5229,10 +5270,10 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
             sgpaTo: valB,
             sgpaDiff: sDiff,
             sgpaStatus: sStatus,
-            profileFrom: pScoreA,
-            profileTo: pScoreB,
-            profileDiff: pDiff,
-            profileStatus: pStatus,
+            profileFrom: valA > 0 ? Number(Math.min(100, Math.max(0, (valA * 10) * 0.55 + (pctA || 75) * 0.45 - (bValA * 5))).toFixed(1)) : 0,
+            profileTo: valB > 0 ? Number(Math.min(100, Math.max(0, (valB * 10) * 0.55 + (pctB || 75) * 0.45 - (bValB * 5))).toFixed(1)) : 0,
+            profileDiff: sDiff,
+            profileStatus: sStatus,
             attFrom: Number(pctA.toFixed(1)),
             attTo: Number(pctB.toFixed(1)),
             attDiff: aDiff,

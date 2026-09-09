@@ -409,7 +409,14 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
     );
   }
 
-  const { semesters, transitions, summary } = data;
+  const { semesters, transitions, summary } = data || { semesters: [], transitions: [], summary: {} };
+
+  const semRangeLabel = useMemo(() => {
+    if (!semesters || semesters.length === 0) return 'Sem 1 to 6';
+    const first = semesters[0].semLabel;
+    const last = semesters[semesters.length - 1].semLabel;
+    return first === last ? first : `${first} to ${last}`;
+  }, [semesters]);
 
   return (
     <div className="space-y-6">
@@ -425,7 +432,7 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
                 <h2 className="text-lg font-black tracking-tight flex items-center gap-2">
                   Semester-to-Semester Performance & Underperformance Hub
                   <span className="text-[10px] font-bold px-2 py-0.5 bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-full uppercase tracking-wider">
-                    Sem 1 to 6
+                    {semRangeLabel}
                   </span>
                 </h2>
                 <p className="text-xs text-slate-300 mt-0.5">
@@ -830,7 +837,7 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
               <div>
                 <h4 className="text-sm font-black text-slate-800 tracking-tight flex items-center gap-2">
-                  <GraduationCap className="h-4 w-4 text-indigo-600" /> Academic SGPA & Performance Tier Shifts (Sem 1 to 6)
+                  <GraduationCap className="h-4 w-4 text-indigo-600" /> Academic SGPA & Performance Tier Shifts ({semRangeLabel})
                 </h4>
                 <p className="text-xs text-slate-500">
                   Left Axis: Average SGPA | Right Axis: Percentage of Excellent (≥8.5), Moderate (5-8.49), and Struggling (&lt;5) students.
@@ -988,15 +995,15 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
         </div>
       </div>
 
-      {/* ── Comprehensive Semester-by-Semester Matrix Table (Sem 1 to 6) ── */}
+      {/* ── Comprehensive Semester-by-Semester Matrix Table ({semRangeLabel}) ── */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 overflow-hidden">
         <div className="flex items-center justify-between pb-4 border-b border-slate-100">
           <div>
             <h4 className="text-sm font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
-              <Layers className="h-4 w-4 text-indigo-600" /> Semester Progression Performance Matrix (Sem 1 to 6)
+              <Layers className="h-4 w-4 text-indigo-600" /> Semester Progression Performance Matrix ({semRangeLabel})
             </h4>
             <p className="text-xs text-slate-500 mt-0.5">
-              Side-by-side comparison of active semesters (Sem 1 through Sem 6) with health momentum scores.
+              Side-by-side comparison of active semesters ({semRangeLabel}) with health momentum scores.
             </p>
           </div>
         </div>
