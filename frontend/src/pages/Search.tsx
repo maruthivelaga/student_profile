@@ -57,8 +57,12 @@ export const Search: React.FC = () => {
   const [department, setDepartment] = useState(user?.role === 'HOD' ? (user?.department || 'ALL') : 'ALL');
   const [year, setYear] = useState((user as any)?.assignedYear ? String((user as any).assignedYear) : 'ALL');
   const [section, setSection] = useState('ALL');
+  const [availableSections, setAvailableSections] = useState<string[]>([]);
   const [verificationStatus, setVerificationStatus] = useState('ALL');
   const [achievementType, setAchievementType] = useState('ALL');
+  const [scoreRange, setScoreRange] = useState('ALL');
+  const [customMinScore, setCustomMinScore] = useState('');
+  const [customMaxScore, setCustomMaxScore] = useState('');
 
   useEffect(() => {
     if ((user as any)?.assignedYear) {
@@ -68,6 +72,24 @@ export const Search: React.FC = () => {
       setDepartment(user.department);
     }
   }, [user]);
+
+  // Fetch available sections for selected department & year
+  useEffect(() => {
+    const fetchSections = async () => {
+      try {
+        const params = new URLSearchParams();
+        if (department !== 'ALL') params.append('department', department);
+        if (year !== 'ALL') params.append('year', year);
+        const res = await apiFetch(`/search/sections?${params.toString()}`);
+        if (res.sections && Array.isArray(res.sections)) {
+          setAvailableSections(res.sections);
+        }
+      } catch (e) {
+        console.error('Failed to load sections', e);
+      }
+    };
+    fetchSections();
+  }, [department, year]);
 
   const executeSearch = async () => {
     try {
@@ -80,6 +102,13 @@ export const Search: React.FC = () => {
       if (section !== 'ALL') params.append('section', section);
       if (verificationStatus !== 'ALL') params.append('status', verificationStatus);
       if (achievementType !== 'ALL') params.append('achievementType', achievementType);
+      if (scoreRange !== 'ALL' && scoreRange !== 'CUSTOM') {
+        params.append('scoreRange', scoreRange);
+      }
+      if (scoreRange === 'CUSTOM') {
+        if (customMinScore.trim()) params.append('minScore', customMinScore.trim());
+        if (customMaxScore.trim()) params.append('maxScore', customMaxScore.trim());
+      }
 
       const res = await apiFetch(`/search?${params.toString()}`);
       setResults(res.results || []);
@@ -93,10 +122,10 @@ export const Search: React.FC = () => {
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
       executeSearch();
-    }, 300);
+    }, 250);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [query, searchType, department, year, section, verificationStatus, achievementType]);
+  }, [query, searchType, department, year, section, verificationStatus, achievementType, scoreRange, customMinScore, customMaxScore]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,6 +139,9 @@ export const Search: React.FC = () => {
     setSection('ALL');
     setVerificationStatus('ALL');
     setAchievementType('ALL');
+    setScoreRange('ALL');
+    setCustomMinScore('');
+    setCustomMaxScore('');
   };
 
   const handleExportExcel = () => {
@@ -313,13 +345,79 @@ export const Search: React.FC = () => {
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:border-primary font-semibold"
                   >
                     <option value="ALL">All Sections</option>
-                    <option value="A">Section A</option>
-                    <option value="B">Section B</option>
-                    <option value="C">Section C</option>
-                    <option value="D">Section D</option>
-                    <option value="E">Section E</option>
-                    <option value="F">Section F</option>
+                    {availableSections.length > 0 ? (
+                      availableSections.map((sec) => (
+                        <option key={sec} value={sec}>
+                          Section {sec}
+                        </option>
+                      ))
+                    ) : (
+                      <>
+                        {Array.from({ length: 25 }, (_, i) => String(i + 1)).map((s) => (
+                          <option key={s} value={s}>
+                            Section {s}
+                          </option>
+                        ))}
+                        {['A', 'B', 'C', 'D', 'E', 'F'].map((s) => (
+                          <option key={s} value={s}>
+                            Section {s}
+                          </option>
+                        ))}
+                      </>
+                    )}
                   </select>
+                </div>
+
+                {/* Profile Score Range Filter (Dropdown + Custom) */}
+                <div className="flex flex-col gap-1.5 pt-1 border-t border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase">Profile Score Range</label>
+                    <span className="text-[9px] font-extrabold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">0-100 pts</span>
+                  </div>
+                  <select
+                    value={scoreRange}
+                    onChange={(e) => setScoreRange(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:border-primary font-semibold"
+                  >
+                    <option value="ALL">All Scores (0–100)</option>
+                    <option value="90-100">90–100 (Exceptional)</option>
+                    <option value="75-89">75–89 (High Performers)</option>
+                    <option value="60-74">60–74 (Moderate)</option>
+                    <option value="50-59">50–59 (Needs Support)</option>
+                    <option value="Below 50">Below 50 (Critical Attention)</option>
+                    <option value="CUSTOM">Custom Range...</option>
+                  </select>
+
+                  {/* Custom Min-Max Range Input */}
+                  {scoreRange === 'CUSTOM' && (
+                    <div className="flex items-center gap-2 pt-1">
+                      <div className="flex-1">
+                        <label className="text-[9px] font-bold text-slate-400">Min Score</label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={customMinScore}
+                          onChange={(e) => setCustomMinScore(e.target.value)}
+                          placeholder="0"
+                          className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
+                        />
+                      </div>
+                      <span className="text-slate-400 font-bold mt-3.5">–</span>
+                      <div className="flex-1">
+                        <label className="text-[9px] font-bold text-slate-400">Max Score</label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={customMaxScore}
+                          onChange={(e) => setCustomMaxScore(e.target.value)}
+                          placeholder="100"
+                          className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </>
             )}

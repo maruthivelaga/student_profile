@@ -1333,6 +1333,92 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                       </div>
                     </div>
 
+                    {activeKpi === 'avgProfileScore' && (
+                      <div className="bg-purple-50/80 border border-purple-200 rounded-xl p-3.5 space-y-2.5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <span className="text-xs font-black uppercase tracking-wider text-purple-900 flex items-center gap-1.5">
+                            <Target className="h-4 w-4 text-purple-600" /> Profile Score Range Filter
+                          </span>
+                          <span className="text-[10px] text-purple-700 font-bold">Filter students by score bracket or custom range</span>
+                        </div>
+
+                        {/* Dropdown & Preset Pills */}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            value={selectedRange}
+                            onChange={(e) => {
+                              setSelectedRange(e.target.value);
+                              setPage(1);
+                              void fetchStudents(1, false, e.target.value);
+                            }}
+                            className="px-3 py-1.5 bg-white border border-purple-300 rounded-lg text-xs font-bold text-purple-900 focus:outline-none focus:border-purple-600"
+                          >
+                            <option value="">All Scores (0–100 pts)</option>
+                            <option value="90-100">90–100 pts (Exceptional Tier)</option>
+                            <option value="75-89">75–89 pts (High Performers)</option>
+                            <option value="60-74">60–74 pts (Moderate Tier)</option>
+                            <option value="50-59">50–59 pts (Needs Support)</option>
+                            <option value="Below 50">Below 50 pts (Critical Attention)</option>
+                          </select>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {[
+                              { label: 'All', val: '' },
+                              { label: '90-100 pts', val: '90-100' },
+                              { label: '75-89 pts', val: '75-89' },
+                              { label: '60-74 pts', val: '60-74' },
+                              { label: '50-59 pts', val: '50-59' },
+                              { label: '<50 pts', val: 'Below 50' },
+                            ].map((pill) => (
+                              <button
+                                key={pill.label}
+                                onClick={() => {
+                                  setSelectedRange(pill.val);
+                                  setPage(1);
+                                  void fetchStudents(1, false, pill.val);
+                                }}
+                                className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
+                                  selectedRange === pill.val
+                                    ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                                    : 'bg-white text-purple-900 border-purple-200 hover:bg-purple-100'
+                                }`}
+                              >
+                                {pill.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Custom Range / Threshold Input */}
+                        <div className="flex flex-col sm:flex-row items-center gap-2 pt-1 border-t border-purple-100">
+                          <label className="text-[11px] font-bold text-slate-700 whitespace-nowrap">Custom Score Range / Threshold:</label>
+                          <input
+                            type="text"
+                            value={selectedRange}
+                            onChange={(e) => {
+                              setSelectedRange(e.target.value);
+                              setPage(1);
+                              void fetchStudents(1, false, e.target.value);
+                            }}
+                            placeholder="Type e.g. 60-80, Below 50, <45..."
+                            className="w-full sm:w-80 px-3 py-1.5 bg-white border border-purple-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-600"
+                          />
+                          {selectedRange && (
+                            <button
+                              onClick={() => {
+                                setSelectedRange('');
+                                setPage(1);
+                                void fetchStudents(1, false, '');
+                              }}
+                              className="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                            >
+                              Reset
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
                     {activeKpi === 'avgAttendance' && (
                       <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 space-y-2.5">
                         <div className="flex items-center justify-between">

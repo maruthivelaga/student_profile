@@ -109,33 +109,52 @@ function computeQuickInsights(
       .map((r: any) => ({ sem: Number(r.semester), sgpa: Number(r.sgpa) }))
       .sort((a: any, b: any) => a.sem - b.sem);
 
-    // Improvement: max semester-over-semester CGPA jump
+    // Improvement: max semester-over-semester CGPA jump & transition points
     let maxCgpaJump = 0;
+    let hikeFromSgpa: number | null = null;
+    let hikeToSgpa: number | null = null;
+    let hikeFromSem: number | null = null;
+    let hikeToSem: number | null = null;
     let prevSgpa: number | null = null;
-    for (const { sgpa } of semSgpas) {
+    let prevSem: number | null = null;
+
+    for (const { sem, sgpa } of semSgpas) {
       if (prevSgpa !== null) {
-        const jump = sgpa - prevSgpa;
-        if (jump > maxCgpaJump) maxCgpaJump = jump;
+        const jump = Number((sgpa - prevSgpa).toFixed(2));
+        if (jump > maxCgpaJump) {
+          maxCgpaJump = jump;
+          hikeFromSgpa = prevSgpa;
+          hikeToSgpa = sgpa;
+          hikeFromSem = prevSem;
+          hikeToSem = sem;
+        }
       }
       prevSgpa = sgpa;
+      prevSem = sem;
     }
 
-    // Also detect overall CGPA improvement (first half vs second half sems)
-    const firstHalfSgpas = semSgpas.filter(s => s.sem <= 4).map(s => s.sgpa);
-    const secondHalfSgpas = semSgpas.filter(s => s.sem > 4).map(s => s.sgpa);
-    const firstHalfAvg = firstHalfSgpas.length > 0 ? firstHalfSgpas.reduce((a, b) => a + b, 0) / firstHalfSgpas.length : 0;
-    const secondHalfAvg = secondHalfSgpas.length > 0 ? secondHalfSgpas.reduce((a, b) => a + b, 0) / secondHalfSgpas.length : 0;
-    const overallCgpaJump = firstHalfAvg > 0 && secondHalfAvg > 0 ? secondHalfAvg - firstHalfAvg : 0;
-
-    // Deterioration: max semester-over-semester CGPA drop
+    // Deterioration: max semester-over-semester CGPA drop & transition points
     let maxCgpaDrop = 0;
+    let dropFromSgpa: number | null = null;
+    let dropToSgpa: number | null = null;
+    let dropFromSem: number | null = null;
+    let dropToSem: number | null = null;
     prevSgpa = null;
-    for (const { sgpa } of semSgpas) {
+    prevSem = null;
+
+    for (const { sem, sgpa } of semSgpas) {
       if (prevSgpa !== null) {
-        const drop = prevSgpa - sgpa;
-        if (drop > maxCgpaDrop) maxCgpaDrop = drop;
+        const drop = Number((prevSgpa - sgpa).toFixed(2));
+        if (drop > maxCgpaDrop) {
+          maxCgpaDrop = drop;
+          dropFromSgpa = prevSgpa;
+          dropToSgpa = sgpa;
+          dropFromSem = prevSem;
+          dropToSem = sem;
+        }
       }
       prevSgpa = sgpa;
+      prevSem = sem;
     }
 
     // Attendance
@@ -173,8 +192,15 @@ function computeQuickInsights(
       missedClasses,
       activeBacklogs,
       maxCgpaJump,
+      hikeFromSgpa,
+      hikeToSgpa,
+      hikeFromSem,
+      hikeToSem,
       maxCgpaDrop,
-      overallCgpaJump,
+      dropFromSgpa,
+      dropToSgpa,
+      dropFromSem,
+      dropToSem,
       codingScore,
       codingChallengeCount,
       projectCount,
@@ -197,19 +223,33 @@ function computeQuickInsights(
 
   // ─── 3. Improved Exceptionally (sem-over-sem CGPA jump ≥ 1.0) ─────────────
   const improvedExceptionally = [...rows]
-    .filter(r => r.maxCgpaJump >= 1.0 || r.overallCgpaJump >= 1.0)
-    .sort((a, b) => Math.max(b.maxCgpaJump, b.overallCgpaJump) - Math.max(a.maxCgpaJump, a.overallCgpaJump))
-    .map((r, i) => ({ ...r, rank: i + 1, improvementJump: Number(Math.max(r.maxCgpaJump, r.overallCgpaJump).toFixed(2)) }));
+    .filter(r => r.maxCgpaJump >= 1.0)
+    .sort((a, b) => b.maxCgpaJump - a.maxCgpaJump)
+    .map((r, i) => ({
+      ...r,
+      rank: i + 1,
+      fromScore: r.hikeFromSgpa,
+      toScore: r.hikeToSgpa,
+      fromSem: r.hikeFromSem,
+      toSem: r.hikeToSem,
+      improvementJump: Number(r.maxCgpaJump.toFixed(2)),
+      scoreTransition: r.hikeFromSgpa && r.hikeToSgpa ? `${r.hikeFromSgpa.toFixed(2)} → ${r.hikeToSgpa.toFixed(2)} (+${r.maxCgpaJump.toFixed(2)})` : '',
+    }));
 
-  // ─── 4. Deteriorated Students ──────────────────────────────────────────────
+  // ─── 4. Deteriorated Students (sem-over-sem CGPA drop ≥ 0.5 or drop ≥ 0.3 with low attendance) ─────────────
   const deteriorated = [...rows]
-    .filter(r =>
-      (r.attendancePct > 0 && r.attendancePct < 75) ||
-      r.maxCgpaDrop >= 0.5 ||
-      r.missedClasses > 15
-    )
+    .filter(r => r.maxCgpaDrop >= 0.5 || (r.attendancePct > 0 && r.attendancePct < 75 && r.maxCgpaDrop >= 0.3))
     .sort((a, b) => b.maxCgpaDrop - a.maxCgpaDrop || a.attendancePct - b.attendancePct)
-    .map((r, i) => ({ ...r, rank: i + 1, cgpaDrop: Number(r.maxCgpaDrop.toFixed(2)) }));
+    .map((r, i) => ({
+      ...r,
+      rank: i + 1,
+      fromScore: r.dropFromSgpa,
+      toScore: r.dropToSgpa,
+      fromSem: r.dropFromSem,
+      toSem: r.dropToSem,
+      cgpaDrop: Number(r.maxCgpaDrop.toFixed(2)),
+      scoreTransition: r.dropFromSgpa && r.dropToSgpa ? `${r.dropFromSgpa.toFixed(2)} → ${r.dropToSgpa.toFixed(2)} (-${r.maxCgpaDrop.toFixed(2)})` : '',
+    }));
 
   // ─── 5. Students with No Projects ─────────────────────────────────────────
   const noProjects = [...rows]
@@ -217,10 +257,17 @@ function computeQuickInsights(
     .sort((a, b) => a.rollNumber.localeCompare(b.rollNumber))
     .map((r, i) => ({ ...r, rank: i + 1 }));
 
-  // ─── 6. Multi-Project Stars (≥ 3 approved projects) ──────────────────────
+  // ─── 6. Multi-Project Stars (students with ≥ 1 project, filterable by 1, 2, 3+) ──────
   const multiProjectStars = [...rows]
-    .filter(r => r.projectCount >= 3)
-    .sort((a, b) => b.projectCount - a.projectCount)
+    .filter(r => r.projectCount >= 1)
+    .sort((a, b) => b.projectCount - a.projectCount || b.overallScore - a.overallScore)
+    .map((r, i) => ({ ...r, rank: i + 1 }));
+
+  // ─── 7. Top 20–30 Students with Highest Number of Courses/Certifications ──────
+  const topCertified = [...rows]
+    .filter(r => r.certCount > 0)
+    .sort((a, b) => b.certCount - a.certCount || b.overallScore - a.overallScore)
+    .slice(0, 30)
     .map((r, i) => ({ ...r, rank: i + 1 }));
 
   return {
@@ -230,6 +277,7 @@ function computeQuickInsights(
     deteriorated,
     noProjects,
     multiProjectStars,
+    topCertified,
   };
 }
 // ─────────────────────────────────────────────────────────────────────────────
@@ -4486,8 +4534,16 @@ export const getInstitutionKpiStudents = async (req: AuthenticatedRequest, res: 
           const score = record.profileScore;
           if (rangeStr === '90-100') return score >= 90;
           if (rangeStr === '75-89') return score >= 75 && score < 90;
+          if (rangeStr === '60-74') return score >= 60 && score < 75;
+          if (rangeStr === '50-59') return score >= 50 && score < 60;
           if (rangeStr === '50-74') return score >= 50 && score < 75;
           if (rangeStr === '<50' || rangeStr === 'Below 50') return score < 50;
+
+          const belowMatch = rangeStr.match(/(?:below|<)\s*(\d+(?:\.\d+)?)/i);
+          if (belowMatch) {
+            const maxVal = parseFloat(belowMatch[1]);
+            return score < maxVal;
+          }
 
           const rangeMatch = rangeStr.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
           if (rangeMatch) {

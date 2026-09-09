@@ -60,13 +60,16 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
       status, // Verification status for achievements (PENDING, UNDER_REVIEW, etc.)
       placementStatus, // PLACED or UNPLACED
       achievementType, // CERTIFICATION, PROJECT, etc.
+      minScore,
+      maxScore,
+      scoreRange,
     } = req.query;
 
     const userRole = req.user.role;
     const userAssignedYear = (req.user as any)?.assignedYear;
     const queryStr = String(q).trim();
 
-    let deptFilter = department ? String(department) : undefined;
+    let deptFilter = department && department !== 'ALL' ? String(department) : undefined;
     if (userRole === 'HOD') {
       const userDept = req.user.department;
       if (!userDept) {
@@ -78,34 +81,22 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
 
     // 1. SEARCH STUDENTS
     if (type === 'students') {
-      // Find matching users if there is a text query
-      let userFilter: any = {};
-      if (queryStr) {
-        userFilter = {
-          $or: [
-            { name: { $regex: queryStr, $options: 'i' } },
-            { email: { $regex: queryStr, $options: 'i' } },
-          ],
-        };
-      }
-
-      // If user is STUDENT, they can only search themselves
       let studentFilter: any = {};
       if (userRole === 'STUDENT') {
         studentFilter.userId = req.user.id;
       } else {
         if (deptFilter) studentFilter.department = deptFilter;
-        if (branch) studentFilter.branch = branch;
+        if (branch && branch !== 'ALL') studentFilter.branch = branch;
         if (userAssignedYear) {
           studentFilter.year = Number(userAssignedYear);
         } else if (year && year !== 'ALL') {
           studentFilter.year = Number(year);
         }
         if (section && section !== 'ALL') {
-          studentFilter.section = String(section).toUpperCase();
+          const cleanSec = String(section).trim();
+          studentFilter.section = { $regex: `^${cleanSec}$`, $options: 'i' };
         }
         if (queryStr) {
-          // Also match roll number
           studentFilter.$or = [
             { rollNumber: { $regex: queryStr, $options: 'i' } },
           ];
@@ -113,10 +104,14 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
       }
 
       // Resolve users matching queryStr
-      let matchedUserIds: any[] = [];
       if (queryStr && userRole !== 'STUDENT') {
-        const users = await User.find(userFilter);
-        matchedUserIds = users.map((u) => u._id);
+        const users = await User.find({
+          $or: [
+            { name: { $regex: queryStr, $options: 'i' } },
+            { email: { $regex: queryStr, $options: 'i' } },
+          ],
+        }).select('_id').lean();
+        const matchedUserIds = users.map((u) => u._id);
         if (studentFilter.$or) {
           studentFilter.$or.push({ userId: { $in: matchedUserIds } });
         } else {
@@ -126,84 +121,127 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
 
       const students = await Student.find(studentFilter)
         .populate('userId', 'name email role')
-        .limit(50);
-      const companies = await Company.find({});
-      const results = (await Promise.all(
-        students.map(async (student) => {
-          const academics = await Academic.find({ studentId: student._id });
-          const attendance = await Attendance.find({ studentId: student._id });
+        .limit(100)
+        .lean();
 
-          const cgpa = calculateCGPA(academics);
-          const attendancePct = calculateAttendancePct(attendance);
-          const activeBacklogs = academics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
+      const studentIds = students.map((s: any) => s._id);
 
-          // Check placement
-          let isPlaced = false;
-          let placedCompany = '';
-          let salaryPackage = 0;
-          for (const comp of companies) {
-            const applicant = comp.applicants.find((a) => a.studentId.toString() === student._id.toString());
-            if (applicant && applicant.status === 'SELECTED') {
-              isPlaced = true;
-              placedCompany = comp.name;
-              salaryPackage = comp.packageAmount;
-              break;
-            }
+      // Fast parallel batch hydration (reduces 250+ queries to 5 concurrent queries)
+      const [allAcademics, allAttendance, allProfiles, achievementCounts, companies] = await Promise.all([
+        Academic.find({ studentId: { $in: studentIds } }).lean(),
+        Attendance.find({ studentId: { $in: studentIds } }).lean(),
+        Profile.find({ studentId: { $in: studentIds } }).select('studentId profileCompletion profiles codingMetrics').lean(),
+        countPendingAndTotalAchievements(studentIds),
+        Company.find({}).lean(),
+      ]);
+
+      const academicMap = new Map<string, any[]>();
+      for (const a of allAcademics) {
+        const sid = a.studentId.toString();
+        if (!academicMap.has(sid)) academicMap.set(sid, []);
+        academicMap.get(sid)!.push(a);
+      }
+
+      const attendanceMap = new Map<string, any[]>();
+      for (const a of allAttendance) {
+        const sid = a.studentId.toString();
+        if (!attendanceMap.has(sid)) attendanceMap.set(sid, []);
+        attendanceMap.get(sid)!.push(a);
+      }
+
+      const profileMap = new Map<string, any>();
+      for (const p of allProfiles) {
+        profileMap.set(p.studentId.toString(), p);
+      }
+
+      // Parse score range filter options
+      const minS = minScore !== undefined && minScore !== '' ? Number(minScore) : undefined;
+      const maxS = maxScore !== undefined && maxScore !== '' ? Number(maxScore) : undefined;
+      const rangeStr = scoreRange ? String(scoreRange).trim() : undefined;
+
+      const results = students.map((student: any) => {
+        const sid = student._id.toString();
+        const academics = academicMap.get(sid) || [];
+        const attendance = attendanceMap.get(sid) || [];
+        const profile = profileMap.get(sid);
+
+        const cgpa = calculateCGPA(academics);
+        const attendancePct = calculateAttendancePct(attendance);
+        const activeBacklogs = academics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
+
+        // Check placement
+        let isPlaced = false;
+        let placedCompany = '';
+        let salaryPackage = 0;
+        for (const comp of companies) {
+          const applicant = comp.applicants?.find((a: any) => a.studentId?.toString() === sid);
+          if (applicant && applicant.status === 'SELECTED') {
+            isPlaced = true;
+            placedCompany = comp.name;
+            salaryPackage = comp.packageAmount || 0;
+            break;
           }
+        }
 
-          const isEligible = cgpa >= 7.0 && activeBacklogs === 0 && attendancePct >= 75;
+        const isEligible = cgpa >= 7.0 && activeBacklogs === 0 && attendancePct >= 75;
 
-          // Apply advanced filters in-memory
-          if (semester) {
-            const hasSemester = academics.some((a) => a.semester === Number(semester));
-            if (!hasSemester) return null;
+        // Apply advanced filters
+        if (semester && semester !== 'ALL') {
+          const hasSemester = academics.some((a) => a.semester === Number(semester));
+          if (!hasSemester) return null;
+        }
+
+        if (placementStatus && placementStatus !== 'ALL') {
+          if (placementStatus === 'PLACED' && !isPlaced) return null;
+          if (placementStatus === 'UNPLACED' && isPlaced) return null;
+        }
+
+        const overallScore = Number(student.overallScore || 0);
+
+        // Filter by Profile Score range
+        if (minS !== undefined && !isNaN(minS) && overallScore < minS) return null;
+        if (maxS !== undefined && !isNaN(maxS) && overallScore > maxS) return null;
+        if (rangeStr && rangeStr !== 'ALL') {
+          if (rangeStr === '90-100' && overallScore < 90) return null;
+          if (rangeStr === '75-89' && (overallScore < 75 || overallScore >= 90)) return null;
+          if (rangeStr === '60-74' && (overallScore < 60 || overallScore >= 75)) return null;
+          if (rangeStr === '50-59' && (overallScore < 50 || overallScore >= 60)) return null;
+          if ((rangeStr === '<50' || rangeStr === 'Below 50') && overallScore >= 50) return null;
+          const rangeMatch = rangeStr.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+          if (rangeMatch) {
+            const low = parseFloat(rangeMatch[1]);
+            const high = parseFloat(rangeMatch[2]);
+            if (overallScore < low || overallScore > high) return null;
           }
+        }
 
-          if (placementStatus) {
-            if (placementStatus === 'PLACED' && !isPlaced) return null;
-            if (placementStatus === 'UNPLACED' && isPlaced) return null;
-          }
-
-          // Fetch profile completion and achievements count
-          const [profile, achievementCounts] = await Promise.all([
-            Profile.findOne({ studentId: student._id }).select('profileCompletion profiles codingMetrics').lean(),
-            countPendingAndTotalAchievements([student._id])
-          ]);
-
-          let overallScore = student.overallScore;
-          if (overallScore === undefined || overallScore === null) {
-            const scores = await calculateOverallScore(student._id.toString());
-            overallScore = scores.overallScore;
-          }
-
-          return {
-            id: student._id,
-            name: (student.userId as any)?.name || 'Unknown',
-            email: (student.userId as any)?.email || '',
-            rollNumber: student.rollNumber,
-            branch: student.branch,
-            department: student.department,
-            year: student.year,
-            section: student.section,
-            counselorName: student.counselorName || 'Not Assigned',
-            cgpa,
-            attendancePct,
-            activeBacklogs,
-            overallScore: overallScore || 0,
-            profileCompletion: profile?.profileCompletion || 0,
-            profiles: profile?.profiles || {},
-            codingMetrics: (profile as any)?.codingMetrics || {},
-            totalAchievements: achievementCounts.total,
-            pendingAchievements: achievementCounts.pending,
-            approvedAchievements: achievementCounts.approved,
-            rejectedAchievements: achievementCounts.rejected,
-            isEligible,
-            isPlaced,
-            placedCompany,
-            salaryPackage,
-          };
-        })
-      )).filter(Boolean);
+        return {
+          id: student._id,
+          name: (student.userId as any)?.name || 'Unknown',
+          email: (student.userId as any)?.email || '',
+          rollNumber: student.rollNumber,
+          branch: student.branch,
+          department: student.department,
+          year: student.year,
+          section: student.section,
+          counselorName: student.counselorName || 'Not Assigned',
+          cgpa,
+          attendancePct,
+          activeBacklogs,
+          overallScore,
+          profileCompletion: profile?.profileCompletion || 0,
+          profiles: profile?.profiles || {},
+          codingMetrics: profile?.codingMetrics || {},
+          totalAchievements: achievementCounts.total || 0,
+          pendingAchievements: achievementCounts.pending || 0,
+          approvedAchievements: achievementCounts.approved || 0,
+          rejectedAchievements: achievementCounts.rejected || 0,
+          isEligible,
+          isPlaced,
+          placedCompany,
+          salaryPackage,
+        };
+      }).filter(Boolean);
 
       res.status(200).json({ results });
       return;
@@ -581,6 +619,33 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
 
     res.status(400).json({ message: 'Invalid search type.' });
   } catch (error: any) {
-    res.status(550).json({ message: error.message });
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Get Distinct Sections for Filtering
+// @route   GET /api/search/sections
+// @access  Private (All Roles)
+export const getSearchSections = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const { department, year } = req.query;
+    const query: any = {};
+    if (department && department !== 'ALL') query.department = String(department);
+    if (year && year !== 'ALL') query.year = Number(year);
+    if (req.user?.role === 'HOD' && req.user?.department) query.department = req.user.department;
+
+    const sections = await Student.distinct('section', query);
+    const sorted = sections
+      .map((s) => String(s || '').trim())
+      .filter(Boolean)
+      .sort((a, b) => {
+        const na = Number(a), nb = Number(b);
+        if (!isNaN(na) && !isNaN(nb)) return na - nb;
+        return a.localeCompare(b);
+      });
+
+    res.status(200).json({ sections: sorted });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
   }
 };
