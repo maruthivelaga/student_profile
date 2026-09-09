@@ -1,10 +1,13 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import * as XLSX from "xlsx";
 import {
   Trophy, AlertTriangle, TrendingUp, TrendingDown,
-  FolderX, Layers, BookOpen, X, Download,
+  FolderX, Layers, BookOpen, X, Download, User,
   Search, ExternalLink, ChevronUp, ChevronDown, ChevronsUpDown,
+  Award, CheckCircle2, FileText, Code2, ShieldCheck, Mail, Building,
+  GraduationCap
 } from "lucide-react";
+import { apiFetch } from "../utils/api";
 
 interface QuickInsightStudent {
   id: string;
@@ -146,11 +149,213 @@ const SortIco: React.FC<{ f: string; sf: string; sd: SortDir }> = ({ f, sf, sd }
   sd === "asc" ? <ChevronUp className="h-3 w-3 text-indigo-500 inline ml-0.5" /> :
   <ChevronDown className="h-3 w-3 text-indigo-500 inline ml-0.5" />;
 
+// ─── Student Profile Detail View Modal ──────────────────────────────────────────
+const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () => void }> = ({ student, onClose }) => {
+  const [profileData, setProfileData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchDetail = async () => {
+      try {
+        setLoading(true);
+        const res = await apiFetch(`/analytics/institution/kpi-student-profile?studentId=${encodeURIComponent(student.id)}`);
+        setProfileData(res);
+      } catch (err) {
+        console.error("Failed to load student detailed profile", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (student?.id) {
+      fetchDetail();
+    }
+  }, [student.id]);
+
+  const s = profileData?.student || student;
+  const academics = profileData?.academics || [];
+  const certs = profileData?.certifications || [];
+  const projects = profileData?.projects || [];
+  const achievements = profileData?.achievements || [];
+  const cgpa = profileData?.cgpa ?? student.cgpa ?? 0;
+  const attendancePct = profileData?.attendancePct ?? student.attendancePct ?? 0;
+  const overallScore = profileData?.student?.overallScore ?? student.overallScore ?? 0;
+  const activeBacklogs = profileData?.activeBacklogs ?? student.activeBacklogs ?? 0;
+
+  return (
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-6" style={{ background: "rgba(15,23,42,0.75)", backdropFilter: "blur(10px)" }}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col border border-slate-200 overflow-hidden" style={{ animation: "qi-in 0.2s ease" }}>
+        
+        {/* Header banner */}
+        <div className="bg-gradient-to-r from-[#0b1a50] to-[#1e3a8a] text-white p-5 flex items-start justify-between border-b border-blue-900/50">
+          <div className="flex items-center gap-4">
+            <div className="h-14 w-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-xl font-black text-amber-400 shadow-inner">
+              {student.name?.charAt(0) || "S"}
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-black text-white">{student.name}</h2>
+                <span className="px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[10px] font-extrabold uppercase">
+                  {student.rollNumber}
+                </span>
+              </div>
+              <p className="text-xs text-blue-200 mt-0.5 flex flex-wrap items-center gap-2">
+                <span>{student.department}</span>
+                <span>&bull;</span>
+                <span>Year {student.year || "—"}</span>
+                <span>&bull;</span>
+                <span>Sec {student.section || "—"}</span>
+                {student.email && (
+                  <>
+                    <span>&bull;</span>
+                    <span className="flex items-center gap-1 text-slate-300">
+                      <Mail className="h-3 w-3" /> {student.email}
+                    </span>
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={onClose} className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Quick Stats Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-5 bg-slate-50 border-b border-slate-200">
+          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-purple-100 text-purple-700"><Trophy className="h-5 w-5" /></div>
+            <div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Profile Score</span>
+              <span className="text-base font-black text-purple-700">{overallScore} pts</span>
+            </div>
+          </div>
+          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-700"><GraduationCap className="h-5 w-5" /></div>
+            <div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">CGPA</span>
+              <span className="text-base font-black text-emerald-700">{cgpa ? Number(cgpa).toFixed(2) : "—"}</span>
+            </div>
+          </div>
+          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-blue-100 text-blue-700"><ShieldCheck className="h-5 w-5" /></div>
+            <div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Attendance</span>
+              <span className="text-base font-black text-blue-700">{attendancePct}%</span>
+            </div>
+          </div>
+          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-amber-100 text-amber-700"><BookOpen className="h-5 w-5" /></div>
+            <div>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Certifications</span>
+              <span className="text-base font-black text-amber-700">{certs.length || student.certCount || 0}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Scrollable details */}
+        <div className="overflow-y-auto p-5 space-y-5 flex-1">
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-16 text-slate-400 space-y-3">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+              <span className="text-xs font-semibold">Loading full student profile...</span>
+            </div>
+          ) : (
+            <>
+              {/* Semester SGPAs */}
+              {academics.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <TrendingUp className="h-4 w-4 text-emerald-600" /> Semester Academics & SGPA Progression
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
+                    {academics.map((ac: any) => (
+                      <div key={ac._id || ac.semester} className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-center">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Sem {ac.semester}</span>
+                        <span className="text-xs font-black text-slate-800">{ac.sgpa ? Number(ac.sgpa).toFixed(2) : "—"}</span>
+                        {ac.activeBacklogs > 0 && (
+                          <span className="text-[9px] text-red-600 font-bold block mt-0.5">{ac.activeBacklogs} backlogs</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Certifications & Courses List */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <BookOpen className="h-4 w-4 text-blue-600" /> Approved Courses & Certifications ({certs.length || student.certCount || 0})
+                  </h3>
+                </div>
+                {certs.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-400 font-medium">
+                    No individual certification records attached
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {certs.map((c: any, idx: number) => (
+                      <div key={c._id || idx} className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-start justify-between gap-3">
+                        <div className="space-y-1 min-w-0">
+                          <p className="text-xs font-bold text-slate-800 truncate">{c.certificateName || c.title || "Certification"}</p>
+                          <p className="text-[10px] text-slate-500 font-medium">{c.provider || c.issuer || "VFSTR"} &bull; {c.certificateCategory || "Technical"}</p>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">
+                          Approved
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Projects List */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <Layers className="h-4 w-4 text-indigo-600" /> Approved Projects ({projects.length || student.projectCount || 0})
+                  </h3>
+                </div>
+                {projects.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-400 font-medium">
+                    No approved project submissions recorded
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {projects.map((p: any, idx: number) => (
+                      <div key={p._id || idx} className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs space-y-1">
+                        <p className="text-xs font-bold text-slate-800">{p.projectTitle || "Project"}</p>
+                        <p className="text-[10px] text-slate-500 line-clamp-2">{p.projectDescription || "No description provided."}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Modal Footer */}
+        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+          <span className="text-[10px] text-slate-400">Viewing comprehensive record for {student.rollNumber}</span>
+          <button onClick={onClose} className="px-4 py-1.5 text-xs font-bold text-slate-700 bg-slate-200 hover:bg-slate-300 rounded-lg transition-colors cursor-pointer">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Modal Table Component ─────────────────────────────────────────────────────
 const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; onClose: () => void }> = ({ card, students, onClose }) => {
   const [search, setSearch] = useState("");
   const [sf, setSf] = useState("rank");
   const [sd, setSd] = useState<SortDir>("asc");
   const [projectFilter, setProjectFilter] = useState<"all" | "1" | "2" | "3+">("all");
+  const [selectedStudentForProfile, setSelectedStudentForProfile] = useState<QuickInsightStudent | null>(null);
 
   const sort = (f: string) => {
     if (sf === f) setSd(p => p === "asc" ? "desc" : "asc");
@@ -331,7 +536,7 @@ const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; 
                 <Th f="cgpa" label="CGPA" />
                 <Th f="attendancePct" label="Att %" />
                 <Th f={card.extraCol.key} label={card.extraCol.label} />
-                <th className="px-3 py-2.5" />
+                <th className="px-4 py-2.5 text-center text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Student Profile</th>
               </tr>
             </thead>
             <tbody>
@@ -346,18 +551,32 @@ const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; 
                   const ev = (s as any)[card.extraCol.key];
 
                   return (
-                    <tr key={String(s.id) + i} className="border-b border-slate-100 hover:bg-indigo-50/30 transition-colors group">
-                      <td className="px-3 py-2 text-slate-400 font-bold text-center w-10">{s.rank ?? i + 1}</td>
-                      <td className="px-3 py-2 font-mono text-slate-700 font-semibold">{s.rollNumber}</td>
-                      <td className="px-3 py-2 text-slate-800 font-semibold max-w-[150px] truncate">{s.name}</td>
-                      <td className="px-3 py-2 text-slate-500 text-[10px] max-w-[90px] truncate">{s.department || "—"}</td>
-                      <td className="px-3 py-2 text-slate-600 font-medium">{s.section || "—"}</td>
-                      <td className="px-3 py-2 text-slate-500">{s.year ? "Y" + s.year : "—"}</td>
-                      <td className={"px-3 py-2 " + cc(s.cgpa)}>{s.cgpa ?? "—"}</td>
-                      <td className={"px-3 py-2 " + ac(s.attendancePct)}>{s.attendancePct !== undefined ? s.attendancePct + "%" : "—"}</td>
+                    <tr key={String(s.id) + i} className="border-b border-slate-100 hover:bg-indigo-50/40 transition-colors group">
+                      <td className="px-3 py-2.5 text-slate-400 font-bold text-center w-10">{s.rank ?? i + 1}</td>
+                      <td className="px-3 py-2.5 font-mono text-slate-700 font-semibold">
+                        <button
+                          onClick={() => setSelectedStudentForProfile(s)}
+                          className="hover:text-indigo-600 hover:underline font-bold text-left cursor-pointer"
+                        >
+                          {s.rollNumber}
+                        </button>
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-800 font-semibold max-w-[150px] truncate">
+                        <button
+                          onClick={() => setSelectedStudentForProfile(s)}
+                          className="hover:text-indigo-600 hover:underline text-left cursor-pointer truncate block w-full"
+                        >
+                          {s.name}
+                        </button>
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-500 text-[10px] max-w-[90px] truncate">{s.department || "—"}</td>
+                      <td className="px-3 py-2.5 text-slate-600 font-medium">{s.section || "—"}</td>
+                      <td className="px-3 py-2.5 text-slate-500">{s.year ? "Y" + s.year : "—"}</td>
+                      <td className={"px-3 py-2.5 " + cc(s.cgpa)}>{s.cgpa ?? "—"}</td>
+                      <td className={"px-3 py-2.5 " + ac(s.attendancePct)}>{s.attendancePct !== undefined ? s.attendancePct + "%" : "—"}</td>
 
                       {/* Specialized Extra Column Display */}
-                      <td className="px-3 py-2 font-bold">
+                      <td className="px-3 py-2.5 font-bold">
                         {card.key === "improvedExceptionally" ? (
                           s.fromScore !== undefined && s.toScore !== undefined && s.fromScore !== null && s.toScore !== null ? (
                             <div className="flex flex-col">
@@ -409,15 +628,15 @@ const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; 
                         )}
                       </td>
 
-                      <td className="px-3 py-2">
-                        <a
-                          href={"/student/" + s.rollNumber}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="opacity-0 group-hover:opacity-100 inline-flex items-center gap-0.5 text-[10px] text-indigo-500 hover:text-indigo-700 transition-opacity"
+                      {/* Action Button: View Profile */}
+                      <td className="px-3 py-2 text-center">
+                        <button
+                          onClick={() => setSelectedStudentForProfile(s)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white font-bold text-[11px] transition-all border border-indigo-200 hover:border-indigo-600 shadow-sm cursor-pointer whitespace-nowrap"
                         >
-                          <ExternalLink className="h-2.5 w-2.5" />
-                        </a>
+                          <User className="h-3 w-3" />
+                          <span>View Profile</span>
+                        </button>
                       </td>
                     </tr>
                   );
@@ -437,6 +656,15 @@ const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; 
           </button>
         </div>
       </div>
+
+      {/* Render detailed student profile modal when a student is clicked */}
+      {selectedStudentForProfile && (
+        <StudentProfileModal
+          student={selectedStudentForProfile}
+          onClose={() => setSelectedStudentForProfile(null)}
+        />
+      )}
+
       <style>{`@keyframes qi-in{from{opacity:0;transform:translateY(18px) scale(0.97)}to{opacity:1;transform:none}}`}</style>
     </div>
   );

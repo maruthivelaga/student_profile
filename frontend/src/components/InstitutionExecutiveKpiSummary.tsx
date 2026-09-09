@@ -1520,44 +1520,6 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                       </div>
                     )}
 
-                    {/* ── Trajectory & Counselling Action Toolbar ── */}
-                    <div className="bg-white text-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm border border-slate-200">
-                      <div className="flex items-center gap-2">
-                        <TrendingUp className="h-4.5 w-4.5 text-amber-500 shrink-0" />
-                        <div>
-                          <span className="text-xs font-black uppercase tracking-wider text-amber-600 block">
-                            Student Trajectory & Counselling Filter
-                          </span>
-                          <span className="text-[10px] text-slate-500">
-                            Identify students with upgraded trajectories vs downgraded students requiring faculty counselling.
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {[
-                          { label: 'All Trajectories', val: 'ALL', style: 'bg-slate-100 text-slate-700 border-slate-200' },
-                          { label: '📈 Upgraded (Improved)', val: 'UPGRADED', style: 'bg-emerald-600 text-white border-emerald-500 shadow-sm' },
-                          { label: '📉 Downgraded (Needs Counselling)', val: 'DOWNGRADED', style: 'bg-rose-600 text-white border-rose-500 shadow-sm' },
-                        ].map((tab) => (
-                          <button
-                            key={tab.val}
-                            onClick={() => {
-                              setTrajectoryFilter(tab.val as any);
-                              setPage(1);
-                              void fetchStudents(1, false, selectedRange, tab.val as any);
-                            }}
-                            className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
-                              trajectoryFilter === tab.val
-                                ? `${tab.style} ring-2 ring-amber-500/20`
-                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900 hover:bg-slate-100'
-                            }`}
-                          >
-                            {tab.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                       <div className="relative md:col-span-2">
                         <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />

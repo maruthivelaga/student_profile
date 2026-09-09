@@ -4474,7 +4474,7 @@ export const getInstitutionKpiStudents = async (req: AuthenticatedRequest, res: 
       const rangeStr = String(range).trim();
       records = records.filter((record) => {
         // Attendance metric or Attendance range strings (e.g. "90-100%", "Below 75%", "<75%", "80-89%")
-        if (metric === 'avgAttendance' || metric === 'attendance' || rangeStr.includes('%') || rangeStr.toLowerCase().includes('attendance')) {
+        if (metric === 'avgAttendance' || metric === 'attendance' || (metric !== 'avgProfileScore' && metric !== 'scores' && metric !== 'profileScore' && metric !== 'avgCgpa' && metric !== 'cgpa' && (rangeStr.includes('%') || rangeStr.toLowerCase().includes('attendance')))) {
           const att = record.attendancePct;
           const belowMatch = rangeStr.match(/(?:below|<)\s*(\d+(?:\.\d+)?)/i);
           if (belowMatch) {
@@ -4495,48 +4495,14 @@ export const getInstitutionKpiStudents = async (req: AuthenticatedRequest, res: 
           return true;
         }
 
-        // CGPA metric or CGPA range strings (e.g. "9-10", "8-9", "7-8", "6-7", "<6", "Below 6")
-        if (metric === 'avgCgpa' || metric === 'cgpa' || (rangeStr.includes('-') && !rangeStr.includes('%'))) {
-          const gpa = record.cgpa;
-          if (rangeStr === '9-10' || rangeStr === '9.0-10.0' || rangeStr === '9.0-10') return gpa >= 9.0;
-          if (rangeStr === '8-9' || rangeStr === '8.0-9.0' || rangeStr === '8.0-9') return gpa >= 8.0 && gpa < 9.0;
-          if (rangeStr === '7-8' || rangeStr === '7.0-8.0' || rangeStr === '7.0-8') return gpa >= 7.0 && gpa < 8.0;
-          if (rangeStr === '6-7' || rangeStr === '6.0-7.0' || rangeStr === '6.0-7') return gpa >= 6.0 && gpa < 7.0;
-          if (rangeStr === '<6' || rangeStr === 'Below 6' || rangeStr === 'Below 6.0') return gpa < 6.0;
-
-          const rangeMatch = rangeStr.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
-          if (rangeMatch) {
-            const minVal = parseFloat(rangeMatch[1]);
-            const maxVal = parseFloat(rangeMatch[2]);
-            return gpa >= minVal && gpa <= maxVal;
-          }
-        }
-
-        // Year metric
-        if (metric === 'totalStudents' || metric === 'year') {
-          if (rangeStr === '1st Year') return Number(record.year) === 1;
-          if (rangeStr === '2nd Year') return Number(record.year) === 2;
-          if (rangeStr === '3rd Year') return Number(record.year) === 3;
-          if (rangeStr === '4th Year') return Number(record.year) === 4;
-        }
-
-        // Backlogs metric
-        if (metric === 'studentsWithBacklogs' || metric === 'backlogs' || metric === 'iGradeStudents' || metric === 'rGradeStudents' || rangeStr.toLowerCase().includes('backlog')) {
-          const backlogs = record.activeBacklogs;
-          if (rangeStr === '0 Backlogs' || rangeStr === 'No Backlogs') return backlogs === 0;
-          if (rangeStr === '1 Backlog' || rangeStr === '1') return backlogs === 1;
-          if (rangeStr === '2 Backlogs' || rangeStr === '2 Backlog' || rangeStr === '2') return backlogs === 2;
-          if (rangeStr === '3+ Backlogs' || rangeStr === '2+ Backlogs' || rangeStr === '3+ Critical' || rangeStr === '3+') return backlogs >= 3;
-        }
-
         // Profile Score metric
-        if (metric === 'avgProfileScore' || metric === 'scores') {
+        if (metric === 'avgProfileScore' || metric === 'scores' || metric === 'profileScore') {
           const score = record.profileScore;
           if (rangeStr === '90-100') return score >= 90;
-          if (rangeStr === '75-89') return score >= 75 && score < 90;
-          if (rangeStr === '60-74') return score >= 60 && score < 75;
-          if (rangeStr === '50-59') return score >= 50 && score < 60;
-          if (rangeStr === '50-74') return score >= 50 && score < 75;
+          if (rangeStr === '75-89') return score >= 75 && score <= 89;
+          if (rangeStr === '60-74') return score >= 60 && score <= 74;
+          if (rangeStr === '50-59') return score >= 50 && score <= 59;
+          if (rangeStr === '50-74') return score >= 50 && score <= 74;
           if (rangeStr === '<50' || rangeStr === 'Below 50') return score < 50;
 
           const belowMatch = rangeStr.match(/(?:below|<)\s*(\d+(?:\.\d+)?)/i);
@@ -4551,7 +4517,52 @@ export const getInstitutionKpiStudents = async (req: AuthenticatedRequest, res: 
             const maxVal = parseFloat(rangeMatch[2]);
             return score >= minVal && score <= maxVal;
           }
+          return true;
         }
+
+        // CGPA metric or CGPA range strings (e.g. "9-10", "8-9", "7-8", "6-7", "<6", "Below 6")
+        if (metric === 'avgCgpa' || metric === 'cgpa') {
+          const gpa = record.cgpa;
+          if (rangeStr === '9-10' || rangeStr === '9.0-10.0' || rangeStr === '9.0-10') return gpa >= 9.0;
+          if (rangeStr === '8-9' || rangeStr === '8.0-9.0' || rangeStr === '8.0-9') return gpa >= 8.0 && gpa < 9.0;
+          if (rangeStr === '7-8' || rangeStr === '7.0-8.0' || rangeStr === '7.0-8') return gpa >= 7.0 && gpa < 8.0;
+          if (rangeStr === '6-7' || rangeStr === '6.0-7.0' || rangeStr === '6.0-7') return gpa >= 6.0 && gpa < 7.0;
+          if (rangeStr === '<6' || rangeStr === 'Below 6' || rangeStr === 'Below 6.0') return gpa < 6.0;
+
+          const belowMatch = rangeStr.match(/(?:below|<)\s*(\d+(?:\.\d+)?)/i);
+          if (belowMatch) {
+            const maxVal = parseFloat(belowMatch[1]);
+            return gpa < maxVal;
+          }
+
+          const rangeMatch = rangeStr.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+          if (rangeMatch) {
+            const minVal = parseFloat(rangeMatch[1]);
+            const maxVal = parseFloat(rangeMatch[2]);
+            return gpa >= minVal && gpa <= maxVal;
+          }
+          return true;
+        }
+
+        // Year metric
+        if (metric === 'totalStudents' || metric === 'year') {
+          if (rangeStr === '1st Year') return Number(record.year) === 1;
+          if (rangeStr === '2nd Year') return Number(record.year) === 2;
+          if (rangeStr === '3rd Year') return Number(record.year) === 3;
+          if (rangeStr === '4th Year') return Number(record.year) === 4;
+          return true;
+        }
+
+        // Backlogs metric
+        if (metric === 'studentsWithBacklogs' || metric === 'backlogs' || metric === 'iGradeStudents' || metric === 'rGradeStudents' || rangeStr.toLowerCase().includes('backlog')) {
+          const backlogs = record.activeBacklogs;
+          if (rangeStr === '0 Backlogs' || rangeStr === 'No Backlogs') return backlogs === 0;
+          if (rangeStr === '1 Backlog' || rangeStr === '1') return backlogs === 1;
+          if (rangeStr === '2 Backlogs' || rangeStr === '2 Backlog' || rangeStr === '2') return backlogs === 2;
+          if (rangeStr === '3+ Backlogs' || rangeStr === '2+ Backlogs' || rangeStr === '3+ Critical' || rangeStr === '3+') return backlogs >= 3;
+          return true;
+        }
+
         return true;
       });
     }

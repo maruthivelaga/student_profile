@@ -33,7 +33,7 @@ router.get('/institution/drilldown', protect, restrictTo('ADMIN', 'HOD', 'FACULT
 router.get('/institution/kpi-summary', protect, restrictTo('ADMIN'), getInstitutionKpiSummary);
 router.get('/institution/kpi-departments', protect, restrictTo('ADMIN'), getInstitutionKpiDepartments);
 router.get('/institution/kpi-department-details', protect, restrictTo('ADMIN'), getInstitutionKpiDepartmentDetails);
-router.get('/institution/kpi-students', protect, restrictTo('ADMIN'), getInstitutionKpiStudents);
-router.get('/institution/kpi-student-profile', protect, restrictTo('ADMIN'), getInstitutionKpiStudentProfile);
+router.get('/institution/kpi-students', protect, restrictTo('ADMIN', 'HOD', 'FACULTY', 'COUNSELLOR', 'PRINCIPAL', 'DIRECTOR', 'PLACEMENT_OFFICER'), getInstitutionKpiStudents);
+router.get('/institution/kpi-student-profile', protect, restrictTo('ADMIN', 'HOD', 'FACULTY', 'COUNSELLOR', 'PRINCIPAL', 'DIRECTOR', 'PLACEMENT_OFFICER'), getInstitutionKpiStudentProfile);
 
 export default router;
