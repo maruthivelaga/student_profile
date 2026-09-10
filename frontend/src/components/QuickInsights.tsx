@@ -54,8 +54,8 @@ const CARDS = [
   {
     key: "topExcellent" as const,
     icon: Trophy,
-    label: "Top Excellent Students",
-    desc: "Highest profile score — top 100 ranked",
+    label: "Top 10 Excellent Students",
+    desc: "Highest profile score — top 10 ranked",
     gradient: "from-amber-50 to-yellow-50",
     iconBg: "bg-amber-100",
     iconColor: "text-amber-600",
@@ -67,8 +67,8 @@ const CARDS = [
   {
     key: "lowestPerformers" as const,
     icon: AlertTriangle,
-    label: "Lowest Performers",
-    desc: "Lowest profile score — intervention needed",
+    label: "Top 10 Lowest Performance Students",
+    desc: "Lowest profile score — top 10 ranked",
     gradient: "from-red-50 to-rose-50",
     iconBg: "bg-red-100",
     iconColor: "text-red-600",

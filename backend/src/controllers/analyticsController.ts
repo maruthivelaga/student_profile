@@ -209,16 +209,16 @@ function computeQuickInsights(
     };
   });
 
-  // ─── 1. Top Excellent Students (top 100 by Profile Score desc) ───────────
+  // ─── 1. Top Excellent Students (top 10 by Profile Score desc) ───────────
   const topExcellent = [...rows]
     .sort((a, b) => b.overallScore - a.overallScore || b.cgpa - a.cgpa)
-    .slice(0, 100)
+    .slice(0, 10)
     .map((r, i) => ({ ...r, rank: i + 1 }));
 
-  // ─── 2. Lowest Performers (bottom 100 by Profile Score asc) ───────────────
+  // ─── 2. Lowest Performers (bottom 10 by Profile Score asc) ───────────────
   const lowestPerformers = [...rows]
     .sort((a, b) => a.overallScore - b.overallScore || a.cgpa - b.cgpa)
-    .slice(0, 100)
+    .slice(0, 10)
     .map((r, i) => ({ ...r, rank: i + 1 }));
 
   // ─── 3. Improved Exceptionally (sem-over-sem CGPA jump ≥ 1.0) ─────────────
