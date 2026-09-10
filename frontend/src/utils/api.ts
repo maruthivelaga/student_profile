@@ -3,6 +3,7 @@ const BASE_URL = import.meta.env.VITE_API_URL || '/student_profile/mad';
 interface FetchOptions extends RequestInit {
   bodyData?: any;
   isMultipart?: boolean;
+  isBackground?: boolean;
 }
 
 interface CacheEntry {
@@ -13,6 +14,26 @@ interface CacheEntry {
 const apiCache = new Map<string, CacheEntry>();
 const CACHE_TTL = 60000; // 60 seconds cache lifetime
 const inflightRequests = new Map<string, Promise<any>>();
+
+let activeRequestCount = 0;
+type LoadingListener = (loading: boolean, count: number) => void;
+const loadingListeners = new Set<LoadingListener>();
+
+export const subscribeLoading = (listener: LoadingListener): (() => void) => {
+  loadingListeners.add(listener);
+  return () => { loadingListeners.delete(listener); };
+};
+
+const notifyLoading = () => {
+  const isLoading = activeRequestCount > 0;
+  loadingListeners.forEach(listener => listener(isLoading, activeRequestCount));
+};
+
+export const triggerFilterLoading = (durationMs = 600) => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('app-filter-loading', { detail: { duration: durationMs } }));
+  }
+};
 
 export const clearApiCache = (): void => {
   apiCache.clear();
@@ -34,6 +55,7 @@ export const getCachedData = (endpoint: string): any | null => {
 export const apiFetch = async (endpoint: string, options: FetchOptions = {}): Promise<any> => {
   const url = `${BASE_URL}${endpoint}`;
   const method = (options.method || 'GET').toUpperCase();
+  const isBg = !!options.isBackground;
   
   const headers = new Headers(options.headers || {});
   
@@ -83,6 +105,10 @@ export const apiFetch = async (endpoint: string, options: FetchOptions = {}): Pr
   };
 
   const execute = async () => {
+    if (!isBg) {
+      activeRequestCount++;
+      notifyLoading();
+    }
     try {
       let response = await fetch(url, fetchOptions);
 
@@ -146,6 +172,10 @@ export const apiFetch = async (endpoint: string, options: FetchOptions = {}): Pr
     } finally {
       if (method === 'GET') {
         inflightRequests.delete(cacheKey);
+      }
+      if (!isBg) {
+        activeRequestCount = Math.max(0, activeRequestCount - 1);
+        notifyLoading();
       }
     }
   };

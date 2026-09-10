@@ -49,7 +49,7 @@ import {
   Briefcase,
   FolderClosed,
 } from 'lucide-react';
-import { apiFetch, getCachedData } from '../utils/api';
+import { apiFetch, getCachedData, triggerFilterLoading } from '../utils/api';
 import { SemesterAspectsProgression } from '../components/SemesterAspectsProgression';
 import { QuickInsights } from '../components/QuickInsights';
 
@@ -426,6 +426,8 @@ export const HODDashboard: React.FC = () => {
   };
 
   useEffect(() => {
+    setLoading(true);
+    triggerFilterLoading();
     const query = `?department=${encodeURIComponent(department)}${year ? `&year=${year}` : ''}`;
     const cached = getCachedData(`/analytics/hod/dashboard${query}`);
     if (cached) {
@@ -433,14 +435,16 @@ export const HODDashboard: React.FC = () => {
       setLoading(false);
       loadHODData(false);
     } else {
-      if (!data) setLoading(true);
       loadHODData(true);
     }
     const interval = setInterval(() => loadHODData(false), 60000);
     return () => clearInterval(interval);
   }, [department, year]);
 
-  useEffect(() => { fetchSearchResults(); }, [searchQuery, department, year, attendanceFilter, cgpaFilter]);
+  useEffect(() => {
+    triggerFilterLoading();
+    fetchSearchResults();
+  }, [searchQuery, department, year, attendanceFilter, cgpaFilter]);
 
   // Drilldown data logic (matches Institution Admin exactly)
   const getFileUrl = (item: any): string => {

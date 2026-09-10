@@ -3,6 +3,7 @@ import { useNavigate, useLocation, Link, Outlet } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { logout } from '../store/authSlice';
 import { apiFetch } from '../utils/api';
+import { GlobalLoading } from './GlobalLoading';
 import {
   LayoutDashboard,
   User,
@@ -65,7 +66,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   // Fetch notifications
   const fetchNotifications = async () => {
     try {
-      const data = await apiFetch('/notifications');
+      const data = await apiFetch('/notifications', { isBackground: true });
       setNotifications(data.notifications || []);
     } catch (err) {
       console.error('Failed to load notifications', err);
@@ -175,6 +176,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   return (
     <div className={`min-h-screen flex flex-col md:flex-row relative ${isDarkDashboard ? 'bg-[#081026] text-slate-100' : 'bg-background text-foreground'
       }`}>
+      <GlobalLoading />
       {/* Mobile Top Bar */}
       <div className={`md:hidden flex items-center justify-between px-4 py-3 border-b sticky top-0 z-40 shadow-sm ${isDarkDashboard ? 'bg-[#0c1838] border-blue-900/40 text-white' : 'bg-white border-border/80 text-foreground'
         }`}>
