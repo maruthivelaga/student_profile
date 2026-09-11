@@ -46,7 +46,7 @@ import {
   Minus,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { apiFetch, getCachedData } from '../utils/api';
+import { apiFetch, getCachedData, triggerFilterLoading } from '../utils/api';
 import InstitutionExecutiveKpiSummary from '../components/InstitutionExecutiveKpiSummary';
 import { SemesterAspectsProgression } from '../components/SemesterAspectsProgression';
 import { QuickInsights } from '../components/QuickInsights';
@@ -638,6 +638,8 @@ export const InstitutionDashboard: React.FC = () => {
   };
 
   useEffect(() => {
+    setLoading(true);
+    triggerFilterLoading();
     const cached = getCachedData(`/analytics/institution/dashboard?${new URLSearchParams({...(filterYear ? {year: filterYear} : {}), ...(filterDept ? {department: filterDept} : {})}).toString()}`);
     if (cached) {
       setData(cached);

@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import DashboardRedirect from './components/DashboardRedirect';
 import DashboardLayout from './components/DashboardLayout';
 import PageSkeleton from './components/PageSkeleton';
+import GlobalLoading from './components/GlobalLoading';
 
 // Dashboards Lazy Loaded
 const Login = lazy(() => import('./pages/Login'));
@@ -22,7 +23,9 @@ const Search = lazy(() => import('./pages/Search'));
 
 export const App: React.FC = () => {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <>
+      <GlobalLoading />
+      <Suspense fallback={<PageSkeleton />}>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/year_co-ordinator" element={<YearCoordinatorLogin />} />
@@ -134,6 +137,7 @@ export const App: React.FC = () => {
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Suspense>
+    </>
   );
 };
 

@@ -34,7 +34,7 @@ import {
   X,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { apiFetch } from '../utils/api';
+import { apiFetch, triggerFilterLoading } from '../utils/api';
 
 type KpiKey = 'totalStudents' | 'avgCgpa' | 'avgAttendance' | 'avgProfileScore' | 'studentsWithBacklogs' | 'iGradeStudents' | 'rGradeStudents';
 type ModalStep = 'departments' | 'departmentDetails' | 'students' | 'profile';
@@ -444,7 +444,8 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
 
   const fetchSummary = async () => {
     try {
-      if (!summary) setSummaryLoading(true);
+      setSummaryLoading(true);
+      triggerFilterLoading();
       setSummaryError('');
       const params = buildBaseParams(filters);
       const res = await apiFetch(`/analytics/institution/kpi-summary?${params.toString()}`);
