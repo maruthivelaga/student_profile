@@ -2,8 +2,12 @@ version: '3.8'
 
 # VFSTR AEPS SYSTEM - Docker Configuration for Production Server
 # Usage Commands:
-# 1. Start all app services: docker compose -f docker.yml up -d --build
-# 2. Run CGPA Migration on Server DB: docker compose -f docker.yml run --rm cgpa-migration
+# 1. Start all app services + automated Atlas backup: docker compose -f docker.yml up -d --build
+# 2. Run immediate manual backup to Atlas:
+#    npm run backup:atlas
+#    # Or inside Docker:
+#    docker compose run --rm atlas-backup node scripts/sync-server-to-atlas.js
+# 3. Run CGPA Migration on Server DB: docker compose -f docker.yml run --rm cgpa-migration
 
 services:
   backend:
@@ -35,6 +39,27 @@ services:
     depends_on:
       - backend
 
+  # Automated recurring backup service: syncs main DB to Atlas every 6 hours
+  # Manual trigger command:
+  #   npm run backup:atlas
+  #   # Or inside Docker:
+  #   docker compose run --rm atlas-backup node scripts/sync-server-to-atlas.js
+  atlas-backup:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: student_profile_atlas_backup
+    restart: always
+    environment:
+      - NODE_ENV=production
+      - SOURCE_MONGO_URI=${MONGODB_URI:-mongodb://mongo:27017/student_profile}
+      - TARGET_ATLAS_URI=${ATLAS_BACKUP_URI:-mongodb+srv://akashvignan867_db_user:BmKVqPq2d5yQWqDa@cluster0.wvckyjh.mongodb.net/edupulse?retryWrites=true&w=majority}
+      - BACKUP_INTERVAL_HOURS=6
+    volumes:
+      - ./backend:/app
+      - ./:/app/project_root
+    command: npm run backup:schedule
+
   # One-time migration container to import CGPA List.xlsx and recalculate student scores on server DB
   cgpa-migration:
     build:
@@ -44,7 +69,7 @@ services:
     profiles: ["migration"]
     environment:
       - NODE_ENV=production
-      - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/student_profile}
+      - MONGODB_URI=${MONGODB_URI:-mongodb+srv://akashvignan867_db_user:BmKVqPq2d5yQWqDa@cluster0.wvckyjh.mongodb.net/edupulse?retryWrites=true&w=majority}
       - CGPA_EXCEL_PATH=/app/project_root/CGPA List.xlsx
     volumes:
       - ./:/app/project_root

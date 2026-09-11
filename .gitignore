@@ -5,6 +5,8 @@ node_modules/
 dist/
 dist-ssr/
 build/
+backups/
+backend/backups/
 
 # Environment files
 .env

@@ -1,3 +1,14 @@
+# VFSTR AEPS SYSTEM - Docker Configuration with Automated Atlas Backup
+#
+# Usage Commands:
+# 1. Start all app services + 6-hour automated Atlas backup:
+#    docker compose up -d --build
+#
+# 2. Run immediate manual backup to Atlas:
+#    npm run backup:atlas
+#    # Or inside Docker:
+#    docker compose run --rm atlas-backup node scripts/sync-server-to-atlas.js
+#
 version: '3.8'
 services:
   backend:
@@ -40,6 +51,29 @@ services:
     volumes:
       - mongo_data:/data/db
 
+  # Automated recurring backup service: syncs main DB to Atlas every 6 hours
+  # Manual trigger command:
+  #   npm run backup:atlas
+  #   # Or inside Docker:
+  #   docker compose run --rm atlas-backup node scripts/sync-server-to-atlas.js
+  atlas-backup:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: student_profile_atlas_backup
+    restart: always
+    environment:
+      - NODE_ENV=production
+      - SOURCE_MONGO_URI=${MONGODB_URI:-mongodb://mongo:27017/student_profile}
+      - TARGET_ATLAS_URI=${ATLAS_BACKUP_URI:-mongodb+srv://akashvignan867_db_user:BmKVqPq2d5yQWqDa@cluster0.wvckyjh.mongodb.net/edupulse?retryWrites=true&w=majority}
+      - BACKUP_INTERVAL_HOURS=6
+    volumes:
+      - ./backend:/app
+      - ./:/app/project_root
+    command: npm run backup:schedule
+    depends_on:
+      - mongo
+
   # One-time migration service to update CGPA List Excel and recalculate scores on production database
   cgpa-migration:
     build:
@@ -58,5 +92,3 @@ services:
       - mongo
 volumes:
   mongo_data:
-
-..
