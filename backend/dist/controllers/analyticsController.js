@@ -56,6 +56,208 @@ function bustInstitutionCache() {
     }
 }
 // ─────────────────────────────────────────────────────────────────────────────
+// ─── Quick Insights Helper ────────────────────────────────────────────────────
+/**
+ * Computes the 6 "Quick Insight" student lists requested by the chairperson.
+ * Called from both getHODDashboard and getInstitutionDashboard so both roles
+ * (HOD and Admin/Institution) get the same one-click analytics.
+ */
+function computeQuickInsights(students, academicsMap, attendanceMap, allProjects, allCertifications, allCodingChallenges, codingScoresMap) {
+    // ─── Build per-student project / cert / coding counts ─────────────────────
+    const projectCountMap = new Map();
+    for (const p of allProjects) {
+        if (['APPROVED', 'VERIFIED'].includes(String(p.status || '').toUpperCase())) {
+            const sid = p.studentId.toString();
+            projectCountMap.set(sid, (projectCountMap.get(sid) || 0) + 1);
+        }
+    }
+    const certCountMap = new Map();
+    for (const c of allCertifications) {
+        if (['APPROVED', 'VERIFIED'].includes(String(c.status || '').toUpperCase())) {
+            const sid = c.studentId.toString();
+            certCountMap.set(sid, (certCountMap.get(sid) || 0) + 1);
+        }
+    }
+    const codingCountMap = new Map();
+    for (const ch of allCodingChallenges) {
+        if (['APPROVED', 'VERIFIED'].includes(String(ch.status || '').toUpperCase())) {
+            const sid = ch.studentId.toString();
+            codingCountMap.set(sid, (codingCountMap.get(sid) || 0) + 1);
+        }
+    }
+    // ─── Build per-student summary rows ───────────────────────────────────────
+    const rows = students.map((student) => {
+        const sId = student._id.toString();
+        const studentAc = academicsMap.get(sId) || [];
+        const studentAtt = attendanceMap.get(sId) || [];
+        // CGPA (average of all positive SGPAs)
+        const sgpas = studentAc.map((r) => Number(r.sgpa || 0)).filter(v => v > 0);
+        const cgpa = sgpas.length > 0
+            ? Number((sgpas.reduce((a, b) => a + b, 0) / sgpas.length).toFixed(2))
+            : 0;
+        // Semester-ordered SGPAs for improvement/deterioration checks
+        const semSgpas = studentAc
+            .filter((r) => r.sgpa > 0)
+            .map((r) => ({ sem: Number(r.semester), sgpa: Number(r.sgpa) }))
+            .sort((a, b) => a.sem - b.sem);
+        // Improvement: max semester-over-semester CGPA jump & transition points
+        let maxCgpaJump = 0;
+        let hikeFromSgpa = null;
+        let hikeToSgpa = null;
+        let hikeFromSem = null;
+        let hikeToSem = null;
+        let prevSgpa = null;
+        let prevSem = null;
+        for (const { sem, sgpa } of semSgpas) {
+            if (prevSgpa !== null) {
+                const jump = Number((sgpa - prevSgpa).toFixed(2));
+                if (jump > maxCgpaJump) {
+                    maxCgpaJump = jump;
+                    hikeFromSgpa = prevSgpa;
+                    hikeToSgpa = sgpa;
+                    hikeFromSem = prevSem;
+                    hikeToSem = sem;
+                }
+            }
+            prevSgpa = sgpa;
+            prevSem = sem;
+        }
+        // Deterioration: max semester-over-semester CGPA drop & transition points
+        let maxCgpaDrop = 0;
+        let dropFromSgpa = null;
+        let dropToSgpa = null;
+        let dropFromSem = null;
+        let dropToSem = null;
+        prevSgpa = null;
+        prevSem = null;
+        for (const { sem, sgpa } of semSgpas) {
+            if (prevSgpa !== null) {
+                const drop = Number((prevSgpa - sgpa).toFixed(2));
+                if (drop > maxCgpaDrop) {
+                    maxCgpaDrop = drop;
+                    dropFromSgpa = prevSgpa;
+                    dropToSgpa = sgpa;
+                    dropFromSem = prevSem;
+                    dropToSem = sem;
+                }
+            }
+            prevSgpa = sgpa;
+            prevSem = sem;
+        }
+        // Attendance
+        const totalClasses = studentAtt.reduce((acc, a) => acc + (a.total || 0), 0);
+        const totalAttended = studentAtt.reduce((acc, a) => acc + (a.attended || 0), 0);
+        const attendancePct = totalClasses > 0
+            ? Number(((totalAttended / totalClasses) * 100).toFixed(1))
+            : 0;
+        const missedClasses = totalClasses - totalAttended;
+        // Active backlogs
+        const activeBacklogs = studentAc.reduce((acc, r) => acc + (r.activeBacklogs || 0), 0);
+        // Coding score (highest year score found)
+        let codingScore = 0;
+        for (let yr = 1; yr <= 4; yr++) {
+            const cs = codingScoresMap?.get(`${sId}-${yr}`);
+            if (cs && cs.score > codingScore)
+                codingScore = cs.score;
+        }
+        const codingChallengeCount = codingCountMap.get(sId) || 0;
+        const projectCount = projectCountMap.get(sId) || 0;
+        const certCount = certCountMap.get(sId) || 0;
+        return {
+            id: student._id,
+            name: student.userId?.name || 'Unknown',
+            email: student.userId?.email || '',
+            rollNumber: student.rollNumber,
+            department: student.department,
+            section: student.section,
+            year: student.year,
+            cgpa,
+            attendancePct,
+            missedClasses,
+            activeBacklogs,
+            maxCgpaJump,
+            hikeFromSgpa,
+            hikeToSgpa,
+            hikeFromSem,
+            hikeToSem,
+            maxCgpaDrop,
+            dropFromSgpa,
+            dropToSgpa,
+            dropFromSem,
+            dropToSem,
+            codingScore,
+            codingChallengeCount,
+            projectCount,
+            certCount,
+            overallScore: Number(student.overallScore || 0),
+        };
+    });
+    // ─── 1. Top 10% Excellent Students (top 10% by Profile Score desc) ───────────
+    const count10Pct = rows.length > 0 ? Math.max(1, Math.ceil(rows.length * 0.1)) : 0;
+    const topExcellent = [...rows]
+        .sort((a, b) => b.overallScore - a.overallScore || b.cgpa - a.cgpa)
+        .slice(0, count10Pct)
+        .map((r, i) => ({ ...r, rank: i + 1 }));
+    // ─── 2. Top 10% Lowest Performance Students (bottom 10% by Profile Score asc) ───────────────
+    const lowestPerformers = [...rows]
+        .sort((a, b) => a.overallScore - b.overallScore || a.cgpa - b.cgpa)
+        .slice(0, count10Pct)
+        .map((r, i) => ({ ...r, rank: i + 1 }));
+    // ─── 3. Improved Exceptionally (sem-over-sem CGPA jump ≥ 1.0) ─────────────
+    const improvedExceptionally = [...rows]
+        .filter(r => r.maxCgpaJump >= 1.0)
+        .sort((a, b) => b.maxCgpaJump - a.maxCgpaJump)
+        .map((r, i) => ({
+        ...r,
+        rank: i + 1,
+        fromScore: r.hikeFromSgpa,
+        toScore: r.hikeToSgpa,
+        fromSem: r.hikeFromSem,
+        toSem: r.hikeToSem,
+        improvementJump: Number(r.maxCgpaJump.toFixed(2)),
+        scoreTransition: r.hikeFromSgpa && r.hikeToSgpa ? `${r.hikeFromSgpa.toFixed(2)} → ${r.hikeToSgpa.toFixed(2)} (+${r.maxCgpaJump.toFixed(2)})` : '',
+    }));
+    // ─── 4. Deteriorated Students (sem-over-sem CGPA drop ≥ 0.5 or drop ≥ 0.3 with low attendance) ─────────────
+    const deteriorated = [...rows]
+        .filter(r => r.maxCgpaDrop >= 0.5 || (r.attendancePct > 0 && r.attendancePct < 75 && r.maxCgpaDrop >= 0.3))
+        .sort((a, b) => b.maxCgpaDrop - a.maxCgpaDrop || a.attendancePct - b.attendancePct)
+        .map((r, i) => ({
+        ...r,
+        rank: i + 1,
+        fromScore: r.dropFromSgpa,
+        toScore: r.dropToSgpa,
+        fromSem: r.dropFromSem,
+        toSem: r.dropToSem,
+        cgpaDrop: Number(r.maxCgpaDrop.toFixed(2)),
+        scoreTransition: r.dropFromSgpa && r.dropToSgpa ? `${r.dropFromSgpa.toFixed(2)} → ${r.dropToSgpa.toFixed(2)} (-${r.maxCgpaDrop.toFixed(2)})` : '',
+    }));
+    // ─── 5. Students with No Projects ─────────────────────────────────────────
+    const noProjects = [...rows]
+        .filter(r => r.projectCount === 0)
+        .sort((a, b) => a.rollNumber.localeCompare(b.rollNumber))
+        .map((r, i) => ({ ...r, rank: i + 1 }));
+    // ─── 6. Multi-Project Stars (students with ≥ 1 project, filterable by 1, 2, 3+) ──────
+    const multiProjectStars = [...rows]
+        .filter(r => r.projectCount >= 1)
+        .sort((a, b) => b.projectCount - a.projectCount || b.overallScore - a.overallScore)
+        .map((r, i) => ({ ...r, rank: i + 1 }));
+    // ─── 7. Top 20–30 Students with Highest Number of Courses/Certifications ──────
+    const topCertified = [...rows]
+        .filter(r => r.certCount > 0)
+        .sort((a, b) => b.certCount - a.certCount || b.overallScore - a.overallScore)
+        .slice(0, 30)
+        .map((r, i) => ({ ...r, rank: i + 1 }));
+    return {
+        topExcellent,
+        lowestPerformers,
+        improvedExceptionally,
+        deteriorated,
+        noProjects,
+        multiProjectStars,
+        topCertified,
+    };
+}
+// ─────────────────────────────────────────────────────────────────────────────
 // Helper to calculate CGPA
 const calculateCGPA = (academics, studentYear = 1) => {
     if (!academics || academics.length === 0)
@@ -1225,6 +1427,7 @@ const getHODDashboard = async (req, res) => {
                 crtPerformanceDistribution
             },
             riskAnalysis,
+            quickInsights: computeQuickInsights(students, academicsMap, attendanceMap, allProjects, allCertifications, allCoding, codingScoresMap),
             lastUpdated: new Date().toLocaleString()
         };
         cacheSet(cacheKey, resultData, TTL_5MIN);
@@ -2434,6 +2637,7 @@ const getInstitutionDashboard = async (req, res) => {
             academicPerformanceMix,
             crtPerformanceDistribution,
             riskAnalysis,
+            quickInsights: computeQuickInsights(students, academicsMap, attendanceMap, allProjects, allCertifications, allCoding, codingScoresMap),
             lastUpdated: new Date()
         };
         cacheSet(cacheKey, overviewResult, TTL_5MIN); // 5-min cache for overview
@@ -3969,7 +4173,7 @@ const getInstitutionKpiStudents = async (req, res) => {
             const rangeStr = String(range).trim();
             records = records.filter((record) => {
                 // Attendance metric or Attendance range strings (e.g. "90-100%", "Below 75%", "<75%", "80-89%")
-                if (metric === 'avgAttendance' || metric === 'attendance' || rangeStr.includes('%') || rangeStr.toLowerCase().includes('attendance')) {
+                if (metric === 'avgAttendance' || metric === 'attendance' || (metric !== 'avgProfileScore' && metric !== 'scores' && metric !== 'profileScore' && metric !== 'avgCgpa' && metric !== 'cgpa' && (rangeStr.includes('%') || rangeStr.toLowerCase().includes('attendance')))) {
                     const att = record.attendancePct;
                     const belowMatch = rangeStr.match(/(?:below|<)\s*(\d+(?:\.\d+)?)/i);
                     if (belowMatch) {
@@ -3994,8 +4198,36 @@ const getInstitutionKpiStudents = async (req, res) => {
                         return att < 75;
                     return true;
                 }
+                // Profile Score metric
+                if (metric === 'avgProfileScore' || metric === 'scores' || metric === 'profileScore') {
+                    const score = record.profileScore;
+                    if (rangeStr === '90-100')
+                        return score >= 90;
+                    if (rangeStr === '75-89')
+                        return score >= 75 && score <= 89;
+                    if (rangeStr === '60-74')
+                        return score >= 60 && score <= 74;
+                    if (rangeStr === '50-59')
+                        return score >= 50 && score <= 59;
+                    if (rangeStr === '50-74')
+                        return score >= 50 && score <= 74;
+                    if (rangeStr === '<50' || rangeStr === 'Below 50')
+                        return score < 50;
+                    const belowMatch = rangeStr.match(/(?:below|<)\s*(\d+(?:\.\d+)?)/i);
+                    if (belowMatch) {
+                        const maxVal = parseFloat(belowMatch[1]);
+                        return score < maxVal;
+                    }
+                    const rangeMatch = rangeStr.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
+                    if (rangeMatch) {
+                        const minVal = parseFloat(rangeMatch[1]);
+                        const maxVal = parseFloat(rangeMatch[2]);
+                        return score >= minVal && score <= maxVal;
+                    }
+                    return true;
+                }
                 // CGPA metric or CGPA range strings (e.g. "9-10", "8-9", "7-8", "6-7", "<6", "Below 6")
-                if (metric === 'avgCgpa' || metric === 'cgpa' || (rangeStr.includes('-') && !rangeStr.includes('%'))) {
+                if (metric === 'avgCgpa' || metric === 'cgpa') {
                     const gpa = record.cgpa;
                     if (rangeStr === '9-10' || rangeStr === '9.0-10.0' || rangeStr === '9.0-10')
                         return gpa >= 9.0;
@@ -4007,12 +4239,18 @@ const getInstitutionKpiStudents = async (req, res) => {
                         return gpa >= 6.0 && gpa < 7.0;
                     if (rangeStr === '<6' || rangeStr === 'Below 6' || rangeStr === 'Below 6.0')
                         return gpa < 6.0;
+                    const belowMatch = rangeStr.match(/(?:below|<)\s*(\d+(?:\.\d+)?)/i);
+                    if (belowMatch) {
+                        const maxVal = parseFloat(belowMatch[1]);
+                        return gpa < maxVal;
+                    }
                     const rangeMatch = rangeStr.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
                     if (rangeMatch) {
                         const minVal = parseFloat(rangeMatch[1]);
                         const maxVal = parseFloat(rangeMatch[2]);
                         return gpa >= minVal && gpa <= maxVal;
                     }
+                    return true;
                 }
                 // Year metric
                 if (metric === 'totalStudents' || metric === 'year') {
@@ -4024,6 +4262,7 @@ const getInstitutionKpiStudents = async (req, res) => {
                         return Number(record.year) === 3;
                     if (rangeStr === '4th Year')
                         return Number(record.year) === 4;
+                    return true;
                 }
                 // Backlogs metric
                 if (metric === 'studentsWithBacklogs' || metric === 'backlogs' || metric === 'iGradeStudents' || metric === 'rGradeStudents' || rangeStr.toLowerCase().includes('backlog')) {
@@ -4036,24 +4275,7 @@ const getInstitutionKpiStudents = async (req, res) => {
                         return backlogs === 2;
                     if (rangeStr === '3+ Backlogs' || rangeStr === '2+ Backlogs' || rangeStr === '3+ Critical' || rangeStr === '3+')
                         return backlogs >= 3;
-                }
-                // Profile Score metric
-                if (metric === 'avgProfileScore' || metric === 'scores') {
-                    const score = record.profileScore;
-                    if (rangeStr === '90-100')
-                        return score >= 90;
-                    if (rangeStr === '75-89')
-                        return score >= 75 && score < 90;
-                    if (rangeStr === '50-74')
-                        return score >= 50 && score < 75;
-                    if (rangeStr === '<50' || rangeStr === 'Below 50')
-                        return score < 50;
-                    const rangeMatch = rangeStr.match(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/);
-                    if (rangeMatch) {
-                        const minVal = parseFloat(rangeMatch[1]);
-                        const maxVal = parseFloat(rangeMatch[2]);
-                        return score >= minVal && score <= maxVal;
-                    }
+                    return true;
                 }
                 return true;
             });
@@ -4115,13 +4337,14 @@ const getInstitutionKpiStudentProfile = async (req, res) => {
             res.status(404).json({ message: 'Student profile not found.' });
             return;
         }
-        const [academics, attendance, profile, achievements, certifications, cambridgeCertifications, projects, extraCurriculars, coCurriculars, sportsActivities, leadershipActivities, companies] = await Promise.all([
+        const [academics, attendance, profile, achievements, certifications, cambridgeCertifications, activityCertifications, projects, extraCurriculars, coCurriculars, sportsActivities, leadershipActivities, companies] = await Promise.all([
             Academic_1.default.find({ studentId }).sort({ semester: 1 }).lean(),
             Attendance_1.default.find({ studentId }).lean(),
             Profile_1.default.findOne({ studentId }).lean(),
             Achievement_1.default.find({ studentId }).sort({ date: -1 }).lean(),
             Certification_1.default.find({ studentId }).lean(),
             CambridgeCertification_1.default.find({ studentId }).lean(),
+            ActivityCertification_1.default.find({ studentId }).lean(),
             Project_1.default.find({ studentId }).lean(),
             ExtraCurricularActivity_1.default.find({ studentId }).lean(),
             CoCurricularActivity_1.default.find({ studentId }).lean(),
@@ -4237,6 +4460,24 @@ const getInstitutionKpiStudentProfile = async (req, res) => {
                 status: cert.status || 'APPROVED',
                 issueDate: cert.createdAt,
             })),
+            ...activityCertifications.map((cert) => ({
+                name: cert.activityName || cert.certificateName || cert.title || 'Activity Certification',
+                issuer: cert.provider || cert.issuer || 'Activity',
+                category: cert.activityLevel || cert.certificateCategory || 'Activity Certification',
+                score: cert.facultyApprovedScore || 0,
+                fileUrl: extractFileUrl(cert),
+                status: cert.status || 'APPROVED',
+                issueDate: cert.createdAt,
+            })),
+            ...achievements.filter((a) => String(a.type || '').toUpperCase() === 'CERTIFICATION').map((cert) => ({
+                name: cert.title,
+                issuer: cert.issuer || cert.organizationName || 'N/A',
+                category: 'Certification',
+                score: cert.facultyApprovedScore || 0,
+                fileUrl: extractFileUrl(cert),
+                status: cert.status || 'APPROVED',
+                issueDate: cert.date || cert.createdAt,
+            })),
         ];
         const unifiedAchievements = [
             ...achievements.map((a) => ({
@@ -4285,6 +4526,29 @@ const getInstitutionKpiStudentProfile = async (req, res) => {
                 date: p.createdAt,
             })),
         ];
+        const academicTrend = academics.map((record) => {
+            const sem = Number(record.semester);
+            const semAtt = attendance.filter((a) => Number(a.semester) === sem);
+            const totalCls = semAtt.reduce((sum, a) => sum + (a.total || 0), 0);
+            const totalAttd = semAtt.reduce((sum, a) => sum + (a.attended || 0), 0);
+            const attPct = totalCls > 0 ? Number(((totalAttd / totalCls) * 100).toFixed(1)) : attendancePct;
+            const yearNum = Math.ceil(sem / 2);
+            const yrObj = (student.yearScores || []).find((y) => y.year === yearNum);
+            const pScore = yrObj ? yrObj.score : Number(student.overallScore || 0);
+            return {
+                label: `Sem ${sem}`,
+                sem: `Sem ${sem}`,
+                semester: sem,
+                sgpa: Number(record.sgpa || record.cgpa || 0),
+                avgCgpa: Number(record.sgpa || record.cgpa || 0),
+                attendancePct: attPct,
+                avgAttendance: attPct,
+                profileScore: pScore,
+                avgProfileScore: pScore,
+                backlogs: Number(record.activeBacklogs || 0),
+                activeBacklogs: Number(record.activeBacklogs || 0),
+            };
+        });
         res.status(200).json({
             student: {
                 id: student._id,
@@ -4312,33 +4576,19 @@ const getInstitutionKpiStudentProfile = async (req, res) => {
                 salaryPackage: placement.salaryPackage,
                 subjectAttendance,
             },
+            academics: academicTrend,
+            certifications: certificationEntries,
+            projects: [
+                ...projects,
+                ...achievements.filter((a) => String(a.type || '').toUpperCase() === 'PROJECT')
+            ],
+            achievements: unifiedAchievements,
             analytics: {
                 attendanceRisk,
                 cgpaRisk,
                 overallRisk,
                 subjectAttendance,
-                academicTrend: academics.map((record) => {
-                    const sem = Number(record.semester);
-                    const semAtt = attendance.filter((a) => Number(a.semester) === sem);
-                    const totalCls = semAtt.reduce((sum, a) => sum + (a.total || 0), 0);
-                    const totalAttd = semAtt.reduce((sum, a) => sum + (a.attended || 0), 0);
-                    const attPct = totalCls > 0 ? Number(((totalAttd / totalCls) * 100).toFixed(1)) : attendancePct;
-                    const yearNum = Math.ceil(sem / 2);
-                    const yrObj = (student.yearScores || []).find((y) => y.year === yearNum);
-                    const pScore = yrObj ? yrObj.score : Number(student.overallScore || 0);
-                    return {
-                        label: `Sem ${sem}`,
-                        sem: `Sem ${sem}`,
-                        semester: sem,
-                        sgpa: Number(record.sgpa || record.cgpa || 0),
-                        avgCgpa: Number(record.sgpa || record.cgpa || 0),
-                        attendancePct: attPct,
-                        avgAttendance: attPct,
-                        profileScore: pScore,
-                        avgProfileScore: pScore,
-                        backlogs: Number(record.activeBacklogs || 0),
-                    };
-                }),
+                academicTrend,
                 certifications: certificationEntries,
                 achievements: unifiedAchievements,
                 codingAccounts,

@@ -65,8 +65,27 @@ const warmupScores = async () => {
   }
 };
 
+import Attendance from './models/Attendance';
+import { updateAttendance } from './utils/update-attendance-from-excel';
+
+const autoSeedAttendance = async () => {
+  try {
+    const attendanceCount = await Attendance.countDocuments();
+    if (attendanceCount === 0 || process.env.AUTO_SEED_ATTENDANCE === 'true') {
+      console.log('[Auto-Seed] Attendance database is empty or AUTO_SEED_ATTENDANCE=true. Seeding attendance data from Excel reports...');
+      await updateAttendance(false);
+      console.log('[Auto-Seed] Attendance auto-seeding completed successfully!');
+    }
+  } catch (err: any) {
+    console.error('[Auto-Seed] Attendance auto-seeding encountered an error:', err.message);
+  }
+};
+
 connectDB().then(() => {
-  setTimeout(() => warmupScores(), 100);
+  setTimeout(async () => {
+    await autoSeedAttendance();
+    await warmupScores();
+  }, 100);
 });
 
 // Middleware

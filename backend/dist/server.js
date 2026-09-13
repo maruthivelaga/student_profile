@@ -60,8 +60,26 @@ const warmupScores = async () => {
         console.error(`[Warmup] Error during student scores warmup:`, err.message);
     }
 };
+const Attendance_1 = __importDefault(require("./models/Attendance"));
+const update_attendance_from_excel_1 = require("./utils/update-attendance-from-excel");
+const autoSeedAttendance = async () => {
+    try {
+        const attendanceCount = await Attendance_1.default.countDocuments();
+        if (attendanceCount === 0 || process.env.AUTO_SEED_ATTENDANCE === 'true') {
+            console.log('[Auto-Seed] Attendance database is empty or AUTO_SEED_ATTENDANCE=true. Seeding attendance data from Excel reports...');
+            await (0, update_attendance_from_excel_1.updateAttendance)(false);
+            console.log('[Auto-Seed] Attendance auto-seeding completed successfully!');
+        }
+    }
+    catch (err) {
+        console.error('[Auto-Seed] Attendance auto-seeding encountered an error:', err.message);
+    }
+};
 (0, db_1.default)().then(() => {
-    setTimeout(() => warmupScores(), 100);
+    setTimeout(async () => {
+        await autoSeedAttendance();
+        await warmupScores();
+    }, 100);
 });
 // Middleware
 app.use((0, cors_1.default)({

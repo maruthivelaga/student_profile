@@ -17,6 +17,6 @@ router.get('/institution/drilldown', auth_1.protect, (0, auth_1.restrictTo)('ADM
 router.get('/institution/kpi-summary', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionKpiSummary);
 router.get('/institution/kpi-departments', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionKpiDepartments);
 router.get('/institution/kpi-department-details', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionKpiDepartmentDetails);
-router.get('/institution/kpi-students', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionKpiStudents);
-router.get('/institution/kpi-student-profile', auth_1.protect, (0, auth_1.restrictTo)('ADMIN'), analyticsController_1.getInstitutionKpiStudentProfile);
+router.get('/institution/kpi-students', auth_1.protect, (0, auth_1.restrictTo)('ADMIN', 'HOD', 'FACULTY', 'COUNSELLOR', 'PRINCIPAL', 'DIRECTOR', 'PLACEMENT_OFFICER'), analyticsController_1.getInstitutionKpiStudents);
+router.get('/institution/kpi-student-profile', auth_1.protect, (0, auth_1.restrictTo)('ADMIN', 'HOD', 'FACULTY', 'COUNSELLOR', 'PRINCIPAL', 'DIRECTOR', 'PLACEMENT_OFFICER'), analyticsController_1.getInstitutionKpiStudentProfile);
 exports.default = router;

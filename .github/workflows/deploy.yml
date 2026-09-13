@@ -65,6 +65,13 @@ jobs:
           npm install
           npm run build
 
+      # ── 6. Seed / Update Attendance Reports ──────────────────────────────────
+      - name: Seed Attendance Reports to Database
+        run: |
+          echo "=== Seeding/Updating Attendance Reports from Excel ==="
+          cd backend
+          npm run update:attendance || true
+
       # ── 7. Install & Build Frontend (Vite) ───────────────────────────────────
       - name: Build Frontend
         run: |

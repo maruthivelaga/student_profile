@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import dns from 'dns';
 import XLSX from 'xlsx';
 
 import Student from '../models/Student';
@@ -10,6 +11,9 @@ import Attendance from '../models/Attendance';
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/vfstr_aeps';
+if (MONGO_URI.startsWith('mongodb+srv://')) {
+  dns.setServers(['8.8.8.8', '1.1.1.1']);
+}
 
 const excelFiles = [
   {
@@ -17,11 +21,14 @@ const excelFiles = [
     yearNum: 2,
     semester: 3,
     filePaths: [
-      'c:\\Users\\banda\\Desktop\\student_profile\\2nd Year - Attendance-Analysis-Report.xls',
+      path.join(process.cwd(), '2nd Year Attendance-Analysis-Report(1).xls'),
+      path.join(process.cwd(), '..', '2nd Year Attendance-Analysis-Report(1).xls'),
+      path.join(__dirname, '../../../2nd Year Attendance-Analysis-Report(1).xls'),
+      '/app/project_root/2nd Year Attendance-Analysis-Report(1).xls',
       path.join(process.cwd(), '2nd Year - Attendance-Analysis-Report.xls'),
       path.join(process.cwd(), '..', '2nd Year - Attendance-Analysis-Report.xls'),
       path.join(__dirname, '../../../2nd Year - Attendance-Analysis-Report.xls'),
-      'c:\\Users\\banda\\Desktop\\student_profile\\II B.Tech attendance.xls',
+      '/app/project_root/2nd Year - Attendance-Analysis-Report.xls',
       path.join(process.cwd(), 'II B.Tech attendance.xls'),
       path.join(process.cwd(), '..', 'II B.Tech attendance.xls'),
       path.join(__dirname, '../../../II B.Tech attendance.xls'),
@@ -32,11 +39,14 @@ const excelFiles = [
     yearNum: 3,
     semester: 5,
     filePaths: [
-      'c:\\Users\\banda\\Desktop\\student_profile\\3rd Year - Attendance-Analysis-Report.xls',
+      path.join(process.cwd(), '3rd Year Attendance-Analysis-Report(1).xls'),
+      path.join(process.cwd(), '..', '3rd Year Attendance-Analysis-Report(1).xls'),
+      path.join(__dirname, '../../../3rd Year Attendance-Analysis-Report(1).xls'),
+      '/app/project_root/3rd Year Attendance-Analysis-Report(1).xls',
       path.join(process.cwd(), '3rd Year - Attendance-Analysis-Report.xls'),
       path.join(process.cwd(), '..', '3rd Year - Attendance-Analysis-Report.xls'),
       path.join(__dirname, '../../../3rd Year - Attendance-Analysis-Report.xls'),
-      'c:\\Users\\banda\\Desktop\\student_profile\\III B.Tech attendance.xls',
+      '/app/project_root/3rd Year - Attendance-Analysis-Report.xls',
       path.join(process.cwd(), 'III B.Tech attendance.xls'),
       path.join(process.cwd(), '..', 'III B.Tech attendance.xls'),
       path.join(__dirname, '../../../III B.Tech attendance.xls'),
@@ -47,11 +57,14 @@ const excelFiles = [
     yearNum: 4,
     semester: 7,
     filePaths: [
-      'c:\\Users\\banda\\Desktop\\student_profile\\4th Year - Attendance-Analysis-Report.xls',
+      path.join(process.cwd(), '4th Year Attendance-Analysis-Report(1).xls'),
+      path.join(process.cwd(), '..', '4th Year Attendance-Analysis-Report(1).xls'),
+      path.join(__dirname, '../../../4th Year Attendance-Analysis-Report(1).xls'),
+      '/app/project_root/4th Year Attendance-Analysis-Report(1).xls',
       path.join(process.cwd(), '4th Year - Attendance-Analysis-Report.xls'),
       path.join(process.cwd(), '..', '4th Year - Attendance-Analysis-Report.xls'),
       path.join(__dirname, '../../../4th Year - Attendance-Analysis-Report.xls'),
-      'c:\\Users\\banda\\Desktop\\student_profile\\IV B.Tech Attendance.xls',
+      '/app/project_root/4th Year - Attendance-Analysis-Report.xls',
       path.join(process.cwd(), 'IV B.Tech Attendance.xls'),
       path.join(process.cwd(), '..', 'IV B.Tech Attendance.xls'),
       path.join(__dirname, '../../../IV B.Tech Attendance.xls'),
@@ -66,15 +79,17 @@ function findExistingFile(paths: string[]): string | null {
   return null;
 }
 
-const updateAttendance = async () => {
+export const updateAttendance = async (isDirectRun = true) => {
   try {
     console.log('==================================================');
     console.log('🚀 Starting Attendance & Subjects Update Script');
     console.log('==================================================');
-    console.log(`Connecting to MongoDB: ${MONGO_URI}...`);
     
-    await mongoose.connect(MONGO_URI);
-    console.log('✅ Connected to MongoDB successfully.\n');
+    if (mongoose.connection.readyState !== 1) {
+      console.log(`Connecting to MongoDB: ${MONGO_URI}...`);
+      await mongoose.connect(MONGO_URI);
+      console.log('✅ Connected to MongoDB successfully.\n');
+    }
 
     console.log('Fetching all student records for fast local matching...');
     const allStudents = await Student.find({}, { _id: 1, rollNumber: 1 }).lean();
@@ -106,8 +121,6 @@ const updateAttendance = async () => {
       let yearStudentCount = 0;
       let yearAttendanceCount = 0;
 
-      // Check if file is vertical report layout (e.g. Attendance-Analysis-Report.xls)
-      // or horizontal matrix layout
       const sheet = workbook.Sheets['Sheet1'] || workbook.Sheets[workbook.SheetNames[0]];
       const data: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
       if (!data || data.length === 0) continue;
@@ -305,11 +318,21 @@ const updateAttendance = async () => {
     console.log(`📚 Total Attendance Records Inserted: ${totalAttendanceInserted}`);
     console.log('==================================================');
 
-    process.exit(0);
+    if (isDirectRun) {
+      process.exit(0);
+    }
+    return { totalStudentsUpdated, totalAttendanceInserted };
   } catch (error: any) {
     console.error('❌ Error updating attendance:', error.message);
-    process.exit(1);
+    if (isDirectRun) {
+      process.exit(1);
+    }
+    throw error;
   }
 };
 
-void updateAttendance();
+if (require.main === module) {
+  void updateAttendance(true);
+}
+
+export default updateAttendance;
