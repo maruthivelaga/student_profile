@@ -6,4 +6,4 @@ Integrated student performance tracking, activity scoring, and attendance manage
 - **Branch**: `master`
 - **Deployment Runner**: Linux Self-Hosted Runner
 - **Backend Service**: PM2 (`profile`)
-- **Frontend Target**: `/data/projects/docker-apps/student_profile`
+- **Frontend Target**: `/data/projects/docker-apps/student_profile
