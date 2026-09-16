@@ -20,7 +20,10 @@ async function runSync() {
   if (!sourceUri) {
     // Try auto-detecting between student_profile and vfstr_aeps or docker mongo
     const candidates = [
+      process.env.MONGO_URI,
       process.env.MONGODB_URI,
+      'mongodb://adminiscse:password12348296467@localhost:4867/profile?authSource=admin',
+      'mongodb://adminiscse:password12348296467@127.0.0.1:4867/profile?authSource=admin',
       'mongodb://mongo:27017/student_profile',
       'mongodb://localhost:27017/student_profile',
       'mongodb://localhost:27017/vfstr_aeps',

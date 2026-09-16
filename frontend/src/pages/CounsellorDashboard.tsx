@@ -59,11 +59,38 @@ interface VerificationItem {
   certificateFile?: string;
   projectDocument?: string;
   proofDocument?: string;
+  supportingDocuments?: string[];
+  fileUrl?: string;
+  appointmentLetter?: string;
+  repositoryUrl?: string;
+  demoUrl?: string;
+  projectLevel?: string;
+  studentSelectedLevel?: string;
+  technologiesUsed?: string[];
+  projectDuration?: string;
+  teamMembers?: string;
+  projectDescription?: string;
   issueDate?: string;
   completionDate?: string;
   eventDate?: string;
   createdAt?: string;
 }
+
+export const getItemFileUrl = (item: any): string => {
+  if (!item) return '';
+  if (item.certificateFile) return item.certificateFile;
+  if (Array.isArray(item.supportingDocuments) && item.supportingDocuments.length > 0) return item.supportingDocuments[0];
+  if (typeof item.supportingDocuments === 'string' && item.supportingDocuments) return item.supportingDocuments;
+  if (item.proofDocument) return item.proofDocument;
+  if (item.fileUrl) return item.fileUrl;
+  if (item.appointmentLetter) return item.appointmentLetter;
+  if (item.projectDocument) return item.projectDocument;
+  if (item.certificateUrl) return item.certificateUrl;
+  if (item.reportUrl) return item.reportUrl;
+  if (item.demoUrl) return item.demoUrl;
+  if (item.repositoryUrl) return item.repositoryUrl;
+  return '';
+};
 
 export const CounsellorDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -189,7 +216,7 @@ export const CounsellorDashboard: React.FC = () => {
       Module: item._moduleType,
       Status: item.status,
       'Faculty Remarks': item.remarks || '',
-      'Proof Document Link': item.certificateFile || item.projectDocument || item.proofDocument || '',
+      'Proof Document Link': getItemFileUrl(item) || item.repositoryUrl || item.demoUrl || '',
     }));
 
     exportToCSV(`${counsellor?.empCode || 'Counsellor'}_Verification_History`, exportRows);
@@ -198,7 +225,7 @@ export const CounsellorDashboard: React.FC = () => {
   // Open Review & Inspect Modal
   const openReviewModal = (item: VerificationItem) => {
     setReviewItem(item);
-    const initialCategory = item.category || item.certificateType || 'Normal Certificate';
+    const initialCategory = item.category || item.certificateType || (item._moduleType === 'projects' ? (item.projectLevel || item.studentSelectedLevel || 'Department') : 'Normal Certificate');
     setReviewCategory(initialCategory);
     const defaultScore = item.facultyApprovedScore !== undefined && item.facultyApprovedScore !== null 
       ? item.facultyApprovedScore 
@@ -610,7 +637,7 @@ export const CounsellorDashboard: React.FC = () => {
                   <tbody className="divide-y divide-slate-800 text-slate-300">
                     {pendingQueue.map((item: any) => {
                       const title = item.title || item.certificateName || item.projectTitle || item.eventName || item.activityName || 'Submission';
-                      const docUrl = item.certificateFile || item.projectDocument || item.proofDocument;
+                      const docUrl = getItemFileUrl(item);
                       const sName = item.studentId?.userId?.name || 'Student';
                       const sRoll = item.studentId?.rollNumber || '';
 
@@ -627,18 +654,41 @@ export const CounsellorDashboard: React.FC = () => {
                             </span>
                           </td>
                           <td className="py-3 px-3">
-                            {docUrl ? (
-                              <a
-                                href={docUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-[10px] text-indigo-400 hover:underline font-bold"
-                              >
-                                <ExternalLink className="h-3 w-3" /> Preview Document
-                              </a>
-                            ) : (
-                              <span className="text-[10px] text-slate-500 italic">No File</span>
-                            )}
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {docUrl && (
+                                <a
+                                  href={docUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10px] text-indigo-400 hover:underline font-bold bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20"
+                                >
+                                  <ExternalLink className="h-3 w-3" /> Preview Document
+                                </a>
+                              )}
+                              {item.repositoryUrl && (
+                                <a
+                                  href={item.repositoryUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10px] text-slate-300 hover:underline font-bold bg-slate-800 px-2 py-0.5 rounded border border-slate-700"
+                                >
+                                  <ExternalLink className="h-3 w-3" /> GitHub
+                                </a>
+                              )}
+                              {item.demoUrl && (
+                                <a
+                                  href={item.demoUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10px] text-emerald-400 hover:underline font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20"
+                                >
+                                  <ExternalLink className="h-3 w-3" /> Demo
+                                </a>
+                              )}
+                              {!docUrl && !item.repositoryUrl && !item.demoUrl && (
+                                <span className="text-[10px] text-slate-500 italic">No File</span>
+                              )}
+                            </div>
                           </td>
                           <td className="py-3 px-3 text-right">
                             <button
@@ -695,7 +745,7 @@ export const CounsellorDashboard: React.FC = () => {
                   <tbody className="divide-y divide-slate-800 text-slate-300">
                     {historyQueue.map((item: any) => {
                       const title = item.title || item.certificateName || item.projectTitle || item.eventName || item.activityName || 'Submission';
-                      const docUrl = item.certificateFile || item.projectDocument || item.proofDocument;
+                      const docUrl = getItemFileUrl(item);
                       const sName = item.studentId?.userId?.name || 'Student';
                       const sRoll = item.studentId?.rollNumber || '';
                       const isApproved = item.status === 'APPROVED' || item.status === 'VERIFIED';
@@ -711,18 +761,41 @@ export const CounsellorDashboard: React.FC = () => {
                             <span className="text-[10px] text-slate-400 uppercase tracking-wider">Module: {item._moduleType}</span>
                           </td>
                           <td className="py-3">
-                            {docUrl ? (
-                              <a
-                                href={docUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-[10px] text-indigo-400 hover:underline font-bold"
-                              >
-                                <ExternalLink className="h-3 w-3" /> Preview Document
-                              </a>
-                            ) : (
-                              <span className="text-[10px] text-slate-500 italic">No Document File</span>
-                            )}
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {docUrl && (
+                                <a
+                                  href={docUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10px] text-indigo-400 hover:underline font-bold bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20"
+                                >
+                                  <ExternalLink className="h-3 w-3" /> Preview Document
+                                </a>
+                              )}
+                              {item.repositoryUrl && (
+                                <a
+                                  href={item.repositoryUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10px] text-slate-300 hover:underline font-bold bg-slate-800 px-2 py-0.5 rounded border border-slate-700"
+                                >
+                                  <ExternalLink className="h-3 w-3" /> GitHub
+                                </a>
+                              )}
+                              {item.demoUrl && (
+                                <a
+                                  href={item.demoUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10px] text-emerald-400 hover:underline font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20"
+                                >
+                                  <ExternalLink className="h-3 w-3" /> Demo
+                                </a>
+                              )}
+                              {!docUrl && !item.repositoryUrl && !item.demoUrl && (
+                                <span className="text-[10px] text-slate-500 italic">No Document File</span>
+                              )}
+                            </div>
                           </td>
                           <td className="py-3 space-y-1">
                             <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold ${isApproved ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
@@ -885,20 +958,58 @@ export const CounsellorDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Proof File Preview Button */}
-                {(reviewItem.certificateFile || reviewItem.projectDocument || reviewItem.proofDocument) ? (
-                  <div className="bg-indigo-950/40 border border-indigo-500/30 p-3.5 rounded-2xl flex justify-between items-center">
-                    <span className="text-xs font-bold text-indigo-200 flex items-center gap-1.5">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Proof Document Uploaded
-                    </span>
-                    <a
-                      href={reviewItem.certificateFile || reviewItem.projectDocument || reviewItem.proofDocument}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-all shadow-sm"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" /> Preview Document
-                    </a>
+                {/* Proof File Preview Button & Project Attachments */}
+                {(getItemFileUrl(reviewItem) || reviewItem.repositoryUrl || reviewItem.demoUrl) ? (
+                  <div className="bg-indigo-950/40 border border-indigo-500/30 p-3.5 rounded-2xl space-y-2">
+                    <div className="flex justify-between items-center flex-wrap gap-2">
+                      <span className="text-xs font-bold text-indigo-200 flex items-center gap-1.5">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Proof Document / Attachments Available
+                      </span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {getItemFileUrl(reviewItem) && (
+                          <a
+                            href={getItemFileUrl(reviewItem)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-all shadow-sm"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" /> Preview Document
+                          </a>
+                        )}
+                        {Array.isArray(reviewItem.supportingDocuments) && reviewItem.supportingDocuments.length > 1 &&
+                          reviewItem.supportingDocuments.slice(1).map((doc, idx) => (
+                            <a
+                              key={idx}
+                              href={doc}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-all shadow-sm"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" /> Doc {idx + 2}
+                            </a>
+                          ))}
+                        {reviewItem.repositoryUrl && (
+                          <a
+                            href={reviewItem.repositoryUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-all border border-slate-700 shadow-sm"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" /> GitHub Repo
+                          </a>
+                        )}
+                        {reviewItem.demoUrl && (
+                          <a
+                            href={reviewItem.demoUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-all shadow-sm"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" /> Live Demo
+                          </a>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <div className="bg-amber-500/10 border border-amber-500/20 p-3 rounded-2xl text-xs text-amber-300 flex items-center gap-2">
