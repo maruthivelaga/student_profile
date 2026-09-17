@@ -24,6 +24,7 @@ import CommunicationScore from '../models/CommunicationScore';
 import CoCurricularScore from '../models/CoCurricularScore';
 import ExtraCurricularScore from '../models/ExtraCurricularScore';
 import PhysicalFitnessScore from '../models/PhysicalFitnessScore';
+import Counsellor from '../models/Counsellor';
 import { AuthenticatedRequest } from '../middleware/auth';
 
 // ─── In-Memory Cache ──────────────────────────────────────────────────────────
@@ -187,6 +188,8 @@ function computeQuickInsights(
       department: student.department,
       section: student.section,
       year: student.year,
+      counselorName: student.counselorName || '',
+      counselorEmpCode: student.counselorEmpCode || '',
       cgpa,
       attendancePct,
       missedClasses,
@@ -306,6 +309,8 @@ function computeQuickInsights(
             department: s.department,
             year: s.year,
             section: s.section,
+            counselorName: s.counselorName || '',
+            counselorEmpCode: s.counselorEmpCode || '',
             lastSemester: lastEntry.semester,
             sgpa: lastEntry.sgpa,
             activeBacklogs: lastEntry.activeBacklogs,
@@ -4883,6 +4888,22 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
       Company.find({}).lean(),
     ]);
 
+    let counselorPhone = '';
+    let counselorEmail = '';
+    if (student.counselorEmpCode) {
+      const counsellorDoc = await Counsellor.findOne({ empCode: student.counselorEmpCode }).populate('userId', 'email').lean();
+      if (counsellorDoc) {
+        counselorPhone = counsellorDoc.phone || '';
+        counselorEmail = (counsellorDoc.userId as any)?.email || '';
+      }
+    } else if (student.counselorName) {
+      const counsellorDoc = await Counsellor.findOne({ name: student.counselorName }).populate('userId', 'email').lean();
+      if (counsellorDoc) {
+        counselorPhone = counsellorDoc.phone || '';
+        counselorEmail = (counsellorDoc.userId as any)?.email || '';
+      }
+    }
+
     const cgpa = calculateCGPA(academics as any[]);
     const attendancePct = calculateAttendancePct(attendance as any[]);
     const activeBacklogs = (academics as any[]).reduce((sum, record) => sum + (record.activeBacklogs || 0), 0);
@@ -5103,6 +5124,10 @@ export const getInstitutionKpiStudentProfile = async (req: AuthenticatedRequest,
         section: student.section,
         gender: student.gender || '',
         contactNumber: student.contactNumber || '',
+        counselorName: student.counselorName || '',
+        counselorEmpCode: student.counselorEmpCode || '',
+        counselorPhone,
+        counselorEmail,
         cgpa,
         attendancePct,
         activeBacklogs,

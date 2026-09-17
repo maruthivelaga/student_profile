@@ -40,6 +40,10 @@ interface QuickInsightStudent {
   currentConcession?: number;
   reason?: string;
   scholarshipEligible?: boolean;
+  counselorName?: string;
+  counselorEmpCode?: string;
+  counselorPhone?: string;
+  counselorEmail?: string;
 }
 
 export interface QuickInsightsData {
@@ -259,6 +263,16 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
                   </>
                 )}
               </p>
+              
+              {/* Counsellor Details Tag */}
+              <div className="mt-2.5 inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-blue-950/60 border border-blue-400/30 text-xs">
+                <span className="text-[10px] uppercase font-extrabold text-amber-300 flex items-center gap-1">
+                  <User className="h-3 w-3" /> Counsellor:
+                </span>
+                <span className="font-bold text-white">
+                  {profileData?.student?.counselorName || student.counselorName || "Not Assigned"}
+                </span>
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -528,6 +542,8 @@ const Modal: React.FC<{
       s.rollNumber?.toLowerCase().includes(q) ||
       s.section?.toLowerCase().includes(q) ||
       s.department?.toLowerCase().includes(q) ||
+      s.counselorName?.toLowerCase().includes(q) ||
+      s.counselorEmpCode?.toLowerCase().includes(q) ||
       s.reason?.toLowerCase().includes(q)
     );
     r.sort((a: any, b: any) => {
@@ -548,6 +564,7 @@ const Modal: React.FC<{
         "Department": s.department || "",
         "Section": s.section || "",
         "Year": s.year ? "Year " + s.year : "",
+        "Counsellor": s.counselorName || "Not Assigned",
       };
 
       if (card.key === "scholarshipConcession") {
@@ -715,6 +732,7 @@ const Modal: React.FC<{
                 <Th f="department" label="Dept" />
                 <Th f="section" label="Sec" />
                 <Th f="year" label="Yr" />
+                <Th f="counselorName" label="Counsellor" />
                 {card.key === "scholarshipConcession" ? (
                   <>
                     <Th f="lastSemester" label="Evaluated Sem" />
@@ -736,7 +754,7 @@ const Modal: React.FC<{
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="text-center py-14 text-slate-400 text-xs font-medium">
+                  <td colSpan={11} className="text-center py-14 text-slate-400 text-xs font-medium">
                     No students found matching current filters
                   </td>
                 </tr>
@@ -766,6 +784,15 @@ const Modal: React.FC<{
                       <td className="px-3 py-2.5 text-slate-500 text-[10px] max-w-[90px] truncate">{s.department || "—"}</td>
                       <td className="px-3 py-2.5 text-slate-600 font-medium">{s.section || "—"}</td>
                       <td className="px-3 py-2.5 text-slate-500">{s.year ? "Y" + s.year : "—"}</td>
+                      <td className="px-3 py-2.5 text-slate-700 max-w-[140px]">
+                        {s.counselorName ? (
+                          <span className="font-semibold text-slate-800 text-[11px] truncate block" title={s.counselorName}>
+                            {s.counselorName}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 text-[10px] italic">Not Assigned</span>
+                        )}
+                      </td>
 
                       {card.key === "scholarshipConcession" ? (
                         <>

@@ -30,6 +30,7 @@ const CommunicationScore_1 = __importDefault(require("../models/CommunicationSco
 const CoCurricularScore_1 = __importDefault(require("../models/CoCurricularScore"));
 const ExtraCurricularScore_1 = __importDefault(require("../models/ExtraCurricularScore"));
 const PhysicalFitnessScore_1 = __importDefault(require("../models/PhysicalFitnessScore"));
+const Counsellor_1 = __importDefault(require("../models/Counsellor"));
 const _cache = new Map();
 const TTL_5MIN = 5 * 60 * 1000;
 const TTL_10MIN = 10 * 60 * 1000;
@@ -171,6 +172,8 @@ function computeQuickInsights(students, academicsMap, attendanceMap, allProjects
             department: student.department,
             section: student.section,
             year: student.year,
+            counselorName: student.counselorName || '',
+            counselorEmpCode: student.counselorEmpCode || '',
             cgpa,
             attendancePct,
             missedClasses,
@@ -283,6 +286,8 @@ function computeQuickInsights(students, academicsMap, attendanceMap, allProjects
                         department: s.department,
                         year: s.year,
                         section: s.section,
+                        counselorName: s.counselorName || '',
+                        counselorEmpCode: s.counselorEmpCode || '',
                         lastSemester: lastEntry.semester,
                         sgpa: lastEntry.sgpa,
                         activeBacklogs: lastEntry.activeBacklogs,
@@ -4569,6 +4574,22 @@ const getInstitutionKpiStudentProfile = async (req, res) => {
             LeadershipActivity_1.default.find({ studentId }).lean(),
             Company_1.default.find({}).lean(),
         ]);
+        let counselorPhone = '';
+        let counselorEmail = '';
+        if (student.counselorEmpCode) {
+            const counsellorDoc = await Counsellor_1.default.findOne({ empCode: student.counselorEmpCode }).populate('userId', 'email').lean();
+            if (counsellorDoc) {
+                counselorPhone = counsellorDoc.phone || '';
+                counselorEmail = counsellorDoc.userId?.email || '';
+            }
+        }
+        else if (student.counselorName) {
+            const counsellorDoc = await Counsellor_1.default.findOne({ name: student.counselorName }).populate('userId', 'email').lean();
+            if (counsellorDoc) {
+                counselorPhone = counsellorDoc.phone || '';
+                counselorEmail = counsellorDoc.userId?.email || '';
+            }
+        }
         const cgpa = calculateCGPA(academics);
         const attendancePct = calculateAttendancePct(attendance);
         const activeBacklogs = academics.reduce((sum, record) => sum + (record.activeBacklogs || 0), 0);
@@ -4778,6 +4799,10 @@ const getInstitutionKpiStudentProfile = async (req, res) => {
                 section: student.section,
                 gender: student.gender || '',
                 contactNumber: student.contactNumber || '',
+                counselorName: student.counselorName || '',
+                counselorEmpCode: student.counselorEmpCode || '',
+                counselorPhone,
+                counselorEmail,
                 cgpa,
                 attendancePct,
                 activeBacklogs,
