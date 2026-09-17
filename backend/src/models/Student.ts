@@ -73,6 +73,22 @@ const studentSchema = new Schema(
       type: Schema.Types.Mixed,
       default: [],
     },
+    initialConcession: {
+      type: Number,
+      default: 0,
+    },
+    concessionPercentage: {
+      type: Number,
+      default: 0,
+    },
+    scholarshipEligible: {
+      type: Boolean,
+      default: true,
+    },
+    scholarshipStatusHistory: {
+      type: Schema.Types.Mixed,
+      default: [],
+    },
   },
   {
     timestamps: true,

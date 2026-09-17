@@ -247,6 +247,63 @@ function computeQuickInsights(students, academicsMap, attendanceMap, allProjects
         .sort((a, b) => b.certCount - a.certCount || b.overallScore - a.overallScore)
         .slice(0, 30)
         .map((r, i) => ({ ...r, rank: i + 1 }));
+    // ─── 8. Scholarship & Fee Concession Summary ────────────────────────────────
+    let scholarshipRecipientsCount = 0;
+    let scholarshipEligibleCount = 0;
+    let scholarshipLostCount = 0;
+    const lostInLastUpdatedSemByYear = { year2: 0, year3: 0, year4: 0 };
+    const lostStudentsList = [];
+    students.forEach((s) => {
+        const initialConcession = Number(s.initialConcession || 0);
+        if (initialConcession > 0) {
+            scholarshipRecipientsCount++;
+            if (s.scholarshipEligible !== false) {
+                scholarshipEligibleCount++;
+            }
+            else {
+                scholarshipLostCount++;
+            }
+            const history = s.scholarshipStatusHistory || [];
+            if (history.length > 0) {
+                const lastEntry = history[history.length - 1];
+                if (lastEntry && !lastEntry.eligible) {
+                    const yr = Number(s.year);
+                    if (yr === 2)
+                        lostInLastUpdatedSemByYear.year2++;
+                    else if (yr === 3)
+                        lostInLastUpdatedSemByYear.year3++;
+                    else if (yr === 4)
+                        lostInLastUpdatedSemByYear.year4++;
+                    const uName = s.userId?.name || s.name || 'Unknown';
+                    lostStudentsList.push({
+                        id: s._id,
+                        rollNumber: s.rollNumber,
+                        name: uName,
+                        branch: s.branch,
+                        department: s.department,
+                        year: s.year,
+                        section: s.section,
+                        lastSemester: lastEntry.semester,
+                        sgpa: lastEntry.sgpa,
+                        activeBacklogs: lastEntry.activeBacklogs,
+                        initialConcession: s.initialConcession,
+                        currentConcession: s.concessionPercentage,
+                        reason: lastEntry.reason,
+                        scholarshipEligible: s.scholarshipEligible,
+                    });
+                }
+            }
+        }
+    });
+    const scholarshipSummary = {
+        totalRecipients: scholarshipRecipientsCount,
+        currentlyEligibleCount: scholarshipEligibleCount,
+        currentlyLostCount: scholarshipLostCount,
+        eligiblePct: scholarshipRecipientsCount > 0 ? Number(((scholarshipEligibleCount / scholarshipRecipientsCount) * 100).toFixed(1)) : 0,
+        lostPct: scholarshipRecipientsCount > 0 ? Number(((scholarshipLostCount / scholarshipRecipientsCount) * 100).toFixed(1)) : 0,
+        lostInLastUpdatedSemByYear,
+        lostStudentsList,
+    };
     return {
         topExcellent,
         lowestPerformers,
@@ -255,6 +312,7 @@ function computeQuickInsights(students, academicsMap, attendanceMap, allProjects
         noProjects,
         multiProjectStars,
         topCertified,
+        scholarshipSummary,
     };
 }
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1156,6 +1214,24 @@ const getHODDashboard = async (req, res) => {
                 }
             });
         });
+        const scholarshipSemMap = new Map();
+        for (let sem = 1; sem <= 6; sem++) {
+            scholarshipSemMap.set(sem, { eligible: 0, lost: 0, total: 0 });
+        }
+        students.forEach((s) => {
+            const history = s.scholarshipStatusHistory || [];
+            history.forEach((h) => {
+                const sem = Number(h.semester);
+                if (sem >= 1 && sem <= 6 && scholarshipSemMap.has(sem)) {
+                    const target = scholarshipSemMap.get(sem);
+                    target.total++;
+                    if (h.eligible)
+                        target.eligible++;
+                    else
+                        target.lost++;
+                }
+            });
+        });
         const attendanceTrend = Array.from(realSemMap.keys()).sort((a, b) => a - b).map((sem) => {
             const data = realSemMap.get(sem);
             const count = data.sgpas.length;
@@ -1166,6 +1242,11 @@ const getHODDashboard = async (req, res) => {
             const excellentPct = count > 0 ? Number(((data.excellentCount / count) * 100).toFixed(1)) : 0;
             const moderatePct = count > 0 ? Number(((data.moderateCount / count) * 100).toFixed(1)) : 0;
             const poorPct = count > 0 ? Number(((data.strugglingCount / count) * 100).toFixed(1)) : 0;
+            const schData = scholarshipSemMap.get(sem) || { eligible: 0, lost: 0, total: 0 };
+            const scholarshipEligibleCount = schData.eligible;
+            const scholarshipLostCount = schData.lost;
+            const scholarshipEligiblePct = schData.total > 0 ? Number(((schData.eligible / schData.total) * 100).toFixed(1)) : 0;
+            const scholarshipLostPct = schData.total > 0 ? Number(((schData.lost / schData.total) * 100).toFixed(1)) : 0;
             return {
                 sem: `Sem ${sem}`,
                 label: `Sem ${sem}`,
@@ -1183,6 +1264,10 @@ const getHODDashboard = async (req, res) => {
                 excellentPct,
                 moderatePct,
                 poorPct,
+                scholarshipEligiblePct,
+                scholarshipLostPct,
+                scholarshipEligibleCount,
+                scholarshipLostCount,
             };
         });
         const yearMetricsMap = new Map();
@@ -1376,12 +1461,68 @@ const getHODDashboard = async (req, res) => {
                 goodPct: totalStudents > 0 ? Number(((crtGood / totalStudents) * 100).toFixed(1)) : 0,
             },
         };
+        let scholarshipRecipientsCount = 0;
+        let scholarshipEligibleCount = 0;
+        let scholarshipLostCount = 0;
+        const lostInLastUpdatedSemByYear = { year2: 0, year3: 0, year4: 0 };
+        const lostStudentsList = [];
+        students.forEach((s) => {
+            const initialConcession = Number(s.initialConcession || 0);
+            if (initialConcession > 0) {
+                scholarshipRecipientsCount++;
+                if (s.scholarshipEligible !== false) {
+                    scholarshipEligibleCount++;
+                }
+                else {
+                    scholarshipLostCount++;
+                }
+                const history = s.scholarshipStatusHistory || [];
+                if (history.length > 0) {
+                    const lastEntry = history[history.length - 1];
+                    if (lastEntry && !lastEntry.eligible) {
+                        const yr = Number(s.year);
+                        if (yr === 2)
+                            lostInLastUpdatedSemByYear.year2++;
+                        else if (yr === 3)
+                            lostInLastUpdatedSemByYear.year3++;
+                        else if (yr === 4)
+                            lostInLastUpdatedSemByYear.year4++;
+                        const uName = s.userId?.name || 'Unknown';
+                        lostStudentsList.push({
+                            id: s._id,
+                            rollNumber: s.rollNumber,
+                            name: uName,
+                            branch: s.branch,
+                            department: s.department,
+                            year: s.year,
+                            section: s.section,
+                            lastSemester: lastEntry.semester,
+                            sgpa: lastEntry.sgpa,
+                            activeBacklogs: lastEntry.activeBacklogs,
+                            initialConcession: s.initialConcession,
+                            currentConcession: s.concessionPercentage,
+                            reason: lastEntry.reason,
+                        });
+                    }
+                }
+            }
+        });
+        const scholarshipSummary = {
+            totalRecipients: scholarshipRecipientsCount,
+            currentlyEligibleCount: scholarshipEligibleCount,
+            currentlyLostCount: scholarshipLostCount,
+            eligiblePct: scholarshipRecipientsCount > 0 ? Number(((scholarshipEligibleCount / scholarshipRecipientsCount) * 100).toFixed(1)) : 0,
+            lostPct: scholarshipRecipientsCount > 0 ? Number(((scholarshipLostCount / scholarshipRecipientsCount) * 100).toFixed(1)) : 0,
+            lostInLastUpdatedSemByYear,
+            lostStudentsList,
+        };
         const resultData = {
             summary: {
                 totalStudents,
                 avgCGPA,
                 avgAttendance,
                 avgProfileScore,
+                scholarshipSummary,
                 placementRatePct: totalStudents > 0 ? Number(((placedCount / totalStudents) * 100).toFixed(1)) : 0,
                 totalAchievements,
                 totalBacklogs: totalBacklogsCount,
@@ -2352,6 +2493,24 @@ const getInstitutionDashboard = async (req, res) => {
                 }
             });
         });
+        const scholarshipSemMap = new Map();
+        for (let sem = 1; sem <= 6; sem++) {
+            scholarshipSemMap.set(sem, { eligible: 0, lost: 0, total: 0 });
+        }
+        students.forEach((s) => {
+            const history = s.scholarshipStatusHistory || [];
+            history.forEach((h) => {
+                const sem = Number(h.semester);
+                if (sem >= 1 && sem <= 6 && scholarshipSemMap.has(sem)) {
+                    const target = scholarshipSemMap.get(sem);
+                    target.total++;
+                    if (h.eligible)
+                        target.eligible++;
+                    else
+                        target.lost++;
+                }
+            });
+        });
         const attendanceTrend = Array.from(realHodSemMap.keys()).sort((a, b) => a - b).map((sem) => {
             const data = realHodSemMap.get(sem);
             const count = data.sgpas.length;
@@ -2362,6 +2521,11 @@ const getInstitutionDashboard = async (req, res) => {
             const excellentPct = count > 0 ? Number(((data.excellentCount / count) * 100).toFixed(1)) : 0;
             const moderatePct = count > 0 ? Number(((data.moderateCount / count) * 100).toFixed(1)) : 0;
             const poorPct = count > 0 ? Number(((data.strugglingCount / count) * 100).toFixed(1)) : 0;
+            const schData = scholarshipSemMap.get(sem) || { eligible: 0, lost: 0, total: 0 };
+            const scholarshipEligibleCount = schData.eligible;
+            const scholarshipLostCount = schData.lost;
+            const scholarshipEligiblePct = schData.total > 0 ? Number(((schData.eligible / schData.total) * 100).toFixed(1)) : 0;
+            const scholarshipLostPct = schData.total > 0 ? Number(((schData.lost / schData.total) * 100).toFixed(1)) : 0;
             return {
                 sem: `Sem ${sem}`,
                 label: `Sem ${sem}`,
@@ -2379,6 +2543,10 @@ const getInstitutionDashboard = async (req, res) => {
                 excellentPct,
                 moderatePct,
                 poorPct,
+                scholarshipEligiblePct,
+                scholarshipLostPct,
+                scholarshipEligibleCount,
+                scholarshipLostCount,
             };
         });
         const yearMetricsMap = new Map();
@@ -2571,11 +2739,67 @@ const getInstitutionDashboard = async (req, res) => {
             '3': studentCountByYear[3] || 0,
             '4': studentCountByYear[4] || 0
         };
+        let scholarshipRecipientsCount = 0;
+        let scholarshipEligibleCount = 0;
+        let scholarshipLostCount = 0;
+        const lostInLastUpdatedSemByYear = { year2: 0, year3: 0, year4: 0 };
+        const lostStudentsList = [];
+        students.forEach((s) => {
+            const initialConcession = Number(s.initialConcession || 0);
+            if (initialConcession > 0) {
+                scholarshipRecipientsCount++;
+                if (s.scholarshipEligible !== false) {
+                    scholarshipEligibleCount++;
+                }
+                else {
+                    scholarshipLostCount++;
+                }
+                const history = s.scholarshipStatusHistory || [];
+                if (history.length > 0) {
+                    const lastEntry = history[history.length - 1];
+                    if (lastEntry && !lastEntry.eligible) {
+                        const yr = Number(s.year);
+                        if (yr === 2)
+                            lostInLastUpdatedSemByYear.year2++;
+                        else if (yr === 3)
+                            lostInLastUpdatedSemByYear.year3++;
+                        else if (yr === 4)
+                            lostInLastUpdatedSemByYear.year4++;
+                        const uName = s.userId?.name || 'Unknown';
+                        lostStudentsList.push({
+                            id: s._id,
+                            rollNumber: s.rollNumber,
+                            name: uName,
+                            branch: s.branch,
+                            department: s.department,
+                            year: s.year,
+                            section: s.section,
+                            lastSemester: lastEntry.semester,
+                            sgpa: lastEntry.sgpa,
+                            activeBacklogs: lastEntry.activeBacklogs,
+                            initialConcession: s.initialConcession,
+                            currentConcession: s.concessionPercentage,
+                            reason: lastEntry.reason,
+                        });
+                    }
+                }
+            }
+        });
+        const scholarshipSummary = {
+            totalRecipients: scholarshipRecipientsCount,
+            currentlyEligibleCount: scholarshipEligibleCount,
+            currentlyLostCount: scholarshipLostCount,
+            eligiblePct: scholarshipRecipientsCount > 0 ? Number(((scholarshipEligibleCount / scholarshipRecipientsCount) * 100).toFixed(1)) : 0,
+            lostPct: scholarshipRecipientsCount > 0 ? Number(((scholarshipLostCount / scholarshipRecipientsCount) * 100).toFixed(1)) : 0,
+            lostInLastUpdatedSemByYear,
+            lostStudentsList,
+        };
         const overviewResult = {
             summary: {
                 totalStudents,
                 avgCGPA,
                 overallCGPA: avgCGPA,
+                scholarshipSummary,
                 highestCGPA: Number(highestCGPA.toFixed(2)),
                 lowestCGPA: studentWithStatsCount > 0 ? Number(lowestCGPA.toFixed(2)) : 0,
                 overallAttendance: avgAttendance,
@@ -4575,6 +4799,12 @@ const getInstitutionKpiStudentProfile = async (req, res) => {
                 placedCompany: placement.placedCompany,
                 salaryPackage: placement.salaryPackage,
                 subjectAttendance,
+                scholarshipInfo: {
+                    initialConcession: Number(student.initialConcession || 0),
+                    concessionPercentage: Number(student.concessionPercentage || 0),
+                    scholarshipEligible: student.scholarshipEligible !== false,
+                    statusHistory: student.scholarshipStatusHistory || []
+                },
             },
             academics: academicTrend,
             certifications: certificationEntries,

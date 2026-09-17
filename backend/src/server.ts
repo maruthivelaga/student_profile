@@ -67,6 +67,7 @@ const warmupScores = async () => {
 
 import Attendance from './models/Attendance';
 import { updateAttendance } from './utils/update-attendance-from-excel';
+import { importScholarshipData } from './utils/import-scholarship-data';
 
 const autoSeedAttendance = async () => {
   try {
@@ -81,9 +82,23 @@ const autoSeedAttendance = async () => {
   }
 };
 
+const autoSeedScholarship = async () => {
+  try {
+    const unseededCount = await Student.countDocuments({ initialConcession: { $gt: 0 } });
+    if (unseededCount === 0 || process.env.AUTO_SEED_SCHOLARSHIP === 'true') {
+      console.log('[Auto-Seed] Scholarship data is unseeded or AUTO_SEED_SCHOLARSHIP=true. Importing scholarship data from Excel...');
+      await importScholarshipData(false);
+      console.log('[Auto-Seed] Scholarship auto-seeding completed successfully!');
+    }
+  } catch (err: any) {
+    console.error('[Auto-Seed] Scholarship auto-seeding encountered an error:', err.message);
+  }
+};
+
 connectDB().then(() => {
   setTimeout(async () => {
     await autoSeedAttendance();
+    await autoSeedScholarship();
     await warmupScores();
   }, 100);
 });

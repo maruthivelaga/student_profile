@@ -1789,6 +1789,25 @@ const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
                               <span className="text-[11px] font-semibold text-slate-500">{studentProfile.student.department || selectedStudent.department}</span>
                             </div>
 
+                            {/* Scholarship Concession Badge */}
+                            {studentProfile.student.scholarshipInfo?.initialConcession > 0 ? (
+                              studentProfile.student.scholarshipInfo?.scholarshipEligible ? (
+                                <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-lg text-xs font-extrabold shadow-2xs">
+                                  <Award className="h-4 w-4 text-emerald-600" />
+                                  <span>🎓 Scholarship Eligible ({studentProfile.student.scholarshipInfo.initialConcession}% Concession)</span>
+                                </div>
+                              ) : (
+                                <div className="inline-flex items-center gap-1.5 px-3 py-1 mt-2 bg-rose-50 text-rose-800 border border-rose-300 rounded-lg text-xs font-extrabold shadow-2xs">
+                                  <Award className="h-4 w-4 text-rose-600" />
+                                  <span>⚠️ Scholarship Suspended (SGPA &lt; 7.0 or Active Backlogs)</span>
+                                </div>
+                              )
+                            ) : (
+                              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 mt-2 bg-slate-100 text-slate-600 border border-slate-200 rounded-lg text-[11px] font-bold">
+                                <span>No Concession</span>
+                              </div>
+                            )}
+
                             {/* Quick Profile Check Badges */}
                             <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
                               {studentProfile.student.profiles?.linkedin && (

@@ -74,6 +74,22 @@ const studentSchema = new mongoose_1.Schema({
         type: mongoose_1.Schema.Types.Mixed,
         default: [],
     },
+    initialConcession: {
+        type: Number,
+        default: 0,
+    },
+    concessionPercentage: {
+        type: Number,
+        default: 0,
+    },
+    scholarshipEligible: {
+        type: Boolean,
+        default: true,
+    },
+    scholarshipStatusHistory: {
+        type: mongoose_1.Schema.Types.Mixed,
+        default: [],
+    },
 }, {
     timestamps: true,
 });

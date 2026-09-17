@@ -95,5 +95,20 @@ services:
     command: npm run update:attendance
     depends_on:
       - mongo
+
+  scholarship-migration:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: student_profile_scholarship_migration
+    profiles: ["migration"]
+    environment:
+      - NODE_ENV=production
+      - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/student_profile}
+    volumes:
+      - ./:/app/project_root
+    command: npm run update:scholarship
+    depends_on:
+      - mongo
 volumes: 
   mongo_data: 

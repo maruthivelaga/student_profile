@@ -34,6 +34,12 @@ interface QuickInsightStudent {
   fromSem?: number | null;
   toSem?: number | null;
   scoreTransition?: string;
+  lastSemester?: number;
+  sgpa?: number;
+  initialConcession?: number;
+  currentConcession?: number;
+  reason?: string;
+  scholarshipEligible?: boolean;
 }
 
 export interface QuickInsightsData {
@@ -44,6 +50,15 @@ export interface QuickInsightsData {
   topCertified?: QuickInsightStudent[];
   noProjects?: QuickInsightStudent[];
   multiProjectStars?: QuickInsightStudent[];
+  scholarshipSummary?: {
+    totalRecipients: number;
+    currentlyEligibleCount: number;
+    currentlyLostCount: number;
+    eligiblePct: number;
+    lostPct: number;
+    lostInLastUpdatedSemByYear: { year2: number; year3: number; year4: number };
+    lostStudentsList: any[];
+  };
 }
 
 interface QuickInsightsProps {
@@ -51,6 +66,19 @@ interface QuickInsightsProps {
 }
 
 const CARDS = [
+  {
+    key: "scholarshipConcession" as const,
+    icon: GraduationCap,
+    label: "Fee Concession & Scholarship",
+    desc: "Track maintainers, suspended recipients & last sem drops",
+    gradient: "from-rose-50 via-pink-50 to-amber-50",
+    iconBg: "bg-rose-100",
+    iconColor: "text-rose-600",
+    border: "border-rose-200",
+    badge: "bg-rose-100 text-rose-800",
+    btnColor: "text-rose-700",
+    extraCol: { label: "Loss Reason", key: "reason", unit: "" },
+  },
   {
     key: "topExcellent" as const,
     icon: Trophy,
@@ -462,7 +490,12 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
 };
 
 // ─── Modal Table Component ─────────────────────────────────────────────────────
-const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; onClose: () => void }> = ({ card, students, onClose }) => {
+const Modal: React.FC<{
+  card: typeof CARDS[0];
+  students: QuickInsightStudent[];
+  scholarshipSummary?: any;
+  onClose: () => void;
+}> = ({ card, students, scholarshipSummary, onClose }) => {
   const [search, setSearch] = useState("");
   const [sf, setSf] = useState("rank");
   const [sd, setSd] = useState<SortDir>("asc");
@@ -489,12 +522,13 @@ const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; 
 
   const rows = useMemo(() => {
     const q = search.toLowerCase();
-    const r = projectScopedStudents.filter(s =>
+    const r = projectScopedStudents.filter((s: any) =>
       !q ||
       s.name?.toLowerCase().includes(q) ||
       s.rollNumber?.toLowerCase().includes(q) ||
       s.section?.toLowerCase().includes(q) ||
-      s.department?.toLowerCase().includes(q)
+      s.department?.toLowerCase().includes(q) ||
+      s.reason?.toLowerCase().includes(q)
     );
     r.sort((a: any, b: any) => {
       const av = a[sf] ?? "";
@@ -506,7 +540,7 @@ const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; 
   }, [projectScopedStudents, search, sf, sd]);
 
   const exportXlsx = () => {
-    const d = rows.map((s, i) => {
+    const d = rows.map((s: any, i) => {
       const base: any = {
         "#": s.rank ?? i + 1,
         "Roll No": s.rollNumber,
@@ -514,22 +548,32 @@ const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; 
         "Department": s.department || "",
         "Section": s.section || "",
         "Year": s.year ? "Year " + s.year : "",
-        "CGPA": s.cgpa ?? "",
-        "Attendance %": s.attendancePct !== undefined ? s.attendancePct + "%" : "",
       };
 
-      if (card.key === "improvedExceptionally") {
-        base["From CGPA"] = s.fromScore ?? "";
-        base["To CGPA"] = s.toScore ?? "";
-        base["Semester Hike"] = s.fromSem && s.toSem ? `Sem ${s.fromSem} → Sem ${s.toSem}` : "";
-        base["CGPA Hike"] = s.improvementJump !== undefined ? `+${s.improvementJump} pts` : "";
-      } else if (card.key === "deteriorated") {
-        base["From CGPA"] = s.fromScore ?? "";
-        base["To CGPA"] = s.toScore ?? "";
-        base["Semester Drop"] = s.fromSem && s.toSem ? `Sem ${s.fromSem} → Sem ${s.toSem}` : "";
-        base["CGPA Drop"] = s.cgpaDrop !== undefined ? `-${s.cgpaDrop} pts` : "";
+      if (card.key === "scholarshipConcession") {
+        base["Last Evaluated Sem"] = s.lastSemester ? `Sem ${s.lastSemester}` : "";
+        base["SGPA"] = s.sgpa ?? "";
+        base["Active Backlogs"] = s.activeBacklogs ?? 0;
+        base["Initial Concession"] = s.initialConcession ? `${s.initialConcession}%` : "";
+        base["Current Concession"] = `${s.currentConcession || 0}%`;
+        base["Status"] = s.scholarshipEligible ? "Eligible" : "Suspended";
+        base["Loss Reason"] = s.reason || "";
       } else {
-        base[card.extraCol.label] = (s as any)[card.extraCol.key] ?? "";
+        base["CGPA"] = s.cgpa ?? "";
+        base["Attendance %"] = s.attendancePct !== undefined ? s.attendancePct + "%" : "";
+        if (card.key === "improvedExceptionally") {
+          base["From CGPA"] = s.fromScore ?? "";
+          base["To CGPA"] = s.toScore ?? "";
+          base["Semester Hike"] = s.fromSem && s.toSem ? `Sem ${s.fromSem} → Sem ${s.toSem}` : "";
+          base["CGPA Hike"] = s.improvementJump !== undefined ? `+${s.improvementJump} pts` : "";
+        } else if (card.key === "deteriorated") {
+          base["From CGPA"] = s.fromScore ?? "";
+          base["To CGPA"] = s.toScore ?? "";
+          base["Semester Drop"] = s.fromSem && s.toSem ? `Sem ${s.fromSem} → Sem ${s.toSem}` : "";
+          base["CGPA Drop"] = s.cgpaDrop !== undefined ? `-${s.cgpaDrop} pts` : "";
+        } else {
+          base[card.extraCol.label] = (s as any)[card.extraCol.key] ?? "";
+        }
       }
 
       return base;
@@ -582,7 +626,7 @@ const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; 
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Search name, roll no, section, dept..."
+              placeholder="Search name, roll no, section, dept, reason..."
               className="w-full pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-indigo-400 shadow-sm"
             />
           </div>
@@ -634,6 +678,32 @@ const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; 
           )}
         </div>
 
+        {/* Scholarship Insights Summary Banner */}
+        {card.key === "scholarshipConcession" && scholarshipSummary && (
+          <div className="bg-slate-50 p-4 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Recipients</span>
+              <span className="text-base font-black text-slate-800">{scholarshipSummary.totalRecipients?.toLocaleString()}</span>
+            </div>
+            <div className="bg-white p-3 rounded-xl border border-emerald-200 shadow-2xs">
+              <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">Maintaining Concession</span>
+              <span className="text-base font-black text-emerald-700">{scholarshipSummary.currentlyEligibleCount?.toLocaleString()} ({scholarshipSummary.eligiblePct}%)</span>
+            </div>
+            <div className="bg-white p-3 rounded-xl border border-rose-200 shadow-2xs">
+              <span className="text-[10px] font-bold text-rose-600 uppercase tracking-wider block">Suspended Concession</span>
+              <span className="text-base font-black text-rose-700">{scholarshipSummary.currentlyLostCount?.toLocaleString()} ({scholarshipSummary.lostPct}%)</span>
+            </div>
+            <div className="bg-white p-3 rounded-xl border border-amber-200 shadow-2xs space-y-1">
+              <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider block">Last Sem Drops (by Year)</span>
+              <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-700">
+                <span>Y2: <strong className="text-rose-600">{scholarshipSummary.lostInLastUpdatedSemByYear?.year2 ?? 0}</strong></span>
+                <span>Y3: <strong className="text-rose-600">{scholarshipSummary.lostInLastUpdatedSemByYear?.year3 ?? 0}</strong></span>
+                <span>Y4: <strong className="text-rose-600">{scholarshipSummary.lostInLastUpdatedSemByYear?.year4 ?? 0}</strong></span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Table Content */}
         <div className="overflow-auto flex-1">
           <table className="w-full text-xs border-separate border-spacing-0">
@@ -645,9 +715,21 @@ const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; 
                 <Th f="department" label="Dept" />
                 <Th f="section" label="Sec" />
                 <Th f="year" label="Yr" />
-                <Th f="cgpa" label="CGPA" />
-                <Th f="attendancePct" label="Att %" />
-                <Th f={card.extraCol.key} label={card.extraCol.label} />
+                {card.key === "scholarshipConcession" ? (
+                  <>
+                    <Th f="lastSemester" label="Evaluated Sem" />
+                    <Th f="sgpa" label="SGPA" />
+                    <Th f="activeBacklogs" label="Backlogs" />
+                    <Th f="initialConcession" label="Initial %" />
+                    <Th f="reason" label="Loss Criteria & Reason" />
+                  </>
+                ) : (
+                  <>
+                    <Th f="cgpa" label="CGPA" />
+                    <Th f="attendancePct" label="Att %" />
+                    <Th f={card.extraCol.key} label={card.extraCol.label} />
+                  </>
+                )}
                 <th className="px-4 py-2.5 text-center text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Student Profile</th>
               </tr>
             </thead>
@@ -684,61 +766,89 @@ const Modal: React.FC<{ card: typeof CARDS[0]; students: QuickInsightStudent[]; 
                       <td className="px-3 py-2.5 text-slate-500 text-[10px] max-w-[90px] truncate">{s.department || "—"}</td>
                       <td className="px-3 py-2.5 text-slate-600 font-medium">{s.section || "—"}</td>
                       <td className="px-3 py-2.5 text-slate-500">{s.year ? "Y" + s.year : "—"}</td>
-                      <td className={"px-3 py-2.5 " + cc(s.cgpa)}>{s.cgpa ?? "—"}</td>
-                      <td className={"px-3 py-2.5 " + ac(s.attendancePct)}>{s.attendancePct !== undefined ? s.attendancePct + "%" : "—"}</td>
 
-                      {/* Specialized Extra Column Display */}
-                      <td className="px-3 py-2.5 font-bold">
-                        {card.key === "improvedExceptionally" ? (
-                          s.fromScore !== undefined && s.toScore !== undefined && s.fromScore !== null && s.toScore !== null ? (
-                            <div className="flex flex-col">
-                              <span className="font-bold text-emerald-700 flex items-center gap-1">
-                                {s.fromScore.toFixed(2)} → {s.toScore.toFixed(2)}
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold">
-                                  +{s.improvementJump?.toFixed(2)}
-                                </span>
+                      {card.key === "scholarshipConcession" ? (
+                        <>
+                          <td className="px-3 py-2.5 font-bold text-slate-800 font-mono">Sem {s.lastSemester || "—"}</td>
+                          <td className={"px-3 py-2.5 " + cc(s.sgpa)}>{s.sgpa ?? "—"}</td>
+                          <td className="px-3 py-2.5">
+                            {Number(s.activeBacklogs || 0) > 0 ? (
+                              <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold text-[10px]">
+                                {s.activeBacklogs} backlogs
                               </span>
-                              {s.fromSem && s.toSem && (
-                                <span className="text-[9px] text-slate-400 font-semibold">
-                                  Sem {s.fromSem} to Sem {s.toSem}
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-emerald-700 font-bold">+{ev} pts</span>
-                          )
-                        ) : card.key === "deteriorated" ? (
-                          s.fromScore !== undefined && s.toScore !== undefined && s.fromScore !== null && s.toScore !== null ? (
+                            ) : (
+                              <span className="text-slate-400 font-semibold">0</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2.5 font-bold text-slate-800">{s.initialConcession}%</td>
+                          <td className="px-3 py-2.5 max-w-[240px]">
                             <div className="flex flex-col">
-                              <span className="font-bold text-red-600 flex items-center gap-1">
-                                {s.fromScore.toFixed(2)} → {s.toScore.toFixed(2)}
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-extrabold">
-                                  -{s.cgpaDrop?.toFixed(2)}
-                                </span>
+                              <span className="text-[11px] font-bold text-rose-700 flex items-center gap-1 truncate" title={s.reason}>
+                                ⚠️ {s.reason || 'SGPA < 7.0 or Active Backlogs'}
                               </span>
-                              {s.fromSem && s.toSem && (
-                                <span className="text-[9px] text-slate-400 font-semibold">
-                                  Sem {s.fromSem} to Sem {s.toSem}
-                                </span>
-                              )}
+                              <span className="text-[9px] text-slate-400 font-medium">Concession reduced from {s.initialConcession}% → 0%</span>
                             </div>
-                          ) : (
-                            <span className="text-red-600 font-bold">-{ev} pts</span>
-                          )
-                        ) : card.key === "multiProjectStars" ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-indigo-100 text-indigo-800">
-                            {ev} {Number(ev) === 1 ? "project" : "projects"}
-                          </span>
-                        ) : card.key === "topCertified" ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-blue-100 text-blue-800">
-                            {ev} {Number(ev) === 1 ? "cert" : "certs"}
-                          </span>
-                        ) : (
-                          <span className="text-indigo-700 font-bold">
-                            {ev !== undefined ? ev + card.extraCol.unit : "—"}
-                          </span>
-                        )}
-                      </td>
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td className={"px-3 py-2.5 " + cc(s.cgpa)}>{s.cgpa ?? "—"}</td>
+                          <td className={"px-3 py-2.5 " + ac(s.attendancePct)}>{s.attendancePct !== undefined ? s.attendancePct + "%" : "—"}</td>
+
+                          {/* Specialized Extra Column Display */}
+                          <td className="px-3 py-2.5 font-bold">
+                            {card.key === "improvedExceptionally" ? (
+                              s.fromScore !== undefined && s.toScore !== undefined && s.fromScore !== null && s.toScore !== null ? (
+                                <div className="flex flex-col">
+                                  <span className="font-bold text-emerald-700 flex items-center gap-1">
+                                    {s.fromScore.toFixed(2)} → {s.toScore.toFixed(2)}
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold">
+                                      +{s.improvementJump?.toFixed(2)}
+                                    </span>
+                                  </span>
+                                  {s.fromSem && s.toSem && (
+                                    <span className="text-[9px] text-slate-400 font-semibold">
+                                      Sem {s.fromSem} to Sem {s.toSem}
+                                    </span>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-emerald-700 font-bold">+{ev} pts</span>
+                              )
+                            ) : card.key === "deteriorated" ? (
+                              s.fromScore !== undefined && s.toScore !== undefined && s.fromScore !== null && s.toScore !== null ? (
+                                <div className="flex flex-col">
+                                  <span className="font-bold text-red-600 flex items-center gap-1">
+                                    {s.fromScore.toFixed(2)} → {s.toScore.toFixed(2)}
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-extrabold">
+                                      -{s.cgpaDrop?.toFixed(2)}
+                                    </span>
+                                  </span>
+                                  {s.fromSem && s.toSem && (
+                                    <span className="text-[9px] text-slate-400 font-semibold">
+                                      Sem {s.fromSem} to Sem {s.toSem}
+                                    </span>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-red-600 font-bold">-{ev} pts</span>
+                              )
+                            ) : card.key === "multiProjectStars" ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-indigo-100 text-indigo-800">
+                                {ev} {Number(ev) === 1 ? "project" : "projects"}
+                              </span>
+                            ) : card.key === "topCertified" ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-blue-100 text-blue-800">
+                                {ev} {Number(ev) === 1 ? "cert" : "certs"}
+                              </span>
+                            ) : (
+                              <span className="text-indigo-700 font-bold">
+                                {ev !== undefined ? ev + card.extraCol.unit : "—"}
+                              </span>
+                            )}
+                          </td>
+                        </>
+                      )}
 
                       {/* Action Button: View Profile */}
                       <td className="px-3 py-2 text-center">
@@ -807,7 +917,11 @@ export const QuickInsights: React.FC<QuickInsightsProps> = ({ data }) => {
   const [open, setOpen] = useState<string | null>(null);
   if (!data) return null;
   const activeCfg = CARDS.find(c => c.key === open);
-  const activeStudents: QuickInsightStudent[] = open ? ((data as any)[open] || []) : [];
+  const activeStudents: QuickInsightStudent[] = open === "scholarshipConcession"
+    ? (data.scholarshipSummary?.lostStudentsList || [])
+    : open
+    ? ((data as any)[open] || [])
+    : [];
 
   return (
     <section className="space-y-4">
@@ -816,20 +930,26 @@ export const QuickInsights: React.FC<QuickInsightsProps> = ({ data }) => {
         <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">Quick Insights</span>
         <span className="text-[10px] text-slate-400">one-click student analytics</span>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
-        {CARDS.map(cfg => (
-          <InsightCard
-            key={cfg.key}
-            cfg={cfg}
-            count={((data as any)[cfg.key] || []).length}
-            onClick={() => setOpen(cfg.key)}
-          />
-        ))}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-3">
+        {CARDS.map(cfg => {
+          const count = cfg.key === "scholarshipConcession"
+            ? (data.scholarshipSummary?.currentlyLostCount || 0)
+            : ((data as any)[cfg.key] || []).length;
+          return (
+            <InsightCard
+              key={cfg.key}
+              cfg={cfg}
+              count={count}
+              onClick={() => setOpen(cfg.key)}
+            />
+          );
+        })}
       </div>
       {open && activeCfg && (
         <Modal
           card={activeCfg}
           students={activeStudents}
+          scholarshipSummary={data.scholarshipSummary}
           onClose={() => setOpen(null)}
         />
       )}

@@ -72,6 +72,13 @@ jobs:
           cd backend
           npm run update:attendance || true
 
+      # ── 6.5. Seed / Update Scholarship Data ─────────────────────────────────
+      - name: Seed Scholarship Concession Data to Database
+        run: |
+          echo "=== Seeding/Updating Scholarship Concession Data from Excel ==="
+          cd backend
+          npm run update:scholarship || true
+
       # ── 7. Install & Build Frontend (Vite) ───────────────────────────────────
       - name: Build Frontend
         run: |

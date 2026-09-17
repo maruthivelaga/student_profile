@@ -24,6 +24,7 @@
     "update:all-past-attendance": "ts-node src/utils/update-past-attendance-from-excel.ts && ts-node src/utils/update-3rd-year-past-attendance.ts && ts-node src/utils/update-2nd-year-past-attendance.ts",
     "update:cgpa-backlogs": "ts-node src/utils/update-cgpa-backlogs.ts",
     "update:cgpa-list": "ts-node src/utils/import-cgpa-list.ts",
+    "update:scholarship": "ts-node src/utils/import-scholarship-data.ts",
     "update:cse-backlogs": "ts-node src/utils/import-cse-backlogs-from-excel.ts",
     "sync:academics": "node sync-atlas-academics-to-server.js",
     "recalculate:scores": "ts-node src/utils/recalculate-all-scores.ts",
