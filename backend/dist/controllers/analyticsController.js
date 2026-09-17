@@ -317,20 +317,14 @@ function computeQuickInsights(students, academicsMap, attendanceMap, allProjects
 }
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper to calculate CGPA
-const calculateCGPA = (academics, studentYear = 1) => {
+const calculateCGPA = (academics) => {
     if (!academics || academics.length === 0)
         return 0;
-    const maxCompletedSem = Math.max(1, (studentYear - 1) * 2);
-    const completed = academics.filter(a => a.semester <= maxCompletedSem && a.sgpa > 0);
-    if (completed.length === 0) {
-        const validSgpas = academics.filter(a => a.sgpa > 0);
-        if (validSgpas.length === 0)
-            return 0;
-        const sum = validSgpas.reduce((acc, curr) => acc + curr.sgpa, 0);
-        return Number((sum / validSgpas.length).toFixed(2));
-    }
-    const sum = completed.reduce((acc, curr) => acc + curr.sgpa, 0);
-    return Number((sum / completed.length).toFixed(2));
+    const valid = academics.filter((a) => a.sgpa !== undefined && a.sgpa !== null && Number(a.sgpa) > 0);
+    if (valid.length === 0)
+        return 0;
+    const sum = valid.reduce((acc, curr) => acc + Number(curr.sgpa), 0);
+    return Number((sum / valid.length).toFixed(2));
 };
 // Helper to calculate overall attendance percentage
 const calculateAttendancePct = (attendance) => {
@@ -387,15 +381,14 @@ const getStudentDashboard = async (req, res) => {
         const isVerifiedStatus = (status) => ['VERIFIED', 'APPROVED'].includes(String(status || '').toUpperCase());
         const totalAchievementsCount = allSubmissions.length;
         const verifiedAchievementsCount = allSubmissions.filter((item) => isVerifiedStatus(item.status)).length;
-        const cgpa = calculateCGPA(academics, student.year || 1);
+        const cgpa = calculateCGPA(academics);
         // Calculate attendance percentage for the active academic year semesters
         const activeYearAttendance = attendance.filter((a) => semestersOfActiveYear.includes(a.semester));
         const attendancePct = calculateAttendancePct(activeYearAttendance.length > 0 ? activeYearAttendance : attendance);
         const activeBacklogs = academics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
-        const maxCompletedSem = Math.max(1, ((student.year || 1) - 1) * 2);
         // Prepare chart: GPA progression up to completed semesters only
         const gpaProgression = academics
-            .filter((sem) => sem.semester <= maxCompletedSem && sem.sgpa > 0)
+            .filter((sem) => sem.sgpa > 0)
             .map((sem) => ({
             semester: sem.semester,
             sgpa: sem.sgpa,

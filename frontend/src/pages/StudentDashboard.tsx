@@ -147,7 +147,7 @@ export const StudentDashboard: React.FC = () => {
   const summary = data?.summary || {};
   const recentAchievements = data?.recentAchievements || [];
   const rejectedSubmissions = data?.rejectedSubmissions || [];
-  const isEligible = (summary.cgpa || 8.45) >= 7.0 && (summary.activeBacklogs || 0) === 0 && (summary.attendancePct || 92.3) >= 75;
+  const isEligible = (Number(summary.cgpa) || 0) >= 7.0 && (summary.activeBacklogs || 0) === 0 && (Number(summary.attendancePct) || 0) >= 75;
 
   const getStatusIcon = (status: string) => {
     switch (status) {
