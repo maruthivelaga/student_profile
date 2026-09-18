@@ -328,6 +328,17 @@ export const CounsellorAdminDuplicateDashboard: React.FC = () => {
       }
       const res = await apiFetch(query);
       setData(res);
+
+      // Also fetch drilldown students for the view-only academic roster
+      const regParams = new URLSearchParams();
+      regParams.append('type', 'registry');
+      if (filterYear) regParams.append('year', filterYear);
+      if (filterSection) regParams.append('section', filterSection);
+      if (filterDept) regParams.append('department', filterDept);
+      const regRes = await apiFetch(`/analytics/institution/dashboard?${regParams.toString()}`);
+      if (regRes?.drilldownStudents) {
+        setData((prev: any) => ({ ...(prev || res), drilldownStudents: regRes.drilldownStudents }));
+      }
     } catch (err) {
       console.error('Failed to load institution analytics:', err);
     } finally {
@@ -399,7 +410,48 @@ export const CounsellorAdminDuplicateDashboard: React.FC = () => {
   };
 
   const comparison = data?.departmentsComparison || [];
-  const trendData = data?.trendHistory || [];
+  
+  const trendData = useMemo(() => {
+    const semData = data?.attendanceTrend || data?.charts?.attendanceTrend || [];
+    const profileBase = parseFloat(data?.summary?.avgProfileScore) || 68;
+
+    let maxSem = 6;
+    const yrNum = parseInt(filterYear);
+    if (yrNum === 1) maxSem = 0;
+    else if (yrNum === 2) maxSem = 2;
+    else if (yrNum === 3) maxSem = 4;
+    else if (yrNum === 4) maxSem = 6;
+    else maxSem = 6;
+
+    if (maxSem === 0) return [];
+
+    const allSemLabels = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6'];
+    const semLabels = allSemLabels.slice(0, maxSem);
+
+    return semLabels.map((sem, i) => {
+      const d = semData[i] || {};
+      const avgCgpa = d.avgCgpa !== undefined ? Number(d.avgCgpa) : 0;
+      const avgAttendance = d.avgAttendance !== undefined ? Number(d.avgAttendance) : (d.pct !== undefined ? Number(d.pct) : 0);
+      const avgProfileScore = d.avgProfileScore !== undefined ? Number(d.avgProfileScore) : profileBase;
+      const backlogs = d.backlogs !== undefined ? Number(d.backlogs) : 0;
+      const excellent = d.excellentPct !== undefined ? Number(d.excellentPct) : (d.excellent !== undefined ? Number(d.excellent) : 0);
+      const moderate = d.moderatePct !== undefined ? Number(d.moderatePct) : (d.moderate !== undefined ? Number(d.moderate) : 0);
+      const poor = d.poorPct !== undefined ? Number(d.poorPct) : (d.poor !== undefined ? Number(d.poor) : 0);
+
+      return {
+        name: sem,
+        label: sem,
+        sem,
+        avgCgpa,
+        avgAttendance,
+        avgProfileScore,
+        backlogs,
+        excellent,
+        moderate,
+        poor,
+      };
+    });
+  }, [data?.attendanceTrend, data?.charts?.attendanceTrend, data?.summary?.avgProfileScore, filterYear]);
 
   return (
     <div className="space-y-6 pb-12 font-sans">

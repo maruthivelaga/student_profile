@@ -3237,7 +3237,7 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
 
     // ── Cache check ─────────────────────────────────────────────────────────
     const drillCacheKey = `inst:drilldown:${metric || ''}:${range || ''}:${department || ''}:${year || ''}:${section || ''}`;
-    const drillCached = cacheGet(drillCacheKey);
+    const drillCached = await cacheGet(drillCacheKey);
     if (drillCached) {
       res.status(200).json(drillCached);
       return;
@@ -3775,7 +3775,7 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         return { name: r, count, uploaded, pct };
       });
       const drillResult1 = { level: 'distribution', data };
-      cacheSet(drillCacheKey, drillResult1, TTL_5MIN);
+      await cacheSet(drillCacheKey, drillResult1, TTL_5MIN);
       res.status(200).json(drillResult1);
       return;
     }
@@ -3847,7 +3847,7 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         pct: filtered.length > 0 ? Number(((deptMap[d] / filtered.length) * 100).toFixed(1)) : 0
       })).sort((a, b) => b.count - a.count);
       const drillResult2 = { level: 'department', data };
-      cacheSet(drillCacheKey, drillResult2, TTL_5MIN);
+      await cacheSet(drillCacheKey, drillResult2, TTL_5MIN);
       res.status(200).json(drillResult2);
       return;
     }
@@ -3867,7 +3867,7 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
         pct: filtered.length > 0 ? Number(((yearMap[y] / filtered.length) * 100).toFixed(1)) : 0
       }));
       const drillResult3 = { level: 'year', data };
-      cacheSet(drillCacheKey, drillResult3, TTL_5MIN);
+      await cacheSet(drillCacheKey, drillResult3, TTL_5MIN);
       res.status(200).json(drillResult3);
       return;
     }
@@ -3919,7 +3919,7 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
       };
     });
     const drillResult4 = { level: 'student', data };
-    cacheSet(drillCacheKey, drillResult4, 2 * 60 * 1000); // 2 min for student-level
+    await cacheSet(drillCacheKey, drillResult4, 2 * 60 * 1000); // 2 min for student-level
     res.status(200).json(drillResult4);
 
   } catch (error: any) {
@@ -5411,7 +5411,7 @@ export const getHODCgpaTrend = async (req: AuthenticatedRequest, res: Response):
     const yearFilter = req.query.year ? String(req.query.year) : undefined;
 
     const cacheKey = `hod:cgpatrend:${deptFilter || 'ALL'}:${yearFilter || 'ALL'}`;
-    const cached = cacheGet(cacheKey);
+    const cached = await cacheGet(cacheKey);
     if (cached) {
       res.status(200).json(cached);
       return;
@@ -5463,7 +5463,7 @@ export const getHODCgpaTrend = async (req: AuthenticatedRequest, res: Response):
 
     const trend = Object.entries(semPairStats).map(([label, stats]) => ({ label, ...stats }));
     const result = { trend, department: deptFilter || 'All' };
-    cacheSet(cacheKey, result, TTL_5MIN);
+    await cacheSet(cacheKey, result, TTL_5MIN);
     res.status(200).json(result);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -5481,7 +5481,7 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
     const sectionFilter = req.query.section ? String(req.query.section) : undefined;
 
     const cacheKey = `analytics:semester-aspects-trend:${deptFilter || 'ALL'}:${yearFilter || 'ALL'}:${sectionFilter || 'ALL'}`;
-    const cached = cacheGet(cacheKey);
+    const cached = await cacheGet(cacheKey);
     if (cached) {
       res.status(200).json(cached);
       return;
@@ -6015,7 +6015,7 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
       summary,
     };
 
-    cacheSet(cacheKey, result, TTL_5MIN);
+    await cacheSet(cacheKey, result, TTL_5MIN);
     res.status(200).json(result);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
