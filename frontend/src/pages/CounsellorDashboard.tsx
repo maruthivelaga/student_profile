@@ -15,9 +15,11 @@ import {
   BarChart3,
   CheckSquare,
   Award,
-  HelpCircle
+  HelpCircle,
+  Shield
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
+import CounsellorAdminDuplicateDashboard from './CounsellorAdminDuplicateDashboard';
 
 interface StudentSummary {
   _id: string;
@@ -97,7 +99,7 @@ export const CounsellorDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'tracker' | 'pending' | 'history' | 'analytics'>('tracker');
+  const [activeTab, setActiveTab] = useState<'tracker' | 'pending' | 'history' | 'analytics' | 'adminView'>('tracker');
 
   // Filters & Search
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'UPLOADED' | 'NO_UPLOADS' | 'AT_RISK'>('ALL');
@@ -450,6 +452,14 @@ export const CounsellorDashboard: React.FC = () => {
           }`}
         >
           <BarChart3 className="h-4 w-4 text-indigo-400" /> Batch Analytics & Insights
+        </button>
+        <button
+          onClick={() => setActiveTab('adminView')}
+          className={`pb-3 px-3 text-xs font-bold tracking-wide border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'adminView' ? 'border-amber-500 text-amber-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Shield className="h-4 w-4 text-amber-400" /> Admin Dashboard (View-Only)
         </button>
       </div>
 
@@ -905,6 +915,13 @@ export const CounsellorDashboard: React.FC = () => {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* TAB 5: ADMIN DUPLICATE DASHBOARD (VIEW-ONLY) */}
+      {activeTab === 'adminView' && (
+        <div className="space-y-6 animate-fadeIn">
+          <CounsellorAdminDuplicateDashboard />
         </div>
       )}
 

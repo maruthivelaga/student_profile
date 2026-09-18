@@ -1837,10 +1837,10 @@ export const getPlacementDashboard = async (req: AuthenticatedRequest, res: Resp
 // @access  Private (Admin)
 export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const { department, year, type } = req.query;
+    const { department, year, section, type } = req.query;
 
     // ── Cache check ────────────────────────────────────────────────────────
-    const cacheKey = `inst:dashboard:${department || ''}:${year || ''}:${type || ''}`;
+    const cacheKey = `inst:dashboard:${department || ''}:${year || ''}:${section || ''}:${type || ''}`;
     const cached = cacheGet(cacheKey);
     if (cached) {
       res.status(200).json(cached);
@@ -1856,6 +1856,11 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       };
       if (year && !isNaN(Number(year))) {
         filter.year = Number(year);
+      }
+      if (section && typeof section === 'string' && section !== 'ALL' && section.trim() !== '') {
+        const sections = section.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+        if (sections.length === 1) filter.section = sections[0];
+        else if (sections.length > 1) filter.section = { $in: sections };
       }
 
       const students = await Student.find(filter).populate('userId', 'name email').lean();
@@ -1942,6 +1947,11 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       ...buildDeptQuery(department ? String(department) : undefined),
     };
     if (year && !isNaN(Number(year))) filter.year = Number(year);
+    if (section && typeof section === 'string' && section !== 'ALL' && section.trim() !== '') {
+      const sections = section.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+      if (sections.length === 1) filter.section = sections[0];
+      else if (sections.length > 1) filter.section = { $in: sections };
+    }
 
     const [
       students,
@@ -3204,7 +3214,7 @@ const getMetricRanges = (metric: string): string[] => {
 // @access  Private (Admin)
 export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const { metric, range, department, year } = req.query;
+    const { metric, range, department, year, section } = req.query;
 
     if (!metric) {
       res.status(400).json({ message: 'Metric parameter is required.' });
@@ -3212,7 +3222,7 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
     }
 
     // ── Cache check ─────────────────────────────────────────────────────────
-    const drillCacheKey = `inst:drilldown:${metric || ''}:${range || ''}:${department || ''}:${year || ''}`;
+    const drillCacheKey = `inst:drilldown:${metric || ''}:${range || ''}:${department || ''}:${year || ''}:${section || ''}`;
     const drillCached = cacheGet(drillCacheKey);
     if (drillCached) {
       res.status(200).json(drillCached);
@@ -3227,6 +3237,11 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
       ...buildDeptQuery(department ? String(department) : undefined)
     };
     if (year) studentFilter.year = Number(year);
+    if (section && typeof section === 'string' && section !== 'ALL' && section.trim() !== '') {
+      const sections = section.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+      if (sections.length === 1) studentFilter.section = sections[0];
+      else if (sections.length > 1) studentFilter.section = { $in: sections };
+    }
 
     const students = await Student.find(studentFilter).populate('userId', 'name email').lean();
     const studentIds = students.map(s => s._id);
@@ -3901,6 +3916,7 @@ export const getInstitutionDrilldown = async (req: AuthenticatedRequest, res: Re
 type InstitutionKpiFilters = {
   department?: string;
   year?: number;
+  section?: string;
   studentId?: string;
 };
 
@@ -3977,6 +3993,14 @@ const buildInstitutionKpiStudentFilter = (filters: InstitutionKpiFilters): any =
   }
   if (filters.year && !isNaN(Number(filters.year))) {
     studentFilter.year = Number(filters.year);
+  }
+  if (filters.section && String(filters.section).trim().toUpperCase() !== 'ALL' && !String(filters.section).toLowerCase().includes('all')) {
+    const secList = String(filters.section).split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+    if (secList.length === 1) {
+      studentFilter.section = secList[0];
+    } else if (secList.length > 1) {
+      studentFilter.section = { $in: secList };
+    }
   }
   return studentFilter;
 };
@@ -4340,6 +4364,7 @@ export const getInstitutionKpiSummary = async (req: AuthenticatedRequest, res: R
     const filters: InstitutionKpiFilters = {
       department: req.query.department ? String(req.query.department) : undefined,
       year: req.query.year ? Number(req.query.year) : undefined,
+      section: req.query.section ? String(req.query.section) : undefined,
     };
 
     const records = await hydrateInstitutionKpiRecords(filters);
@@ -4469,6 +4494,7 @@ export const getInstitutionKpiDepartments = async (req: AuthenticatedRequest, re
     const filters: InstitutionKpiFilters = {
       department: req.query.department ? String(req.query.department) : undefined,
       year: req.query.year ? Number(req.query.year) : undefined,
+      section: req.query.section ? String(req.query.section) : undefined,
     };
 
     const metric = String(req.query.metric || 'totalStudents');
@@ -4561,6 +4587,7 @@ export const getInstitutionKpiDepartmentDetails = async (req: AuthenticatedReque
     const filters: InstitutionKpiFilters = {
       department,
       year: req.query.year ? Number(req.query.year) : undefined,
+      section: req.query.section ? String(req.query.section) : undefined,
     };
 
     const records = await hydrateInstitutionKpiRecords(filters);
@@ -4681,6 +4708,7 @@ export const getInstitutionKpiStudents = async (req: AuthenticatedRequest, res: 
     const filters: InstitutionKpiFilters = {
       department: req.query.department ? String(req.query.department) : undefined,
       year: req.query.year ? Number(req.query.year) : undefined,
+      section: req.query.section ? String(req.query.section) : undefined,
       studentId: req.query.studentId ? String(req.query.studentId) : undefined,
     };
 
@@ -5436,8 +5464,9 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
     let deptFilter = req.query.department ? String(req.query.department) : undefined;
     if (req.user && req.user.role === 'HOD') deptFilter = req.user.department || undefined;
     const yearFilter = req.query.year ? String(req.query.year) : undefined;
+    const sectionFilter = req.query.section ? String(req.query.section) : undefined;
 
-    const cacheKey = `analytics:semester-aspects-trend:${deptFilter || 'ALL'}:${yearFilter || 'ALL'}`;
+    const cacheKey = `analytics:semester-aspects-trend:${deptFilter || 'ALL'}:${yearFilter || 'ALL'}:${sectionFilter || 'ALL'}`;
     const cached = cacheGet(cacheKey);
     if (cached) {
       res.status(200).json(cached);
@@ -5447,6 +5476,11 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
     const studentFilter: any = {
       ...buildDeptQuery(deptFilter),
     };
+    if (sectionFilter && sectionFilter !== 'ALL' && sectionFilter !== 'all') {
+      const sections = sectionFilter.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+      if (sections.length === 1) studentFilter.section = sections[0];
+      else if (sections.length > 1) studentFilter.section = { $in: sections };
+    }
     let maxSem = 6;
     if (yearFilter && yearFilter !== 'ALL' && yearFilter !== 'all') {
       const yNum = Number(yearFilter);

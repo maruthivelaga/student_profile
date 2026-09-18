@@ -65,8 +65,9 @@ export interface QuickInsightsData {
   };
 }
 
-interface QuickInsightsProps {
+export interface QuickInsightsProps {
   data: QuickInsightsData;
+  readOnly?: boolean;
 }
 
 const CARDS = [
@@ -183,7 +184,7 @@ const SortIco: React.FC<{ f: string; sf: string; sd: SortDir }> = ({ f, sf, sd }
   <ChevronDown className="h-3 w-3 text-indigo-500 inline ml-0.5" />;
 
 // ─── Student Profile Detail View Modal ──────────────────────────────────────────
-const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () => void }> = ({ student, onClose }) => {
+const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () => void; readOnly?: boolean }> = ({ student, onClose, readOnly = false }) => {
   const [profileData, setProfileData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [docPreview, setDocPreview] = useState<{ url: string; title: string } | null>(null);
@@ -424,7 +425,7 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
                             <p className="text-xs font-bold text-slate-800 truncate" title={projTitle}>{projTitle}</p>
                             <p className="text-[10px] text-slate-500 line-clamp-2">{projDesc}</p>
                           </div>
-                          {fileUrl && (
+                          {!readOnly && fileUrl && (
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 onClick={() => setDocPreview({ url: fileUrl, title: projTitle })}
@@ -509,7 +510,8 @@ const Modal: React.FC<{
   students: QuickInsightStudent[];
   scholarshipSummary?: any;
   onClose: () => void;
-}> = ({ card, students, scholarshipSummary, onClose }) => {
+  readOnly?: boolean;
+}> = ({ card, students, scholarshipSummary, onClose, readOnly = false }) => {
   const [search, setSearch] = useState("");
   const [sf, setSf] = useState("rank");
   const [sd, setSd] = useState<SortDir>("asc");
@@ -626,9 +628,11 @@ const Modal: React.FC<{
             </div>
           </div>
           <div className="flex gap-2">
-            <button onClick={exportXlsx} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition-all shadow cursor-pointer">
-              <Download className="h-3 w-3" /> Export Excel
-            </button>
+            {!readOnly && (
+              <button onClick={exportXlsx} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition-all shadow cursor-pointer">
+                <Download className="h-3 w-3" /> Export Excel
+              </button>
+            )}
             <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors cursor-pointer">
               <X className="h-4 w-4" />
             </button>
@@ -911,6 +915,7 @@ const Modal: React.FC<{
         <StudentProfileModal
           student={selectedStudentForProfile}
           onClose={() => setSelectedStudentForProfile(null)}
+          readOnly={readOnly}
         />
       )}
 
@@ -940,7 +945,7 @@ const InsightCard: React.FC<{ cfg: typeof CARDS[0]; count: number; onClick: () =
   );
 };
 
-export const QuickInsights: React.FC<QuickInsightsProps> = ({ data }) => {
+export const QuickInsights: React.FC<QuickInsightsProps> = ({ data, readOnly = false }) => {
   const [open, setOpen] = useState<string | null>(null);
   if (!data) return null;
   const activeCfg = CARDS.find(c => c.key === open);
@@ -978,6 +983,7 @@ export const QuickInsights: React.FC<QuickInsightsProps> = ({ data }) => {
           students={activeStudents}
           scholarshipSummary={data.scholarshipSummary}
           onClose={() => setOpen(null)}
+          readOnly={readOnly}
         />
       )}
     </section>

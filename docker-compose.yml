@@ -112,3 +112,5 @@ services:
       - mongo
 volumes: 
   mongo_data: 
+
+  

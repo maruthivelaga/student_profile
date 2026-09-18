@@ -18,6 +18,7 @@ const YearCoordinatorDashboard = lazy(() => import('./pages/YearCoordinatorDashb
 const YearCoordinatorLogin = lazy(() => import('./pages/YearCoordinatorLogin'));
 const CounsellorLogin = lazy(() => import('./pages/CounsellorLogin'));
 const CounsellorDashboard = lazy(() => import('./pages/CounsellorDashboard'));
+const CounsellorAdminDuplicateDashboard = lazy(() => import('./pages/CounsellorAdminDuplicateDashboard'));
 const StudentAchievementMonitor = lazy(() => import('./pages/StudentAchievementMonitor'));
 const Search = lazy(() => import('./pages/Search'));
 
@@ -104,6 +105,14 @@ export const App: React.FC = () => {
             element={
               <ProtectedRoute allowedRoles={['COUNSELLOR', 'FACULTY', 'HOD', 'ADMIN']}>
                 <CounsellorDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/counsellor/admin-dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['COUNSELLOR', 'FACULTY', 'HOD', 'ADMIN']}>
+                <CounsellorAdminDuplicateDashboard />
               </ProtectedRoute>
             }
           />

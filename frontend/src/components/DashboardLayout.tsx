@@ -124,10 +124,12 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           return [
             { name: `Year ${(user as any).assignedYear} Portal`, path: '/coordinator/dashboard', icon: LayoutDashboard },
             { name: 'Counsellor Portal', path: '/counsellor/dashboard', icon: UserCheck },
+            { name: 'Admin Dashboard View', path: '/counsellor/admin-dashboard', icon: LayoutDashboard },
           ];
         }
         return [
           { name: 'Counsellor Portal', path: '/counsellor/dashboard', icon: UserCheck },
+          { name: 'Admin Dashboard View', path: '/counsellor/admin-dashboard', icon: LayoutDashboard },
         ];
       case 'FACULTY':
         if ((user as any)?.assignedYear) {

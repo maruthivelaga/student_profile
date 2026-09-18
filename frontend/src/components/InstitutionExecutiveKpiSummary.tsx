@@ -162,10 +162,14 @@ const StudentMultiMetricTrendChart: React.FC<{ data: any[] }> = React.memo(({ da
   );
 });
 
-interface Props {
-  year: string;
-  branch: string;
+export interface InstitutionExecutiveKpiSummaryProps {
+  year?: string;
+  branch?: string;
+  section?: string;
+  readOnly?: boolean;
 }
+
+type Props = InstitutionExecutiveKpiSummaryProps;
 
 interface SummaryState {
   totalStudents: number;
@@ -373,15 +377,21 @@ const formatDecimal = (value: number, digits = 2): string => Number.isFinite(val
 
 
 
+
+
 const buildBaseParams = (filters: Props, modalYearOverride?: string, modalBranchOverride?: string): URLSearchParams => {
   const params = new URLSearchParams();
   const y = modalYearOverride !== undefined ? modalYearOverride : filters.year;
   const b = modalBranchOverride !== undefined ? modalBranchOverride : filters.branch;
+  const s = filters.section;
   if (y && y !== 'ALL' && y !== 'All Years' && y !== 'all' && !y.toLowerCase().includes('all')) {
     params.set('year', y);
   }
   if (b && b !== 'ALL' && b !== 'All Branches' && b !== 'All Departments' && b !== 'all' && !b.toLowerCase().includes('all')) {
     params.set('department', b);
+  }
+  if (s && s !== 'ALL' && s !== 'All Sections' && s !== 'all' && !s.toLowerCase().includes('all')) {
+    params.set('section', s);
   }
   return params;
 };
@@ -399,8 +409,8 @@ const buildCsv = (rows: any[]): string => {
   return [headers.join(','), ...rows.map((row) => headers.map((header) => escapeCell(row[header])).join(','))].join('\n');
 };
 
-const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch }) => {
-  const filters = useMemo(() => ({ year, branch }), [year, branch]);
+export const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch, section, readOnly = false }) => {
+  const filters = useMemo(() => ({ year, branch, section, readOnly }), [year, branch, section, readOnly]);
   const [modalYear, setModalYear] = useState<string>(year || '');
   const [modalBranch, setModalBranch] = useState<string>(branch || '');
 

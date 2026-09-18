@@ -149,9 +149,11 @@ interface TransitionRecord {
   };
 }
 
-interface SemesterAspectsProgressionProps {
+export interface SemesterAspectsProgressionProps {
   department?: string;
   year?: string | number;
+  section?: string;
+  readOnly?: boolean;
   onSelectStudent?: (studentId: string) => void;
 }
 
@@ -196,6 +198,8 @@ const CustomProgressionTooltip = ({ active, payload, label }: any) => {
 export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProps> = ({
   department = 'ALL',
   year = 'ALL',
+  section = 'ALL',
+  readOnly = false,
   onSelectStudent,
 }) => {
   const [loading, setLoading] = useState(true);
@@ -223,6 +227,7 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
         const queryParams = new URLSearchParams();
         if (department && department !== 'ALL') queryParams.append('department', department);
         if (year && year !== 'ALL') queryParams.append('year', String(year));
+        if (section && section !== 'ALL') queryParams.append('section', String(section));
 
         const res = await apiFetch(`/analytics/semester-aspects-trend?${queryParams.toString()}`);
         if (isMounted) {
@@ -241,7 +246,7 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
     return () => {
       isMounted = false;
     };
-  }, [department, year]);
+  }, [department, year, section]);
 
   const activeTransition = useMemo(() => {
     if (!data?.transitions || data.transitions.length === 0) return null;
@@ -1089,20 +1094,24 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  onClick={handleExportExcel}
-                  className="flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer"
-                  title="Export to Excel"
-                >
-                  <FileSpreadsheet className="h-3.5 w-3.5" /> Excel
-                </button>
-                <button
-                  onClick={handleExportPDF}
-                  className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer"
-                  title="Export to PDF"
-                >
-                  <FileText className="h-3.5 w-3.5" /> PDF
-                </button>
+                {!readOnly && (
+                  <>
+                    <button
+                      onClick={handleExportExcel}
+                      className="flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer"
+                      title="Export to Excel"
+                    >
+                      <FileSpreadsheet className="h-3.5 w-3.5" /> Excel
+                    </button>
+                    <button
+                      onClick={handleExportPDF}
+                      className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer"
+                      title="Export to PDF"
+                    >
+                      <FileText className="h-3.5 w-3.5" /> PDF
+                    </button>
+                  </>
+                )}
                 <button
                   onClick={() => setDrilldownModalOpen(false)}
                   className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white transition-all cursor-pointer"
