@@ -16,6 +16,7 @@
     "import:2nd-year": "ts-node src/utils/import-second-year.ts",
     "debug:student-login": "ts-node-dev --transpile-only src/utils/debug-student-login.ts",
     "migrate:student-credentials": "ts-node-dev --transpile-only src/utils/update-student-credentials.ts",
+    "remove:excluded-students": "node scripts/remove-excluded-students.js",
     "update:attendance": "ts-node src/utils/update-attendance-from-excel.ts",
     "update:past-attendance": "ts-node src/utils/update-past-attendance-from-excel.ts",
     "update:3rd-year-past-attendance": "ts-node src/utils/update-3rd-year-past-attendance.ts",

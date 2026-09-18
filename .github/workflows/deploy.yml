@@ -65,19 +65,12 @@ jobs:
           npm install
           npm run build
 
-      # ── 6. Seed / Update Attendance Reports ──────────────────────────────────
-      - name: Seed Attendance Reports to Database
+      # ── 6. Remove Excluded Students from Server DB ───────────────────────────
+      - name: Remove Excluded Students
         run: |
-          echo "=== Seeding/Updating Attendance Reports from Excel ==="
+          echo "=== Removing Excluded Students from Database ==="
           cd backend
-          npm run update:attendance || true
-
-      # ── 6.5. Seed / Update Scholarship Data ─────────────────────────────────
-      - name: Seed Scholarship Concession Data to Database
-        run: |
-          echo "=== Seeding/Updating Scholarship Concession Data from Excel ==="
-          cd backend
-          npm run update:scholarship || true
+          node scripts/remove-excluded-students.js || true
 
       # ── 7. Install & Build Frontend (Vite) ───────────────────────────────────
       - name: Build Frontend

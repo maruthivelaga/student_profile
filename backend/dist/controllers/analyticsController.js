@@ -1393,21 +1393,24 @@ const getHODDashboard = async (req, res) => {
             { name: 'Needs Improvement (<6)', value: Number(((poorCgpaCount / totalMix) * 100).toFixed(1)), color: '#8b5cf6' }
         ];
         const crtBins = { '90-100': 0, '80-90': 0, '70-80': 0, '60-70': 0, '<60': 0 };
-        allAcademics.forEach(r => {
-            if (studentIdsSet.has(r.studentId.toString())) {
-                const crt = r.crtPerformance;
-                if (crt !== undefined && crt !== null && crt > 0) {
-                    if (crt >= 90)
-                        crtBins['90-100']++;
-                    else if (crt >= 80)
-                        crtBins['80-90']++;
-                    else if (crt >= 70)
-                        crtBins['70-80']++;
-                    else if (crt >= 60)
-                        crtBins['60-70']++;
-                    else
-                        crtBins['<60']++;
-                }
+        students.forEach(s => {
+            const sIdStr = s._id.toString();
+            const studentAc = academicsMap.get(sIdStr) || [];
+            const crtPerfs = studentAc
+                .map((r) => r.crtPerformance)
+                .filter((val) => val !== undefined && val !== null && Number(val) > 0);
+            if (crtPerfs.length > 0) {
+                const avgCrt = crtPerfs.reduce((a, b) => a + b, 0) / crtPerfs.length;
+                if (avgCrt >= 90)
+                    crtBins['90-100']++;
+                else if (avgCrt >= 80)
+                    crtBins['80-90']++;
+                else if (avgCrt >= 70)
+                    crtBins['70-80']++;
+                else if (avgCrt >= 60)
+                    crtBins['60-70']++;
+                else
+                    crtBins['<60']++;
             }
         });
         const crtPerformanceDistribution = [
@@ -2679,22 +2682,33 @@ const getInstitutionDashboard = async (req, res) => {
             { name: 'Needs Improvement (<6)', value: Number(((poorCgpaCount / totalMix) * 100).toFixed(1)), color: '#8b5cf6' }
         ];
         const crtBins = { '90-100': 0, '80-90': 0, '70-80': 0, '60-70': 0, '<60': 0 };
-        allAcademics.forEach(r => {
-            if (studentIdsSet.has(r.studentId.toString())) {
-                const crt = r.crtPerformance;
-                if (crt !== undefined && crt !== null && crt > 0) {
-                    if (crt >= 90)
-                        crtBins['90-100']++;
-                    else if (crt >= 80)
-                        crtBins['80-90']++;
-                    else if (crt >= 70)
-                        crtBins['70-80']++;
-                    else if (crt >= 60)
-                        crtBins['60-70']++;
-                    else
-                        crtBins['<60']++;
-                }
+        students.forEach(s => {
+            const sIdStr = s._id.toString();
+            const studentAc = academicsMap.get(sIdStr) || [];
+            const crtPerfs = studentAc
+                .map((r) => r.crtPerformance)
+                .filter((val) => val !== undefined && val !== null && Number(val) > 0);
+            if (crtPerfs.length > 0) {
+                const avgCrt = crtPerfs.reduce((a, b) => a + b, 0) / crtPerfs.length;
+                if (avgCrt >= 90)
+                    crtBins['90-100']++;
+                else if (avgCrt >= 80)
+                    crtBins['80-90']++;
+                else if (avgCrt >= 70)
+                    crtBins['70-80']++;
+                else if (avgCrt >= 60)
+                    crtBins['60-70']++;
+                else
+                    crtBins['<60']++;
             }
+        });
+        const rawSections = Array.from(new Set(students.map(s => s.section).filter(Boolean)));
+        const availableSections = rawSections.sort((a, b) => {
+            const numA = parseInt(a, 10);
+            const numB = parseInt(b, 10);
+            if (!isNaN(numA) && !isNaN(numB))
+                return numA - numB;
+            return a.localeCompare(b);
         });
         const crtPerformanceDistribution = [
             { range: '90-100', count: crtBins['90-100'] },
@@ -2874,6 +2888,7 @@ const getInstitutionDashboard = async (req, res) => {
             crtPerformanceDistribution,
             riskAnalysis,
             quickInsights: computeQuickInsights(students, academicsMap, attendanceMap, allProjects, allCertifications, allCoding, codingScoresMap),
+            availableSections,
             lastUpdated: new Date()
         };
         cacheSet(cacheKey, overviewResult, TTL_5MIN); // 5-min cache for overview

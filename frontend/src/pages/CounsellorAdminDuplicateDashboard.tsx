@@ -200,7 +200,26 @@ export const CounsellorAdminDuplicateDashboard: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 50;
 
-  const sectionsList = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const YEAR_SECTIONS: Record<string, string[]> = {
+    '1': Array.from({ length: 19 }, (_, i) => String(i + 1)),
+    '2': Array.from({ length: 19 }, (_, i) => String(i + 1)),
+    '3': Array.from({ length: 22 }, (_, i) => String(i + 1)),
+    '4': [...Array.from({ length: 19 }, (_, i) => String(i + 1)), 'Y'],
+    '': [...Array.from({ length: 22 }, (_, i) => String(i + 1)), 'Y']
+  };
+
+  const activeSections = useMemo(() => {
+    if (data?.availableSections && Array.isArray(data.availableSections) && data.availableSections.length > 0) {
+      return data.availableSections;
+    }
+    return YEAR_SECTIONS[filterYear] || YEAR_SECTIONS[''];
+  }, [data?.availableSections, filterYear]);
+
+  useEffect(() => {
+    if (filterSection && !activeSections.includes(filterSection)) {
+      setFilterSection('');
+    }
+  }, [filterYear, activeSections]);
 
   useEffect(() => {
     if (data?.departmentsComparison?.length) {
@@ -439,7 +458,7 @@ export const CounsellorAdminDuplicateDashboard: React.FC = () => {
                 className="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer"
               >
                 <option value="" className="bg-slate-900 text-white">All Sections</option>
-                {sectionsList.map((sec) => (
+                {activeSections.map((sec: string) => (
                   <option key={sec} value={sec} className="bg-slate-900 text-white">
                     Section {sec}
                   </option>
@@ -463,36 +482,6 @@ export const CounsellorAdminDuplicateDashboard: React.FC = () => {
                   </option>
                 ))}
               </select>
-            </div>
-
-            {/* Quick Section Pills */}
-            <div className="hidden sm:flex items-center gap-1 bg-slate-950/50 p-1 rounded-xl border border-slate-800">
-              <span className="text-[9px] font-bold text-slate-500 uppercase px-1.5">Quick Sec:</span>
-              <button
-                type="button"
-                onClick={() => setFilterSection('')}
-                className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition-all cursor-pointer ${
-                  filterSection === ''
-                    ? 'bg-primary text-white shadow'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                All
-              </button>
-              {sectionsList.slice(0, 6).map((sec) => (
-                <button
-                  key={sec}
-                  type="button"
-                  onClick={() => setFilterSection(filterSection === sec ? '' : sec)}
-                  className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition-all cursor-pointer ${
-                    filterSection === sec
-                      ? 'bg-indigo-600 text-white shadow'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
-                  }`}
-                >
-                  {sec}
-                </button>
-              ))}
             </div>
           </div>
 
