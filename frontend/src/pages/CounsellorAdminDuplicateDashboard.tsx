@@ -209,11 +209,17 @@ export const CounsellorAdminDuplicateDashboard: React.FC = () => {
   };
 
   const activeSections = useMemo(() => {
-    if (data?.availableSections && Array.isArray(data.availableSections) && data.availableSections.length > 0) {
-      return data.availableSections;
+    const yearBase = YEAR_SECTIONS[filterYear] || YEAR_SECTIONS[''];
+    if (data?.availableSections && Array.isArray(data.availableSections) && data.availableSections.length > 0 && !filterSection) {
+      return Array.from(new Set([...yearBase, ...data.availableSections])).sort((a: string, b: string) => {
+        const numA = parseInt(a, 10);
+        const numB = parseInt(b, 10);
+        if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
+        return a.localeCompare(b);
+      });
     }
-    return YEAR_SECTIONS[filterYear] || YEAR_SECTIONS[''];
-  }, [data?.availableSections, filterYear]);
+    return yearBase;
+  }, [data?.availableSections, filterYear, filterSection]);
 
   useEffect(() => {
     if (filterSection && !activeSections.includes(filterSection)) {

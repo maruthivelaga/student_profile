@@ -27,28 +27,25 @@ import PhysicalFitnessScore from '../models/PhysicalFitnessScore';
 import Counsellor from '../models/Counsellor';
 import { AuthenticatedRequest } from '../middleware/auth';
 
-// ─── In-Memory Cache ──────────────────────────────────────────────────────────
-interface CacheEntry { data: any; expiresAt: number; }
-const _cache = new Map<string, CacheEntry>();
-const TTL_5MIN  = 5  * 60 * 1000;
-const TTL_10MIN = 10 * 60 * 1000;
-const TTL_1MIN  = 1  * 60 * 1000;
-function cacheGet(key: string): any | null {
-  const entry = _cache.get(key);
-  if (!entry) return null;
-  if (Date.now() > entry.expiresAt) { _cache.delete(key); return null; }
-  return entry.data;
+// ─── Redis & In-Memory Cache ──────────────────────────────────────────────────
+import { redisGet, redisSet, bustAllAnalyticsCache, redisInvalidatePattern } from '../services/redisCache';
+
+const TTL_5MIN  = 300; // seconds
+const TTL_10MIN = 600;
+const TTL_1MIN  = 60;
+
+async function cacheGet(key: string): Promise<any | null> {
+  return await redisGet(key);
 }
-function cacheSet(key: string, data: any, ttlMs: number): void {
-  _cache.set(key, { data, expiresAt: Date.now() + ttlMs });
+
+async function cacheSet(key: string, data: any, ttlSecOrMs: number = 300): Promise<void> {
+  const ttlSec = ttlSecOrMs > 1000 ? Math.round(ttlSecOrMs / 1000) : ttlSecOrMs;
+  await redisSet(key, data, ttlSec);
 }
+
 /** Call this to bust analytics dashboard caches (e.g. after approving an achievement) */
-export function bustInstitutionCache(): void {
-  for (const key of _cache.keys()) {
-    if (key.startsWith('inst:') || key.startsWith('hod:') || key.startsWith('dept:')) {
-      _cache.delete(key);
-    }
-  }
+export async function bustInstitutionCache(): Promise<void> {
+  await bustAllAnalyticsCache();
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -652,7 +649,7 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
     const { department, year } = req.query;
 
     const cacheKey = `hod:dashboard:${department || ''}:${year || ''}`;
-    const cached = cacheGet(cacheKey);
+    const cached = await cacheGet(cacheKey);
     if (cached) {
       res.status(200).json(cached);
       return;
@@ -1724,7 +1721,7 @@ export const getHODDashboard = async (req: AuthenticatedRequest, res: Response):
       lastUpdated: new Date().toLocaleString()
     };
 
-    cacheSet(cacheKey, resultData, TTL_5MIN);
+    await cacheSet(cacheKey, resultData, TTL_5MIN);
     res.status(200).json(resultData);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -1844,7 +1841,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
 
     // ── Cache check ────────────────────────────────────────────────────────
     const cacheKey = `inst:dashboard:${department || ''}:${year || ''}:${section || ''}:${type || ''}`;
-    const cached = cacheGet(cacheKey);
+    const cached = await cacheGet(cacheKey);
     if (cached) {
       res.status(200).json(cached);
       return;
@@ -1940,7 +1937,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       });
 
       const registryResult = { drilldownStudents };
-      cacheSet(cacheKey, registryResult, 2 * 60 * 1000); // 2-min cache for registry
+      await cacheSet(cacheKey, registryResult, 120); // 2-min cache for registry
       res.status(200).json(registryResult);
       return;
     }
@@ -1956,8 +1953,11 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       else if (sections.length > 1) filter.section = { $in: sections };
     }
 
+    const students = await Student.find(filter).populate('userId', 'name email').lean();
+    const studentIds = students.map(s => s._id);
+    const studentIdFilter = studentIds.length > 0 ? { studentId: { $in: studentIds } } : { studentId: { $in: [] } };
+
     const [
-      students,
       totalFaculty,
       totalHODs,
       companies,
@@ -1981,29 +1981,28 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       extraScores,
       fitScores
     ] = await Promise.all([
-      Student.find(filter).populate('userId', 'name email').lean(),
       User.countDocuments({ role: 'FACULTY' }),
       User.countDocuments({ role: 'HOD' }),
       Company.find({}).lean(),
-      Academic.find({} as any).lean(),
-      Attendance.find({} as any).lean(),
-      Achievement.find({} as any).lean(),
-      Certification.find({} as any).lean(),
-      Project.find({} as any).lean(),
-      CambridgeCertification.find({} as any).lean(),
-      CoCurricularActivity.find({} as any).lean(),
-      ExtraCurricularActivity.find({} as any).lean(),
-      PhysicalFitnessActivity.find({} as any).lean(),
-      CodingChallenge.find({} as any).lean(),
-      LeadershipActivity.find({} as any).lean(),
-      CertificationScore.find({} as any).lean(),
-      CodingChallengeScore.find({} as any).lean(),
-      ProjectScore.find({} as any).lean(),
-      LeadershipScore.find({} as any).lean(),
-      CommunicationScore.find({} as any).lean(),
-      CoCurricularScore.find({} as any).lean(),
-      ExtraCurricularScore.find({} as any).lean(),
-      PhysicalFitnessScore.find({} as any).lean()
+      Academic.find(studentIdFilter as any).lean(),
+      Attendance.find(studentIdFilter as any).lean(),
+      Achievement.find(studentIdFilter as any).lean(),
+      Certification.find(studentIdFilter as any).lean(),
+      Project.find(studentIdFilter as any).lean(),
+      CambridgeCertification.find(studentIdFilter as any).lean(),
+      CoCurricularActivity.find(studentIdFilter as any).lean(),
+      ExtraCurricularActivity.find(studentIdFilter as any).lean(),
+      PhysicalFitnessActivity.find(studentIdFilter as any).lean(),
+      CodingChallenge.find(studentIdFilter as any).lean(),
+      LeadershipActivity.find(studentIdFilter as any).lean(),
+      CertificationScore.find(studentIdFilter as any).lean(),
+      CodingChallengeScore.find(studentIdFilter as any).lean(),
+      ProjectScore.find(studentIdFilter as any).lean(),
+      LeadershipScore.find(studentIdFilter as any).lean(),
+      CommunicationScore.find(studentIdFilter as any).lean(),
+      CoCurricularScore.find(studentIdFilter as any).lean(),
+      ExtraCurricularScore.find(studentIdFilter as any).lean(),
+      PhysicalFitnessScore.find(studentIdFilter as any).lean()
     ]);
 
     const studentIdsSet = new Set(students.map(s => s._id.toString()));
@@ -3152,7 +3151,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       availableSections,
       lastUpdated: new Date()
     };
-    cacheSet(cacheKey, overviewResult, TTL_5MIN); // 5-min cache for overview
+    await cacheSet(cacheKey, overviewResult, TTL_5MIN); // 5-min cache for overview
     res.status(200).json(overviewResult);
   } catch (error: any) {
     res.status(500).json({ message: error.message });

@@ -12,6 +12,7 @@ services:
       - PORT=6002
       - NODE_ENV=production
       - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/student_profile}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
       - JWT_SECRET=${JWT_SECRET:-supersecretkey_vfstr_aeps_2026_go_deepmind_ag_key}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-supersecretkey_refresh_vfstr_aeps_2026_go_deepmind}
     volumes:
@@ -19,6 +20,16 @@ services:
       - ./:/app/project_root
     depends_on:
       - mongo
+      - redis
+
+  redis:
+    image: redis:7-alpine
+    container_name: student_profile_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
 
   frontend:
     build:
@@ -112,5 +123,6 @@ services:
       - mongo
 volumes: 
   mongo_data: 
+  redis_data: 
 
   

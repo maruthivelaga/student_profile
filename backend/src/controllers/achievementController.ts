@@ -14,6 +14,7 @@ import ExtraCurricularActivity from '../models/ExtraCurricularActivity';
 import PhysicalFitnessActivity from '../models/PhysicalFitnessActivity';
 import CodingChallenge from '../models/CodingChallenge';
 import LeadershipActivity from '../models/LeadershipActivity';
+import { bustAllAnalyticsCache } from '../services/redisCache';
 
 // @desc    Submit a new achievement / upload document
 // @route   POST /api/achievements
@@ -53,6 +54,8 @@ export const submitAchievement = async (req: AuthenticatedRequest, res: Response
       fileUrl,
       status: 'PENDING',
     });
+
+    bustAllAnalyticsCache().catch(err => console.error('Cache bust error:', err));
 
     res.status(201).json({
       message: 'Achievement submitted for verification successfully',
@@ -386,6 +389,8 @@ export const verifyAchievement = async (req: AuthenticatedRequest, res: Response
         type: 'VERIFICATION_UPDATE',
       });
     }
+
+    bustAllAnalyticsCache().catch(err => console.error('Cache bust error:', err));
 
     res.status(200).json({
       message: `Achievement successfully marked as ${status}`,

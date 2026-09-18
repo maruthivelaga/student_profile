@@ -31,30 +31,21 @@ const CoCurricularScore_1 = __importDefault(require("../models/CoCurricularScore
 const ExtraCurricularScore_1 = __importDefault(require("../models/ExtraCurricularScore"));
 const PhysicalFitnessScore_1 = __importDefault(require("../models/PhysicalFitnessScore"));
 const Counsellor_1 = __importDefault(require("../models/Counsellor"));
-const _cache = new Map();
-const TTL_5MIN = 5 * 60 * 1000;
-const TTL_10MIN = 10 * 60 * 1000;
-const TTL_1MIN = 1 * 60 * 1000;
-function cacheGet(key) {
-    const entry = _cache.get(key);
-    if (!entry)
-        return null;
-    if (Date.now() > entry.expiresAt) {
-        _cache.delete(key);
-        return null;
-    }
-    return entry.data;
+// ─── Redis & In-Memory Cache ──────────────────────────────────────────────────
+const redisCache_1 = require("../services/redisCache");
+const TTL_5MIN = 300; // seconds
+const TTL_10MIN = 600;
+const TTL_1MIN = 60;
+async function cacheGet(key) {
+    return await (0, redisCache_1.redisGet)(key);
 }
-function cacheSet(key, data, ttlMs) {
-    _cache.set(key, { data, expiresAt: Date.now() + ttlMs });
+async function cacheSet(key, data, ttlSecOrMs = 300) {
+    const ttlSec = ttlSecOrMs > 1000 ? Math.round(ttlSecOrMs / 1000) : ttlSecOrMs;
+    await (0, redisCache_1.redisSet)(key, data, ttlSec);
 }
 /** Call this to bust analytics dashboard caches (e.g. after approving an achievement) */
-function bustInstitutionCache() {
-    for (const key of _cache.keys()) {
-        if (key.startsWith('inst:') || key.startsWith('hod:') || key.startsWith('dept:')) {
-            _cache.delete(key);
-        }
-    }
+async function bustInstitutionCache() {
+    await (0, redisCache_1.bustAllAnalyticsCache)();
 }
 // ─────────────────────────────────────────────────────────────────────────────
 // ─── Quick Insights Helper ────────────────────────────────────────────────────
@@ -585,7 +576,7 @@ const getHODDashboard = async (req, res) => {
     try {
         const { department, year } = req.query;
         const cacheKey = `hod:dashboard:${department || ''}:${year || ''}`;
-        const cached = cacheGet(cacheKey);
+        const cached = await cacheGet(cacheKey);
         if (cached) {
             res.status(200).json(cached);
             return;
@@ -1572,7 +1563,7 @@ const getHODDashboard = async (req, res) => {
             quickInsights: computeQuickInsights(students, academicsMap, attendanceMap, allProjects, allCertifications, allCoding, codingScoresMap),
             lastUpdated: new Date().toLocaleString()
         };
-        cacheSet(cacheKey, resultData, TTL_5MIN);
+        await cacheSet(cacheKey, resultData, TTL_5MIN);
         res.status(200).json(resultData);
     }
     catch (error) {
@@ -1683,7 +1674,7 @@ const getInstitutionDashboard = async (req, res) => {
         const { department, year, section, type } = req.query;
         // ── Cache check ────────────────────────────────────────────────────────
         const cacheKey = `inst:dashboard:${department || ''}:${year || ''}:${section || ''}:${type || ''}`;
-        const cached = cacheGet(cacheKey);
+        const cached = await cacheGet(cacheKey);
         if (cached) {
             res.status(200).json(cached);
             return;
@@ -1768,7 +1759,7 @@ const getInstitutionDashboard = async (req, res) => {
                 };
             });
             const registryResult = { drilldownStudents };
-            cacheSet(cacheKey, registryResult, 2 * 60 * 1000); // 2-min cache for registry
+            await cacheSet(cacheKey, registryResult, 120); // 2-min cache for registry
             res.status(200).json(registryResult);
             return;
         }
@@ -1785,30 +1776,32 @@ const getInstitutionDashboard = async (req, res) => {
             else if (sections.length > 1)
                 filter.section = { $in: sections };
         }
-        const [students, totalFaculty, totalHODs, companies, allAcademics, allAttendance, allAchievements, allCertifications, allProjects, allCambridge, allCoCurricular, allExtraCurricular, allSports, allCoding, allLeadership, certScores, codingScores, projScores, leadScores, commScores, coScores, extraScores, fitScores] = await Promise.all([
-            Student_1.default.find(filter).populate('userId', 'name email').lean(),
+        const students = await Student_1.default.find(filter).populate('userId', 'name email').lean();
+        const studentIds = students.map(s => s._id);
+        const studentIdFilter = studentIds.length > 0 ? { studentId: { $in: studentIds } } : { studentId: { $in: [] } };
+        const [totalFaculty, totalHODs, companies, allAcademics, allAttendance, allAchievements, allCertifications, allProjects, allCambridge, allCoCurricular, allExtraCurricular, allSports, allCoding, allLeadership, certScores, codingScores, projScores, leadScores, commScores, coScores, extraScores, fitScores] = await Promise.all([
             User_1.default.countDocuments({ role: 'FACULTY' }),
             User_1.default.countDocuments({ role: 'HOD' }),
             Company_1.default.find({}).lean(),
-            Academic_1.default.find({}).lean(),
-            Attendance_1.default.find({}).lean(),
-            Achievement_1.default.find({}).lean(),
-            Certification_1.default.find({}).lean(),
-            Project_1.default.find({}).lean(),
-            CambridgeCertification_1.default.find({}).lean(),
-            CoCurricularActivity_1.default.find({}).lean(),
-            ExtraCurricularActivity_1.default.find({}).lean(),
-            PhysicalFitnessActivity_1.default.find({}).lean(),
-            CodingChallenge_1.default.find({}).lean(),
-            LeadershipActivity_1.default.find({}).lean(),
-            CertificationScore_1.default.find({}).lean(),
-            CodingChallengeScore_1.default.find({}).lean(),
-            ProjectScore_1.default.find({}).lean(),
-            LeadershipScore_1.default.find({}).lean(),
-            CommunicationScore_1.default.find({}).lean(),
-            CoCurricularScore_1.default.find({}).lean(),
-            ExtraCurricularScore_1.default.find({}).lean(),
-            PhysicalFitnessScore_1.default.find({}).lean()
+            Academic_1.default.find(studentIdFilter).lean(),
+            Attendance_1.default.find(studentIdFilter).lean(),
+            Achievement_1.default.find(studentIdFilter).lean(),
+            Certification_1.default.find(studentIdFilter).lean(),
+            Project_1.default.find(studentIdFilter).lean(),
+            CambridgeCertification_1.default.find(studentIdFilter).lean(),
+            CoCurricularActivity_1.default.find(studentIdFilter).lean(),
+            ExtraCurricularActivity_1.default.find(studentIdFilter).lean(),
+            PhysicalFitnessActivity_1.default.find(studentIdFilter).lean(),
+            CodingChallenge_1.default.find(studentIdFilter).lean(),
+            LeadershipActivity_1.default.find(studentIdFilter).lean(),
+            CertificationScore_1.default.find(studentIdFilter).lean(),
+            CodingChallengeScore_1.default.find(studentIdFilter).lean(),
+            ProjectScore_1.default.find(studentIdFilter).lean(),
+            LeadershipScore_1.default.find(studentIdFilter).lean(),
+            CommunicationScore_1.default.find(studentIdFilter).lean(),
+            CoCurricularScore_1.default.find(studentIdFilter).lean(),
+            ExtraCurricularScore_1.default.find(studentIdFilter).lean(),
+            PhysicalFitnessScore_1.default.find(studentIdFilter).lean()
         ]);
         const studentIdsSet = new Set(students.map(s => s._id.toString()));
         const certsCountMap = new Map();
@@ -2891,7 +2884,7 @@ const getInstitutionDashboard = async (req, res) => {
             availableSections,
             lastUpdated: new Date()
         };
-        cacheSet(cacheKey, overviewResult, TTL_5MIN); // 5-min cache for overview
+        await cacheSet(cacheKey, overviewResult, TTL_5MIN); // 5-min cache for overview
         res.status(200).json(overviewResult);
     }
     catch (error) {

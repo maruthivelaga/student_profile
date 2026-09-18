@@ -26,6 +26,7 @@ import { calculateAndStorePhysicalFitnessScore } from '../services/physicalFitne
 import { calculateAndStoreCodingChallengeScore } from '../services/codingChallengeScoringService';
 import { calculateAndStoreLeadershipScore } from '../services/leadershipScoringService';
 import { calculateAndStoreActivityScore } from '../services/activityScoringService';
+import { bustAllAnalyticsCache } from '../services/redisCache';
 
 // GET all achievements (Pending, Approved, Rejected) with search and filters
 export const getFacultyAchievements = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -548,6 +549,9 @@ export const editAchievement = async (req: AuthenticatedRequest, res: Response):
         type: 'VERIFICATION_UPDATE',
       });
     }
+
+    // Invalidate Redis/In-memory analytics cache so updates show immediately on dashboard
+    bustAllAnalyticsCache().catch(err => console.error('Cache bust error:', err));
 
     res.status(200).json({
       message: 'Record successfully updated and scores recalculated.',

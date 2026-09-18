@@ -17,6 +17,7 @@ const ExtraCurricularActivity_1 = __importDefault(require("../models/ExtraCurric
 const PhysicalFitnessActivity_1 = __importDefault(require("../models/PhysicalFitnessActivity"));
 const CodingChallenge_1 = __importDefault(require("../models/CodingChallenge"));
 const LeadershipActivity_1 = __importDefault(require("../models/LeadershipActivity"));
+const redisCache_1 = require("../services/redisCache");
 // @desc    Submit a new achievement / upload document
 // @route   POST /api/achievements
 // @access  Private (Student)
@@ -50,6 +51,7 @@ const submitAchievement = async (req, res) => {
             fileUrl,
             status: 'PENDING',
         });
+        (0, redisCache_1.bustAllAnalyticsCache)().catch(err => console.error('Cache bust error:', err));
         res.status(201).json({
             message: 'Achievement submitted for verification successfully',
             achievement,
@@ -350,6 +352,7 @@ const verifyAchievement = async (req, res) => {
                 type: 'VERIFICATION_UPDATE',
             });
         }
+        (0, redisCache_1.bustAllAnalyticsCache)().catch(err => console.error('Cache bust error:', err));
         res.status(200).json({
             message: `Achievement successfully marked as ${status}`,
             achievement,
