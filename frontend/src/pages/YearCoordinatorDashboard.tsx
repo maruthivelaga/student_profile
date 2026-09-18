@@ -11,15 +11,18 @@ import {
   AlertTriangle,
   Search as SearchIcon,
   ChevronDown,
-  Filter
+  Filter,
+  Shield
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
+import CounsellorAdminDuplicateDashboard from './CounsellorAdminDuplicateDashboard';
 
 export const YearCoordinatorDashboard: React.FC = () => {
   const { user } = useSelector((state: RootState) => state.auth);
 
   const assignedYear = (user as any)?.assignedYear || 2;
   const [coordSections, setCoordSections] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState<'tracker' | 'adminView'>('tracker');
   const [isSectionDropdownOpen, setIsSectionDropdownOpen] = useState<boolean>(false);
   const [coordFilterTab, setCoordFilterTab] = useState<'all' | 'zero' | 'one' | 'multi'>('all');
   const [coordSearch, setCoordSearch] = useState<string>('');
@@ -277,8 +280,34 @@ export const YearCoordinatorDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Summary KPI Cards Grid (4 Cards - Profile Completion removed per user request) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+      {/* Navigation Tabs */}
+      <div className="flex border-b border-slate-700/50 gap-2 flex-wrap">
+        <button
+          onClick={() => setActiveTab('tracker')}
+          className={`pb-3 px-3 text-xs font-bold tracking-wide border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'tracker' ? 'border-primary text-primary' : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Users className="h-4 w-4" /> Section Submissions Tracker
+        </button>
+        <button
+          onClick={() => setActiveTab('adminView')}
+          className={`pb-3 px-3 text-xs font-bold tracking-wide border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'adminView' ? 'border-amber-500 text-amber-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Shield className="h-4 w-4 text-amber-400" /> Admin Dashboard (View-Only)
+        </button>
+      </div>
+
+      {activeTab === 'adminView' ? (
+        <div className="space-y-6 animate-fadeIn">
+          <CounsellorAdminDuplicateDashboard />
+        </div>
+      ) : (
+        <>
+          {/* Summary KPI Cards Grid (4 Cards - Profile Completion removed per user request) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {/* Total Assigned Students */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
@@ -416,6 +445,8 @@ export const YearCoordinatorDashboard: React.FC = () => {
           </table>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 };

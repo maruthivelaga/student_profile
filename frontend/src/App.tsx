@@ -117,6 +117,14 @@ export const App: React.FC = () => {
             }
           />
           <Route
+            path="/coordinator/admin-dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['COUNSELLOR', 'FACULTY', 'HOD', 'ADMIN']}>
+                <CounsellorAdminDuplicateDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/institution/dashboard"
             element={
               <ProtectedRoute allowedRoles={['ADMIN']}>

@@ -135,6 +135,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
         if ((user as any)?.assignedYear) {
           return [
             { name: `Year ${(user as any).assignedYear} Portal`, path: '/coordinator/dashboard', icon: LayoutDashboard },
+            { name: 'Admin Dashboard View', path: '/coordinator/admin-dashboard', icon: LayoutDashboard },
             { name: 'Counsellor Portal', path: '/counsellor/dashboard', icon: UserCheck },
             { name: 'Verification Queue', path: '/faculty/dashboard', icon: CheckSquare },
             { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
