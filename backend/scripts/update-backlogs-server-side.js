@@ -79,12 +79,16 @@ async function runUpdate() {
   const Student = mongoose.model('Student', new mongoose.Schema({}, { strict: false }), 'students');
   const Academic = mongoose.model('Academic', new mongoose.Schema({}, { strict: false }), 'academics');
 
-  console.log('Step 1: Resetting all active backlogs in database to 0 (to enforce Excel-only data)...');
+  console.log('Step 1: Resetting all active backlogs and normalizing departments...');
+  await Student.updateMany(
+    { department: { $in: ['CSE', 'cse', 'Computer Science and Engineering', ''] } },
+    { $set: { department: 'Computer Science & Engineering', branch: 'CSE' } }
+  );
   const resetRes = await Academic.updateMany(
     { $or: [{ activeBacklogs: { $gt: 0 } }, { rGradeCount: { $gt: 0 } }, { iGradeCount: { $gt: 0 } }] },
     { $set: { activeBacklogs: 0, rGradeCount: 0, iGradeCount: 0 } }
   );
-  console.log(`✅ Reset ${resetRes.modifiedCount} previous backlog records.`);
+  console.log(`✅ Reset ${resetRes.modifiedCount} previous backlog records and normalized departments.`);
 
   console.log('Step 2: Loading students from DB...');
   const allStudents = await Student.find({}).select('_id rollNumber hostelerStatus gender section intermediatePercentage initialConcession concessionPercentage scholarshipEligible scholarshipStatusHistory').lean();
@@ -175,7 +179,7 @@ async function runUpdate() {
             email,
             password: defaultPasswordHash,
             role: 'STUDENT',
-            department: 'CSE',
+            department: 'Computer Science & Engineering',
             isProfileSetup: true
           });
         }
@@ -183,7 +187,7 @@ async function runUpdate() {
           userId: user._id,
           rollNumber,
           branch: 'CSE',
-          department: 'CSE',
+          department: 'Computer Science & Engineering',
           year: yearNum,
           section,
           hostelerStatus,
