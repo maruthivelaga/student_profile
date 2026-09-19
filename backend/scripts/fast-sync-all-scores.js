@@ -113,7 +113,7 @@ async function fastSyncAllScores() {
     allSports,
     allComm
   ] = await Promise.all([
-    db.collection('students').find({}, { projection: { _id: 1, rollNumber: 1 } }).toArray(),
+    db.collection('students').find({}, { projection: { _id: 1, rollNumber: 1, year: 1 } }).toArray(),
     db.collection('academics').find({}, { projection: { studentId: 1, semester: 1, sgpa: 1, crtAttendance: 1, crtPerformance: 1 } }).toArray(),
     db.collection('attendances').find({}, { projection: { studentId: 1, semester: 1, attended: 1, total: 1 } }).toArray(),
     db.collection('cocurricularscores').find({}, { projection: { studentId: 1, academicYear: 1, score: 1 } }).toArray(),
@@ -214,6 +214,19 @@ async function fastSyncAllScores() {
     const academics = academicMap.get(sIdStr) || [];
     const attendances = attendanceMap.get(sIdStr) || [];
 
+    // Calculate Cumulative CGPA
+    const validSgpas = academics.map(a => a.sgpa).filter(val => val !== undefined && val !== null && Number(val) > 0);
+    const cumulativeCgpa = validSgpas.length > 0 ? Number((validSgpas.reduce((a, b) => a + Number(b), 0) / validSgpas.length).toFixed(2)) : 0;
+
+    // Calculate Current Academic Year Attendance Percentage
+    const studentYear = Number(student.year || 1);
+    const curSems = [studentYear * 2 - 1, studentYear * 2];
+    let curAttendances = attendances.filter(a => curSems.includes(Number(a.semester)));
+    if (curAttendances.length === 0) curAttendances = attendances;
+    const curTotal = curAttendances.reduce((acc, curr) => acc + (Number(curr.total) || 0), 0);
+    const curAttended = curAttendances.reduce((acc, curr) => acc + (Number(curr.attended) || 0), 0);
+    const curAttendancePct = curTotal > 0 ? Number(((curAttended / curTotal) * 100).toFixed(1)) : 0;
+
     const yearScores = [];
 
     for (let yr = 1; yr <= 4; yr++) {
@@ -302,7 +315,7 @@ async function fastSyncAllScores() {
     studentBulkOps.push({
       updateOne: {
         filter: { _id: student._id },
-        update: { $set: { overallScore, yearScores } }
+        update: { $set: { cgpa: cumulativeCgpa, attendancePct: curAttendancePct, overallScore, yearScores } }
       }
     });
   }

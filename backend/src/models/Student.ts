@@ -65,6 +65,14 @@ const studentSchema = new Schema(
       enum: ['M', 'F', ''],
       default: '',
     },
+    cgpa: {
+      type: Number,
+      default: 0,
+    },
+    attendancePct: {
+      type: Number,
+      default: 0,
+    },
     overallScore: {
       type: Number,
       default: 0,

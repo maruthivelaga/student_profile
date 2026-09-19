@@ -51,6 +51,21 @@ import InstitutionExecutiveKpiSummary from '../components/InstitutionExecutiveKp
 import { SemesterAspectsProgression } from '../components/SemesterAspectsProgression';
 import { QuickInsights } from '../components/QuickInsights';
 
+// Helper to get standard department abbreviation
+const getDeptShortName = (name: string) => {
+  if (!name) return '';
+  const lower = name.toLowerCase().trim();
+  if (lower.includes('computer science') || lower.includes('cse') || lower.includes('cs&e')) return 'CSE';
+  if (lower.includes('information tech') || lower.includes('inf. tech') || lower.includes('it')) return 'IT';
+  if (lower.includes('electronics & comm') || lower.includes('electronics and comm') || lower.includes('ece')) return 'ECE';
+  if (lower.includes('electrical & electro') || lower.includes('electrical and electro') || lower.includes('eee')) return 'EEE';
+  if (lower.includes('mechanical') || lower.includes('mech')) return 'MECH';
+  if (lower.includes('civil')) return 'CIVIL';
+  if (lower.includes('artificial intelligence') || lower.includes('ai & ml') || lower.includes('aiml')) return 'AIML';
+  if (lower.includes('data science') || lower.includes('aids')) return 'AIDS';
+  return name.length > 15 ? name.split(' ').map((w: string) => w[0]).join('').replace(/&/g, '') : name;
+};
+
 // ─── Trading-style custom tooltip (Dark theme) ────────────────────────────────
 const TradingTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload || payload.length === 0) return null;
@@ -1869,9 +1884,18 @@ export const InstitutionDashboard: React.FC = () => {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={comparison} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="department" stroke="#64748b" fontSize={9} tickFormatter={(d) => d.length > 20 ? d.split(' ').map((w: string) => w[0]).join('') : d} />
+                    <XAxis dataKey="department" stroke="#64748b" fontSize={9} tickFormatter={getDeptShortName} />
                     <YAxis stroke="#64748b" fontSize={10} domain={compareMetric === 'CGPA' ? [0, 10] : compareMetric === 'Attendance' ? [0, 100] : [0, 'auto']} />
-                    <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '10px' }} />
+                    <Tooltip
+                      formatter={(value: any) => [
+                        compareMetric === 'CGPA' ? `${value} CGPA` :
+                        compareMetric === 'Attendance' ? `${value}%` :
+                        `${value} (Avg / Student)`,
+                        compareMetric
+                      ]}
+                      labelFormatter={(label: any) => `${label} (${getDeptShortName(label)})`}
+                      contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '8px', fontSize: '10px' }}
+                    />
                     <Bar
                       dataKey={
                         compareMetric === 'CGPA' ? 'avgCGPA' :
