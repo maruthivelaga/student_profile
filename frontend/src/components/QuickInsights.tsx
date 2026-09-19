@@ -5,7 +5,8 @@ import {
   FolderX, Layers, BookOpen, X, Download, User,
   Search, ChevronUp, ChevronDown, ChevronsUpDown,
   ShieldCheck, Mail, Eye, FileText, ExternalLink,
-  GraduationCap
+  GraduationCap, Code, Award, Activity, Dumbbell,
+  CheckCircle2, Shield
 } from "lucide-react";
 import { apiFetch } from "../utils/api";
 
@@ -184,10 +185,11 @@ const SortIco: React.FC<{ f: string; sf: string; sd: SortDir }> = ({ f, sf, sd }
   <ChevronDown className="h-3 w-3 text-indigo-500 inline ml-0.5" />;
 
 // ─── Student Profile Detail View Modal ──────────────────────────────────────────
-const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () => void; readOnly?: boolean }> = ({ student, onClose, readOnly = false }) => {
+const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () => void; readOnly?: boolean }> = ({ student, onClose }) => {
   const [profileData, setProfileData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [docPreview, setDocPreview] = useState<{ url: string; title: string } | null>(null);
+  const [activeTab, setActiveTab] = useState<string>('ALL');
 
   useEffect(() => {
     const fetchDetail = async () => {
@@ -207,17 +209,22 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
   }, [student.id]);
 
   const academics = profileData?.academics || profileData?.analytics?.academicTrend || [];
-  const certs = [
-    ...(profileData?.certifications || profileData?.analytics?.certifications || []),
-    ...(profileData?.achievements || profileData?.analytics?.achievements || []).filter((a: any) => String(a.type || '').toUpperCase() === 'CERTIFICATION' || String(a.category || '').toUpperCase() === 'CERTIFICATION'),
-  ];
-  const projects = [
-    ...(profileData?.projects || []),
-    ...(profileData?.achievements || profileData?.analytics?.achievements || []).filter((a: any) => String(a.type || '').toUpperCase() === 'PROJECT'),
-  ];
+  const certs = profileData?.certifications || profileData?.analytics?.certifications || [];
+  const projects = profileData?.projects || profileData?.analytics?.projects || [];
+  const coding = profileData?.codingChallenges || profileData?.analytics?.codingChallenges || [];
+  const coCurricular = profileData?.coCurriculars || profileData?.analytics?.coCurriculars || [];
+  const extraCurricular = profileData?.extraCurriculars || profileData?.analytics?.extraCurriculars || [];
+  const leadership = profileData?.leadershipActivities || profileData?.analytics?.leadershipActivities || [];
+  const sports = profileData?.sportsActivities || profileData?.analytics?.sportsActivities || [];
+  const cambridge = profileData?.cambridgeCertifications || profileData?.analytics?.cambridgeCertifications || [];
+  const achievements = profileData?.achievements || profileData?.analytics?.achievements || [];
+  const yearScores = profileData?.student?.yearScores || [];
+
+  const totalAchievements = certs.length + projects.length + coding.length + coCurricular.length + extraCurricular.length + leadership.length + sports.length + cambridge.length + achievements.length;
+
   const cgpa = profileData?.student?.cgpa ?? profileData?.cgpa ?? student.cgpa ?? 0;
   const attendancePct = profileData?.student?.attendancePct ?? profileData?.attendancePct ?? student.attendancePct ?? 0;
-  const overallScore = profileData?.student?.overallScore ?? student.overallScore ?? 0;
+  const overallScore = profileData?.student?.overallScore ?? profileData?.student?.profileScore ?? student.overallScore ?? 0;
 
   const resolveFileUrl = (item: any): string => {
     const raw = item?.fileUrl || item?.certificateFile || item?.proofDocument || item?.certificateUrl || item?.documentUrl || item?.appointmentLetter || '';
@@ -232,9 +239,85 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
     return cleanPath;
   };
 
+  const tabs = [
+    { key: 'ALL', label: 'All Records', count: totalAchievements, icon: Layers },
+    { key: 'CERTS', label: 'Certifications', count: certs.length, icon: BookOpen },
+    { key: 'PROJECTS', label: 'Projects', count: projects.length, icon: Layers },
+    { key: 'CODING', label: 'Coding Challenges', count: coding.length, icon: Code },
+    { key: 'CO_CURRICULAR', label: 'Co-Curricular', count: coCurricular.length, icon: Award },
+    { key: 'EXTRA_CURRICULAR', label: 'Extra-Curricular', count: extraCurricular.length, icon: Activity },
+    { key: 'LEADERSHIP', label: 'Leadership', count: leadership.length, icon: User },
+    { key: 'SPORTS', label: 'Sports & Fitness', count: sports.length, icon: Dumbbell },
+    { key: 'CAMBRIDGE', label: 'Cambridge', count: cambridge.length, icon: Shield },
+  ];
+
+  const renderItemCard = (item: any, defaultTitle: string, defaultIssuer: string, defaultCat: string) => {
+    const fileUrl = resolveFileUrl(item);
+    const title = item.title || item.name || item.certificateName || item.activityName || item.contestName || item.role || defaultTitle;
+    const issuer = item.issuer || item.provider || item.organization || item.platform || item.organizationName || defaultIssuer;
+    const category = item.category || item.certificateCategory || item.level || item.certificateLevel || defaultCat;
+    const scoreVal = item.score !== undefined && item.score !== null ? Number(item.score) : 0;
+    const yr = item.academicYear ? `Year ${item.academicYear}` : null;
+
+    return (
+      <div key={item._id || Math.random()} className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs flex items-start justify-between gap-3 hover:border-indigo-300 hover:shadow-sm transition-all">
+        <div className="space-y-1.5 min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="text-xs font-bold text-slate-900 truncate max-w-[280px]" title={title}>{title}</p>
+            {yr && (
+              <span className="px-1.5 py-0.2 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 text-[9px] font-extrabold uppercase">
+                {yr}
+              </span>
+            )}
+            {scoreVal > 0 && (
+              <span className="px-1.5 py-0.2 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-black">
+                +{scoreVal} pts
+              </span>
+            )}
+          </div>
+          <p className="text-[10px] text-slate-500 font-medium">
+            <span className="font-semibold text-slate-700">{issuer}</span> &bull; {category}
+            {item.rank && item.rank !== '—' && <span> &bull; Rank: {item.rank}</span>}
+            {item.award && <span> &bull; Award: {item.award}</span>}
+          </p>
+          {item.description && (
+            <p className="text-[10px] text-slate-400 line-clamp-1 italic">{item.description}</p>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold flex items-center gap-1">
+            <CheckCircle2 className="h-3 w-3" /> Approved
+          </span>
+          {fileUrl ? (
+            <>
+              <button
+                onClick={() => setDocPreview({ url: fileUrl, title })}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold shadow-xs transition-colors cursor-pointer"
+                title="Preview Document"
+              >
+                <Eye className="h-3 w-3" /> Preview
+              </button>
+              <a
+                href={fileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold shadow-xs transition-colors"
+                title="Open Document in New Tab"
+              >
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </>
+          ) : (
+            <span className="text-[10px] text-slate-400 italic">No Proof</span>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-6" style={{ background: "rgba(15,23,42,0.75)", backdropFilter: "blur(10px)" }}>
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col border border-slate-200 overflow-hidden" style={{ animation: "qi-in 0.2s ease" }}>
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-6" style={{ background: "rgba(15,23,42,0.8)", backdropFilter: "blur(10px)" }}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col border border-slate-200 overflow-hidden" style={{ animation: "qi-in 0.2s ease" }}>
         
         {/* Header banner */}
         <div className="bg-gradient-to-r from-[#0b1a50] to-[#1e3a8a] text-white p-5 flex items-start justify-between border-b border-blue-900/50">
@@ -284,7 +367,7 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
         </div>
 
         {/* Quick Stats Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-5 bg-slate-50 border-b border-slate-200">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-slate-50 border-b border-slate-200">
           <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-purple-100 text-purple-700"><Trophy className="h-5 w-5" /></div>
             <div>
@@ -302,30 +385,78 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
           <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-blue-100 text-blue-700"><ShieldCheck className="h-5 w-5" /></div>
             <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Attendance</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Attendance (Y{student.year || 4})</span>
               <span className="text-base font-black text-blue-700">{attendancePct}%</span>
             </div>
           </div>
           <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-amber-100 text-amber-700"><BookOpen className="h-5 w-5" /></div>
+            <div className="p-2.5 rounded-xl bg-amber-100 text-amber-700"><Award className="h-5 w-5" /></div>
             <div>
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Certifications</span>
-              <span className="text-base font-black text-amber-700">{certs.length || student.certCount || 0}</span>
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Verified Records</span>
+              <span className="text-base font-black text-amber-700">{totalAchievements}</span>
             </div>
           </div>
         </div>
 
+        {/* Quantified Year Scores Breakdown Banner */}
+        {yearScores.length > 0 && (
+          <div className="bg-slate-900 text-white px-5 py-3 border-b border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-amber-400" />
+              <span className="text-xs font-black uppercase tracking-wider text-slate-200">Year Score Breakdown</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full md:w-auto">
+              {[1, 2, 3, 4].map((yr) => {
+                const yrObj = yearScores.find((y: any) => y.year === yr);
+                const score = yrObj ? yrObj.score : 0;
+                const isCurrent = student.year === yr;
+                return (
+                  <div key={yr} className={`px-3 py-1.5 rounded-lg border flex items-center justify-between gap-2 text-xs ${isCurrent ? 'bg-indigo-900/80 border-indigo-400/60 ring-1 ring-indigo-400' : 'bg-slate-800/80 border-slate-700'}`}>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase">Year {yr}</span>
+                    <span className="font-black text-white">{score} <span className="text-[9px] text-slate-400 font-normal">/ 100</span></span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Category Navigation Tabs */}
+        <div className="flex items-center gap-1.5 px-5 py-2.5 bg-slate-100/80 border-b border-slate-200 overflow-x-auto no-scrollbar">
+          {tabs.filter(t => t.key === 'ALL' || t.count > 0).map((tab) => {
+            const Icon = tab.icon;
+            const isSelected = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                  isSelected
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-white text-slate-600 hover:bg-slate-200/80 border border-slate-200'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-black ${isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Scrollable details */}
-        <div className="overflow-y-auto p-5 space-y-5 flex-1">
+        <div className="overflow-y-auto p-5 space-y-6 flex-1">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-16 text-slate-400 space-y-3">
               <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
-              <span className="text-xs font-semibold">Loading full student profile...</span>
+              <span className="text-xs font-semibold">Loading full student profile & verified records...</span>
             </div>
           ) : (
             <>
               {/* Semester SGPAs */}
-              {academics.length > 0 && (
+              {(activeTab === 'ALL') && academics.length > 0 && (
                 <div className="space-y-2">
                   <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                     <TrendingUp className="h-4 w-4 text-emerald-600" /> Semester Academics & SGPA Progression
@@ -344,120 +475,126 @@ const StudentProfileModal: React.FC<{ student: QuickInsightStudent; onClose: () 
                 </div>
               )}
 
-              {/* Certifications & Courses List */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
+              {/* Certifications & Online Courses */}
+              {(activeTab === 'ALL' || activeTab === 'CERTS') && certs.length > 0 && (
+                <div className="space-y-2.5">
                   <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                    <BookOpen className="h-4 w-4 text-blue-600" /> Approved Courses & Certifications ({certs.length || student.certCount || 0})
+                    <BookOpen className="h-4 w-4 text-blue-600" /> Approved Courses & Certifications ({certs.length})
                   </h3>
-                </div>
-                {certs.length === 0 ? (
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-400 font-medium">
-                    No individual certification records attached
-                  </div>
-                ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {certs.map((c: any, idx: number) => {
-                      const fileUrl = resolveFileUrl(c);
-                      const certTitle = c.name || c.certificateName || c.title || c.activityName || "Certification";
-                      const certIssuer = c.issuer || c.provider || c.organizationName || "VFSTR";
-                      const certCat = c.category || c.certificateCategory || c.activityLevel || "Technical";
-                      return (
-                        <div key={c._id || idx} className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-start justify-between gap-3 hover:border-blue-200 transition-colors">
-                          <div className="space-y-1 min-w-0">
-                            <p className="text-xs font-bold text-slate-800 truncate" title={certTitle}>{certTitle}</p>
-                            <p className="text-[10px] text-slate-500 font-medium">{certIssuer} &bull; {certCat}</p>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                              Approved
-                            </span>
-                            {fileUrl ? (
-                              <>
-                                <button
-                                  onClick={() => setDocPreview({ url: fileUrl, title: certTitle })}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold shadow-xs transition-colors cursor-pointer"
-                                  title="Preview Certificate"
-                                >
-                                  <Eye className="h-3 w-3" /> Preview
-                                </button>
-                                <a
-                                  href={fileUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold shadow-xs transition-colors"
-                                  title="Open Certificate in New Tab"
-                                >
-                                  <ExternalLink className="h-3 w-3" />
-                                </a>
-                              </>
-                            ) : (
-                              <span className="text-[10px] text-slate-400 italic">No File</span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
+                    {certs.map((c: any) => renderItemCard(c, "Certification", "VFSTR", "Technical"))}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
-              {/* Projects List */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
+              {/* Projects */}
+              {(activeTab === 'ALL' || activeTab === 'PROJECTS') && projects.length > 0 && (
+                <div className="space-y-2.5">
                   <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                    <Layers className="h-4 w-4 text-indigo-600" /> Approved Projects ({projects.length || student.projectCount || 0})
+                    <Layers className="h-4 w-4 text-indigo-600" /> Approved Projects ({projects.length})
                   </h3>
-                </div>
-                {projects.length === 0 ? (
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-400 font-medium">
-                    No approved project submissions recorded
-                  </div>
-                ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {projects.map((p: any, idx: number) => {
-                      const fileUrl = resolveFileUrl(p);
-                      const projTitle = p.title || p.projectTitle || "Project";
-                      const projDesc = p.description || p.projectDescription || "No description provided.";
-                      return (
-                        <div key={p._id || idx} className="p-3 bg-white border border-slate-200 rounded-xl shadow-xs flex items-start justify-between gap-3 hover:border-indigo-200 transition-colors">
-                          <div className="space-y-1 min-w-0">
-                            <p className="text-xs font-bold text-slate-800 truncate" title={projTitle}>{projTitle}</p>
-                            <p className="text-[10px] text-slate-500 line-clamp-2">{projDesc}</p>
-                          </div>
-                          {!readOnly && fileUrl && (
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                onClick={() => setDocPreview({ url: fileUrl, title: projTitle })}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold shadow-xs transition-colors cursor-pointer"
-                                title="Preview Project Document"
-                              >
-                                <Eye className="h-3 w-3" /> Preview
-                              </button>
-                              <a
-                                href={fileUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10px] font-bold shadow-xs transition-colors"
-                                title="Open Document in New Tab"
-                              >
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                    {projects.map((p: any) => renderItemCard(p, "Project", "Academic / Industry", "Project Submission"))}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
+
+              {/* Coding Challenges */}
+              {(activeTab === 'ALL' || activeTab === 'CODING') && coding.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <Code className="h-4 w-4 text-amber-600" /> Coding Competitions & Challenges ({coding.length})
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {coding.map((c: any) => renderItemCard(c, "Coding Challenge", "Competitive Programming", "Challenge"))}
+                  </div>
+                </div>
+              )}
+
+              {/* Co-Curricular */}
+              {(activeTab === 'ALL' || activeTab === 'CO_CURRICULAR') && coCurricular.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <Award className="h-4 w-4 text-emerald-600" /> Co-Curricular Activities & Workshops ({coCurricular.length})
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {coCurricular.map((c: any) => renderItemCard(c, "Co-Curricular Activity", "Technical Event", "Co-Curricular"))}
+                  </div>
+                </div>
+              )}
+
+              {/* Extra-Curricular */}
+              {(activeTab === 'ALL' || activeTab === 'EXTRA_CURRICULAR') && extraCurricular.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <Activity className="h-4 w-4 text-rose-600" /> Extra-Curricular & Cultural Activities ({extraCurricular.length})
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {extraCurricular.map((e: any) => renderItemCard(e, "Extra-Curricular Activity", "Cultural / Arts / NSS", "Extra-Curricular"))}
+                  </div>
+                </div>
+              )}
+
+              {/* Leadership */}
+              {(activeTab === 'ALL' || activeTab === 'LEADERSHIP') && leadership.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <User className="h-4 w-4 text-purple-600" /> Leadership & Responsibilities ({leadership.length})
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {leadership.map((l: any) => renderItemCard(l, "Leadership Role", "Student Club / Association", "Leadership"))}
+                  </div>
+                </div>
+              )}
+
+              {/* Sports */}
+              {(activeTab === 'ALL' || activeTab === 'SPORTS') && sports.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <Dumbbell className="h-4 w-4 text-teal-600" /> Physical Fitness & Sports Records ({sports.length})
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {sports.map((s: any) => renderItemCard(s, "Sports Activity", "Sports Tournament", "Sports / Fitness"))}
+                  </div>
+                </div>
+              )}
+
+              {/* Cambridge */}
+              {(activeTab === 'ALL' || activeTab === 'CAMBRIDGE') && cambridge.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <Shield className="h-4 w-4 text-cyan-600" /> Cambridge English Assessments ({cambridge.length})
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {cambridge.map((c: any) => renderItemCard(c, "Cambridge Certificate", "Cambridge Assessment", "English Proficiency"))}
+                  </div>
+                </div>
+              )}
+
+              {/* General Achievements */}
+              {(activeTab === 'ALL') && achievements.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <Trophy className="h-4 w-4 text-amber-500" /> Other Awards & Achievements ({achievements.length})
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {achievements.map((a: any) => renderItemCard(a, "Achievement", "VFSTR / External", "Award"))}
+                  </div>
+                </div>
+              )}
+
+              {totalAchievements === 0 && (
+                <div className="p-8 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-400 font-medium">
+                  No approved student achievement or certification records uploaded yet.
+                </div>
+              )}
             </>
           )}
         </div>
 
         {/* Modal Footer */}
         <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-          <span className="text-[10px] text-slate-400">Viewing comprehensive record for {student.rollNumber}</span>
+          <span className="text-[10px] text-slate-400 font-medium">Viewing {totalAchievements} verified record(s) for {student.rollNumber}</span>
           <button onClick={onClose} className="px-4 py-1.5 text-xs font-bold text-slate-700 bg-slate-200 hover:bg-slate-300 rounded-lg transition-colors cursor-pointer">
             Close
           </button>

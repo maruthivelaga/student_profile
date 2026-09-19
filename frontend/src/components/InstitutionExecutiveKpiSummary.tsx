@@ -598,6 +598,18 @@ export const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch, 
     await fetchStudentProfile(student.studentId);
   };
 
+  const resolveFileUrl = (url?: string): string => {
+    if (!url) return '';
+    const str = String(url).trim();
+    if (str.startsWith('http://') || str.startsWith('https://')) return str;
+    const cleanPath = str.startsWith('/') ? str : `/${str}`;
+    const apiPrefix = (import.meta as any).env?.VITE_API_URL ? String((import.meta as any).env.VITE_API_URL).replace(/\/mad$/, '').replace(/\/api$/, '') : '';
+    if (apiPrefix && !cleanPath.startsWith(apiPrefix)) {
+      return `${apiPrefix}${cleanPath}`;
+    }
+    return cleanPath;
+  };
+
   const handleGoBack = () => {
     if (step === 'profile') {
       setStep(previousStep || 'students');
@@ -2114,7 +2126,7 @@ export const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch, 
                               ) : (
                                 <>
                                   {(studentProfile.analytics.certifications || []).map((cert: any, index: number) => {
-                                    const fileUrl = cert.fileUrl ? (cert.fileUrl.startsWith('http') ? cert.fileUrl : `http://localhost:6002${cert.fileUrl.startsWith('/') ? cert.fileUrl : `/${cert.fileUrl}`}`) : '';
+                                    const fileUrl = resolveFileUrl(cert.fileUrl);
                                     return (
                                       <div key={`cert-${index}`} className="rounded-xl bg-white border border-slate-200/80 p-2.5 flex items-center justify-between gap-3 shadow-xs">
                                         <div>
@@ -2125,7 +2137,7 @@ export const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch, 
                                           {fileUrl ? (
                                             <>
                                               <button
-                                                onClick={() => setDocPreview({ url: cert.fileUrl, title: cert.name })}
+                                                onClick={() => setDocPreview({ url: fileUrl, title: cert.name })}
                                                 className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-indigo-700 shadow-xs transition-colors"
                                                 title="Preview Document"
                                               >
@@ -2150,7 +2162,7 @@ export const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch, 
                                   })}
 
                                   {(studentProfile.analytics.achievements || []).map((ach: any, index: number) => {
-                                    const fileUrl = ach.fileUrl ? (ach.fileUrl.startsWith('http') ? ach.fileUrl : `http://localhost:6002${ach.fileUrl.startsWith('/') ? ach.fileUrl : `/${ach.fileUrl}`}`) : '';
+                                    const fileUrl = resolveFileUrl(ach.fileUrl);
                                     return (
                                       <div key={`ach-${index}`} className="rounded-xl bg-white border border-slate-200/80 p-2.5 flex items-center justify-between gap-3 shadow-xs">
                                         <div>
