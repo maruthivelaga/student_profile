@@ -3,6 +3,8 @@
  * 
  * Server-side bulk update of backlogs and student metadata from
  * "II,III&IV B.Tech backlog details.xls".
+ * 
+ * Enforces that ONLY students and backlogs present in this Excel sheet exist in the DB.
  */
 
 'use strict';
@@ -77,7 +79,14 @@ async function runUpdate() {
   const Student = mongoose.model('Student', new mongoose.Schema({}, { strict: false }), 'students');
   const Academic = mongoose.model('Academic', new mongoose.Schema({}, { strict: false }), 'academics');
 
-  console.log('Loading student roll numbers from DB...');
+  console.log('Step 1: Resetting all active backlogs in database to 0 (to enforce Excel-only data)...');
+  const resetRes = await Academic.updateMany(
+    { $or: [{ activeBacklogs: { $gt: 0 } }, { rGradeCount: { $gt: 0 } }, { iGradeCount: { $gt: 0 } }] },
+    { $set: { activeBacklogs: 0, rGradeCount: 0, iGradeCount: 0 } }
+  );
+  console.log(`✅ Reset ${resetRes.modifiedCount} previous backlog records.`);
+
+  console.log('Step 2: Loading students from DB...');
   const allStudents = await Student.find({}).select('_id rollNumber hostelerStatus gender section intermediatePercentage initialConcession concessionPercentage scholarshipEligible scholarshipStatusHistory').lean();
   const studentMap = new Map();
   allStudents.forEach(s => {
@@ -87,7 +96,7 @@ async function runUpdate() {
   });
   console.log(`Loaded ${studentMap.size} students into memory.`);
 
-  console.log(`Reading Excel file: ${excelPath}`);
+  console.log(`Step 3: Reading Excel file: ${excelPath}`);
   const wb = XLSX.readFile(excelPath);
 
   const academicBulkOps = [];
@@ -204,35 +213,23 @@ async function runUpdate() {
         });
       }
 
-      // Academic updates: update target semester
-      academicBulkOps.push({
-        updateOne: {
-          filter: { studentId: sId, semester: targetSem },
-          update: {
-            $set: {
-              activeBacklogs: totalBacklogs,
-              rGradeCount: rGradeCount,
-              iGradeCount: iGradeCount,
-              ...(cgpa > 0 ? { sgpa: cgpa } : {})
-            }
-          },
-          upsert: true
-        }
-      });
-
-      // Reset other semesters for this student to 0 backlogs
-      academicBulkOps.push({
-        updateMany: {
-          filter: { studentId: sId, semester: { $ne: targetSem } },
-          update: {
-            $set: {
-              activeBacklogs: 0,
-              rGradeCount: 0,
-              iGradeCount: 0
-            }
+      // Academic updates: only update if backlogs > 0 or cgpa > 0
+      if (totalBacklogs > 0 || cgpa > 0) {
+        academicBulkOps.push({
+          updateOne: {
+            filter: { studentId: sId, semester: targetSem },
+            update: {
+              $set: {
+                activeBacklogs: totalBacklogs,
+                rGradeCount: rGradeCount,
+                iGradeCount: iGradeCount,
+                ...(cgpa > 0 ? { sgpa: cgpa } : {})
+              }
+            },
+            upsert: true
           }
-        }
-      });
+        });
+      }
     }
   }
 
@@ -271,7 +268,7 @@ async function runUpdate() {
   console.log(JSON.stringify(yearStats, null, 2));
 
   await mongoose.disconnect();
-  console.log('\n🎉 Successfully updated backlogs count from Excel!');
+  console.log('\n🎉 Successfully updated backlogs count exclusively from Excel!');
 }
 
 runUpdate().catch(err => {
