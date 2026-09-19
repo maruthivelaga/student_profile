@@ -72,7 +72,14 @@ jobs:
           cd backend
           node scripts/remove-excluded-students.js || true
 
-      # ── 7. Install & Build Frontend (Vite) ───────────────────────────────────
+      # ── 7. Update Backlogs Count in Server DB ────────────────────────────────
+      - name: Update Backlogs Count
+        run: |
+          echo "=== Updating Backlog Counts in Database ==="
+          cd backend
+          node scripts/update-backlogs-server-side.js || true
+
+      # ── 8. Install & Build Frontend (Vite) ───────────────────────────────────
       - name: Build Frontend
         run: |
           echo "=== Building Frontend ==="
@@ -85,7 +92,7 @@ jobs:
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
-      # ── 8. Copy frontend dist to Nginx web root ──────────────────────────────
+      # ── 9. Copy frontend dist to Nginx web root ──────────────────────────────
       - name: Deploy Frontend Static Files
         run: |
           DIST_PATH="${{ secrets.FRONTEND_DIST_DIR }}"
@@ -99,7 +106,7 @@ jobs:
           chmod -R 755 "$DIST_PATH"
           echo "=== Frontend deployed to $DIST_PATH ==="
 
-      # ── 9. Restart backend service with PM2 ──────────────────────────────────
+      # ── 10. Restart backend service with PM2 ─────────────────────────────────
       - name: Restart Backend PM2 Service
         run: |
           APP_NAME="${{ secrets.PM2_APP_NAME }}"
