@@ -13,9 +13,19 @@ import ExtraCurricularActivity from '../models/ExtraCurricularActivity';
 import CodingChallenge from '../models/CodingChallenge';
 import LeadershipActivity from '../models/LeadershipActivity';
 import PhysicalFitnessActivity from '../models/PhysicalFitnessActivity';
+import ActivityCertification from '../models/ActivityCertification';
 import User from '../models/User';
 import Notification from '../models/Notification';
 import { scoreEvents } from '../utils/eventEmitter';
+import { calculateAndStoreCertificationScore } from '../services/certificationScoringService';
+import { calculateAndStoreProjectScore } from '../services/projectScoringService';
+import { calculateAndStoreCommunicationScore } from '../services/communicationScoringService';
+import { calculateAndStoreCoCurricularScore } from '../services/coCurricularScoringService';
+import { calculateAndStoreExtraCurricularScore } from '../services/extraCurricularScoringService';
+import { calculateAndStorePhysicalFitnessScore } from '../services/physicalFitnessScoringService';
+import { calculateAndStoreCodingChallengeScore } from '../services/codingChallengeScoringService';
+import { calculateAndStoreLeadershipScore } from '../services/leadershipScoringService';
+import { calculateAndStoreActivityScore } from '../services/activityScoringService';
 
 // Helper to look up Counsellor profile for current user
 const getCounsellorProfile = async (userId: string) => {
@@ -29,7 +39,25 @@ const getCounsellorProfile = async (userId: string) => {
   return counsellor;
 };
 
-// @desc    Get Counsellor Dashboard Data & Allotted Students
+// Helper for module score recalculation
+const recalculateModuleScore = async (moduleType: string, studentId: string, academicYear: number) => {
+  const year = Number(academicYear || 1);
+  try {
+    if (moduleType === 'certifications') await calculateAndStoreCertificationScore(studentId, year);
+    else if (moduleType === 'projects') await calculateAndStoreProjectScore(studentId, year);
+    else if (moduleType === 'cambridge') await calculateAndStoreCommunicationScore(studentId, year);
+    else if (moduleType === 'cocurricular') await calculateAndStoreCoCurricularScore(studentId, year);
+    else if (moduleType === 'extracurricular') await calculateAndStoreExtraCurricularScore(studentId, year);
+    else if (moduleType === 'sports') await calculateAndStorePhysicalFitnessScore(studentId, year);
+    else if (moduleType === 'coding') await calculateAndStoreCodingChallengeScore(studentId, year);
+    else if (moduleType === 'leadership') await calculateAndStoreLeadershipScore(studentId, year);
+    else if (moduleType === 'activity') await calculateAndStoreActivityScore(studentId, year);
+  } catch (err: any) {
+    console.error(`[CounsellorScore] Recalculate error for ${moduleType} / year ${year}:`, err.message);
+  }
+};
+
+// @desc    Get complete dashboard data for the logged-in Counsellor
 // @route   GET /api/counsellor/dashboard
 // @access  Private (Counsellor)
 export const getCounsellorDashboard = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -41,12 +69,13 @@ export const getCounsellorDashboard = async (req: AuthenticatedRequest, res: Res
 
     const counsellor = await getCounsellorProfile(req.user.id);
     if (!counsellor) {
-      res.status(404).json({ message: 'Counsellor profile not found or no students assigned.' });
+      res.status(404).json({ message: 'Counsellor profile not found.' });
       return;
     }
 
-    // Fetch allotted student profiles
     const rollNumbers = counsellor.assignedRollNumbers || [];
+
+    // Fetch all students allotted to this counsellor
     const students = await Student.find({
       $or: [
         { _id: { $in: counsellor.assignedStudentIds } },
@@ -63,7 +92,7 @@ export const getCounsellorDashboard = async (req: AuthenticatedRequest, res: Res
       Attendance.find({ studentId: { $in: studentIds } })
     ]);
 
-    // Map CGPA and Attendance per student
+    // Map CGPA and Attendance per student (Option 2: Current Academic Year Attendance)
     const studentStatsMap = new Map<string, { cgpa: number; attendancePct: number }>();
     students.forEach((s) => {
       const sId = s._id.toString();
@@ -73,9 +102,14 @@ export const getCounsellorDashboard = async (req: AuthenticatedRequest, res: Res
       const cgpas = sAcademics.map((a) => a.sgpa).filter((val) => val && val > 0);
       const avgCgpa = cgpas.length > 0 ? Number((cgpas.reduce((a, b) => a + b, 0) / cgpas.length).toFixed(2)) : 0;
 
-      const totalClasses = sAttendance.reduce((acc, curr) => acc + curr.total, 0);
-      const totalAttended = sAttendance.reduce((acc, curr) => acc + curr.attended, 0);
-      const attendancePct = totalClasses > 0 ? Math.round((totalAttended / totalClasses) * 100) : 100;
+      // Current Academic Year attendance filter
+      const currentYearSemesters = Number(s.year) === 1 ? [1, 2] : Number(s.year) === 2 ? [3, 4] : Number(s.year) === 3 ? [5, 6] : [7, 8];
+      const yearAttRecords = sAttendance.filter((att) => currentYearSemesters.includes(Number(att.semester)));
+      const activeAttList = yearAttRecords.length > 0 ? yearAttRecords : sAttendance;
+
+      const totalClasses = activeAttList.reduce((acc, curr) => acc + (Number(curr.total) || 0), 0);
+      const totalAttended = activeAttList.reduce((acc, curr) => acc + (Number(curr.attended) || 0), 0);
+      const attendancePct = totalClasses > 0 ? Number(((totalAttended / totalClasses) * 100).toFixed(1)) : 100;
 
       studentStatsMap.set(sId, { cgpa: avgCgpa, attendancePct });
     });
@@ -88,133 +122,144 @@ export const getCounsellorDashboard = async (req: AuthenticatedRequest, res: Res
       cambCerts,
       coActivities,
       extraActivities,
-      codingChallenges,
-      leadershipActivities,
-      sportsActivities
+      codingChals,
+      leadershipActs,
+      physicalActs,
+      activityCerts
     ] = await Promise.all([
-      Achievement.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }),
-      Certification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }),
-      Project.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }),
-      CambridgeCertification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }),
-      CoCurricularActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }),
-      ExtraCurricularActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }),
-      CodingChallenge.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }),
-      LeadershipActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }),
-      PhysicalFitnessActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } })
+      Achievement.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
+      Certification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
+      Project.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
+      CambridgeCertification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
+      CoCurricularActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
+      ExtraCurricularActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
+      CodingChallenge.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
+      LeadershipActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
+      PhysicalFitnessActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
+      ActivityCertification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean()
     ]);
 
-    // Build per-student submission count & status tag
-    const uploadCountMap = new Map<string, { total: number; verified: number; pending: number; rejected: number }>();
-    studentIds.forEach((id) => {
-      uploadCountMap.set(id.toString(), { total: 0, verified: 0, pending: 0, rejected: 0 });
-    });
+    // Format all items into unified structure
+    const formatItems = (list: any[], moduleType: string) => {
+      return list.map((item: any) => {
+        const studentObj = item.studentId || {};
+        const userObj = studentObj.userId || {};
+        const stats = studentStatsMap.get(studentObj._id?.toString()) || { cgpa: 0, attendancePct: 0 };
 
-    const addModuleItem = (item: any) => {
-      if (!item.studentId) return;
-      const sId = (item.studentId._id || item.studentId).toString();
-      if (!uploadCountMap.has(sId)) {
-        uploadCountMap.set(sId, { total: 0, verified: 0, pending: 0, rejected: 0 });
-      }
-      const entry = uploadCountMap.get(sId)!;
-      entry.total += 1;
-      const status = item.status || 'PENDING';
-      if (status === 'APPROVED' || status === 'VERIFIED') entry.verified += 1;
-      else if (status === 'PENDING') entry.pending += 1;
-      else if (status === 'REJECTED') entry.rejected += 1;
+        return {
+          id: item._id,
+          moduleType,
+          studentId: studentObj._id,
+          studentName: userObj.name || studentObj.rollNumber || 'Unknown Student',
+          rollNumber: studentObj.rollNumber || 'N/A',
+          department: studentObj.department || studentObj.branch || 'CSE',
+          section: studentObj.section || 'A',
+          year: studentObj.year || 1,
+          academicYear: item.academicYear || studentObj.year || 1,
+          cgpa: stats.cgpa,
+          attendancePct: stats.attendancePct,
+          title: item.title || item.certificateName || item.projectTitle || item.eventName || item.activityName || item.platform || 'Submission',
+          category: item.category || item.certificateCategory || item.activityType || item.projectLevel || item.level || 'Standard',
+          calculatedScore: item.calculatedScore || item.score || 0,
+          facultyApprovedScore: item.facultyApprovedScore !== undefined ? item.facultyApprovedScore : (item.calculatedScore || item.score || 0),
+          status: item.status === 'VERIFIED' ? 'APPROVED' : item.status || 'PENDING',
+          remarks: item.remarks || '',
+          submittedAt: item.createdAt,
+          proofUrl: item.fileUrl || item.certificateFile || (item.supportingDocuments && item.supportingDocuments[0]) || item.proofUrl || item.documentUrl || '',
+          rawItem: item
+        };
+      });
     };
 
-    [
-      ...achievements,
-      ...certs,
-      ...projects,
-      ...cambCerts,
-      ...coActivities,
-      ...extraActivities,
-      ...codingChallenges,
-      ...leadershipActivities,
-      ...sportsActivities
-    ].forEach(addModuleItem);
+    const allSubmissions = [
+      ...formatItems(achievements, 'achievements'),
+      ...formatItems(certs, 'certifications'),
+      ...formatItems(projects, 'projects'),
+      ...formatItems(cambCerts, 'cambridge'),
+      ...formatItems(coActivities, 'cocurricular'),
+      ...formatItems(extraActivities, 'extracurricular'),
+      ...formatItems(codingChals, 'coding'),
+      ...formatItems(leadershipActs, 'leadership'),
+      ...formatItems(physicalActs, 'sports'),
+      ...formatItems(activityCerts, 'activity')
+    ];
 
-    // Format student summary list
-    const studentList = students.map((s) => {
+    const pendingSubmissions = allSubmissions.filter((s) => s.status === 'PENDING' || s.status === 'UNDER_REVIEW');
+    const approvedSubmissions = allSubmissions.filter((s) => s.status === 'APPROVED');
+    const rejectedSubmissions = allSubmissions.filter((s) => s.status === 'REJECTED');
+
+    // Build enriched student summary table
+    const studentsSummary = students.map((s: any) => {
       const sId = s._id.toString();
-      const stats = studentStatsMap.get(sId) || { cgpa: 0, attendancePct: 100 };
-      const uploads = uploadCountMap.get(sId) || { total: 0, verified: 0, pending: 0, rejected: 0 };
-      const uploadStatus = uploads.total > 0 ? 'UPLOADED' : 'NO_UPLOADS';
+      const stats = studentStatsMap.get(sId) || { cgpa: 0, attendancePct: 0 };
+      const studentSubmissions = allSubmissions.filter((sub) => sub.studentId?.toString() === sId);
+      const userObj = s.userId || {};
 
       return {
         _id: s._id,
+        id: s._id,
         rollNumber: s.rollNumber,
-        name: (s.userId as any)?.name || 'N/A',
-        email: (s.userId as any)?.email || '',
-        contactNumber: s.contactNumber || (s.userId as any)?.contactNumber || '',
-        branch: s.branch,
-        department: s.department,
-        year: s.year,
-        section: s.section,
+        name: userObj.name || s.rollNumber,
+        email: userObj.email || '',
+        contactNumber: s.contactNumber || userObj.contactNumber || '',
+        phone: s.contactNumber || userObj.contactNumber || '',
+        branch: s.branch || s.department || 'CSE',
+        department: s.department || s.branch || 'CSE',
+        section: s.section || 'A',
+        year: s.year || 1,
         cgpa: stats.cgpa,
         attendancePct: stats.attendancePct,
-        totalUploads: uploads.total,
-        verifiedUploads: uploads.verified,
-        pendingUploads: uploads.pending,
-        rejectedUploads: uploads.rejected,
-        uploadStatus,
+        overallScore: s.overallScore || 0,
+        totalUploads: studentSubmissions.length,
+        verifiedUploads: studentSubmissions.filter((sub) => sub.status === 'APPROVED').length,
+        pendingUploads: studentSubmissions.filter((sub) => sub.status === 'PENDING' || sub.status === 'UNDER_REVIEW').length,
+        rejectedUploads: studentSubmissions.filter((sub) => sub.status === 'REJECTED').length,
+        uploadStatus: studentSubmissions.length > 0 ? 'UPLOADED' : 'NO_UPLOADS',
+        totalSubmissions: studentSubmissions.length,
+        pendingCount: studentSubmissions.filter((sub) => sub.status === 'PENDING' || sub.status === 'UNDER_REVIEW').length,
+        approvedCount: studentSubmissions.filter((sub) => sub.status === 'APPROVED').length,
+        rejectedCount: studentSubmissions.filter((sub) => sub.status === 'REJECTED').length
       };
     });
 
-    // Extract pending items queue for counsellor's allotted students
-    const pendingQueue = [
-      ...achievements.filter((i) => i.status === 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'achievements' })),
-      ...certs.filter((i) => i.status === 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'certifications' })),
-      ...projects.filter((i) => i.status === 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'projects' })),
-      ...cambCerts.filter((i) => i.status === 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'cambridge' })),
-      ...coActivities.filter((i) => i.status === 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'cocurricular' })),
-      ...extraActivities.filter((i) => i.status === 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'extracurricular' })),
-      ...codingChallenges.filter((i) => i.status === 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'coding' })),
-      ...leadershipActivities.filter((i) => i.status === 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'leadership' })),
-      ...sportsActivities.filter((i) => i.status === 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'sports' }))
-    ];
-
-    // Extract verified & rejected history queue for counsellor's allotted students
-    const historyQueue = [
-      ...achievements.filter((i) => i.status !== 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'achievements' })),
-      ...certs.filter((i) => i.status !== 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'certifications' })),
-      ...projects.filter((i) => i.status !== 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'projects' })),
-      ...cambCerts.filter((i) => i.status !== 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'cambridge' })),
-      ...coActivities.filter((i) => i.status !== 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'cocurricular' })),
-      ...extraActivities.filter((i) => i.status !== 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'extracurricular' })),
-      ...codingChallenges.filter((i) => i.status !== 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'coding' })),
-      ...leadershipActivities.filter((i) => i.status !== 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'leadership' })),
-      ...sportsActivities.filter((i) => i.status !== 'PENDING').map((i) => ({ ...i.toObject(), _moduleType: 'sports' }))
-    ];
-
-    // Compute Summary Stats
-    const totalAssigned = studentList.length;
-    const uploadedCount = studentList.filter((s) => s.uploadStatus === 'UPLOADED').length;
-    const noUploadsCount = studentList.filter((s) => s.uploadStatus === 'NO_UPLOADS').length;
-    const avgBatchCgpa = totalAssigned > 0 ? Number((studentList.reduce((a, b) => a + b.cgpa, 0) / totalAssigned).toFixed(2)) : 0;
-    const avgBatchAtt = totalAssigned > 0 ? Math.round(studentList.reduce((a, b) => a + b.attendancePct, 0) / totalAssigned) : 0;
+    const totalAssigned = students.length;
+    const uploadedCount = studentsSummary.filter((s) => s.uploadStatus === 'UPLOADED').length;
+    const noUploadsCount = studentsSummary.filter((s) => s.uploadStatus === 'NO_UPLOADS').length;
+    const avgBatchCgpa = totalAssigned > 0 ? Number((studentsSummary.reduce((a, b) => a + b.cgpa, 0) / totalAssigned).toFixed(2)) : 0;
+    const avgBatchAtt = totalAssigned > 0 ? Math.round(studentsSummary.reduce((a, b) => a + b.attendancePct, 0) / totalAssigned) : 0;
 
     res.status(200).json({
       counsellor: {
         id: counsellor._id,
         name: counsellor.name,
         empCode: counsellor.empCode,
-        phone: counsellor.phone,
+        department: (counsellor as any).department,
+        email: (counsellor.userId as any)?.email || '',
+        phone: counsellor.phone || '',
         totalAssigned,
+        totalAssignedStudents: students.length
       },
       stats: {
         totalAssigned,
         uploadedCount,
         noUploadsCount,
-        pendingVerificationsCount: pendingQueue.length,
-        historyVerificationsCount: historyQueue.length,
+        pendingVerificationsCount: pendingSubmissions.length,
+        historyVerificationsCount: approvedSubmissions.length + rejectedSubmissions.length,
         avgBatchCgpa,
         avgBatchAtt,
+        totalAllottedStudents: students.length,
+        totalSubmissions: allSubmissions.length,
+        pendingApprovals: pendingSubmissions.length,
+        approvedSubmissions: approvedSubmissions.length,
+        rejectedSubmissions: rejectedSubmissions.length
       },
-      students: studentList,
-      pendingQueue,
-      historyQueue,
+      students: studentsSummary,
+      pendingQueue: pendingSubmissions,
+      historyQueue: [...approvedSubmissions, ...rejectedSubmissions],
+      pendingSubmissions,
+      approvedSubmissions,
+      rejectedSubmissions,
+      allSubmissions
     });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -253,6 +298,7 @@ export const approveCounsellorItem = async (req: AuthenticatedRequest, res: Resp
       coding: CodingChallenge,
       leadership: LeadershipActivity,
       sports: PhysicalFitnessActivity,
+      activity: ActivityCertification
     };
 
     const Model = modelMap[moduleType];
@@ -279,14 +325,22 @@ export const approveCounsellorItem = async (req: AuthenticatedRequest, res: Resp
     if (category) {
       if (item.category !== undefined) item.category = category;
       if (item.certificateType !== undefined) item.certificateType = category;
+      if (item.facultyApprovedCategory !== undefined) item.facultyApprovedCategory = category;
+      if (item.facultyApprovedLevel !== undefined) item.facultyApprovedLevel = category;
     }
     item.remarks = remarks || 'Approved by Counsellor';
     await item.save();
 
+    const studentIdStr = item.studentId.toString();
+    const academicYear = Number(item.academicYear || 1);
+
+    // Recalculate module category score
+    await recalculateModuleScore(moduleType, studentIdStr, academicYear);
+
     // Recalculate score for student & send approval notification
     const student = await Student.findById(item.studentId);
     if (student) {
-      scoreEvents.emit('recalculateScore', student._id.toString());
+      scoreEvents.emit('recalculateScore', studentIdStr);
 
       if (student.userId) {
         const itemTitle = item.title || item.certificateName || item.projectTitle || item.eventName || item.activityName || 'Submission';
@@ -339,6 +393,7 @@ export const rejectCounsellorItem = async (req: AuthenticatedRequest, res: Respo
       coding: CodingChallenge,
       leadership: LeadershipActivity,
       sports: PhysicalFitnessActivity,
+      activity: ActivityCertification
     };
 
     const Model = modelMap[moduleType];
@@ -357,10 +412,16 @@ export const rejectCounsellorItem = async (req: AuthenticatedRequest, res: Respo
     item.remarks = remarks.trim();
     await item.save();
 
+    const studentIdStr = item.studentId.toString();
+    const academicYear = Number(item.academicYear || 1);
+
+    // Recalculate module category score
+    await recalculateModuleScore(moduleType, studentIdStr, academicYear);
+
     // Recalculate score for student & send notification
     const student = await Student.findById(item.studentId);
     if (student) {
-      scoreEvents.emit('recalculateScore', student._id.toString());
+      scoreEvents.emit('recalculateScore', studentIdStr);
 
       if (student.userId) {
         const itemTitle = item.title || item.certificateName || item.projectTitle || item.eventName || item.activityName || 'Submission';

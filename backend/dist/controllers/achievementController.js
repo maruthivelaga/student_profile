@@ -1,9 +1,42 @@
 "use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.verifyAchievement = exports.getPendingAchievements = exports.getStudentAchievements = exports.submitAchievement = void 0;
+exports.deleteAchievement = exports.verifyAchievement = exports.getPendingAchievements = exports.getStudentAchievements = exports.submitAchievement = void 0;
 const Achievement_1 = __importDefault(require("../models/Achievement"));
 const Student_1 = __importDefault(require("../models/Student"));
 const Notification_1 = __importDefault(require("../models/Notification"));
@@ -363,3 +396,40 @@ const verifyAchievement = async (req, res) => {
     }
 };
 exports.verifyAchievement = verifyAchievement;
+// @desc    Delete an achievement submission
+// @route   DELETE /api/achievements/:id
+// @access  Private (Student, Admin)
+const deleteAchievement = async (req, res) => {
+    try {
+        if (!req.user) {
+            res.status(401).json({ message: 'Unauthorized' });
+            return;
+        }
+        const { id } = req.params;
+        const achievement = await Achievement_1.default.findById(id);
+        if (!achievement) {
+            res.status(404).json({ message: 'Achievement not found.' });
+            return;
+        }
+        if (req.user.role === 'STUDENT') {
+            const student = await Student_1.default.findOne({ userId: req.user.id });
+            if (!student || student._id.toString() !== achievement.studentId.toString()) {
+                res.status(403).json({ message: 'Not authorized to delete this achievement.' });
+                return;
+            }
+        }
+        const studentIdStr = achievement.studentId.toString();
+        await Achievement_1.default.findByIdAndDelete(id);
+        // Recalculate score
+        const { scoreEvents } = await Promise.resolve().then(() => __importStar(require('../utils/eventEmitter')));
+        scoreEvents.emit('recalculateScore', studentIdStr);
+        (0, redisCache_1.bustAllAnalyticsCache)().catch(err => console.error('Cache bust error:', err));
+        res.status(200).json({
+            message: 'Achievement deleted successfully and scores updated.',
+        });
+    }
+    catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+exports.deleteAchievement = deleteAchievement;

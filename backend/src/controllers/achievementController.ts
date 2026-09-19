@@ -400,3 +400,46 @@ export const verifyAchievement = async (req: AuthenticatedRequest, res: Response
     res.status(500).json({ message: error.message });
   }
 };
+
+// @desc    Delete an achievement submission
+// @route   DELETE /api/achievements/:id
+// @access  Private (Student, Admin)
+export const deleteAchievement = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.user) {
+      res.status(401).json({ message: 'Unauthorized' });
+      return;
+    }
+
+    const { id } = req.params;
+    const achievement = await Achievement.findById(id);
+    if (!achievement) {
+      res.status(404).json({ message: 'Achievement not found.' });
+      return;
+    }
+
+    if (req.user.role === 'STUDENT') {
+      const student = await Student.findOne({ userId: req.user.id });
+      if (!student || student._id.toString() !== achievement.studentId.toString()) {
+        res.status(403).json({ message: 'Not authorized to delete this achievement.' });
+        return;
+      }
+    }
+
+    const studentIdStr = achievement.studentId.toString();
+    await Achievement.findByIdAndDelete(id);
+
+    // Recalculate score
+    const { scoreEvents } = await import('../utils/eventEmitter');
+    scoreEvents.emit('recalculateScore', studentIdStr);
+
+    bustAllAnalyticsCache().catch(err => console.error('Cache bust error:', err));
+
+    res.status(200).json({
+      message: 'Achievement deleted successfully and scores updated.',
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+

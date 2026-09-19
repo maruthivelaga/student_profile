@@ -30,11 +30,29 @@ const calculateCGPA = (academics: any[]): number => {
   return Number((sum / valid.length).toFixed(2));
 };
 
-// Helper to calculate overall attendance percentage
-const calculateAttendancePct = (attendance: any[]): number => {
+// Helper to get semester numbers for a given academic year
+const getSemestersForYear = (year: number): number[] => {
+  const y = Number(year);
+  if (y === 1) return [1, 2];
+  if (y === 2) return [3, 4];
+  if (y === 3) return [5, 6];
+  if (y === 4) return [7, 8];
+  return [];
+};
+
+// Helper to calculate attendance percentage (Option 2: Current Academic Year attendance with fallback)
+const calculateAttendancePct = (attendance: any[], year?: number): number => {
   if (!attendance || attendance.length === 0) return 0;
-  const totalAttended = attendance.reduce((acc, curr) => acc + curr.attended, 0);
-  const totalClasses = attendance.reduce((acc, curr) => acc + curr.total, 0);
+  let records = attendance;
+  if (year) {
+    const sems = getSemestersForYear(year);
+    const yrRecords = attendance.filter((a) => sems.includes(Number(a.semester)));
+    if (yrRecords.length > 0) {
+      records = yrRecords;
+    }
+  }
+  const totalAttended = records.reduce((acc, curr) => acc + (Number(curr.attended) || 0), 0);
+  const totalClasses = records.reduce((acc, curr) => acc + (Number(curr.total) || 0), 0);
   if (totalClasses === 0) return 0;
   return Number(((totalAttended / totalClasses) * 100).toFixed(1));
 };
@@ -166,7 +184,7 @@ export const globalSearch = async (req: AuthenticatedRequest, res: Response): Pr
         const profile = profileMap.get(sid);
 
         const cgpa = calculateCGPA(academics);
-        const attendancePct = calculateAttendancePct(attendance);
+        const attendancePct = calculateAttendancePct(attendance, student.year);
         const activeBacklogs = academics.reduce((acc, curr) => acc + (curr.activeBacklogs || 0), 0);
 
         // Check placement

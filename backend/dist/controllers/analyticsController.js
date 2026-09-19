@@ -136,9 +136,12 @@ function computeQuickInsights(students, academicsMap, attendanceMap, allProjects
             prevSgpa = sgpa;
             prevSem = sem;
         }
-        // Attendance
-        const totalClasses = studentAtt.reduce((acc, a) => acc + (a.total || 0), 0);
-        const totalAttended = studentAtt.reduce((acc, a) => acc + (a.attended || 0), 0);
+        // Attendance for Current Academic Year (Option 2)
+        const currentYearSemesters = Number(student.year) === 1 ? [1, 2] : Number(student.year) === 2 ? [3, 4] : Number(student.year) === 3 ? [5, 6] : [7, 8];
+        const yearAttRecords = studentAtt.filter((a) => currentYearSemesters.includes(Number(a.semester)));
+        const activeAttList = yearAttRecords.length > 0 ? yearAttRecords : studentAtt;
+        const totalClasses = activeAttList.reduce((acc, a) => acc + (Number(a.total) || 0), 0);
+        const totalAttended = activeAttList.reduce((acc, a) => acc + (Number(a.attended) || 0), 0);
         const attendancePct = totalClasses > 0
             ? Number(((totalAttended / totalClasses) * 100).toFixed(1))
             : 0;
@@ -322,12 +325,33 @@ const calculateCGPA = (academics) => {
     const sum = valid.reduce((acc, curr) => acc + Number(curr.sgpa), 0);
     return Number((sum / valid.length).toFixed(2));
 };
-// Helper to calculate overall attendance percentage
-const calculateAttendancePct = (attendance) => {
+// Helper to get semester numbers for a given academic year
+const getSemestersForYear = (year) => {
+    const y = Number(year);
+    if (y === 1)
+        return [1, 2];
+    if (y === 2)
+        return [3, 4];
+    if (y === 3)
+        return [5, 6];
+    if (y === 4)
+        return [7, 8];
+    return [];
+};
+// Helper to calculate attendance percentage (Option 2: Current Academic Year attendance with fallback)
+const calculateAttendancePct = (attendance, year) => {
     if (!attendance || attendance.length === 0)
         return 0;
-    const totalAttended = attendance.reduce((acc, curr) => acc + curr.attended, 0);
-    const totalClasses = attendance.reduce((acc, curr) => acc + curr.total, 0);
+    let records = attendance;
+    if (year) {
+        const sems = getSemestersForYear(year);
+        const yrRecords = attendance.filter((a) => sems.includes(Number(a.semester)));
+        if (yrRecords.length > 0) {
+            records = yrRecords;
+        }
+    }
+    const totalAttended = records.reduce((acc, curr) => acc + (Number(curr.attended) || 0), 0);
+    const totalClasses = records.reduce((acc, curr) => acc + (Number(curr.total) || 0), 0);
     if (totalClasses === 0)
         return 0;
     return Number(((totalAttended / totalClasses) * 100).toFixed(1));
@@ -2968,7 +2992,7 @@ const getInstitutionDrilldown = async (req, res) => {
         }
         // ── Cache check ─────────────────────────────────────────────────────────
         const drillCacheKey = `inst:drilldown:${metric || ''}:${range || ''}:${department || ''}:${year || ''}:${section || ''}`;
-        const drillCached = cacheGet(drillCacheKey);
+        const drillCached = await cacheGet(drillCacheKey);
         if (drillCached) {
             res.status(200).json(drillCached);
             return;
@@ -3558,7 +3582,7 @@ const getInstitutionDrilldown = async (req, res) => {
                 return { name: r, count, uploaded, pct };
             });
             const drillResult1 = { level: 'distribution', data };
-            cacheSet(drillCacheKey, drillResult1, TTL_5MIN);
+            await cacheSet(drillCacheKey, drillResult1, TTL_5MIN);
             res.status(200).json(drillResult1);
             return;
         }
@@ -3627,7 +3651,7 @@ const getInstitutionDrilldown = async (req, res) => {
                 pct: filtered.length > 0 ? Number(((deptMap[d] / filtered.length) * 100).toFixed(1)) : 0
             })).sort((a, b) => b.count - a.count);
             const drillResult2 = { level: 'department', data };
-            cacheSet(drillCacheKey, drillResult2, TTL_5MIN);
+            await cacheSet(drillCacheKey, drillResult2, TTL_5MIN);
             res.status(200).json(drillResult2);
             return;
         }
@@ -3646,7 +3670,7 @@ const getInstitutionDrilldown = async (req, res) => {
                 pct: filtered.length > 0 ? Number(((yearMap[y] / filtered.length) * 100).toFixed(1)) : 0
             }));
             const drillResult3 = { level: 'year', data };
-            cacheSet(drillCacheKey, drillResult3, TTL_5MIN);
+            await cacheSet(drillCacheKey, drillResult3, TTL_5MIN);
             res.status(200).json(drillResult3);
             return;
         }
@@ -3697,7 +3721,7 @@ const getInstitutionDrilldown = async (req, res) => {
             };
         });
         const drillResult4 = { level: 'student', data };
-        cacheSet(drillCacheKey, drillResult4, 2 * 60 * 1000); // 2 min for student-level
+        await cacheSet(drillCacheKey, drillResult4, 2 * 60 * 1000); // 2 min for student-level
         res.status(200).json(drillResult4);
     }
     catch (error) {
@@ -4633,7 +4657,9 @@ const getInstitutionKpiStudentProfile = async (req, res) => {
             }
         }
         const cgpa = calculateCGPA(academics);
-        const attendancePct = calculateAttendancePct(attendance);
+        const currentYearAttendancePct = calculateAttendancePct(attendance, student.year);
+        const cumulativeAttendancePct = calculateAttendancePct(attendance);
+        const attendancePct = currentYearAttendancePct;
         const activeBacklogs = academics.reduce((sum, record) => sum + (record.activeBacklogs || 0), 0);
         const attendanceRisk = attendancePct < 60 ? 'HIGH' : attendancePct < 75 ? 'MEDIUM' : 'LOW';
         const cgpaRisk = cgpa < 5 ? 'HIGH' : cgpa < 7 ? 'MEDIUM' : 'LOW';
@@ -5073,7 +5099,7 @@ const getHODCgpaTrend = async (req, res) => {
             deptFilter = req.user.department || undefined;
         const yearFilter = req.query.year ? String(req.query.year) : undefined;
         const cacheKey = `hod:cgpatrend:${deptFilter || 'ALL'}:${yearFilter || 'ALL'}`;
-        const cached = cacheGet(cacheKey);
+        const cached = await cacheGet(cacheKey);
         if (cached) {
             res.status(200).json(cached);
             return;
@@ -5129,7 +5155,7 @@ const getHODCgpaTrend = async (req, res) => {
         }
         const trend = Object.entries(semPairStats).map(([label, stats]) => ({ label, ...stats }));
         const result = { trend, department: deptFilter || 'All' };
-        cacheSet(cacheKey, result, TTL_5MIN);
+        await cacheSet(cacheKey, result, TTL_5MIN);
         res.status(200).json(result);
     }
     catch (error) {
@@ -5148,7 +5174,7 @@ const getSemesterAspectsTrend = async (req, res) => {
         const yearFilter = req.query.year ? String(req.query.year) : undefined;
         const sectionFilter = req.query.section ? String(req.query.section) : undefined;
         const cacheKey = `analytics:semester-aspects-trend:${deptFilter || 'ALL'}:${yearFilter || 'ALL'}:${sectionFilter || 'ALL'}`;
-        const cached = cacheGet(cacheKey);
+        const cached = await cacheGet(cacheKey);
         if (cached) {
             res.status(200).json(cached);
             return;
@@ -5655,7 +5681,7 @@ const getSemesterAspectsTrend = async (req, res) => {
             transitions,
             summary,
         };
-        cacheSet(cacheKey, result, TTL_5MIN);
+        await cacheSet(cacheKey, result, TTL_5MIN);
         res.status(200).json(result);
     }
     catch (error) {

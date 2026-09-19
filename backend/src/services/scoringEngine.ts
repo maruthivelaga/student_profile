@@ -12,6 +12,15 @@ import CoCurricularScore from '../models/CoCurricularScore';
 import ExtraCurricularScore from '../models/ExtraCurricularScore';
 import PhysicalFitnessScore from '../models/PhysicalFitnessScore';
 import CertificationScore from '../models/CertificationScore';
+import Project from '../models/Project';
+import Certification from '../models/Certification';
+import CambridgeCertification from '../models/CambridgeCertification';
+import CoCurricularActivity from '../models/CoCurricularActivity';
+import ExtraCurricularActivity from '../models/ExtraCurricularActivity';
+import CodingChallenge from '../models/CodingChallenge';
+import LeadershipActivity from '../models/LeadershipActivity';
+import PhysicalFitnessActivity from '../models/PhysicalFitnessActivity';
+import ActivityCertification from '../models/ActivityCertification';
 
 // Exact weights from main table
 const weights: Record<number, Record<string, number>> = {
@@ -229,42 +238,146 @@ export const calculateYearScore = async (
   // ----------------------------------------------------
   // Category 3: Communication Skills
   // ----------------------------------------------------
-  breakdown.communication = (yearWeights.communication > 0 && commScoreRecord) ? commScoreRecord.score : 0;
+  if (yearWeights.communication > 0) {
+    if (commScoreRecord) {
+      breakdown.communication = Math.min(commScoreRecord.score, yearWeights.communication);
+    } else {
+      const approvedCamb = await CambridgeCertification.find({ studentId, academicYear: year, status: 'APPROVED' } as any);
+      let totalPts = 0;
+      approvedCamb.forEach((c) => {
+        totalPts += (c.facultyApprovedScore !== undefined && c.facultyApprovedScore !== null ? c.facultyApprovedScore : (c.calculatedScore || 0));
+      });
+      breakdown.communication = Math.min(totalPts, yearWeights.communication);
+    }
+  } else {
+    breakdown.communication = 0;
+  }
 
   // ----------------------------------------------------
   // Category 4: Coding / Hackathons
   // ----------------------------------------------------
-  breakdown.coding = (yearWeights.coding > 0 && codingScoreRecord) ? codingScoreRecord.score : 0;
+  if (yearWeights.coding > 0) {
+    if (codingScoreRecord) {
+      breakdown.coding = Math.min(codingScoreRecord.score, yearWeights.coding);
+    } else {
+      const approvedCoding = await CodingChallenge.find({ studentId, academicYear: year, status: 'APPROVED' } as any);
+      let totalPts = 0;
+      approvedCoding.forEach((c: any) => {
+        totalPts += (c.facultyApprovedScore !== undefined && c.facultyApprovedScore !== null ? c.facultyApprovedScore : (c.calculatedScore || 0));
+      });
+      breakdown.coding = Math.min(totalPts, yearWeights.coding);
+    }
+  } else {
+    breakdown.coding = 0;
+  }
 
   // ----------------------------------------------------
   // Category 5: Extra-Curricular
   // ----------------------------------------------------
-  breakdown.extracurricular = (yearWeights.extracurricular > 0 && actScoreRecord) ? actScoreRecord.score : 0;
+  if (yearWeights.extracurricular > 0) {
+    if (actScoreRecord) {
+      breakdown.extracurricular = Math.min(actScoreRecord.score, yearWeights.extracurricular);
+    } else {
+      const approvedExtra = await ExtraCurricularActivity.find({ studentId, academicYear: year, status: 'APPROVED' } as any);
+      let totalPts = 0;
+      approvedExtra.forEach((e: any) => {
+        totalPts += (e.facultyApprovedScore !== undefined && e.facultyApprovedScore !== null ? e.facultyApprovedScore : (e.calculatedScore || 0));
+      });
+      breakdown.extracurricular = Math.min(totalPts, yearWeights.extracurricular);
+    }
+  } else {
+    breakdown.extracurricular = 0;
+  }
 
   // ----------------------------------------------------
   // Category 6: Certifications
   // ----------------------------------------------------
-  breakdown.certifications = (yearWeights.certifications > 0 && certScoreRecord) ? Math.min(certScoreRecord.score, yearWeights.certifications) : 0;
+  if (yearWeights.certifications > 0) {
+    if (certScoreRecord) {
+      breakdown.certifications = Math.min(certScoreRecord.score, yearWeights.certifications);
+    } else {
+      const approvedCerts = await Certification.find({ studentId, academicYear: year, status: 'APPROVED' } as any);
+      let totalPts = 0;
+      approvedCerts.forEach((c: any) => {
+        totalPts += (c.facultyApprovedScore !== undefined && c.facultyApprovedScore !== null ? c.facultyApprovedScore : (c.calculatedScore || 0));
+      });
+      breakdown.certifications = Math.min(totalPts, yearWeights.certifications);
+    }
+  } else {
+    breakdown.certifications = 0;
+  }
 
   // ----------------------------------------------------
   // Category 7: Projects
   // ----------------------------------------------------
-  breakdown.projects = (yearWeights.projects > 0 && projectScoreRecord) ? Math.min(projectScoreRecord.score, yearWeights.projects) : 0;
+  if (yearWeights.projects > 0) {
+    if (projectScoreRecord) {
+      breakdown.projects = Math.min(projectScoreRecord.score, yearWeights.projects);
+    } else {
+      const approvedProjs = await Project.find({ studentId, academicYear: year, status: 'APPROVED' } as any);
+      let totalPts = 0;
+      approvedProjs.forEach((p: any) => {
+        totalPts += (p.facultyApprovedScore !== undefined && p.facultyApprovedScore !== null ? p.facultyApprovedScore : (p.calculatedScore || 0));
+      });
+      breakdown.projects = Math.min(totalPts, yearWeights.projects);
+    }
+  } else {
+    breakdown.projects = 0;
+  }
 
   // ----------------------------------------------------
   // Category 8: Co-Curricular
   // ----------------------------------------------------
-  breakdown.cocurricular = (yearWeights.cocurricular > 0 && coScoreRecord) ? coScoreRecord.score : 0;
+  if (yearWeights.cocurricular > 0) {
+    if (coScoreRecord) {
+      breakdown.cocurricular = Math.min(coScoreRecord.score, yearWeights.cocurricular);
+    } else {
+      const approvedCo = await CoCurricularActivity.find({ studentId, academicYear: year, status: 'APPROVED' } as any);
+      let totalPts = 0;
+      approvedCo.forEach((c: any) => {
+        totalPts += (c.facultyApprovedScore !== undefined && c.facultyApprovedScore !== null ? c.facultyApprovedScore : (c.calculatedScore || 0));
+      });
+      breakdown.cocurricular = Math.min(totalPts, yearWeights.cocurricular);
+    }
+  } else {
+    breakdown.cocurricular = 0;
+  }
 
   // ----------------------------------------------------
   // Category 9: Leadership
   // ----------------------------------------------------
-  breakdown.leadership = (yearWeights.leadership > 0 && leadershipScoreRecord) ? leadershipScoreRecord.score : 0;
+  if (yearWeights.leadership > 0) {
+    if (leadershipScoreRecord) {
+      breakdown.leadership = Math.min(leadershipScoreRecord.score, yearWeights.leadership);
+    } else {
+      const approvedLead = await LeadershipActivity.find({ studentId, academicYear: year, status: 'APPROVED' } as any);
+      let totalPts = 0;
+      approvedLead.forEach((l: any) => {
+        totalPts += (l.facultyApprovedScore !== undefined && l.facultyApprovedScore !== null ? l.facultyApprovedScore : (l.calculatedScore || 0));
+      });
+      breakdown.leadership = Math.min(totalPts, yearWeights.leadership);
+    }
+  } else {
+    breakdown.leadership = 0;
+  }
 
   // ----------------------------------------------------
   // Category 10: Sports
   // ----------------------------------------------------
-  breakdown.sports = (yearWeights.sports > 0 && sportsScoreRecord) ? sportsScoreRecord.score : 0;
+  if (yearWeights.sports > 0) {
+    if (sportsScoreRecord) {
+      breakdown.sports = Math.min(sportsScoreRecord.score, yearWeights.sports);
+    } else {
+      const approvedSports = await PhysicalFitnessActivity.find({ studentId, academicYear: year, status: 'APPROVED' } as any);
+      let totalPts = 0;
+      approvedSports.forEach((s: any) => {
+        totalPts += (s.facultyApprovedScore !== undefined && s.facultyApprovedScore !== null ? s.facultyApprovedScore : (s.calculatedScore || 0));
+      });
+      breakdown.sports = Math.min(totalPts, yearWeights.sports);
+    }
+  } else {
+    breakdown.sports = 0;
+  }
 
   // ----------------------------------------------------
   // Category 11: Publications / Internship
@@ -297,8 +410,8 @@ export const calculateYearScore = async (
   // Category 13: CRT Performance
   // ----------------------------------------------------
   if (yearWeights.crtPerformance > 0) {
-    const crtPerfList = academicRecords.map(r => r.crtPerformance).filter(val => val !== undefined && val !== null);
-    const avgCrtPerf = crtPerfList.length > 0 ? crtPerfList.reduce((a, b) => a + b, 0) / crtPerfList.length : 0;
+    const crtPerfs = academicRecords.map(r => r.crtPerformance).filter(val => val !== undefined && val !== null);
+    const avgCrtPerf = crtPerfs.length > 0 ? crtPerfs.reduce((a, b) => a + b, 0) / crtPerfs.length : 0;
     const multiplier = getCrtPerformanceMult(avgCrtPerf);
     breakdown.crtPerformance = Number((multiplier * yearWeights.crtPerformance).toFixed(2));
   } else {
@@ -306,7 +419,7 @@ export const calculateYearScore = async (
   }
 
   // ----------------------------------------------------
-  // Category 14: GRE / TOEFL / GATE / Placement
+  // Category 14: Placement Readiness / Prep
   // ----------------------------------------------------
   if (yearWeights.placementPrep > 0) {
     const hasPrep = achievements.some(ach => {
