@@ -3,14 +3,34 @@ const dns = require('dns');
 const mongoose = require('mongoose');
 const XLSX = require('xlsx');
 const path = require('path');
+const fs = require('fs');
 
 dotenv.config({ path: path.join(__dirname, '../.env') });
 dotenv.config({ path: path.join(__dirname, '../../.env') });
+if (fs.existsSync('/root/student_profile_server.env')) {
+  dotenv.config({ path: '/root/student_profile_server.env' });
+}
+
+function findFilePath(filename) {
+  const candidates = [
+    path.resolve(__dirname, '../../', filename),
+    path.resolve(__dirname, '../', filename),
+    path.resolve(__dirname, filename),
+    path.resolve(process.cwd(), filename),
+    path.resolve(process.cwd(), '../', filename),
+    `/data/projects/docker-apps/student_profile/${filename}`,
+    `/root/student_profile/${filename}`
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return path.resolve(__dirname, '../../', filename);
+}
 
 const files = [
-  { name: 'II Year', path: path.join(__dirname, '../../IIYear_GradeReport(1).xlsx'), semCount: 4, expectedYear: 2 },
-  { name: 'III Year', path: path.join(__dirname, '../../IIIYear_GradeReport(1).xlsx'), semCount: 4, expectedYear: 3 },
-  { name: 'IV Year', path: path.join(__dirname, '../../IVYear_GradeReport(3).xlsx'), semCount: 8, expectedYear: 4 }
+  { name: 'II Year', filename: 'IIYear_GradeReport(1).xlsx', semCount: 4, expectedYear: 2 },
+  { name: 'III Year', filename: 'IIIYear_GradeReport(1).xlsx', semCount: 4, expectedYear: 3 },
+  { name: 'IV Year', filename: 'IVYear_GradeReport(3).xlsx', semCount: 8, expectedYear: 4 }
 ];
 
 async function syncGradeReports() {
@@ -46,8 +66,13 @@ async function syncGradeReports() {
   const semStats = {}; // To calculate sem 1 to 6 stats
 
   for (const f of files) {
-    console.log(`\nProcessing ${f.name} from ${f.path}...`);
-    const wb = XLSX.readFile(f.path);
+    const filePath = findFilePath(f.filename);
+    console.log(`\nProcessing ${f.name} from ${filePath}...`);
+    if (!fs.existsSync(filePath)) {
+      console.warn(`File not found: ${filePath}, skipping...`);
+      continue;
+    }
+    const wb = XLSX.readFile(filePath);
     const ws = wb.Sheets[wb.SheetNames[0]];
     const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
     
