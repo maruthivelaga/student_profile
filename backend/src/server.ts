@@ -95,12 +95,15 @@ const autoSeedScholarship = async () => {
   }
 };
 
-connectDB().then(() => {
-  setTimeout(async () => {
+connectDB().then(async () => {
+  console.log('📡 Database connected and API is ready.');
+  if (process.env.AUTO_SEED === 'true') {
     await autoSeedAttendance();
     await autoSeedScholarship();
-    await warmupScores();
-  }, 100);
+  }
+  if (process.env.AUTO_WARMUP_SCORES === 'true') {
+    warmupScores();
+  }
 });
 
 // Middleware

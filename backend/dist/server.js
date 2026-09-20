@@ -89,12 +89,15 @@ const autoSeedScholarship = async () => {
         console.error('[Auto-Seed] Scholarship auto-seeding encountered an error:', err.message);
     }
 };
-(0, db_1.default)().then(() => {
-    setTimeout(async () => {
+(0, db_1.default)().then(async () => {
+    console.log('📡 Database connected and API is ready.');
+    if (process.env.AUTO_SEED === 'true') {
         await autoSeedAttendance();
         await autoSeedScholarship();
-        await warmupScores();
-    }, 100);
+    }
+    if (process.env.AUTO_WARMUP_SCORES === 'true') {
+        warmupScores();
+    }
 });
 // Middleware
 app.use((0, cors_1.default)({
