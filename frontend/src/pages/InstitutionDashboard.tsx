@@ -83,14 +83,22 @@ const TradingTooltip = ({ active, payload, label }: any) => {
     }}>
       <div style={{ fontWeight: 800, color: '#fbbf24', marginBottom: 6, fontSize: 10, textTransform: 'uppercase', letterSpacing: 1 }}>{label} Performance Details</div>
       {payload.map((p: any, i: number) => {
-        const val = typeof p.value === 'number' ? p.value.toFixed(2) : p.value;
         let suffix = '';
+        let val = p.value;
         if (p.name.includes('%') || p.name.includes('Attendance') || p.name.includes('Excellent') || p.name.includes('Moderate') || p.name.includes('Struggling')) {
           suffix = '%';
+          val = typeof p.value === 'number' ? p.value.toFixed(1) : p.value;
         } else if (p.name.includes('CGPA')) {
           suffix = ' / 10';
+          val = typeof p.value === 'number' ? p.value.toFixed(2) : p.value;
         } else if (p.name.includes('Score')) {
           suffix = ' pts';
+          val = typeof p.value === 'number' ? p.value.toFixed(1) : p.value;
+        } else if (p.name.includes('Backlog')) {
+          suffix = ' courses';
+          val = typeof p.value === 'number' ? Math.round(p.value) : p.value;
+        } else {
+          val = typeof p.value === 'number' ? p.value.toFixed(2) : p.value;
         }
         return (
           <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 2 }}>
