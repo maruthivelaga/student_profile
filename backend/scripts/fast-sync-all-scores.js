@@ -214,9 +214,10 @@ async function fastSyncAllScores() {
     const academics = academicMap.get(sIdStr) || [];
     const attendances = attendanceMap.get(sIdStr) || [];
 
-    // Calculate Cumulative CGPA
+    // Calculate Cumulative CGPA (prioritize official CGPA if present, else calculate)
     const validSgpas = academics.map(a => a.sgpa).filter(val => val !== undefined && val !== null && Number(val) > 0);
-    const cumulativeCgpa = validSgpas.length > 0 ? Number((validSgpas.reduce((a, b) => a + Number(b), 0) / validSgpas.length).toFixed(2)) : 0;
+    const calculatedCgpa = validSgpas.length > 0 ? Number((validSgpas.reduce((a, b) => a + Number(b), 0) / validSgpas.length).toFixed(2)) : 0;
+    const cumulativeCgpa = (student.cgpa !== undefined && student.cgpa !== null && Number(student.cgpa) > 0) ? Number(student.cgpa) : calculatedCgpa;
 
     // Calculate Current Academic Year Attendance Percentage
     const studentYear = Number(student.year || 1);
@@ -333,7 +334,12 @@ async function fastSyncAllScores() {
   console.log('\nAll scores successfully synchronized!');
 }
 
-fastSyncAllScores().catch(err => {
-  console.error('Sync failed:', err);
-  process.exit(1);
-});
+if (require.main === module) {
+  fastSyncAllScores().catch(err => {
+    console.error('Sync failed:', err);
+    process.exit(1);
+  });
+}
+
+module.exports = { fastSyncAllScores };
+
