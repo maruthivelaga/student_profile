@@ -301,7 +301,12 @@ async function fastSyncAllScores() {
       if (yw.leadership > 0) breakdown.leadership = Math.min(leadMap.get(key) || 0, yw.leadership);
       if (yw.sports > 0) breakdown.sports = Math.min(sportsMap.get(key) || 0, yw.sports);
 
-      const yrScore = Number(Object.values(breakdown).reduce((a, b) => a + b, 0).toFixed(2));
+      const rawAcademicPoints = (breakdown.cgpa || 0) + (breakdown.attendance || 0) + (breakdown.crtAttendance || 0) + (breakdown.crtPerformance || 0);
+      const maxAcademicWeight = (yw.cgpa || 0) + (yw.attendance || 0) + (yw.crtAttendance || 0) + (yw.crtPerformance || 0);
+      const normalizedAcademicScore = maxAcademicWeight > 0 ? (rawAcademicPoints / maxAcademicWeight) * 72.5 : 0;
+      const activityPoints = (breakdown.communication || 0) + (breakdown.coding || 0) + (breakdown.extracurricular || 0) + (breakdown.certifications || 0) + (breakdown.projects || 0) + (breakdown.cocurricular || 0) + (breakdown.leadership || 0) + (breakdown.sports || 0) + (breakdown.publications || 0) + (breakdown.placementPrep || 0);
+
+      const yrScore = Math.min(100, Number((normalizedAcademicScore + activityPoints).toFixed(2)));
       yearScores.push({
         year: yr,
         score: yrScore,
