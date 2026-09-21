@@ -349,49 +349,93 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
   };
 
   const handleExportPDF = () => {
-    if (!activeTransition) return;
-    const doc = new jsPDF({ orientation: 'landscape' });
-    doc.setFontSize(14);
-    doc.text(`Semester Progression & Underperformance Drill-Down: ${activeTransition.transitionLabel} (${drilldownAspect.toUpperCase()})`, 14, 15);
-    doc.setFontSize(9);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()} | Total Students: ${modalStudents.length}`, 14, 22);
-
-    let y = 30;
-    doc.setFontSize(8);
-    doc.text('#', 14, y);
-    doc.text('Roll No', 24, y);
-    doc.text('Name', 55, y);
-    doc.text('Dept', 120, y);
-    doc.text(`Sem ${activeTransition.fromSem}`, 170, y);
-    doc.text(`Sem ${activeTransition.toSem}`, 195, y);
-    doc.text('Delta', 220, y);
-    doc.text('Status / Reason', 245, y);
-    y += 4;
-    doc.line(14, y, 280, y);
-    y += 5;
-
-    modalStudents.slice(0, 45).forEach((s: any, i) => {
-      if (y > 190) {
-        doc.addPage();
-        y = 20;
+    try {
+      if (!activeTransition) {
+        alert('No progression transition selected.');
+        return;
       }
-      const fromVal = s.fromValue !== undefined ? s.fromValue : s.sgpaFrom;
-      const toVal = s.toValue !== undefined ? s.toValue : s.sgpaTo;
-      const diffVal = s.diff !== undefined ? s.diff : s.sgpaDiff;
-      const statusText = s.status || s.primaryReason || '';
+      if (!modalStudents || modalStudents.length === 0) {
+        alert('No students found in the current drilldown.');
+        return;
+      }
 
-      doc.text(String(i + 1), 14, y);
-      doc.text(s.rollNumber || '', 24, y);
-      doc.text((s.name || '').substring(0, 28), 55, y);
-      doc.text((s.department || '').substring(0, 20), 120, y);
-      doc.text(String(fromVal), 170, y);
-      doc.text(String(toVal), 195, y);
-      doc.text(diffVal > 0 ? `+${diffVal}` : `${diffVal}`, 220, y);
-      doc.text(statusText.substring(0, 25), 245, y);
-      y += 5;
-    });
+      const doc = new jsPDF({ orientation: 'landscape' });
+      const transitionTitle = activeTransition.transitionLabel || `Sem ${activeTransition.fromSem} to Sem ${activeTransition.toSem}`;
+      const aspectTitle = drilldownAspect ? drilldownAspect.toUpperCase() : 'PROGRESSION';
 
-    doc.save(`${drilldownAspect}_${activeTransition.transitionLabel.replace(/\s+/g, '_')}.pdf`);
+      const drawHeader = (pageNum: number) => {
+        doc.setFontSize(13);
+        doc.setFont('helvetica', 'bold');
+        doc.text(`Semester Progression Drill-Down: ${transitionTitle} (${aspectTitle})`, 14, 15);
+        doc.setFontSize(8.5);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Generated on: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()} | Total Students: ${modalStudents.length} | Page ${pageNum}`, 14, 21);
+
+        const headerY = 28;
+        doc.setFillColor(13, 148, 136); // Teal header
+        doc.rect(14, headerY - 4, 266, 7, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.text('#', 16, headerY);
+        doc.text('Roll No', 26, headerY);
+        doc.text('Student Name', 60, headerY);
+        doc.text('Department', 130, headerY);
+        doc.text(`Sem ${activeTransition.fromSem}`, 180, headerY);
+        doc.text(`Sem ${activeTransition.toSem}`, 205, headerY);
+        doc.text('Delta', 230, headerY);
+        doc.text('Status / Flag', 252, headerY);
+        doc.setTextColor(15, 23, 42);
+        doc.setFont('helvetica', 'normal');
+      };
+
+      let pageCount = 1;
+      drawHeader(pageCount);
+      let y = 38;
+
+      modalStudents.forEach((s: any, i: number) => {
+        if (y > 192) {
+          doc.addPage();
+          pageCount += 1;
+          drawHeader(pageCount);
+          y = 38;
+        }
+
+        const fromVal = s.fromValue !== undefined && s.fromValue !== null ? s.fromValue : (s.sgpaFrom !== undefined ? s.sgpaFrom : '-');
+        const toVal = s.toValue !== undefined && s.toValue !== null ? s.toValue : (s.sgpaTo !== undefined ? s.sgpaTo : '-');
+        const diffVal = s.diff !== undefined && s.diff !== null ? s.diff : s.sgpaDiff;
+        let diffStr = '-';
+        if (diffVal !== undefined && diffVal !== null && !isNaN(Number(diffVal))) {
+          const num = Number(diffVal);
+          diffStr = num > 0 ? `+${num.toFixed(2)}` : `${num.toFixed(2)}`;
+        }
+
+        const statusText = s.status || s.primaryReason || s.category || '-';
+
+        // Alternate row background
+        if (i % 2 === 1) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(14, y - 3.5, 266, 5.5, 'F');
+        }
+
+        doc.setFontSize(7.5);
+        doc.text(String(i + 1), 16, y);
+        doc.text(String(s.rollNumber || '-'), 26, y);
+        doc.text(String(s.name || '-').substring(0, 32), 60, y);
+        doc.text(String(s.department || '-').substring(0, 22), 130, y);
+        doc.text(String(fromVal), 180, y);
+        doc.text(String(toVal), 205, y);
+        doc.text(diffStr, 230, y);
+        doc.text(String(statusText).substring(0, 24), 252, y);
+        y += 5.5;
+      });
+
+      const safeFilename = `${aspectTitle}_${transitionTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}_Report.pdf`;
+      doc.save(safeFilename);
+    } catch (err: any) {
+      console.error('Error saving PDF:', err);
+      alert(`Failed to save PDF report: ${err.message || 'Unknown error'}`);
+    }
   };
 
   const openDrilldown = (aspect: 'sgpa' | 'attendance' | 'backlogs' | 'underperformance', filter = 'ALL') => {
