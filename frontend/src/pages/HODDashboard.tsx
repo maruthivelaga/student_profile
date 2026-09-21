@@ -512,7 +512,7 @@ export const HODDashboard: React.FC = () => {
   };
 
   const getDocumentLabel = (metric: string | null) => {
-    if (metric === 'projects') return 'Project PDF';
+    if (metric === 'projects') return 'Project';
     if (metric === 'internships') return 'Internship Report';
     if (metric === 'certifications') return 'Certificate';
     if (['extracurricular', 'cocurricular', 'sports', 'managerial', 'nss'].includes(metric || '')) return 'Activity Proof';
@@ -715,21 +715,26 @@ export const HODDashboard: React.FC = () => {
     return sortedStudents.slice(start, start + pageSize);
   }, [sortedStudents, currentPage, pageSize]);
 
-  const formatExcelPreviewLink = (subs: any[]) => {
+  const formatExcelPreviewLink = (subs: any[], metric: string | null = pbMetric) => {
     if (!subs || subs.length === 0) return 'No File';
     const origin = window.location.origin;
+    const docLabel = getDocumentLabel(metric);
     if (subs.length === 1) {
       const rawUrl = getFileUrl(subs[0]);
       if (!rawUrl) return 'No File';
       const fullUrl = rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
-      return `=HYPERLINK("${fullUrl}", "Preview Certificate")`;
+      const title = subs[0].projectTitle || subs[0].title || subs[0].certificateName || subs[0].activityName || subs[0].name || docLabel;
+      const cleanTitle = String(title).replace(/"/g, "'");
+      return `=HYPERLINK("${fullUrl}", "Preview: ${cleanTitle}")`;
     }
     
     const links = subs.map((sub: any, i: number) => {
       const rawUrl = getFileUrl(sub);
       if (!rawUrl) return null;
       const fullUrl = rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
-      return `HYPERLINK("${fullUrl}", "Preview Certificate ${i + 1}")`;
+      const title = sub.projectTitle || sub.title || sub.certificateName || sub.activityName || sub.name || `${docLabel} ${i + 1}`;
+      const cleanTitle = String(title).replace(/"/g, "'");
+      return `HYPERLINK("${fullUrl}", "${i + 1}. ${cleanTitle}")`;
     }).filter(Boolean);
 
     if (links.length === 0) return 'No File';
@@ -738,10 +743,11 @@ export const HODDashboard: React.FC = () => {
 
   const exportToExcel = (studentsToExport: any[], categoryName: string) => {
     const isCertMetric = isEventOrCertMetric(pbMetric);
+    const docLabel = getDocumentLabel(pbMetric);
     const excelData = studentsToExport.map(s => {
       const subs = getStudentSubmissionsForMetric(s, pbMetric);
-      const certTitles = subs.map((sub: any) => sub.title || sub.certificateName || sub.activityName || sub.name || 'Certificate').join(' | ');
-      const previewLinkText = formatExcelPreviewLink(subs);
+      const certTitles = subs.map((sub: any) => sub.projectTitle || sub.title || sub.certificateName || sub.activityName || sub.name || docLabel).join(' | ');
+      const previewLinkText = formatExcelPreviewLink(subs, pbMetric);
 
       if (isCertMetric) {
         return {
@@ -751,8 +757,8 @@ export const HODDashboard: React.FC = () => {
           'Year': s.year ? `Year ${s.year}` : '',
           'Section': s.section || '',
           'Uploaded Submissions Count': subs.length,
-          'Certificate Titles': certTitles || 'None',
-          'Certificate Document Preview': previewLinkText,
+          [`${docLabel} Titles`]: certTitles || 'None',
+          [`${docLabel} Document Preview`]: previewLinkText,
           'Email': s.email || ''
         };
       }
@@ -809,12 +815,13 @@ export const HODDashboard: React.FC = () => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
     const origin = window.location.origin;
+    const docLabel = getDocumentLabel(pbMetric);
 
     const htmlContent = `
       <!DOCTYPE html>
       <html>
       <head>
-        <title>${categoryName} - Certificates Report</title>
+        <title>${categoryName} - ${docLabel} Report</title>
         <style>
           body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 20px; color: #0f172a; background: #fff; }
           .header { text-align: center; border-bottom: 2px solid #0d9488; padding-bottom: 12px; margin-bottom: 20px; }
@@ -839,7 +846,7 @@ export const HODDashboard: React.FC = () => {
       <body>
         <div class="header">
           <h1>VFSTR AEPS System - ${categoryName} Report</h1>
-          <p>Comprehensive Student Certificates & Submissions Summary</p>
+          <p>Comprehensive Student Submissions & Documents Summary</p>
         </div>
         <div class="meta-bar">
           <span>Report Date: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}</span>
@@ -854,7 +861,7 @@ export const HODDashboard: React.FC = () => {
               <th style="width: 16%;">Department</th>
               <th style="width: 10%;">Year / Sec</th>
               <th style="width: 13%;">Submissions</th>
-              <th style="width: 25%;">Uploaded Certificates & Document Links</th>
+              <th style="width: 25%;">Uploaded ${docLabel}s & Document Links</th>
             </tr>
           </thead>
           <tbody>
@@ -872,13 +879,13 @@ export const HODDashboard: React.FC = () => {
                     ${subs.length > 0 ? `
                       <ol class="cert-list">
                         ${subs.map((sub: any) => {
-                          const title = sub.title || sub.certificateName || sub.activityName || sub.name || 'Certificate';
+                          const title = sub.projectTitle || sub.title || sub.certificateName || sub.activityName || sub.name || docLabel;
                           const rawUrl = getFileUrl(sub);
                           const fullUrl = rawUrl ? (rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`) : '';
                           return `
                             <li class="cert-item">
                               <span class="cert-title">${title}</span>
-                              ${sub.level || sub.category ? `<span style="color:#64748b; font-size:10px;"> (${sub.level || sub.category})</span>` : ''}
+                              ${sub.level || sub.category || sub.projectLevel ? `<span style="color:#64748b; font-size:10px;"> (${sub.level || sub.category || sub.projectLevel})</span>` : ''}
                               ${fullUrl ? `<br/><a href="${fullUrl}" target="_blank" class="cert-link">🔗 View Document Link</a>` : '<br/><span style="color:#94a3b8; font-size:10px;">No file attached</span>'}
                             </li>
                           `;

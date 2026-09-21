@@ -545,7 +545,7 @@ export const InstitutionDashboard: React.FC = () => {
   };
 
   const getDocumentLabel = (metric: string | null) => {
-    if (metric === 'projects') return 'Project PDF';
+    if (metric === 'projects') return 'Project';
     if (metric === 'internships') return 'Internship Report';
     if (metric === 'certifications') return 'Certificate';
     if (['extracurricular', 'cocurricular', 'sports', 'managerial', 'nss'].includes(metric || '')) return 'Activity Proof';
@@ -795,14 +795,18 @@ export const InstitutionDashboard: React.FC = () => {
       const rawUrl = getFileUrl(subs[0]);
       if (!rawUrl) return 'No File';
       const fullUrl = rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
-      return `=HYPERLINK("${fullUrl}", "Preview ${docLabel}")`;
+      const title = subs[0].projectTitle || subs[0].title || subs[0].certificateName || subs[0].activityName || subs[0].name || docLabel;
+      const cleanTitle = String(title).replace(/"/g, "'");
+      return `=HYPERLINK("${fullUrl}", "Preview: ${cleanTitle}")`;
     }
     
     const links = subs.map((sub: any, i: number) => {
       const rawUrl = getFileUrl(sub);
       if (!rawUrl) return null;
       const fullUrl = rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
-      return `HYPERLINK("${fullUrl}", "Preview ${docLabel} ${i + 1}")`;
+      const title = sub.projectTitle || sub.title || sub.certificateName || sub.activityName || sub.name || `${docLabel} ${i + 1}`;
+      const cleanTitle = String(title).replace(/"/g, "'");
+      return `HYPERLINK("${fullUrl}", "${i + 1}. ${cleanTitle}")`;
     }).filter(Boolean);
 
     if (links.length === 0) return 'No File';
@@ -894,12 +898,13 @@ export const InstitutionDashboard: React.FC = () => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
     const origin = window.location.origin;
+    const docLabel = getDocumentLabel(pbMetric);
 
     const htmlContent = `
       <!DOCTYPE html>
       <html>
       <head>
-        <title>${categoryName} - Certificates Report</title>
+        <title>${categoryName} - ${docLabel} Report</title>
         <style>
           body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 20px; color: #0f172a; background: #fff; }
           .header { text-align: center; border-bottom: 2px solid #0d9488; padding-bottom: 12px; margin-bottom: 20px; }
@@ -924,7 +929,7 @@ export const InstitutionDashboard: React.FC = () => {
       <body>
         <div class="header">
           <h1>VFSTR AEPS System - ${categoryName} Report</h1>
-          <p>Comprehensive Student Certificates & Submissions Summary</p>
+          <p>Comprehensive Student Submissions & Documents Summary</p>
         </div>
         <div class="meta-bar">
           <span>Report Date: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}</span>
@@ -939,7 +944,7 @@ export const InstitutionDashboard: React.FC = () => {
               <th style="width: 16%;">Department</th>
               <th style="width: 10%;">Year / Sec</th>
               <th style="width: 13%;">Submissions</th>
-              <th style="width: 25%;">Uploaded Certificates & Document Links</th>
+              <th style="width: 25%;">Uploaded ${docLabel}s & Document Links</th>
             </tr>
           </thead>
           <tbody>
@@ -959,12 +964,12 @@ export const InstitutionDashboard: React.FC = () => {
                         ${subs.map((sub: any) => {
                           const rawUrl = getFileUrl(sub);
                           const fullUrl = rawUrl ? (rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`) : '';
-                          const title = sub.title || sub.certificateName || sub.activityName || sub.name || 'Certificate';
+                          const title = sub.projectTitle || sub.title || sub.certificateName || sub.activityName || sub.name || docLabel;
                           return `
                             <li class="cert-item">
                               <span class="cert-title">${title}</span>
-                              ${sub.level || sub.category ? `<span style="color:#64748b; font-size:9.5px;"> (${sub.level || sub.category})</span>` : ''}
-                              ${fullUrl ? `<br/><a href="${fullUrl}" target="_blank" class="cert-link">Preview Certificate</a>` : ''}
+                              ${sub.level || sub.category || sub.projectLevel ? `<span style="color:#64748b; font-size:9.5px;"> (${sub.level || sub.category || sub.projectLevel})</span>` : ''}
+                              ${fullUrl ? `<br/><a href="${fullUrl}" target="_blank" class="cert-link">Preview ${docLabel}</a>` : ''}
                             </li>
                           `;
                         }).join('')}
