@@ -3,6 +3,8 @@ import { useSelector } from 'react-redux';
 import type { RootState } from '../store';
 import PageSkeleton from '../components/PageSkeleton';
 import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import {
   Area,
   BarChart,
@@ -817,319 +819,105 @@ export const HODDashboard: React.FC = () => {
       return;
     }
 
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      alert('Pop-up window was blocked. Please allow pop-ups for this site to view and save the PDF report.');
-      return;
+    try {
+      const origin = window.location.origin;
+      const docLabel = getDocumentLabel(pbMetric);
+      const cleanCategory = categoryName || 'Metric';
+
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+
+      // Title & Header Information
+      doc.setFontSize(14);
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`VFSTR AEPS SYSTEM - ${cleanCategory.toUpperCase()} REPORT`, 40, 36);
+
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 116, 139);
+      doc.text(
+        `Metric: ${docLabel} | Generated: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()} | Total Students: ${studentsToExport.length}`,
+        40,
+        50
+      );
+
+      const tableHeaders = [
+        ['#', 'Roll Number', 'Student Name', 'Department', 'Year / Sec', 'Submissions', `Uploaded ${docLabel}s & Document Links`]
+      ];
+
+      const tableBody = studentsToExport.map((s, idx) => {
+        const subs = getStudentSubmissionsForMetric(s, pbMetric);
+        const subsText = subs.length > 0
+          ? subs.map((sub: any) => {
+              const title = sub.projectTitle || sub.title || sub.certificateName || sub.activityName || sub.name || docLabel;
+              const level = sub.level || sub.category || sub.projectLevel ? ` (${sub.level || sub.category || sub.projectLevel})` : '';
+              const rawUrl = getFileUrl(sub);
+              const fullUrl = rawUrl ? (rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`) : '';
+              return `• ${title}${level}${fullUrl ? `\n  Link: ${fullUrl}` : ''}`;
+            }).join('\n\n')
+          : 'No files uploaded';
+
+        return [
+          String(idx + 1),
+          String(s.rollNumber || '-'),
+          String(s.name || '-'),
+          String(s.department || 'N/A'),
+          `Year ${s.year || '-'} (${s.section || '-'})`,
+          `${subs.length} Uploaded`,
+          subsText
+        ];
+      });
+
+      autoTable(doc, {
+        startY: 62,
+        head: tableHeaders,
+        body: tableBody,
+        theme: 'grid',
+        styles: {
+          font: 'helvetica',
+          fontSize: 8,
+          cellPadding: 6,
+          overflow: 'linebreak',
+          textColor: [15, 23, 42],
+          lineColor: [226, 232, 240],
+          lineWidth: 0.5,
+        },
+        headStyles: {
+          fillColor: [13, 148, 136],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 8.5,
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252],
+        },
+        columnStyles: {
+          0: { cellWidth: 28, halign: 'center' },
+          1: { cellWidth: 80, fontStyle: 'bold' },
+          2: { cellWidth: 100, fontStyle: 'bold' },
+          3: { cellWidth: 65 },
+          4: { cellWidth: 65 },
+          5: { cellWidth: 65, halign: 'center' },
+          6: { cellWidth: 'auto' },
+        },
+        didDrawPage: () => {
+          const str = `Page ${doc.getNumberOfPages()}`;
+          doc.setFontSize(8);
+          doc.setTextColor(148, 163, 184);
+          doc.text(
+            `VFSTR AEPS System - Executive Student Registry Report | ${str}`,
+            40,
+            doc.internal.pageSize.height - 16
+          );
+        },
+      });
+
+      const safeFilename = `VFSTR_${cleanCategory.replace(/[^a-zA-Z0-9_-]/g, '_')}_${docLabel.replace(/[^a-zA-Z0-9_-]/g, '_')}_Report.pdf`;
+      doc.save(safeFilename);
+    } catch (err: any) {
+      console.error('PDF export error:', err);
+      alert(`Failed to export PDF: ${err.message || 'Unknown error'}`);
     }
-
-    const origin = window.location.origin;
-    const docLabel = getDocumentLabel(pbMetric);
-    const cleanCategory = categoryName || 'Metric';
-    const reportTitle = `VFSTR AEPS - ${cleanCategory} (${docLabel}) Report`;
-
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html lang="en">
-      <head>
-        <meta charset="UTF-8">
-        <title>${reportTitle}</title>
-        <style>
-          @page {
-            size: A4 landscape;
-            margin: 12mm 10mm;
-          }
-          * { box-sizing: border-box; }
-          body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            margin: 0;
-            padding: 24px;
-            color: #0f172a;
-            background: #f8fafc;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-          .action-bar {
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: #0f172a;
-            color: #fff;
-            padding: 12px 20px;
-            border-radius: 12px;
-            margin-bottom: 24px;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
-          }
-          .action-info {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-          }
-          .action-info strong {
-            font-size: 14px;
-            letter-spacing: 0.3px;
-          }
-          .action-info span {
-            font-size: 11px;
-            color: #94a3b8;
-          }
-          .action-btns {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-          }
-          .btn {
-            border: none;
-            padding: 8px 16px;
-            border-radius: 8px;
-            font-weight: 700;
-            font-size: 12px;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-          }
-          .btn-primary {
-            background: #0d9488;
-            color: #ffffff;
-          }
-          .btn-primary:hover {
-            background: #0f766e;
-          }
-          .btn-secondary {
-            background: #334155;
-            color: #e2e8f0;
-          }
-          .btn-secondary:hover {
-            background: #475569;
-          }
-          .sheet {
-            background: #ffffff;
-            padding: 24px;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-          }
-          .header {
-            text-align: center;
-            border-bottom: 2px solid #0d9488;
-            padding-bottom: 12px;
-            margin-bottom: 16px;
-          }
-          .header h1 {
-            margin: 0;
-            font-size: 18px;
-            color: #0f172a;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-          }
-          .header p {
-            margin: 4px 0 0 0;
-            font-size: 12px;
-            color: #64748b;
-            font-weight: 600;
-          }
-          .meta-bar {
-            display: flex;
-            justify-content: space-between;
-            font-size: 11px;
-            color: #334155;
-            font-weight: 600;
-            background: #f1f5f9;
-            padding: 8px 12px;
-            border-radius: 6px;
-            margin-bottom: 16px;
-            border: 1px solid #e2e8f0;
-          }
-          table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 11px;
-            margin-top: 6px;
-          }
-          thead {
-            display: table-header-group;
-          }
-          tr {
-            page-break-inside: avoid;
-          }
-          th {
-            background: #0d9488 !important;
-            color: #ffffff !important;
-            text-align: left;
-            padding: 8px 10px;
-            font-weight: 700;
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            border: 1px solid #0f766e;
-          }
-          td {
-            padding: 8px 10px;
-            border: 1px solid #e2e8f0;
-            vertical-align: top;
-          }
-          tr:nth-child(even) td {
-            background-color: #f8fafc;
-          }
-          .badge {
-            display: inline-block;
-            padding: 2px 7px;
-            background: #ccfbf1;
-            color: #0f766e;
-            border-radius: 6px;
-            font-weight: 800;
-            font-size: 10px;
-            border: 1px solid #99f6e4;
-            white-space: nowrap;
-          }
-          .cert-list {
-            margin: 0;
-            padding-left: 14px;
-          }
-          .cert-item {
-            margin-bottom: 5px;
-          }
-          .cert-title {
-            font-weight: 700;
-            color: #0f172a;
-            font-size: 10.5px;
-          }
-          .cert-link {
-            display: inline-block;
-            margin-top: 2px;
-            color: #0284c7;
-            font-weight: 700;
-            text-decoration: underline;
-            font-size: 10px;
-          }
-          .footer {
-            margin-top: 20px;
-            text-align: center;
-            font-size: 10px;
-            color: #94a3b8;
-            border-top: 1px solid #e2e8f0;
-            padding-top: 8px;
-          }
-          @media print {
-            body {
-              margin: 0;
-              padding: 0;
-              background: #fff;
-            }
-            .sheet {
-              border: none;
-              padding: 0;
-              box-shadow: none;
-            }
-            .no-print {
-              display: none !important;
-            }
-          }
-        </style>
-      </head>
-      <body>
-        <div class="action-bar no-print">
-          <div class="action-info">
-            <strong>📄 ${cleanCategory} - ${docLabel} Summary</strong>
-            <span>${studentsToExport.length} student records found &bull; Click "Save as PDF / Print" below</span>
-          </div>
-          <div class="action-btns">
-            <button onclick="window.print()" class="btn btn-primary">🖨️ Save as PDF / Print</button>
-            <button onclick="window.close()" class="btn btn-secondary">✕ Close</button>
-          </div>
-        </div>
-
-        <div class="sheet">
-          <div class="header">
-            <h1>VFSTR AEPS System &bull; ${cleanCategory} Report</h1>
-            <p>Comprehensive Student Submissions & Documents Summary (${docLabel})</p>
-          </div>
-          <div class="meta-bar">
-            <span>Report Date: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}</span>
-            <span>Total Filtered Students: ${studentsToExport.length}</span>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th style="width: 4%;">#</th>
-                <th style="width: 14%;">Roll Number</th>
-                <th style="width: 18%;">Student Name</th>
-                <th style="width: 14%;">Department</th>
-                <th style="width: 10%;">Year / Sec</th>
-                <th style="width: 12%;">Submissions</th>
-                <th style="width: 28%;">Uploaded ${docLabel}s & Links</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${studentsToExport.map((s, idx) => {
-                const subs = getStudentSubmissionsForMetric(s, pbMetric);
-                return `
-                  <tr>
-                    <td>${idx + 1}</td>
-                    <td><strong>${s.rollNumber || '-'}</strong></td>
-                    <td><strong>${s.name || '-'}</strong></td>
-                    <td>${s.department || 'N/A'}</td>
-                    <td>Year ${s.year || '-'} (${s.section || '-'})</td>
-                    <td><span class="badge">${subs.length} Uploaded</span></td>
-                    <td>
-                      ${subs.length > 0 ? `
-                        <ol class="cert-list">
-                          ${subs.map((sub: any) => {
-                            const rawUrl = getFileUrl(sub);
-                            const fullUrl = rawUrl ? (rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`) : '';
-                            const title = sub.projectTitle || sub.title || sub.certificateName || sub.activityName || sub.name || docLabel;
-                            return `
-                              <li class="cert-item">
-                                <span class="cert-title">${title}</span>
-                                ${sub.level || sub.category || sub.projectLevel ? `<span style="color:#64748b; font-size:9.5px;"> (${sub.level || sub.category || sub.projectLevel})</span>` : ''}
-                                ${fullUrl ? `<br/><a href="${fullUrl}" target="_blank" class="cert-link">🔗 View Document Link</a>` : '<br/><span style="color:#94a3b8; font-size:9.5px;">No file attached</span>'}
-                              </li>
-                            `;
-                          }).join('')}
-                        </ol>
-                      ` : '<span style="color:#94a3b8; font-style:italic; font-size:10px;">No files uploaded</span>'}
-                    </td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
-          <div class="footer">
-            Generated automatically by VFSTR Academic & Executive Performance System (AEPS).
-          </div>
-        </div>
-
-        <script>
-          (function() {
-            setTimeout(function() {
-              window.focus();
-              try {
-                window.print();
-              } catch(e) {}
-            }, 500);
-          })();
-        </script>
-      </body>
-      </html>
-    `;
-
-    printWindow.document.open();
-    printWindow.document.write(htmlContent);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => {
-      try {
-        printWindow.focus();
-        printWindow.print();
-      } catch (err) {
-        console.error('Print trigger error:', err);
-      }
-    }, 600);
   };
 
   const summary = data?.summary || {};

@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import {
   Area,
   Bar,
@@ -696,110 +698,70 @@ export const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch, 
       }
 
       if (format === 'pdf') {
-        const printWindow = window.open('', '_blank');
-        if (!printWindow) {
-          alert('Pop-up was blocked. Please allow pop-ups for this site to export PDF reports.');
-          return;
-        }
-
         const columns = Object.keys(rows[0] || {});
-        const htmlContent = `
-          <!DOCTYPE html>
-          <html lang="en">
-          <head>
-            <meta charset="UTF-8">
-            <title>${exportTitle}_Students_Report</title>
-            <style>
-              @page { size: A4 landscape; margin: 12mm 10mm; }
-              * { box-sizing: border-box; }
-              body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 20px; color: #0f172a; background: #f8fafc; }
-              .action-bar { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; background: #0f172a; color: #fff; padding: 12px 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2); }
-              .action-info { font-size: 13px; font-weight: 700; }
-              .action-info span { display: block; font-size: 11px; color: #94a3b8; font-weight: 500; }
-              .btn { border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; transition: all 0.2s; }
-              .btn-primary { background: #0d9488; color: #fff; }
-              .btn-secondary { background: #334155; color: #e2e8f0; margin-left: 8px; }
-              .sheet { background: #fff; padding: 20px; border-radius: 10px; border: 1px solid #e2e8f0; }
-              .header { text-align: center; border-bottom: 2px solid #0d9488; padding-bottom: 10px; margin-bottom: 14px; }
-              .header h1 { margin: 0; font-size: 18px; color: #0f172a; text-transform: uppercase; }
-              .header p { margin: 4px 0 0; font-size: 11px; color: #64748b; font-weight: 600; }
-              .meta-bar { display: flex; justify-content: space-between; font-size: 11px; color: #334155; background: #f1f5f9; padding: 8px 12px; border-radius: 6px; margin-bottom: 14px; }
-              table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
-              thead { display: table-header-group; }
-              tr { page-break-inside: avoid; }
-              th { background: #0d9488 !important; color: #ffffff !important; text-align: left; padding: 7px 8px; font-weight: 700; font-size: 9.5px; text-transform: uppercase; border: 1px solid #0f766e; }
-              td { padding: 7px 8px; border: 1px solid #e2e8f0; vertical-align: middle; }
-              tr:nth-child(even) td { background-color: #f8fafc; }
-              .footer { margin-top: 16px; text-align: center; font-size: 9.5px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 6px; }
-              @media print {
-                body { margin: 0; padding: 0; background: #fff; }
-                .sheet { border: none; padding: 0; }
-                .no-print { display: none !important; }
-              }
-            </style>
-          </head>
-          <body>
-            <div class="action-bar no-print">
-              <div class="action-info">
-                <strong>📄 ${exportTitle.replace(/_/g, ' ')} Report</strong>
-                <span>${rows.length} student records found &bull; Click "Save as PDF / Print" to save as PDF</span>
-              </div>
-              <div>
-                <button onclick="window.print()" class="btn btn-primary">🖨️ Save as PDF / Print</button>
-                <button onclick="window.close()" class="btn btn-secondary">✕ Close</button>
-              </div>
-            </div>
-            <div class="sheet">
-              <div class="header">
-                <h1>VFSTR AEPS &bull; ${exportTitle.replace(/_/g, ' ')}</h1>
-                <p>Filtered Student Performance Registry Report</p>
-              </div>
-              <div class="meta-bar">
-                <span>Report Date: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}</span>
-                <span>Total Students: ${rows.length}</span>
-              </div>
-              <table>
-                <thead>
-                  <tr>
-                    <th style="width: 3%;">#</th>
-                    ${columns.map(c => `<th>${c}</th>`).join('')}
-                  </tr>
-                </thead>
-                <tbody>
-                  ${rows.map((r: any, idx: number) => `
-                    <tr>
-                      <td>${idx + 1}</td>
-                      ${columns.map(c => `<td><strong>${r[c] !== undefined && r[c] !== null ? r[c] : '-'}</strong></td>`).join('')}
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-              <div class="footer">
-                Generated automatically by VFSTR Academic & Executive Performance System (AEPS).
-              </div>
-            </div>
-            <script>
-              (function() {
-                setTimeout(function() {
-                  window.focus();
-                  try { window.print(); } catch(e) {}
-                }, 500);
-              })();
-            </script>
-          </body>
-          </html>
-        `;
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
 
-        printWindow.document.open();
-        printWindow.document.write(htmlContent);
-        printWindow.document.close();
-        printWindow.focus();
-        setTimeout(() => {
-          try {
-            printWindow.focus();
-            printWindow.print();
-          } catch (e) {}
-        }, 600);
+        doc.setFontSize(14);
+        doc.setTextColor(15, 23, 42);
+        doc.setFont('helvetica', 'bold');
+        doc.text(`VFSTR AEPS SYSTEM - ${exportTitle.toUpperCase().replace(/_/g, ' ')} REPORT`, 40, 36);
+
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100, 116, 139);
+        doc.text(
+          `Generated on: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()} | Total Students: ${rows.length}`,
+          40,
+          50
+        );
+
+        const tableHeaders = [['#', ...columns]];
+        const tableBody = rows.map((r: any, idx: number) => [
+          String(idx + 1),
+          ...columns.map(c => String(r[c] !== undefined && r[c] !== null ? r[c] : '-'))
+        ]);
+
+        autoTable(doc, {
+          startY: 62,
+          head: tableHeaders,
+          body: tableBody,
+          theme: 'grid',
+          styles: {
+            font: 'helvetica',
+            fontSize: 7.5,
+            cellPadding: 5,
+            overflow: 'linebreak',
+            textColor: [15, 23, 42],
+            lineColor: [226, 232, 240],
+            lineWidth: 0.5,
+          },
+          headStyles: {
+            fillColor: [13, 148, 136],
+            textColor: [255, 255, 255],
+            fontStyle: 'bold',
+            fontSize: 8,
+          },
+          alternateRowStyles: {
+            fillColor: [248, 250, 252],
+          },
+          columnStyles: {
+            0: { cellWidth: 26, halign: 'center' },
+            1: { fontStyle: 'bold' },
+            2: { fontStyle: 'bold' },
+          },
+          didDrawPage: () => {
+            const str = `Page ${doc.getNumberOfPages()}`;
+            doc.setFontSize(8);
+            doc.setTextColor(148, 163, 184);
+            doc.text(
+              `VFSTR AEPS System - Filtered Performance Registry | ${str}`,
+              40,
+              doc.internal.pageSize.height - 16
+            );
+          },
+        });
+
+        doc.save(`${exportTitle}_students${rangeSuffix}.pdf`);
         return;
       }
 

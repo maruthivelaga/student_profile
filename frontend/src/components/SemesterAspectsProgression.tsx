@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { apiFetch } from '../utils/api';
 
 interface SemesterAgg {
@@ -359,48 +360,29 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
         return;
       }
 
-      const doc = new jsPDF({ orientation: 'landscape' });
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
       const transitionTitle = activeTransition.transitionLabel || `Sem ${activeTransition.fromSem} to Sem ${activeTransition.toSem}`;
       const aspectTitle = drilldownAspect ? drilldownAspect.toUpperCase() : 'PROGRESSION';
 
-      const drawHeader = (pageNum: number) => {
-        doc.setFontSize(13);
-        doc.setFont('helvetica', 'bold');
-        doc.text(`Semester Progression Drill-Down: ${transitionTitle} (${aspectTitle})`, 14, 15);
-        doc.setFontSize(8.5);
-        doc.setFont('helvetica', 'normal');
-        doc.text(`Generated on: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()} | Total Students: ${modalStudents.length} | Page ${pageNum}`, 14, 21);
+      doc.setFontSize(14);
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Semester Progression Drill-Down: ${transitionTitle} (${aspectTitle})`, 40, 36);
 
-        const headerY = 28;
-        doc.setFillColor(13, 148, 136); // Teal header
-        doc.rect(14, headerY - 4, 266, 7, 'F');
-        doc.setTextColor(255, 255, 255);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.text('#', 16, headerY);
-        doc.text('Roll No', 26, headerY);
-        doc.text('Student Name', 60, headerY);
-        doc.text('Department', 130, headerY);
-        doc.text(`Sem ${activeTransition.fromSem}`, 180, headerY);
-        doc.text(`Sem ${activeTransition.toSem}`, 205, headerY);
-        doc.text('Delta', 230, headerY);
-        doc.text('Status / Flag', 252, headerY);
-        doc.setTextColor(15, 23, 42);
-        doc.setFont('helvetica', 'normal');
-      };
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(100, 116, 139);
+      doc.text(
+        `Generated on: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()} | Total Students: ${modalStudents.length}`,
+        40,
+        50
+      );
 
-      let pageCount = 1;
-      drawHeader(pageCount);
-      let y = 38;
+      const tableHeaders = [
+        ['#', 'Roll Number', 'Student Name', 'Department', `Sem ${activeTransition.fromSem}`, `Sem ${activeTransition.toSem}`, 'Delta', 'Status / Flag']
+      ];
 
-      modalStudents.forEach((s: any, i: number) => {
-        if (y > 192) {
-          doc.addPage();
-          pageCount += 1;
-          drawHeader(pageCount);
-          y = 38;
-        }
-
+      const tableBody = modalStudents.map((s: any, idx: number) => {
         const fromVal = s.fromValue !== undefined && s.fromValue !== null ? s.fromValue : (s.sgpaFrom !== undefined ? s.sgpaFrom : '-');
         const toVal = s.toValue !== undefined && s.toValue !== null ? s.toValue : (s.sgpaTo !== undefined ? s.sgpaTo : '-');
         const diffVal = s.diff !== undefined && s.diff !== null ? s.diff : s.sgpaDiff;
@@ -412,22 +394,61 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
 
         const statusText = s.status || s.primaryReason || s.category || '-';
 
-        // Alternate row background
-        if (i % 2 === 1) {
-          doc.setFillColor(248, 250, 252);
-          doc.rect(14, y - 3.5, 266, 5.5, 'F');
-        }
+        return [
+          String(idx + 1),
+          String(s.rollNumber || '-'),
+          String(s.name || '-'),
+          String(s.department || '-'),
+          String(fromVal),
+          String(toVal),
+          diffStr,
+          String(statusText)
+        ];
+      });
 
-        doc.setFontSize(7.5);
-        doc.text(String(i + 1), 16, y);
-        doc.text(String(s.rollNumber || '-'), 26, y);
-        doc.text(String(s.name || '-').substring(0, 32), 60, y);
-        doc.text(String(s.department || '-').substring(0, 22), 130, y);
-        doc.text(String(fromVal), 180, y);
-        doc.text(String(toVal), 205, y);
-        doc.text(diffStr, 230, y);
-        doc.text(String(statusText).substring(0, 24), 252, y);
-        y += 5.5;
+      autoTable(doc, {
+        startY: 62,
+        head: tableHeaders,
+        body: tableBody,
+        theme: 'grid',
+        styles: {
+          font: 'helvetica',
+          fontSize: 8,
+          cellPadding: 5.5,
+          overflow: 'linebreak',
+          textColor: [15, 23, 42],
+          lineColor: [226, 232, 240],
+          lineWidth: 0.5,
+        },
+        headStyles: {
+          fillColor: [13, 148, 136],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 8.5,
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252],
+        },
+        columnStyles: {
+          0: { cellWidth: 28, halign: 'center' },
+          1: { cellWidth: 80, fontStyle: 'bold' },
+          2: { cellWidth: 140, fontStyle: 'bold' },
+          3: { cellWidth: 85 },
+          4: { cellWidth: 65, halign: 'center' },
+          5: { cellWidth: 65, halign: 'center' },
+          6: { cellWidth: 60, halign: 'center' },
+          7: { cellWidth: 'auto' },
+        },
+        didDrawPage: () => {
+          const str = `Page ${doc.getNumberOfPages()}`;
+          doc.setFontSize(8);
+          doc.setTextColor(148, 163, 184);
+          doc.text(
+            `VFSTR AEPS System - Progression Analytics Drilldown | ${str}`,
+            40,
+            doc.internal.pageSize.height - 16
+          );
+        },
       });
 
       const safeFilename = `${aspectTitle}_${transitionTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}_Report.pdf`;
