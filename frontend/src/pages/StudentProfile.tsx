@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { User, Mail, Phone, Globe, Award, Upload, Plus, X, FileText, ExternalLink } from 'lucide-react';
+import { User, Mail, Phone, Globe, Award, Upload, Plus, X, FileText, ExternalLink, Calendar, GraduationCap, Image as ImageIcon } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { updateStudentDetails } from '../store/authSlice';
 import type { RootState } from '../store';
@@ -36,6 +36,12 @@ export const StudentProfile: React.FC = () => {
     leetcodeRank: 0,
   });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [tenthMarks, setTenthMarks] = useState('');
+  const [interMarks, setInterMarks] = useState('');
+  const [vsatRank, setVsatRank] = useState('');
+  const [eamcetRank, setEamcetRank] = useState('');
+  const [uploadingDoc, setUploadingDoc] = useState<string | null>(null);
 
   const fetchProfile = async () => {
     try {
@@ -62,6 +68,11 @@ export const StudentProfile: React.FC = () => {
         leetcodeProblemsSolved: data.profile.codingMetrics?.leetcodeProblemsSolved || 0,
         leetcodeRank: data.profile.codingMetrics?.leetcodeRank || 0,
       });
+      setDateOfBirth(data.profile.dateOfBirth || '');
+      setTenthMarks(data.profile.tenthMarks || '');
+      setInterMarks(data.profile.interMarks || '');
+      setVsatRank(data.profile.vsatRank || '');
+      setEamcetRank(data.profile.eamcetRank || '');
     } catch (err) {
       console.error('Failed to load profile', err);
     }
@@ -87,6 +98,11 @@ export const StudentProfile: React.FC = () => {
           },
           profiles,
           codingMetrics,
+          dateOfBirth,
+          tenthMarks,
+          interMarks,
+          vsatRank,
+          eamcetRank,
         },
       });
 
@@ -133,6 +149,84 @@ export const StudentProfile: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  type ProfileDocType = 'tenthMarks' | 'interMarks' | 'vsatRank' | 'eamcetRank' | 'jeeMains';
+
+  const handleDocumentUpload = async (docType: ProfileDocType, file: File | null) => {
+    if (!file) return;
+    setUploadingDoc(docType);
+    setMsg('');
+
+    const formData = new FormData();
+    formData.append('docType', docType);
+    formData.append('document', file);
+
+    try {
+      const data = await apiFetch('/students/upload-document', {
+        method: 'POST',
+        bodyData: formData,
+        isMultipart: true,
+      });
+      setProfile(data.profile);
+      setMsg('✅ Document image uploaded successfully!');
+    } catch (err: any) {
+      setMsg(`❌ Document upload failed: ${err.message}`);
+    } finally {
+      setUploadingDoc(null);
+    }
+  };
+
+  const renderDocUpload = (docType: ProfileDocType, label: string, currentUrl?: string) => {
+    const isUploading = uploadingDoc === docType;
+    const isPdf = currentUrl?.toLowerCase().endsWith('.pdf');
+
+    return (
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <label className="text-[11px] font-semibold text-slate-600">{label}</label>
+          {currentUrl && (
+            <a
+              href={currentUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline"
+            >
+              <span>View Uploaded</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+        </div>
+        <div className="flex items-center gap-3">
+          {currentUrl && !isPdf && (
+            <a href={currentUrl} target="_blank" rel="noreferrer" className="shrink-0">
+              <img
+                src={currentUrl}
+                alt={label}
+                className="h-10 w-10 rounded-lg object-cover border border-slate-200 bg-white"
+              />
+            </a>
+          )}
+          <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-white border border-dashed border-slate-300 hover:border-primary/60 rounded-xl cursor-pointer transition-colors text-xs text-slate-600 font-medium">
+            <ImageIcon className="h-4 w-4 text-slate-400 shrink-0" />
+            <span className="truncate">
+              {isUploading ? 'Uploading...' : currentUrl ? 'Replace Image' : 'Upload Image'}
+            </span>
+            <input
+              type="file"
+              accept="image/*,.pdf"
+              disabled={isUploading}
+              onChange={(e) => {
+                const file = e.target.files ? e.target.files[0] : null;
+                handleDocumentUpload(docType, file);
+                e.target.value = '';
+              }}
+              className="hidden"
+            />
+          </label>
+        </div>
+      </div>
+    );
   };
 
   const addTechSkill = () => {
@@ -437,6 +531,96 @@ export const StudentProfile: React.FC = () => {
                     className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                     placeholder="https://username.dev"
                   />
+                </div>
+              </div>
+            </div>
+
+            {/* Personal & Academic Entrance Details */}
+            <div className="border-t border-slate-200 pt-5 mt-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4 text-indigo-600" /> Personal & Academic Entrance Details
+                </h4>
+                <span className="text-[10px] text-slate-400 font-medium">Marks, Ranks & Proof Images</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5 md:col-span-2">
+                  <label className="text-xs font-semibold text-slate-650">Date of Birth</label>
+                  <div className="relative max-w-xs">
+                    <Calendar className="absolute left-3 top-3 h-4 w-4 text-slate-400 pointer-events-none" />
+                    <input
+                      type="date"
+                      value={dateOfBirth}
+                      onChange={(e) => setDateOfBirth(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                    />
+                  </div>
+                </div>
+
+                {/* 10th Marks & Image */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700">10th Marks / Percentage</label>
+                    <input
+                      type="text"
+                      value={tenthMarks}
+                      onChange={(e) => setTenthMarks(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary"
+                      placeholder="e.g. 95.6% or 580/600"
+                    />
+                  </div>
+                  {renderDocUpload('tenthMarks', '10th Marks Memo Image', profile?.tenthMarksImageUrl)}
+                </div>
+
+                {/* Inter Marks & Image */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700">Inter Marks / Percentage</label>
+                    <input
+                      type="text"
+                      value={interMarks}
+                      onChange={(e) => setInterMarks(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary"
+                      placeholder="e.g. 96.2% or 962/1000"
+                    />
+                  </div>
+                  {renderDocUpload('interMarks', 'Inter Marks Memo Image', profile?.interMarksImageUrl)}
+                </div>
+
+                {/* VSAT Rank & Image */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700">VSAT Rank</label>
+                    <input
+                      type="text"
+                      value={vsatRank}
+                      onChange={(e) => setVsatRank(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary"
+                      placeholder="e.g. 1250"
+                    />
+                  </div>
+                  {renderDocUpload('vsatRank', 'VSAT Rank Card Image', profile?.vsatRankImageUrl)}
+                </div>
+
+                {/* EAMCET Rank & Image */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700">EAMCET Rank</label>
+                    <input
+                      type="text"
+                      value={eamcetRank}
+                      onChange={(e) => setEamcetRank(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary"
+                      placeholder="e.g. 8420"
+                    />
+                  </div>
+                  {renderDocUpload('eamcetRank', 'EAMCET Rank Card Image', profile?.eamcetRankImageUrl)}
+                </div>
+
+                {/* JEE Mains Image */}
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3 md:col-span-2">
+                  {renderDocUpload('jeeMains', 'JEE Mains Score Card Image', profile?.jeeMainsImageUrl)}
                 </div>
               </div>
             </div>

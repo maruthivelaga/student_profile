@@ -40,6 +40,46 @@ const profileSchema = new mongoose_1.Schema({
         type: String,
         default: '',
     },
+    dateOfBirth: {
+        type: String,
+        default: '',
+    },
+    tenthMarks: {
+        type: String,
+        default: '',
+    },
+    tenthMarksImageUrl: {
+        type: String,
+        default: '',
+    },
+    interMarks: {
+        type: String,
+        default: '',
+    },
+    interMarksImageUrl: {
+        type: String,
+        default: '',
+    },
+    vsatRank: {
+        type: String,
+        default: '',
+    },
+    vsatRankImageUrl: {
+        type: String,
+        default: '',
+    },
+    eamcetRank: {
+        type: String,
+        default: '',
+    },
+    eamcetRankImageUrl: {
+        type: String,
+        default: '',
+    },
+    jeeMainsImageUrl: {
+        type: String,
+        default: '',
+    },
     profileCompletion: {
         type: Number,
         default: 0,

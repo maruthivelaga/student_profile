@@ -8,4 +8,5 @@ const router = (0, express_1.Router)();
 router.get('/profile', auth_1.protect, (0, auth_1.restrictTo)('STUDENT'), studentController_1.getProfile);
 router.put('/profile', auth_1.protect, (0, auth_1.restrictTo)('STUDENT'), studentController_1.updateProfile);
 router.post('/upload-resume', auth_1.protect, (0, auth_1.restrictTo)('STUDENT'), upload_1.upload.single('resume'), studentController_1.uploadResume);
+router.post('/upload-document', auth_1.protect, (0, auth_1.restrictTo)('STUDENT'), upload_1.upload.single('document'), studentController_1.uploadProfileDocument);
 exports.default = router;

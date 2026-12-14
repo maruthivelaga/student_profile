@@ -1172,35 +1172,35 @@ const getHODDashboard = async (req, res) => {
                 if (sem >= 1 && sem <= 6) {
                     const sgpa = Number(ac.sgpa || 0);
                     const backlogs = Number(ac.activeBacklogs || 0);
+                    if (!realSemMap.has(sem)) {
+                        realSemMap.set(sem, {
+                            sgpas: [],
+                            backlogs: [],
+                            iGrades: 0,
+                            rGrades: 0,
+                            crtPerfs: [],
+                            attended: 0,
+                            totalClasses: 0,
+                            excellentCount: 0,
+                            moderateCount: 0,
+                            strugglingCount: 0,
+                        });
+                    }
+                    const target = realSemMap.get(sem);
                     if (sgpa > 0) {
-                        if (!realSemMap.has(sem)) {
-                            realSemMap.set(sem, {
-                                sgpas: [],
-                                backlogs: [],
-                                iGrades: 0,
-                                rGrades: 0,
-                                crtPerfs: [],
-                                attended: 0,
-                                totalClasses: 0,
-                                excellentCount: 0,
-                                moderateCount: 0,
-                                strugglingCount: 0,
-                            });
-                        }
-                        const target = realSemMap.get(sem);
                         target.sgpas.push(sgpa);
-                        target.backlogs.push(backlogs);
-                        target.iGrades += Number(ac.iGradeCount || 0);
-                        target.rGrades += Number(ac.rGradeCount || 0);
-                        if (ac.crtPerformance && ac.crtPerformance > 0) {
-                            target.crtPerfs.push(Number(ac.crtPerformance));
-                        }
                         if (sgpa >= 8.5)
                             target.excellentCount++;
                         else if (sgpa >= 5.0 && backlogs === 0)
                             target.moderateCount++;
                         else
                             target.strugglingCount++;
+                    }
+                    target.backlogs.push(backlogs);
+                    target.iGrades += Number(ac.iGradeCount || 0);
+                    target.rGrades += Number(ac.rGradeCount || 0);
+                    if (ac.crtPerformance && ac.crtPerformance > 0) {
+                        target.crtPerfs.push(Number(ac.crtPerformance));
                     }
                 }
             });
@@ -1251,6 +1251,9 @@ const getHODDashboard = async (req, res) => {
             const avgCgpa = count > 0 ? Number((data.sgpas.reduce((a, b) => a + b, 0) / count).toFixed(2)) : 0;
             const pct = data.totalClasses > 0 ? Number(((data.attended / data.totalClasses) * 100).toFixed(1)) : 0;
             const totalBacklogs = data.backlogs.reduce((a, b) => a + b, 0);
+            const studentsWithBacklogs = data.backlogs.filter(b => b > 0).length;
+            const totalStudentsInSem = data.backlogs.length || count || 1;
+            const backlogPct = Number(((studentsWithBacklogs / totalStudentsInSem) * 100).toFixed(1));
             const crtAvg = data.crtPerfs.length > 0 ? Number((data.crtPerfs.reduce((a, b) => a + b, 0) / data.crtPerfs.length).toFixed(1)) : 0;
             const excellentPct = count > 0 ? Number(((data.excellentCount / count) * 100).toFixed(1)) : 0;
             const moderatePct = count > 0 ? Number(((data.moderateCount / count) * 100).toFixed(1)) : 0;
@@ -1270,6 +1273,8 @@ const getHODDashboard = async (req, res) => {
                 avgProfileScore: avgProfileScore || 68,
                 backlogs: totalBacklogs,
                 totalBacklogs,
+                studentsWithBacklogs,
+                backlogPct,
                 iGrades: data.iGrades,
                 rGrades: data.rGrades,
                 crtAvg,
@@ -2470,35 +2475,35 @@ const getInstitutionDashboard = async (req, res) => {
                 if (sem >= 1 && sem <= 6) {
                     const sgpa = Number(ac.sgpa || 0);
                     const backlogs = Number(ac.activeBacklogs || 0);
+                    if (!realHodSemMap.has(sem)) {
+                        realHodSemMap.set(sem, {
+                            sgpas: [],
+                            backlogs: [],
+                            iGrades: 0,
+                            rGrades: 0,
+                            crtPerfs: [],
+                            attended: 0,
+                            totalClasses: 0,
+                            excellentCount: 0,
+                            moderateCount: 0,
+                            strugglingCount: 0,
+                        });
+                    }
+                    const target = realHodSemMap.get(sem);
                     if (sgpa > 0) {
-                        if (!realHodSemMap.has(sem)) {
-                            realHodSemMap.set(sem, {
-                                sgpas: [],
-                                backlogs: [],
-                                iGrades: 0,
-                                rGrades: 0,
-                                crtPerfs: [],
-                                attended: 0,
-                                totalClasses: 0,
-                                excellentCount: 0,
-                                moderateCount: 0,
-                                strugglingCount: 0,
-                            });
-                        }
-                        const target = realHodSemMap.get(sem);
                         target.sgpas.push(sgpa);
-                        target.backlogs.push(backlogs);
-                        target.iGrades += Number(ac.iGradeCount || 0);
-                        target.rGrades += Number(ac.rGradeCount || 0);
-                        if (ac.crtPerformance && ac.crtPerformance > 0) {
-                            target.crtPerfs.push(Number(ac.crtPerformance));
-                        }
                         if (sgpa >= 8.5)
                             target.excellentCount++;
                         else if (sgpa >= 5.0 && backlogs === 0)
                             target.moderateCount++;
                         else
                             target.strugglingCount++;
+                    }
+                    target.backlogs.push(backlogs);
+                    target.iGrades += Number(ac.iGradeCount || 0);
+                    target.rGrades += Number(ac.rGradeCount || 0);
+                    if (ac.crtPerformance && ac.crtPerformance > 0) {
+                        target.crtPerfs.push(Number(ac.crtPerformance));
                     }
                 }
             });
@@ -2549,6 +2554,9 @@ const getInstitutionDashboard = async (req, res) => {
             const avgCgpa = count > 0 ? Number((data.sgpas.reduce((a, b) => a + b, 0) / count).toFixed(2)) : 0;
             const pct = data.totalClasses > 0 ? Number(((data.attended / data.totalClasses) * 100).toFixed(1)) : 0;
             const totalBacklogs = data.backlogs.reduce((a, b) => a + b, 0);
+            const studentsWithBacklogs = data.backlogs.filter(b => b > 0).length;
+            const totalStudentsInSem = data.backlogs.length || count || 1;
+            const backlogPct = Number(((studentsWithBacklogs / totalStudentsInSem) * 100).toFixed(1));
             const crtAvg = data.crtPerfs.length > 0 ? Number((data.crtPerfs.reduce((a, b) => a + b, 0) / data.crtPerfs.length).toFixed(1)) : 0;
             const excellentPct = count > 0 ? Number(((data.excellentCount / count) * 100).toFixed(1)) : 0;
             const moderatePct = count > 0 ? Number(((data.moderateCount / count) * 100).toFixed(1)) : 0;
@@ -2568,6 +2576,8 @@ const getInstitutionDashboard = async (req, res) => {
                 avgProfileScore: avgProfileScore || 68,
                 backlogs: totalBacklogs,
                 totalBacklogs,
+                studentsWithBacklogs,
+                backlogPct,
                 iGrades: data.iGrades,
                 rGrades: data.rGrades,
                 crtAvg,
