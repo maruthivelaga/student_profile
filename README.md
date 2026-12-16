@@ -1,4 +1,4 @@
-# Student Profile & Analytics Portal
+ Student Profile & Analytics Portal
 
 Integrated student performance tracking, activity scoring, and attendance management portal
 
