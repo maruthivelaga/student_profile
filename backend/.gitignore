@@ -1,6 +1,5 @@
 # Dependency directories
 node_modules/
-#postgresql://attenduser:password12348296467@localhost:4829/attenddb
 # Production/build outputs
 dist/
 dist-ssr/

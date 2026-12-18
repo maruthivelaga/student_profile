@@ -4,15 +4,19 @@ Fill only these migration inputs in `backend/.env` (or copy
 `backend/.env.server-migration.example` to a private file):
 
 ```dotenv
-SERVER_MIGRATION_MONGO_URI="mongodb://READONLY_USER:URL_ENCODED_PASSWORD@127.0.0.1:27017/YOUR_MONGO_DB?authSource=admin"
-SERVER_MIGRATION_DATABASE_URL="postgresql://DEDICATED_DB_OWNER:URL_ENCODED_PASSWORD@127.0.0.1:5432/YOUR_FRESH_POSTGRES_DB"
+SERVER_MIGRATION_MONGO_URI="mongodb://READONLY_USER:URL_ENCODED_PASSWORD@localhost:27017/YOUR_MONGO_DB?authSource=admin"
+SERVER_MIGRATION_DATABASE_URL="postgresql://DEDICATED_DB_OWNER:URL_ENCODED_PASSWORD@localhost:5432/YOUR_FRESH_POSTGRES_DB"
 ```
 
 Use your real database names and URL-encoded passwords, filled privately. The MongoDB
 account must already have strictly read-only permissions. `authSource` must match
 where that account exists; if omitted, the normal MongoDB URI database default is
-used. Direct local MongoDB connections are enforced automatically. Only numeric
-loopback endpoints are accepted; remote, SRV and proxy connections are rejected.
+used. Direct local MongoDB connections are enforced automatically. `localhost`,
+`127.0.0.1` and `[::1]` are accepted; remote, SRV and proxy connections are rejected.
+Before opening database connections, the utility verifies that every resolved
+`localhost` address is `127.0.0.1` or `::1` and pins those addresses for connections
+(IPv4 preferred). Invalid, mixed or failed resolution stops the command. PostgreSQL
+TLS certificate verification retains the `localhost` hostname when enabled.
 
 One PostgreSQL credential is now used for schema setup, copy, validation and recovery.
 It must be a dedicated account that owns the fresh destination database or can create
@@ -109,6 +113,41 @@ counts/checksums and a complete manifest. It never restores into MongoDB. Test a
 restore in a separate isolated database and keep an independent encrypted copy.
 
 ## Automatic defaults and limits
+
+### CI/CD and Docker checks
+
+The existing manually triggered deployment workflow uses Node.js and PM2 directly.
+It now runs `config-check`, `preflight` and `dry-run` after building the backend and
+before publishing frontend files or restarting PM2. Any failed check stops deployment.
+The restored `backend/.env` must contain the two migration URIs and have mode 0600;
+the workflow does not change its permissions or print its contents. These checks
+read the databases and create private reports; they do not create schemas or copy
+records. They run on every invocation of that workflow, including later deployments.
+
+For Docker on the Linux VPS, the optional `migration-checks` image target runs the
+same three commands sequentially. Run it separately before deploying the normal image:
+
+```bash
+docker build --target migration-checks -t student-profile-migration-checks backend
+mkdir -p /root/.local/state/student-profile-migration
+chmod 700 /root/.local/state/student-profile-migration
+docker run --rm --network host \
+  -e APP_ALLOW_WRITES= \
+  --mount type=bind,src=/root/student_profile_server.env,dst=/app/.env,readonly \
+  --mount type=bind,src=/root/.local/state/student-profile-migration,dst=/root/.local/state/student-profile-migration \
+  student-profile-migration-checks
+```
+
+Use your actual private profile path (mode 0600). Host networking is required for
+`localhost` to reach databases installed on the Linux VPS; ordinary bridge
+containers have their own localhost. The state mount retains reports between runs.
+Private environment files are excluded from Docker build context; supply normal
+application runtime settings separately when deploying the default image.
+Image builds never open database connections. The default Docker target starts
+the application as before. Schema creation, migration and cutover remain manual;
+the workflow never supplies `--confirm-ready` or stops application writers.
+
+### Resource defaults
 
 - 100-record copy batches, additionally capped at 4 MiB canonical data per batch.
 - MongoDB pool 2 and PostgreSQL pool 3; bounded connection/query timeouts.

@@ -68,6 +68,16 @@ jobs:
       # Data imports require their own reviewed PostgreSQL operation.
 
       # ── 7. Install & Build Frontend (Vite) ───────────────────────────────────
+      - name: Check local database migration readiness
+        working-directory: backend
+        env:
+          APP_ALLOW_WRITES: ''
+        run: |
+          set -eu
+          node scripts/migration/server.js config-check
+          node scripts/migration/server.js preflight
+          node scripts/migration/server.js dry-run
+
       - name: Build Frontend
         run: |
           echo "=== Building Frontend ==="

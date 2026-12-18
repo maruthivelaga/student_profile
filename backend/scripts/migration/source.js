@@ -86,6 +86,7 @@ async function openSource() {
   const server=require('../../database/server-migration-profile');
   if(server.active()) {
     const profile=server.assertEnvironment();
+    await server.prepareConnections();
     expected={database:profile.config.source.database,user:profile.config.source.user,authSource:profile.config.source.authSource};
   }
   if(policy.active()) {
@@ -102,7 +103,7 @@ async function openSource() {
   const name = process.env.MIGRATION_MONGO_DATABASE;
   if (!uri || !name) throw new Error('MIGRATION_MONGO_URI and MIGRATION_MONGO_DATABASE are required; application credentials are never reused');
   const client = new MongoClient(uri, { maxPoolSize:2,serverSelectionTimeoutMS:5000,appName:'student-profile-read-only-migration',retryWrites:false,
-    promoteValues:false,promoteLongs:false,...(server.active()?{directConnection:true,tlsAllowInvalidCertificates:false,tlsAllowInvalidHostnames:false}:expected?{tls:true,tlsAllowInvalidCertificates:false,tlsAllowInvalidHostnames:false}:{}) });
+    promoteValues:false,promoteLongs:false,...(server.active()?{directConnection:true,tlsAllowInvalidCertificates:false,tlsAllowInvalidHostnames:false,...server.mongoOptions()}:expected?{tls:true,tlsAllowInvalidCertificates:false,tlsAllowInvalidHostnames:false}:{}) });
   try {
     await client.connect();
     const database = client.db(name);

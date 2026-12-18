@@ -5,7 +5,42 @@ const dotenv=require('dotenv');
 let loaded;
 function fail(message){throw Object.assign(new Error(message),{code:'SERVER_MIGRATION_POLICY'});}
 function url(value){try{return new URL(value);}catch{fail('A database URL is missing or invalid; value suppressed');}}
-function local(host){return ['127.0.0.1','[::1]'].includes(host);}
+function local(host){return ['127.0.0.1','[::1]','localhost'].includes(host.toLowerCase());}
+function usesLocalhost(config){return [url(config.source.uri).hostname,...Object.values(config.target).map(t=>t.host)].some(h=>h.toLowerCase()==='localhost');}
+async function resolveLocalhost(config,{lookup=require('node:dns').promises.lookup,timeoutMs=5000}={}) {
+  if(!usesLocalhost(config))return [];
+  let timer,answers;
+  try {
+    answers=await Promise.race([lookup('localhost',{all:true,verbatim:true}),new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('Local resolver timeout')),timeoutMs);
+    })]);
+  } catch {fail('localhost resolution failed or timed out; no database connection opened');}
+  finally{clearTimeout(timer);}
+  if(!Array.isArray(answers)||!answers.length||answers.some(a=>!((a.address==='127.0.0.1'&&a.family===4)||(a.address==='::1'&&a.family===6))))fail('localhost must resolve only to 127.0.0.1 or ::1; remote or mixed results are forbidden');
+  return Object.freeze(answers.map(a=>Object.freeze({address:a.address,family:a.family})).sort((a,b)=>a.family-b.family));
+}
+function pinnedLookup(addresses) {
+  return (hostname,options,callback)=>{
+    if(typeof options==='function'){callback=options;options={};}
+    if(typeof options==='number')options={family:options};
+    options||={};
+    if(hostname.toLowerCase()!=='localhost')return callback(Object.assign(new Error('Unexpected hostname in pinned localhost lookup'),{code:'SERVER_MIGRATION_POLICY'}));
+    const choices=addresses.filter(a=>!options.family||a.family===options.family);
+    if(!choices.length)return callback(Object.assign(new Error('localhost has no verified address for this family'),{code:'SERVER_MIGRATION_POLICY'}));
+    if(options.all)return callback(null,choices.map(a=>({...a})));
+    callback(null,choices[0].address,choices[0].family);
+  };
+}
+async function prepareConnections() {
+  const state=assertEnvironment();
+  if(!state.resolving)state.resolving=resolveLocalhost(state.config).then(addresses=>{state.localAddresses=addresses;state.localhostVerified=true;});
+  await state.resolving;
+}
+function mongoOptions() {
+  const state=assertEnvironment();
+  if(usesLocalhost(state.config)&&!state.localhostVerified)fail('Verify localhost resolution before opening database connections');
+  return url(state.config.source.uri).hostname.toLowerCase()==='localhost'?{lookup:pinnedLookup(state.localAddresses)}:{};
+}
 function required(value){return typeof value==='string'&&value.length>0&&!/REPLACE_|PLACEHOLDER/.test(value);}
 function simpleDefaults(input) {
   const source=url(input.SERVER_MIGRATION_MONGO_URI),pg=url(input.SERVER_MIGRATION_DATABASE_URL);
@@ -34,7 +69,7 @@ function validateConfig(input) {
   if(Object.entries(env).some(([k,v])=>v&&/^(NEON_TEST_|ATLAS_TEST_|REHEARSAL_)/.test(k)))fail('Remove Neon/Atlas rehearsal configuration before using server-local migration');
   if(env.NODE_TLS_REJECT_UNAUTHORIZED==='0'||env.PGOPTIONS||env.PGREPLICATION)fail('Unsafe TLS or PostgreSQL startup overrides are forbidden');
   const source=url(env.SERVER_MIGRATION_MONGO_URI);
-  if(source.protocol!=='mongodb:'||!local(source.hostname))fail('MongoDB source must use mongodb://127.0.0.1 or mongodb://[::1]; remote hosts and SRV are forbidden');
+  if(source.protocol!=='mongodb:'||!local(source.hostname))fail('MongoDB source must use localhost, 127.0.0.1 or [::1]; remote hosts and SRV are forbidden');
   const sourceName=decodeURIComponent(source.pathname.slice(1));
   if(!required(env.SERVER_MIGRATION_SOURCE_DATABASE)||sourceName!==env.SERVER_MIGRATION_SOURCE_DATABASE||['admin','local','config'].includes(sourceName))fail('Explicit application MongoDB identity must match the URI; system databases are forbidden');
   if(!required(source.username)||!required(source.password)||!required(source.searchParams.get('authSource'))||source.searchParams.get('directConnection')!=='true')fail('MongoDB requires existing read-only credentials, explicit authSource and directConnection=true');
@@ -45,12 +80,12 @@ function validateConfig(input) {
   const target={};
   for(const [purpose,key] of [['setup','SERVER_SETUP_DATABASE_URL'],['migration','SERVER_MIGRATION_DATABASE_URL']]) {
     const parsed=url(env[key]);
-    if(!['postgres:','postgresql:'].includes(parsed.protocol)||!local(parsed.hostname))fail('PostgreSQL must use a numeric loopback endpoint; Neon and other remote hosts are forbidden');
+    if(!['postgres:','postgresql:'].includes(parsed.protocol)||!local(parsed.hostname))fail('PostgreSQL must use localhost or a loopback endpoint; Neon and other remote hosts are forbidden');
     if([...parsed.searchParams].length)fail('Configure PostgreSQL TLS using SERVER_PG_SSL_MODE, not URL options');
     const name=decodeURIComponent(parsed.pathname.slice(1));
     if(!required(env.SERVER_MIGRATION_TARGET_DATABASE)||name!==env.SERVER_MIGRATION_TARGET_DATABASE||['postgres','template0','template1'].includes(name))fail('Explicit dedicated PostgreSQL database identity must match both role URLs');
     if(!required(parsed.username)||!required(parsed.password))fail('Fill the dedicated PostgreSQL role credentials privately');
-    target[purpose]={host:parsed.hostname.replace(/^\[|\]$/g,''),port:Number(parsed.port||5432),database:name,user:decodeURIComponent(parsed.username),password:decodeURIComponent(parsed.password),url:env[key]};
+    target[purpose]={host:parsed.hostname.replace(/^\[|\]$/g,'').toLowerCase(),port:Number(parsed.port||5432),database:name,user:decodeURIComponent(parsed.username),password:decodeURIComponent(parsed.password),url:env[key]};
   }
   if(target.setup.host!==target.migration.host||target.setup.port!==target.migration.port)fail('Setup and migration URLs must identify the same local PostgreSQL endpoint');
   if(!simple&&target.setup.user===target.migration.user)fail('Use separate setup and dedicated migration PostgreSQL roles');
@@ -104,8 +139,11 @@ function loadProfile(filename=process.env.SERVER_MIGRATION_PROFILE_FILE,purpose=
   loaded={filename,purpose,config,identity};return loaded;
 }
 function postgresConfig() {
-  const {config,identity}=assertEnvironment();const env=config.env;
+  const state=assertEnvironment(),{config,identity}=state;const env=config.env;
+  if(usesLocalhost(config)&&!state.localhostVerified)fail('Verify localhost resolution before opening database connections');
   const ssl=env.SERVER_PG_SSL_MODE==='verify-full'?{rejectUnauthorized:true,minVersion:'TLSv1.2',...(env.SERVER_PG_SSL_CA_FILE?{ca:fs.readFileSync(env.SERVER_PG_SSL_CA_FILE,'utf8')}:{})}:false;
-  return {host:identity.host,port:identity.port,database:identity.database,user:identity.user,password:identity.password,ssl};
+  const host=identity.host==='localhost'?state.localAddresses[0].address:identity.host;
+  if(ssl&&identity.host==='localhost')ssl.servername='localhost';
+  return {host,port:identity.port,database:identity.database,user:identity.user,password:identity.password,ssl};
 }
-module.exports={validateConfig,loadProfile,active,assertEnvironment,postgresConfig};
+module.exports={validateConfig,loadProfile,active,assertEnvironment,postgresConfig,resolveLocalhost,prepareConnections,mongoOptions,pinnedLookup};

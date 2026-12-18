@@ -47,7 +47,6 @@ test('server mode rejects remote hosts, SRV discovery, proxies, identity mismatc
   for(const mutate of [
     e=>{e.SERVER_MIGRATION_MONGO_URI=e.SERVER_MIGRATION_MONGO_URI.replace('mongodb://','mongodb+srv://');},
     e=>{e.SERVER_MIGRATION_MONGO_URI=e.SERVER_MIGRATION_MONGO_URI.replace('127.0.0.1','cluster.mongodb.net');},
-    e=>{e.SERVER_MIGRATION_MONGO_URI=e.SERVER_MIGRATION_MONGO_URI.replace('127.0.0.1','localhost');},
     e=>{e.SERVER_MIGRATION_MONGO_URI=e.SERVER_MIGRATION_MONGO_URI.replace('directConnection=true','directConnection=false');},
     e=>{e.SERVER_MIGRATION_MONGO_URI+='&proxyHost=remote.example';},
     e=>{e.SERVER_MIGRATION_MONGO_URI+='&authMechanism=MONGODB-AWS';},
@@ -59,6 +58,49 @@ test('server mode rejects remote hosts, SRV discovery, proxies, identity mismatc
     e=>{e.SERVER_MIGRATION_TARGET_DATABASE='postgres';for(const k of ['SERVER_SETUP_DATABASE_URL','SERVER_MIGRATION_DATABASE_URL'])e[k]=e[k].replace('/target_app','/postgres');},
     e=>{e.SERVER_MIGRATION_DATABASE_URL=e.SERVER_MIGRATION_DATABASE_URL.replace('server_migrator','server_setup');},
   ]){const e=config();mutate(e);assert.throws(()=>profile.validateConfig(e));}
+});
+test('localhost is accepted for MongoDB and PostgreSQL while lookalike hosts remain rejected',()=>{
+  const e=config();
+  for(const key of ['SERVER_MIGRATION_MONGO_URI','SERVER_SETUP_DATABASE_URL','SERVER_MIGRATION_DATABASE_URL'])e[key]=e[key].replace('127.0.0.1','localhost');
+  const c=profile.validateConfig(e);assert.equal(c.target.migration.host,'localhost');
+  assert.equal(new URL(c.source.uri).hostname,'localhost');
+  for(const host of ['localhost.evil.example','localhost.','192.0.2.1']) {
+    assert.throws(()=>profile.validateConfig({...e,SERVER_MIGRATION_MONGO_URI:e.SERVER_MIGRATION_MONGO_URI.replace('localhost',host)}));
+  }
+});
+test('localhost resolver validates all answers and pins IPv4/IPv6 callbacks without another DNS lookup',async()=>{
+  const e=config();e.SERVER_MIGRATION_MONGO_URI=e.SERVER_MIGRATION_MONGO_URI.replace('127.0.0.1','localhost');
+  let calls=0;
+  const addresses=await profile.resolveLocalhost(profile.validateConfig(e),{lookup:async(host,options)=>{
+    calls++;assert.equal(host,'localhost');assert.equal(options.all,true);
+    return [{address:'::1',family:6},{address:'127.0.0.1',family:4}];
+  }});
+  assert.equal(calls,1);assert.equal(addresses[0].address,'127.0.0.1');
+  const lookup=profile.pinnedLookup(addresses);
+  lookup('localhost',{},(error,address,family)=>{assert.ifError(error);assert.equal(address,'127.0.0.1');assert.equal(family,4);});
+  lookup('localhost',{all:true,family:6},(error,all)=>{assert.ifError(error);assert.deepEqual(all,[{address:'::1',family:6}]);});
+  lookup('remote.example',{},error=>assert.equal(error.code,'SERVER_MIGRATION_POLICY'));
+  const {MongoClient}=require('mongoose').mongo;
+  const client=new MongoClient(e.SERVER_MIGRATION_MONGO_URI,{lookup,directConnection:true});
+  assert.equal(client.options.lookup,lookup); // Constructor only: no source socket.
+});
+test('localhost resolver rejects remote/mixed/empty answers, errors and timeouts before connecting',async()=>{
+  const e=config();e.SERVER_MIGRATION_MONGO_URI=e.SERVER_MIGRATION_MONGO_URI.replace('127.0.0.1','localhost');const c=profile.validateConfig(e);
+  for(const answers of [[],[{address:'192.0.2.1',family:4}],[{address:'127.0.0.1',family:4},{address:'192.0.2.1',family:4}],[{address:'::1',family:4}]]) {
+    await assert.rejects(()=>profile.resolveLocalhost(c,{lookup:async()=>answers}),/localhost/);
+  }
+  await assert.rejects(()=>profile.resolveLocalhost(c,{lookup:async()=>{throw Error('Synthetic lookup failure');}}),/resolution failed/);
+  await assert.rejects(()=>profile.resolveLocalhost(c,{lookup:()=>new Promise(()=>{}),timeoutMs:5}),/timed out/);
+});
+test('PostgreSQL localhost uses verified numeric transport while retaining TLS hostname validation',()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'localhost-profile-test-')),file=path.join(dir,'private.env');const e=config();
+  e.SERVER_PG_SSL_MODE='verify-full';
+  for(const key of ['SERVER_MIGRATION_MONGO_URI','SERVER_SETUP_DATABASE_URL','SERVER_MIGRATION_DATABASE_URL'])e[key]=e[key].replace('127.0.0.1','localhost');
+  fs.writeFileSync(file,Object.entries(e).map(([k,v])=>k+'='+JSON.stringify(v.replaceAll('\\','/'))).join('\n'),{mode:0o600});
+  const modulePath=path.resolve(__dirname,'../database/server-migration-profile.js');
+  const code=`require('node:dns').promises.lookup=async()=>[{address:'::1',family:6},{address:'127.0.0.1',family:4}];require('node:net').Socket.prototype.connect=function(){throw Error('Unexpected socket')};const p=require(${JSON.stringify(modulePath)});p.loadProfile(${JSON.stringify(file)});try{p.postgresConfig();process.exitCode=1;}catch{}p.prepareConnections().then(()=>{const c=p.postgresConfig();if(c.host!=='127.0.0.1'||c.ssl.servername!=='localhost'||!c.ssl.rejectUnauthorized)process.exitCode=1;else console.log('PINNED_TLS_HOSTNAME_VALID')}).catch(()=>{process.exitCode=1})`;
+  const env={...process.env,APP_ALLOW_WRITES:''};for(const k of Object.keys(env))if(/^(REHEARSAL_|NEON_TEST_|SERVER_MIGRATION_)/.test(k))delete env[k];
+  const r=spawnSync(process.execPath,['-e',code],{env,encoding:'utf8',timeout:30000});assert.equal(r.status,0,r.stderr);assert(r.stdout.includes('PINNED_TLS_HOSTNAME_VALID'));
 });
 test('server mode rejects application writes, test privilege exceptions and unverified TLS overrides',()=>{
   for(const mutate of [e=>{e.APP_ALLOW_WRITES='yes';},e=>{e.NEON_TEST_ALLOW_NON_READONLY_SOURCE='yes';},

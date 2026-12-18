@@ -43,3 +43,18 @@ Verification: `npm.cmd test` from backend passed, including the TypeScript build
 No VPS, Atlas, Neon or production PostgreSQL connection was opened during this
 simplification. No server schema, migration, grants, backup or cutover was executed.
 See SERVER_LOCAL_MIGRATION.md for the current short operator workflow.
+
+## Localhost support
+
+Server profiles now accept literal `localhost` for both databases. Before any
+database connection, all resolver answers must be loopback addresses. MongoDB uses
+a pinned lookup callback; PostgreSQL uses a verified numeric transport address
+while retaining `localhost` for TLS certificate hostname verification. Remote,
+mixed, empty, failed and timed-out resolution is rejected.
+
+Verification after this change: full backend `npm.cmd test` (including build)
+passed with 71 passed, 0 failed and 1 gated remote test skipped (72 total).
+The server-specific suite passed all 15 tests, including four new localhost tests.
+An earlier full-suite invocation had one failure; the complete rerun passed.
+No VPS or production database connections were opened. The private `.env` and
+application deployment configuration were not changed by this update.

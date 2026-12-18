@@ -22,6 +22,7 @@ async function main(argv=process.argv.slice(2)) {
   if(!['config-check','grants','preflight','dry-run','schema','migrate','resume','validate','export-recovery'].includes(command))throw new Error('Unsupported server migration command');
   process.env.SERVER_MIGRATION_PROFILE_FILE=file;
   const state=profile.loadProfile(file,command==='schema'?'setup':command==='export-recovery'?'recovery':'migration');
+  await profile.prepareConnections();
   if(command==='config-check'){console.log(JSON.stringify({status:'LOCAL_CONFIG_VALID',connectionsOpened:0,applicationWritesEnabled:false,runId:process.env.MIGRATION_RUN_ID,reports:process.env.MIGRATION_OUTPUT_DIR,singlePostgresCredential:state.config.simple}));return;}
   if(command==='grants') {
     if(state.config.simple){console.log('-- Two-URI mode uses the dedicated schema-owning PostgreSQL login for setup and copy; no second-role grants are required.');return;}
