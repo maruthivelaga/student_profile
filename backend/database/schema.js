@@ -68,7 +68,8 @@ function schemaSQL() {
     `CREATE TABLE IF NOT EXISTS app.counsellor_assignments (
       counsellor_id text NOT NULL REFERENCES app.counsellors("_id") DEFERRABLE INITIALLY DEFERRED,
       kind text NOT NULL CHECK(kind IN ('assignedStudentIds','assignedRollNumbers')),ordinal integer NOT NULL,
-      student_id text REFERENCES app.students("_id") DEFERRABLE INITIALLY DEFERRED,roll_number text,active boolean NOT NULL DEFAULT true,
+      student_id text REFERENCES app.students("_id") DEFERRABLE INITIALLY DEFERRED,legacy_student_id text,roll_number text,active boolean NOT NULL DEFAULT true,
+      CHECK(legacy_student_id IS NULL OR (kind='assignedStudentIds' AND student_id IS NULL AND roll_number IS NULL AND legacy_student_id ~ '^[a-fA-F0-9]{24}$')),
       PRIMARY KEY(counsellor_id,kind,ordinal))`,
     'CREATE INDEX IF NOT EXISTS company_applicants_student_idx ON app.company_applicants(student_id)',
     'CREATE INDEX IF NOT EXISTS counsellor_assignments_student_idx ON app.counsellor_assignments(student_id)',

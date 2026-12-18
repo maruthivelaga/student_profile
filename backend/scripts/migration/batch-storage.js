@@ -48,7 +48,11 @@ async function copyBatch(id,name,documents) {
       else children.push({counsellor_id:doc._id,kind:key,ordinal,student_id:key==='assignedStudentIds'?child:null,roll_number:key==='assignedRollNumbers'?child:null,active:true});
     }
     if(spec)await insertRows(spec.table,[spec.parent,'ordinal',...Object.values(spec.fields),'present','extra','active'],children);
-    else await insertRows('counsellor_assignments',['counsellor_id','kind','ordinal','student_id','roll_number','active'],children);
+    else {
+      const refs=require('../../database/counsellor-references');
+      const resolved=await refs.resolveAssignments(children,{allowNewLegacy:refs.preservationAllowed()});
+      await insertRows('counsellor_assignments',['counsellor_id','kind','ordinal','student_id','legacy_student_id','roll_number','active'],resolved);
+    }
   }
   await db.query(`UPDATE migration.failures SET resolved=true WHERE run_id=$1 AND collection=$2 AND source_key=ANY($3::text[])`,[id,name,archives.map(d=>d.source_key)]);
 }

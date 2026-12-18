@@ -21,7 +21,7 @@ function documentExpression(entry, alias = 't') {
       value = `(SELECT COALESCE(jsonb_agg((SELECT jsonb_object_agg(k,v) FROM jsonb_each(${object}) kv(k,v) WHERE k=ANY(c.present)) ORDER BY c.ordinal),'[]'::jsonb)
         FROM app.${q(spec.table)} c WHERE c.${q(spec.parent)}=${alias}."_id" AND c.active)`;
     } else {
-      value = `(SELECT COALESCE(jsonb_agg(c.${key === 'assignedStudentIds' ? 'student_id' : 'roll_number'} ORDER BY c.ordinal),'[]'::jsonb)
+      value = `(SELECT COALESCE(jsonb_agg(${key === 'assignedStudentIds' ? 'COALESCE(c.student_id,c.legacy_student_id)' : 'c.roll_number'} ORDER BY c.ordinal),'[]'::jsonb)
         FROM app.counsellor_assignments c WHERE c.counsellor_id=${alias}."_id" AND c.kind=${literal(key)} AND c.active)`;
     }
     // Preserve an explicit null array as null rather than manufacturing an empty array.
@@ -109,13 +109,15 @@ async function write(entry, input, { insertOnly = false, journal = true, before 
           ON CONFLICT (${q(spec.parent)},ordinal) DO UPDATE SET ${columns.slice(2).map(c => `${q(c)}=EXCLUDED.${q(c)}`).join(',')}`, values);
       }
     } else {
+      const assignments=await require('./counsellor-references').resolveAssignments((doc[key]||[]).map((value,ordinal)=>({
+        counsellor_id:doc._id,kind:key,ordinal,student_id:key==='assignedStudentIds'?value:null,roll_number:key==='assignedRollNumbers'?value:null
+      })));
       await db.query('UPDATE app.counsellor_assignments SET active=false WHERE counsellor_id=$1 AND kind=$2', [doc._id,key]);
-      for (const [ordinal,value] of (doc[key] || []).entries()) {
-        if (typeof value !== 'string') throw new Error('Invalid counsellor assignment');
-        await db.query(`INSERT INTO app.counsellor_assignments(counsellor_id,kind,ordinal,student_id,roll_number)
-          VALUES($1,$2,$3,$4,$5) ON CONFLICT(counsellor_id,kind,ordinal) DO UPDATE SET
-          student_id=EXCLUDED.student_id,roll_number=EXCLUDED.roll_number,active=true`,
-        [doc._id,key,ordinal,key === 'assignedStudentIds' ? value : null,key === 'assignedRollNumbers' ? value : null]);
+      for (const r of assignments) {
+        await db.query(`INSERT INTO app.counsellor_assignments(counsellor_id,kind,ordinal,student_id,roll_number,legacy_student_id)
+          VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(counsellor_id,kind,ordinal) DO UPDATE SET
+          student_id=EXCLUDED.student_id,roll_number=EXCLUDED.roll_number,legacy_student_id=EXCLUDED.legacy_student_id,active=true`,
+        [doc._id,key,r.ordinal,r.student_id,r.roll_number,r.legacy_student_id||null]);
       }
     }
   }

@@ -142,7 +142,7 @@ async function main() {
       const manifest = (await db.query('SELECT source_manifest FROM migration.runs WHERE id=$1',[id])).rows[0].source_manifest;
       const report = await validate(source.database,id,[...new Set([...names,...(Array.isArray(manifest)?manifest:[])])],{batchSize,onProgress:progress});
       output('validation',{...report,sourcePermission:source.sourcePermission});
-      if (!report.success) process.exitCode=1;
+      if (!report.success&&!report.acceptedWithLegacyReferences) process.exitCode=1;
     }
     });
   } finally {

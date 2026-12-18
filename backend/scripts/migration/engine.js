@@ -3,11 +3,11 @@ const db = require('../../database/pool');
 const { catalog,q } = require('../../database/catalog');
 const { canonical,hash,sourceKey,plain,EJSON } = require('../../database/codec');
 const { hydrate } = require('../../database/storage');
-const VERSION = 'student-profile-relational-v2-timestamps';
+const VERSION = 'student-profile-relational-v3-legacy-counsellor-references';
 function mappingVersion({readFile=require('node:fs').readFileSync}={}) {
   const path=require('node:path');
   const mappingFiles=['database/schema.js','database/storage.js','database/codec.js','database/catalog.js',
-    'database/timestamps.js','scripts/migration/batch-storage.js'];
+    'database/timestamps.js','database/counsellor-references.js','scripts/migration/batch-storage.js'];
   return VERSION+':'+hash({catalog:[...catalog.values()].sort((a,b)=>a.collection.localeCompare(b.collection)),
     code:mappingFiles.map(name=>({file:name,source:readFile(path.join(__dirname,'../..',name),'utf8').replaceAll('\r\n','\n')}))});
 }
@@ -83,6 +83,8 @@ async function copyCollection(source,id,name,{ batchSize=100,batchBytes=4*1024*1
   } finally { await cursor.close(); }
 }
 async function validate(source,id,names,{ batchSize=100,onProgress=()=>{} } = {}) {
+  const currentRun=(await db.query('SELECT mapping_version FROM migration.runs WHERE id=$1',[id])).rows[0];
+  if(currentRun?.mapping_version!==mappingVersion())throw new Error('Validation mapping differs; use a fresh destination for a changed mapping');
   const report = [];
   const validationId=require('node:crypto').randomUUID();
   await db.query('UPDATE migration.runs SET status=\'validating\',validated_at=NULL WHERE id=$1',[id]);
@@ -165,8 +167,16 @@ async function validate(source,id,names,{ batchSize=100,onProgress=()=>{} } = {}
     orphanAuditReferences += Number(result.rows[0].count);
   }
   const journalWrites = Number((await db.query('SELECT count(*) AS count FROM app.change_journal')).rows[0].count);
-  const success = report.every(r => r.status === 'PASS') && !orphanAuditReferences && !journalWrites;
-  await db.query('UPDATE migration.runs SET status=$2,validated_at=CASE WHEN $2=\'validated\' THEN now() ELSE NULL END WHERE id=$1',[id,success ? 'validated' : 'validation_failed']);
-  return { runId:id,validationId,mappingVersion:mappingVersion(),success,orphanAuditReferences,journalWrites,collections:report,validatedAt:new Date().toISOString() };
+  const legacy=(await db.query(`SELECT count(*)::int AS occurrences,count(DISTINCT legacy_student_id)::int AS distinct_ids
+    FROM app.counsellor_assignments WHERE active AND legacy_student_id IS NOT NULL`)).rows[0];
+  const unresolvedLegacyReferences=Number(legacy.occurrences),distinctUnresolvedStudentIds=Number(legacy.distinct_ids);
+  const dataIntegrityPassed=report.every(r => r.status === 'PASS') && !orphanAuditReferences && !journalWrites;
+  const relationshipsPassed=!orphanAuditReferences&&!unresolvedLegacyReferences;
+  const success=dataIntegrityPassed&&relationshipsPassed;
+  const acceptedWithLegacyReferences=dataIntegrityPassed&&!!unresolvedLegacyReferences&&require('../../database/counsellor-references').preservationAllowed();
+  const status=success?'validated':acceptedWithLegacyReferences?'validated_with_legacy_references':'validation_failed';
+  await db.query('UPDATE migration.runs SET status=$2,validated_at=CASE WHEN $2 IN (\'validated\',\'validated_with_legacy_references\') THEN now() ELSE NULL END WHERE id=$1',[id,status]);
+  return { runId:id,validationId,mappingVersion:mappingVersion(),success,dataIntegrityPassed,relationshipsPassed,acceptedWithLegacyReferences,
+    unresolvedLegacyReferences,distinctUnresolvedStudentIds,orphanAuditReferences,journalWrites,collections:report,validatedAt:new Date().toISOString() };
 }
 module.exports = { VERSION,mappingVersion,ensureRun,archive,collectionOrder,copyCollection,validate };

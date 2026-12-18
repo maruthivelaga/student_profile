@@ -52,8 +52,11 @@ async function exportRecovery(directory,id) {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const run=(await client.query('SELECT source_manifest,status,mapping_version FROM migration.runs WHERE id=$1',[id])).rows[0];
     if(!run) throw new Error('Unknown recovery run');
-    if(!['validated','approved'].includes(run.status)) throw new Error('Recovery run must be validated or approved; partial migration archives cannot be exported as complete');
+    const legacyAccepted=run.status==='validated_with_legacy_references'&&require('../../database/counsellor-references').preservationAllowed();
+    if(!['validated','approved'].includes(run.status)&&!legacyAccepted) throw new Error('Recovery run must be validated or approved; legacy-reference runs require explicit preservation and partial archives cannot be exported as complete');
     if(run.mapping_version!==require('./engine').mappingVersion()) throw new Error('Recovery mapping differs from the validated run');
+    const legacy=(await client.query(`SELECT count(*)::int AS occurrences,count(DISTINCT legacy_student_id)::int AS distinct_ids
+      FROM app.counsellor_assignments WHERE active AND legacy_student_id IS NOT NULL`)).rows[0];
     const maxSequence=(await client.query('SELECT COALESCE(max(sequence),0)::text AS value FROM app.change_journal')).rows[0].value;
     const collections=[...new Set([...(Array.isArray(run.source_manifest)?run.source_manifest:[]),
       ...(await client.query('SELECT DISTINCT collection FROM migration.source_documents WHERE run_id=$1 UNION SELECT DISTINCT collection FROM app.change_journal',[id])).rows.map(r=>r.collection)])].sort();
@@ -95,7 +98,8 @@ async function exportRecovery(directory,id) {
       for await(const chunk of fs.createReadStream(path.join(directory,name))) digest.update(chunk);
       checksums[collection]=digest.digest('hex');
     }
-    const manifest={runId:id,maxJournalSequence:maxSequence,counts,files,checksums,complete:true,createdAt:new Date().toISOString(),
+    const manifest={runId:id,validationStatus:run.status,unresolvedLegacyReferences:Number(legacy.occurrences),distinctUnresolvedStudentIds:Number(legacy.distinct_ids),
+      maxJournalSequence:maxSequence,counts,files,checksums,complete:true,createdAt:new Date().toISOString(),
       restore:'Use the documented isolated recovery importer. Never restore into the original MongoDB database.'};
     fs.writeFileSync(path.join(directory,'manifest.json'),JSON.stringify(manifest,null,2)+'\n',{flag:'wx',mode:0o600});
     return manifest;

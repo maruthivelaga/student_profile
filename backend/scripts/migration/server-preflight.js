@@ -36,6 +36,7 @@ async function checkSource(source) {
 async function inspect({sourceRequired=true,grantsRequired=false}={}) {
   const state=profile.assertEnvironment();let source,client;
   const report={mode:'server-local',sourceDatabase:state.config.source.database,targetDatabase:state.identity.database,applicationWritesEnabled:false,
+    legacyCounsellorPreservationRequested:state.preserveLegacyCounsellorOrphans===true,
     operatorConfirmations:{backup:state.config.env.SERVER_MIGRATION_BACKUP_CONFIRMED==='yes',capacity:state.config.env.SERVER_MIGRATION_CAPACITY_CONFIRMED==='yes',sourceWritersFrozen:state.config.env.SERVER_MIGRATION_WRITERS_FROZEN==='yes'}};
   try {
     if(sourceRequired) {
