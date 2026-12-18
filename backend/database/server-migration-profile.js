@@ -115,8 +115,8 @@ function assertEnvironment() {
     process.env.MIGRATION_MONGO_DATABASE!==loaded.config.source.database||process.env.REHEARSAL_PROFILE_FILE||process.env.REHEARSAL_MODE||process.env.NEON_TEST_ALLOW_NON_READONLY_SOURCE==='yes')fail('Server migration identity or safety settings changed within this process');
   return loaded;
 }
-function loadProfile(filename=process.env.SERVER_MIGRATION_PROFILE_FILE,purpose=process.env.SERVER_MIGRATION_PURPOSE||'migration') {
-  if(loaded){if(filename!==loaded.filename||purpose!==loaded.purpose)fail('Use a new process to change server profiles or role purposes');assertEnvironment();return loaded;}
+function loadProfile(filename=process.env.SERVER_MIGRATION_PROFILE_FILE,purpose=process.env.SERVER_MIGRATION_PURPOSE||'migration',{allowPrivilegedSource=loaded?.allowPrivilegedSource||false}={}) {
+  if(loaded){if(filename!==loaded.filename||purpose!==loaded.purpose||allowPrivilegedSource!==loaded.allowPrivilegedSource)fail('Use a new process to change server profiles or role purposes');assertEnvironment();return loaded;}
   if(!filename||!path.isAbsolute(filename)||!['setup','migration','recovery'].includes(purpose))fail('Explicit absolute server environment file and valid purpose required');
   if(process.env.APP_ALLOW_WRITES||process.env.REHEARSAL_PROFILE_FILE||process.env.REHEARSAL_MODE||process.env.NEON_TEST_ALLOW_NON_READONLY_SOURCE==='yes')fail('Clear inherited application-write or test-rehearsal flags before server migration');
   if(process.env.NODE_TLS_REJECT_UNAUTHORIZED==='0'||process.env.PGOPTIONS||process.env.PGREPLICATION)fail('Clear unsafe inherited TLS or PostgreSQL startup overrides');
@@ -136,7 +136,15 @@ function loadProfile(filename=process.env.SERVER_MIGRATION_PROFILE_FILE,purpose=
     RECOVERY_WRITES_FROZEN:env.SERVER_RECOVERY_WRITERS_FROZEN==='yes'?'I_CONFIRM_POSTGRES_WRITERS_ARE_BLOCKED':'',
     MIGRATION_ALLOW_SCHEMA_SETUP:env.SERVER_MIGRATION_ALLOW_SCHEMA_SETUP==='yes'?'yes':'',MIGRATION_APPROVE:'',
   });
-  loaded={filename,purpose,config,identity};return loaded;
+  loaded={filename,purpose,config,identity,allowPrivilegedSource:allowPrivilegedSource===true};return loaded;
+}
+function sourcePrivilegeException(expected) {
+  if(!active())return false;
+  const state=assertEnvironment();
+  if(!state.allowPrivilegedSource)return false;
+  const source=state.config.source;
+  if(!expected||expected.database!==source.database||expected.user!==source.user||expected.authSource!==source.authSource)fail('Server source privilege exception requires the configured authenticated identity');
+  return true;
 }
 function postgresConfig() {
   const state=assertEnvironment(),{config,identity}=state;const env=config.env;
@@ -146,4 +154,4 @@ function postgresConfig() {
   if(ssl&&identity.host==='localhost')ssl.servername='localhost';
   return {host,port:identity.port,database:identity.database,user:identity.user,password:identity.password,ssl};
 }
-module.exports={validateConfig,loadProfile,active,assertEnvironment,postgresConfig,resolveLocalhost,prepareConnections,mongoOptions,pinnedLookup};
+module.exports={validateConfig,loadProfile,active,assertEnvironment,postgresConfig,resolveLocalhost,prepareConnections,mongoOptions,pinnedLookup,sourcePrivilegeException};

@@ -23,6 +23,7 @@ function assertTestPrivilegeException(env=process.env) {
 }
 function assertReadOnly(status,expected,env=process.env) {
   const exception=assertTestPrivilegeException(env);
+  const serverException=require('../../database/server-migration-profile').sourcePrivilegeException(expected);
   const info = status?.authInfo;
   if (!info?.authenticatedUsers?.length || !Array.isArray(info.authenticatedUserPrivileges) || !info.authenticatedUserPrivileges.length) {
     throw new Error('Existing authenticated read-only MongoDB credentials with inspectable effective privileges are required');
@@ -31,7 +32,7 @@ function assertReadOnly(status,expected,env=process.env) {
   for (const privilege of info.authenticatedUserPrivileges) {
     for (const action of privilege.actions || []) {
       if (!READ_ACTIONS.has(action)) {
-        if(!exception) throw new Error('MongoDB migration credentials include unapproved privileges; use an existing read-only account');
+        if(!exception&&!serverException) throw new Error('MongoDB migration credentials include unapproved privileges; use an existing read-only account');
         broader=true;
       }
     }
@@ -43,7 +44,7 @@ function assertReadOnly(status,expected,env=process.env) {
     }
   }
   if(exception && (!expected || expected.database!==env.ATLAS_TEST_EXPECTED_DATABASE || expected.user!==env.ATLAS_TEST_EXPECTED_USER || expected.authSource!==(env.ATLAS_TEST_AUTH_SOURCE||'admin'))) throw new Error('Verified authenticated Atlas test identity is required for the exception');
-  return {status:broader?'APPROVED_TEST_ONLY_EXCEPTION':'READ_ONLY_VERIFIED',readOnlyPrivilegesVerified:!broader,exceptionEnabled:exception};
+  return {status:broader?(serverException?'APPROVED_SERVER_PRIVILEGE_EXCEPTION':'APPROVED_TEST_ONLY_EXCEPTION'):'READ_ONLY_VERIFIED',readOnlyPrivilegesVerified:!broader,exceptionEnabled:exception||serverException};
 }
 function assertReadPipeline(value) {
   if(!value || typeof value!=='object') return;

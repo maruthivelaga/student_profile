@@ -133,6 +133,39 @@ test('server source gate still rejects credentials with write privileges',()=>{
   status.authInfo.authenticatedUserPrivileges[0].actions.push('insert');
   assert.throws(()=>assertReadOnly(status,expected,{NODE_ENV:'production'}),/unapproved privileges/);
 });
+
+test('explicit server privilege exception preserves identity, required reads and source write restrictions without sockets',()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'server-privilege-test-')),file=path.join(dir,'private.env');
+  fs.writeFileSync(file,Object.entries(config()).map(([k,v])=>k+'='+JSON.stringify(v.replaceAll('\\','/'))).join('\n'),{mode:0o600});
+  const modulePath=path.resolve(__dirname,'../database/server-migration-profile');
+  const sourcePath=path.resolve(__dirname,'../scripts/migration/source');
+  const env={...process.env,APP_ALLOW_WRITES:''};
+  for(const k of Object.keys(env))if(/^(REHEARSAL_|NEON_TEST_|SERVER_MIGRATION_)/.test(k))delete env[k];
+  for(const enabled of [false,true]) {
+    const code=`const assert=require('node:assert/strict');
+      require('node:net').Socket.prototype.connect=function(){throw Error('Unexpected socket')};
+      const p=require(${JSON.stringify(modulePath)}),s=require(${JSON.stringify(sourcePath)});
+      p.loadProfile(${JSON.stringify(file)},'migration',{allowPrivilegedSource:${enabled}});
+      require(${JSON.stringify(path.resolve(__dirname,'../database/environment'))}).loadEnvironment();
+      const expected={database:'source_app',user:'server_reader',authSource:'admin'};
+      const status={authInfo:{authenticatedUsers:[{user:'server_reader',db:'admin'}],authenticatedUserPrivileges:[{resource:{db:'source_app',collection:''},actions:['find','listCollections','listIndexes','insert','update','remove']}]}};
+      if(${enabled}) {
+        const r=s.assertReadOnly(status,expected);assert.equal(r.status,'APPROVED_SERVER_PRIVILEGE_EXCEPTION');assert.equal(r.readOnlyPrivilegesVerified,false);
+        assert.throws(()=>s.assertReadOnly(status,{...expected,database:'other'}));
+        status.authInfo.authenticatedUsers[0].user='other';assert.throws(()=>s.assertReadOnly(status,expected),/identity/);
+        status.authInfo.authenticatedUsers[0].user='server_reader';status.authInfo.authenticatedUserPrivileges[0].actions=['insert'];
+        assert.throws(()=>s.assertReadOnly(status,expected),/required database-wide read/);
+        assert.throws(()=>s.assertReadOnly({},expected),/inspectable/);
+      } else assert.throws(()=>s.assertReadOnly(status,expected),/unapproved privileges/);
+      const readonly=s.readOnlyDatabase({});assert.throws(()=>readonly.collection('users').insertOne({}),/writes are forbidden/);
+      assert.throws(()=>readonly.command({dropDatabase:1}),/writes are forbidden/);
+      assert.throws(()=>readonly.collection('users').aggregate([{$merge:'other'}]),/writes are forbidden/);
+      assert.equal(require(${JSON.stringify(path.resolve(__dirname,'../scripts/migration/server'))}).argumentsFor(['preflight','--allow-privileged-source']).allowPrivilegedSource,true);
+      console.log('PASS');`;
+    const r=spawnSync(process.execPath,['-e',code],{env,encoding:'utf8',timeout:30000});
+    assert.equal(r.status,0,r.stderr);assert.match(r.stdout,/PASS/);
+  }
+});
 test('local config checks, grant printing and blocked schema/migrate commands open no sockets or leak passwords',()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'server-migration-config-test-')),file=path.join(dir,'private.env');
   fs.writeFileSync(file,Object.entries(config()).map(([k,v])=>k+'='+JSON.stringify(typeof v==='string'?v.replaceAll('\\','/'):v)).join('\n'),{mode:0o600});

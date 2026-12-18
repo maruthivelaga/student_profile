@@ -114,6 +114,37 @@ restore in a separate isolated database and keep an independent encrypted copy.
 
 ## Automatic defaults and limits
 
+### Explicit acceptance of a broader-privileged MongoDB account
+
+Read-only source credentials remain the default requirement. If you explicitly
+accept using your existing broader-privileged account, add
+`--allow-privileged-source` to each server command that reads MongoDB. No extra
+environment fields are needed. This option works only in the validated server-local
+profile, including local production sources. It is separate from the Atlas/Neon
+test-only exception, whose production rejection remains enforced.
+
+```bash
+node scripts/migration/server.js preflight --allow-privileged-source
+node scripts/migration/server.js dry-run --allow-privileged-source
+# Only after backup/restore, capacity and writer-freeze checks, with a fresh target:
+node scripts/migration/server.js schema --confirm-ready --allow-privileged-source
+node scripts/migration/server.js migrate --confirm-ready --allow-privileged-source
+# If interrupted, retain the same URIs/checkpoints and use resume instead:
+node scripts/migration/server.js resume --confirm-ready --allow-privileged-source
+```
+
+This accepts account privileges only. MongoDB operations still use the read-only
+interface and reject inserts, updates, deletes, arbitrary commands and write
+aggregation stages. The credential itself can write if used outside that interface,
+so a dedicated read-only credential remains safer. Authentication, inspectable
+privileges, required database-wide reads and exact configured user/database identity
+are still checked. Reports mark broader privileges as
+`APPROVED_SERVER_PRIVILEGE_EXCEPTION` with `readOnlyPrivilegesVerified: false`.
+Backups alone do not ensure consistency: pause all application and scheduled-job
+writers before schema/copy/validation, leaving MongoDB running. Never rerun schema
+against a partially migrated destination. The existing automatic CI/Docker checks
+do not opt into this exception and still require read-only credentials.
+
 ### CI/CD and Docker checks
 
 The existing manually triggered deployment workflow uses Node.js and PM2 directly.

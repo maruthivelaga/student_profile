@@ -4,24 +4,25 @@ const path=require('node:path');
 const profile=require('../../database/server-migration-profile');
 function argumentsFor(argv) {
   const command=argv[0]||'help';
-  let file=path.resolve(__dirname,'../../.env'),confirmReady=false;
+  let file=path.resolve(__dirname,'../../.env'),confirmReady=false,allowPrivilegedSource=false;
   for(let i=1;i<argv.length;i++) {
     if(argv[i]==='--env-file'&&argv[i+1])file=argv[++i];
     else if(argv[i]==='--confirm-ready')confirmReady=true;
-    else throw new Error('Use COMMAND [--env-file /absolute/private.env] [--confirm-ready]');
+    else if(argv[i]==='--allow-privileged-source')allowPrivilegedSource=true;
+    else throw new Error('Use COMMAND [--env-file /absolute/private.env] [--confirm-ready] [--allow-privileged-source]');
   }
   if(!path.isAbsolute(file))throw new Error('Use an absolute private environment file path');
-  return {command,file,confirmReady};
+  return {command,file,confirmReady,allowPrivilegedSource};
 }
 async function main(argv=process.argv.slice(2)) {
-  const {command,file,confirmReady}=argumentsFor(argv);
+  const {command,file,confirmReady,allowPrivilegedSource}=argumentsFor(argv);
   if(command==='help') {
     console.log('Server-local migration: config-check | grants | preflight | dry-run | schema | migrate | resume | validate | export-recovery');
-    console.log('Default private input: backend/.env (two URI fields). Write/export commands require --confirm-ready after backup, disk and writer-freeze checks. No services or cutover are managed.');return;
+    console.log('Default private input: backend/.env (two URI fields). Write/export commands require --confirm-ready after backup, disk and writer-freeze checks. Optional --allow-privileged-source accepts broader MongoDB account privileges while source operations remain read-only. No services or cutover are managed.');return;
   }
   if(!['config-check','grants','preflight','dry-run','schema','migrate','resume','validate','export-recovery'].includes(command))throw new Error('Unsupported server migration command');
   process.env.SERVER_MIGRATION_PROFILE_FILE=file;
-  const state=profile.loadProfile(file,command==='schema'?'setup':command==='export-recovery'?'recovery':'migration');
+  const state=profile.loadProfile(file,command==='schema'?'setup':command==='export-recovery'?'recovery':'migration',{allowPrivilegedSource});
   await profile.prepareConnections();
   if(command==='config-check'){console.log(JSON.stringify({status:'LOCAL_CONFIG_VALID',connectionsOpened:0,applicationWritesEnabled:false,runId:process.env.MIGRATION_RUN_ID,reports:process.env.MIGRATION_OUTPUT_DIR,singlePostgresCredential:state.config.simple}));return;}
   if(command==='grants') {
