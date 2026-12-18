@@ -27,19 +27,29 @@ async function dryRun(parsed,context){
   return db.transaction(async()=>{
     await db.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const state=await snapshot(),plan=makePlan(parsed,state,context.options);
+    if(context.options.recreateAccounts)await require('./recreation').inspectReferences(plan,await require('./recreation').userReferences());
     return {plan,planHash:approvedHash(plan,state,context.workbookHash,context.identity,context.options)};
   });
 }
 async function apply(parsed,context,expectedHash){
+  const recreation=context.options.recreateAccounts?require('./recreation'):null,refs=recreation?await recreation.userReferences():[];
   return db.transaction(async()=>{
     await db.query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
     await db.query("SET LOCAL lock_timeout='5s'");
     await db.query('LOCK TABLE app.users,app.students,app.counsellors,app.counsellor_assignments,app.change_journal IN SHARE ROW EXCLUSIVE MODE');
+    for(const ref of refs)await db.query(`LOCK TABLE ${require('../../database/catalog').q(ref.schema_name)}.${require('../../database/catalog').q(ref.table_name)} IN SHARE ROW EXCLUSIVE MODE`);
     const state=await snapshot(),plan=makePlan(parsed,state,context.options);
+    if(recreation)await recreation.inspectReferences(plan,refs);
     if(plan.issues.length)throw Error('Import plan contains blocking issues');
     if(approvedHash(plan,state,context.workbookHash,context.identity,context.options)!==expectedHash)throw Error('Import plan is stale or not explicitly approved; rerun dry-run');
     const originals={users:new Map(state.users.map(d=>[d._id,d])),students:new Map(state.students.map(d=>[d._id,d])),counsellors:new Map(state.counsellors.map(d=>[d._id,d]))};
     const newUsers=new Map();
+    for(const action of plan.users.filter(u=>u.replaceUserId)){
+      const before=originals.users.get(action.replaceUserId);
+      if(!before||before.role!=='COUNSELLOR')throw Error('Only matched counsellor accounts can be recreated');
+      await db.query('DELETE FROM app.users WHERE "_id"=$1',[action.replaceUserId]);
+      await db.query("INSERT INTO app.change_journal(collection,legacy_id,operation,before_record) VALUES('users',$1,'delete',$2::jsonb)",[action.replaceUserId,JSON.stringify(before)]);
+    }
     for(const action of plan.users){
       const before=action.id?originals.users.get(action.id):null;
       const doc={...(before||{_id:new ObjectId().toHexString(),isProfileSetup:false,assignedYear:null,createdAt:new Date()}),...action.values,updatedAt:new Date()};
@@ -53,7 +63,7 @@ async function apply(parsed,context,expectedHash){
       await write(catalog.get('counsellors'),doc,{insertOnly:!before,before});
     }
     for(const action of plan.students){const before=originals.students.get(action.id);await write(catalog.get('students'),{...before,...action.values,updatedAt:new Date()},{before});}
-    const after=await snapshot(),remaining=makePlan(parsed,after,context.options);
+    const after=await snapshot(),remaining=makePlan(parsed,after,{...context.options,recreateAccounts:false});
     if(remaining.issues.length||remaining.users.length||remaining.counsellors.length||remaining.students.length)throw Error('Import reconciliation failed; transaction rolled back');
     return {summary:plan.summary,warnings:plan.warnings,sheets:plan.sheets,changedRecords:plan.users.length+plan.counsellors.length+plan.students.length,reconciled:true};
   });

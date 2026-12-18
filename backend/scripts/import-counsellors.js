@@ -8,16 +8,19 @@ const safeReasons=new Set(['Import plan contains blocking issues','Import plan i
 function args(argv){
   const options={command:argv[0]||'inspect',emailDomain:'vignan.ac.in',department:'CSE'};
   for(let i=1;i<argv.length;i++){
-    const key={'--file':'file','--report':'report','--approve-plan':'approvePlan','--email-domain':'emailDomain','--department':'department','--prefer-name-from':'namePreference'}[argv[i]];
+    const key={'--file':'file','--report':'report','--approve-plan':'approvePlan','--email-domain':'emailDomain','--department':'department','--prefer-name-from':'namePreference','--env-file':'envFile'}[argv[i]];
     if(key&&argv[i+1])options[key]=argv[++i];
     else if(argv[i]==='--confirm-backup')options.confirmBackup=true;
     else if(argv[i]==='--writers-paused')options.writersPaused=true;
     else if(argv[i]==='--skip-missing-students')options.skipMissingStudents=true;
+    else if(argv[i]==='--recreate-accounts')options.recreateAccounts=true;
+    else if(argv[i]==='--confirm-account-deletion')options.confirmAccountDeletion=true;
     else throw Error('Unknown or incomplete import option');
   }
   if(!['inspect','dry-run','verify','apply'].includes(options.command)||!options.file)throw Error('Use inspect|dry-run|verify|apply --file /private/assignments.xlsx');
   if(options.namePreference){const match=/^([^:]+):([1-9][0-9]*)$/.exec(options.namePreference);if(!match||match[1].toLowerCase()==='sheet1')throw Error('Name authority must be an assignment sheet and Excel row, for example III B.TECH:23');options.namePreference={sheet:match[1],row:Number(match[2])};}
   if(options.command==='apply'&&(!options.confirmBackup||!options.writersPaused||!/^[a-f0-9]{64}$/.test(options.approvePlan||'')))throw Error('Apply requires --approve-plan SHA256 --confirm-backup --writers-paused');
+  if(options.command==='apply'&&options.recreateAccounts&&!options.confirmAccountDeletion)throw Error('Account recreation also requires --confirm-account-deletion');
   return options;
 }
 function outputFile(value){
@@ -45,6 +48,11 @@ async function main(argv=process.argv.slice(2)){
       save(result);console.log(JSON.stringify({status:result.status,counsellors:result.counsellors,validAssignments:result.validAssignments,blockers:result.issues.length,warnings:result.warnings.length,report:report.file}));
       if(result.issues.length)process.exitCode=1;return;
     }
+    if(options.envFile){
+      if(!path.isAbsolute(options.envFile))throw Error('Operator environment path must be absolute');
+      if(process.platform!=='win32'&&(fs.statSync(options.envFile).mode&0o077))throw Error('Operator environment file must have mode 0600');
+      require('dotenv').config({path:options.envFile,override:true,quiet:true});
+    }
     require('../database/environment').loadEnvironment();
     if(process.env.DATABASE_DRIVER!=='postgres'||process.env.SERVER_MIGRATION_PROFILE_FILE||process.env.SERVER_MIGRATION_MODE||process.env.REHEARSAL_PROFILE_FILE||process.env.REHEARSAL_MODE)throw Error('Use the approved PostgreSQL runtime environment, not a migration/test profile');
     if(process.env.APP_ALLOW_WRITES&&options.command!=='verify')throw Error('Keep APP_ALLOW_WRITES empty during this maintenance import');
@@ -55,7 +63,7 @@ async function main(argv=process.argv.slice(2)){
     const live=(await db.query('SELECT current_database() AS database')).rows[0];
     if(live.database!==decodeURIComponent(uri.pathname.slice(1)))throw Error('PostgreSQL database identity differs');
     await require('../database/runtime-approval').assertRuntimeApproval(process.env.PG_APPROVED_RUN_ID,require('./migration/engine').mappingVersion());
-    const context={workbookHash,identity:{database:live.database,host:uri.hostname,port:uri.port||'5432',runId:process.env.PG_APPROVED_RUN_ID},options:{emailDomain:options.emailDomain,department:options.department,namePreference:options.namePreference,skipMissingStudents:options.skipMissingStudents===true}};
+    const context={workbookHash,identity:{database:live.database,host:uri.hostname,port:uri.port||'5432',runId:process.env.PG_APPROVED_RUN_ID},options:{emailDomain:options.emailDomain,department:options.department,namePreference:options.namePreference,skipMissingStudents:options.skipMissingStudents===true,recreateAccounts:options.recreateAccounts===true}};
     const engine=require('./counsellors/execute');
     if(options.command==='verify'){
       const state=await db.transaction(async()=>{await db.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');return engine.snapshot();});
@@ -64,7 +72,7 @@ async function main(argv=process.argv.slice(2)){
     }
     if(options.command==='dry-run'){
       const {plan,planHash}=await engine.dryRun(parsed,context);
-      const result={status:plan.issues.length?'DRY_RUN_BLOCKED':'DRY_RUN_READY',planHash,workbookHash,summary:plan.summary,issues:plan.issues,warnings:plan.warnings,sheets:plan.sheets};
+      const result={status:plan.issues.length?'DRY_RUN_BLOCKED':'DRY_RUN_READY',planHash,workbookHash,summary:plan.summary,accountReferences:plan.accountReferences,issues:plan.issues,warnings:plan.warnings,sheets:plan.sheets};
       save(result);console.log(JSON.stringify({status:result.status,planHash,summary:result.summary,report:report.file}));if(plan.issues.length)process.exitCode=1;
     }else{
       const result=await engine.apply(parsed,context,options.approvePlan);

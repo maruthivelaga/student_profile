@@ -1,6 +1,6 @@
 'use strict';
 const {employeeKey}=require('./workbook');
-function makePlan(parsed,snapshot,{emailDomain='vignan.ac.in',department='CSE',skipMissingStudents=false}={}){
+function makePlan(parsed,snapshot,{emailDomain='vignan.ac.in',department='CSE',skipMissingStudents=false,recreateAccounts=false}={}){
   if(!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(emailDomain))throw Error('Invalid account email domain');
   const issues=[...parsed.issues],warnings=[...parsed.warnings],users=[],counsellors=[],students=[],targets=new Map();
   let matchedStudents=0,skippedStudents=0;
@@ -19,13 +19,15 @@ function makePlan(parsed,snapshot,{emailDomain='vignan.ac.in',department='CSE',s
     if(profile&&!user){issues.push({kind:'COUNSELLOR_WITHOUT_USER',...g.source});continue;}
     if(user&&user.role!=='COUNSELLOR'){issues.push({kind:'EXISTING_ACCOUNT_ROLE_CONFLICT',...g.source});continue;}
     if(user&&snapshot.counsellors.some(c=>c.userId===user._id&&employeeKey(c.empCode)!==g.key)){issues.push({kind:'ACCOUNT_LINKED_TO_DIFFERENT_EMPLOYEE',...g.source});continue;}
-    const empCode=profile?.empCode||user?.empCode||g.empCode;
+    const empCode=recreateAccounts?g.empCode:profile?.empCode||user?.empCode||g.empCode;
     const email=`counsellor.${empCode}@${emailDomain}`.toLowerCase();
     if(!user&&snapshot.deletedUsers.some(u=>employeeKey(u.empCode)===g.key||String(u.email).toLowerCase()===email)){issues.push({kind:'DELETED_ACCOUNT_COLLISION',...g.source});continue;}
     if(!profile&&snapshot.deletedCounsellors.some(c=>employeeKey(c.empCode)===g.key)){issues.push({kind:'DELETED_COUNSELLOR_COLLISION',...g.source});continue;}
-    const userRef=user?user._id:`new-user:${g.key}`;
+    if(recreateAccounts&&snapshot.users.some(u=>u._id!==user?._id&&String(u.email).toLowerCase()===email)){issues.push({kind:'REPLACEMENT_EMAIL_COLLISION',...g.source});continue;}
+    if(recreateAccounts&&snapshot.deletedUsers.some(u=>String(u.email).toLowerCase()===email)){issues.push({kind:'DELETED_ACCOUNT_COLLISION',...g.source});continue;}
+    const userRef=user&&!recreateAccounts?user._id:`new-user:${g.key}`;
     targets.set(g.key,{group:g,empCode,userRef,profile});
-    if(!user)users.push({employeeKey:g.key,id:null,values:{name:g.name,email,role:'COUNSELLOR',empCode,department},initialMobile:g.phone});
+    if(!user||recreateAccounts)users.push({employeeKey:g.key,id:null,...(user?{replaceUserId:user._id}:{}),values:{name:g.name,email,role:'COUNSELLOR',empCode,department},initialMobile:g.phone});
     else if(user.name!==g.name||!user.empCode)users.push({employeeKey:g.key,id:user._id,values:{name:g.name,empCode:user.empCode||empCode}});
   }
   const listedIds=new Set(),listedRolls=new Set(),additions=new Map();
@@ -55,7 +57,8 @@ function makePlan(parsed,snapshot,{emailDomain='vignan.ac.in',department='CSE',s
     if(!profile||Object.entries(values).some(([k,v])=>JSON.stringify(v)!==JSON.stringify(profile[k])))counsellors.push({id:profile?._id||null,employeeKey:key,values});
   }
   return {users,counsellors,students,issues,warnings,sheets:parsed.sheets,
-    summary:{listedStudents:parsed.assignments.length,matchedStudents,skippedStudents,counsellorsInWorkbook:parsed.groups.length,newAccounts:users.filter(u=>!u.id).length,
+    summary:{listedStudents:parsed.assignments.length,matchedStudents,skippedStudents,counsellorsInWorkbook:parsed.groups.length,newAccounts:users.filter(u=>!u.id&&!u.replaceUserId).length,
+      recreatedAccounts:users.filter(u=>u.replaceUserId).length,totalAccountsCreated:users.filter(u=>!u.id).length,
       updatedAccounts:users.filter(u=>u.id).length,newCounsellorProfiles:counsellors.filter(c=>!c.id).length,
       changedCounsellorProfiles:counsellors.filter(c=>c.id).length,changedStudents:students.length,blockers:issues.length,warnings:warnings.length}};
 }

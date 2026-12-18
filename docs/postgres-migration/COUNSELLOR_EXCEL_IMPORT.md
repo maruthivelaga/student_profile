@@ -1,5 +1,10 @@
 # Update counsellors and student assignments from Excel
 
+For the later explicit request to DELETE and recreate all workbook counsellor
+accounts, use [the separate recreation procedure](RECREATE_COUNSELLOR_ACCOUNTS.md).
+The normal import below still preserves existing account IDs and passwords.
+Recreation requires its own reviewed plan, dependency checks and deletion flag.
+
 Use `backend/scripts/import-counsellors.js`. This is an explicit PostgreSQL
 maintenance import for the existing approved database. It never connects to
 MongoDB, creates a schema, reruns migration, deploys code or restarts services.
