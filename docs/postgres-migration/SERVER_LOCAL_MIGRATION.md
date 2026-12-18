@@ -153,7 +153,9 @@ Add `--postgres-container attend-postgres` to each operation, alongside other
 required flags. This explicitly checks the local Docker socket for a running
 container, loopback-only port publications matching the configured endpoint, and
 container network addresses matching PostgreSQL's live `inet_server_addr()` and
-internal port. Its internal `listen_addresses='*'` is then allowed. Public/wildcard
+internal port. Its internal `listen_addresses='*'` is then allowed.
+Preflight uses PostgreSQL `host(inet_server_addr())` to remove inet host masks
+(`/32` for IPv4, `/128` for IPv6) before matching addresses. Public/wildcard
 host publications, wrong ports, mismatched servers and failed inspection stop the
 operation. Normal host PostgreSQL retains the strict internal loopback check.
 No container or service configuration is changed. The CLI must already have access

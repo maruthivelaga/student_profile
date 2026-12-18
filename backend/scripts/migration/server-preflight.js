@@ -45,8 +45,9 @@ async function inspect({sourceRequired=true,grantsRequired=false}={}) {
       catch {report.source.stats={unavailable:'Existing read-only account cannot inspect dbStats; verify source storage manually'};}
     }
     client=await db.getPool().connect();
+    // inet::text can include /32 or /128; host(inet) extracts the address only.
     const row=(await client.query(`SELECT current_database() AS database,current_user AS username,current_setting('server_version_num')::int AS version,
-      current_setting('listen_addresses') AS listen_addresses,inet_server_addr()::text AS server_address,current_setting('port')::int AS server_port,
+      current_setting('listen_addresses') AS listen_addresses,host(inet_server_addr()) AS server_address,current_setting('port')::int AS server_port,
       has_database_privilege(current_user,current_database(),'CREATE') AS can_create,
       pg_database_size(current_database())::text AS database_bytes`)).rows[0];
     if(!row||row.database!==state.identity.database||row.username!==state.identity.user)fail('PostgreSQL authenticated database or role differs from the configured identity');

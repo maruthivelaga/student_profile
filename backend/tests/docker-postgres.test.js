@@ -40,3 +40,20 @@ test('Docker metadata failure stops preflight without assuming safe networking',
   const {state,row}=fixture();
   await assert.rejects(()=>verifyEndpoint(state,row,async()=>{throw new Error('No Docker access');}),/No Docker access/);
 });
+
+test('PostgreSQL host extraction removes inet masks and still rejects a different container address',async()=>{
+  const {PGlite}=require('@electric-sql/pglite');
+  const db=new PGlite();
+  try {
+    const {state,row,metadata}=fixture();
+    for(const [input,address] of [['172.18.0.3/32','172.18.0.3'],['::1/128','::1'],['127.0.0.1/32','127.0.0.1']]) {
+      const result=await db.query('SELECT host($1::inet) AS address',[input]);
+      assert.equal(result.rows[0].address,address);
+    }
+    const result=await db.query("SELECT host('172.18.0.3/32'::inet) AS server_address");
+    row.server_address=result.rows[0].server_address;
+    assert.equal((await verifyEndpoint(state,row,async()=>metadata)).serverAddressMatched,true);
+    row.server_address=(await db.query("SELECT host('172.18.0.4/32'::inet) AS address")).rows[0].address;
+    await assert.rejects(()=>verifyEndpoint(state,row,async()=>metadata),/does not match/);
+  }finally{await db.close();}
+});
