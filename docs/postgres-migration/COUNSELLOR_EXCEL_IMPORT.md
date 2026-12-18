@@ -43,6 +43,43 @@ Mobile-number passwords are predictable. These are operator-requested initial
 passwords, not recommended long-term credentials. Have new counsellors change
 them after first login; this script does not implement or claim a forced reset.
 
+## Check missing students in original MongoDB
+
+The operator can run a separate read-only lookup for missing rows recorded by
+either a blocked dry-run or a skip-mode report. For the reported original file:
+
+```bash
+node scripts/check-missing-students-mongo.js --file "../akash excel.xlsx" --from-report "/root/.local/state/student-profile-counsellor-import/ec53bd4c-53a5-4cf0-a5c5-8ee2d27b8161.json" --prefer-name-from "III B.TECH:23" --allow-privileged-source
+```
+
+This uses the existing private server migration profile in backend/.env (or an
+explicit absolute `--env-file`), including SERVER_MIGRATION_MONGO_URI. It never
+uses application MONGO_URI defaults. Existing local-host resolution/pinning,
+authenticated identity and inspectable-privilege checks remain enforced.
+`--allow-privileged-source` explicitly opts into the already approved broader
+account exception; without it, read-only credentials remain mandatory.
+If runtime writes are enabled in the main environment, use a separate private
+0600 migration profile with the two server migration URI inputs, rather than
+altering the website configuration. The utility does not manage services.
+
+The workbook hash must match the chosen report; stale or unmatchable Excel rows
+are rejected before connecting. A new skip-mode report can also be supplied to
+`--from-report`. The lookup scans only `students` register numbers with a 100-row
+cursor batch, a 30-second server query limit and a 50,000-student scan cap.
+Empty source collections stop rather than implying all candidates are absent.
+No student documents, names, register numbers, mobile numbers or credentials are
+printed or written to the lookup report. The private report and console contain
+only source identity metadata, counts and Excel row statuses.
+
+`FOUND_EXACT`, `FOUND_NORMALIZED`, `NOT_FOUND` and `AMBIGUOUS` describe MongoDB
+student records at lookup time. A normalized match trims/case-folds exactly as
+the PostgreSQL import planner does; it is not a fuzzy name match. Found records
+require investigation of the PostgreSQL destination/archive/deleted state and
+possible source changes before any repair. NOT_FOUND is not proof a student
+never had a user account or historical record. This is a scan, not an atomic
+source snapshot or a fresh PostgreSQL reconciliation. No PostgreSQL connection
+or database write occurs; no records are restored or accounts created.
+
 ## Run on the server manually
 
 1. Commit/push the code, pull it onto the server and build the backend. No new

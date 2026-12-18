@@ -15,7 +15,7 @@ function args(argv){
     else if(argv[i]==='--skip-missing-students')options.skipMissingStudents=true;
     else throw Error('Unknown or incomplete import option');
   }
-  if(!['inspect','dry-run','apply'].includes(options.command)||!options.file)throw Error('Use inspect|dry-run|apply --file /private/assignments.xlsx');
+  if(!['inspect','dry-run','verify','apply'].includes(options.command)||!options.file)throw Error('Use inspect|dry-run|verify|apply --file /private/assignments.xlsx');
   if(options.namePreference){const match=/^([^:]+):([1-9][0-9]*)$/.exec(options.namePreference);if(!match||match[1].toLowerCase()==='sheet1')throw Error('Name authority must be an assignment sheet and Excel row, for example III B.TECH:23');options.namePreference={sheet:match[1],row:Number(match[2])};}
   if(options.command==='apply'&&(!options.confirmBackup||!options.writersPaused||!/^[a-f0-9]{64}$/.test(options.approvePlan||'')))throw Error('Apply requires --approve-plan SHA256 --confirm-backup --writers-paused');
   return options;
@@ -47,7 +47,7 @@ async function main(argv=process.argv.slice(2)){
     }
     require('../database/environment').loadEnvironment();
     if(process.env.DATABASE_DRIVER!=='postgres'||process.env.SERVER_MIGRATION_PROFILE_FILE||process.env.SERVER_MIGRATION_MODE||process.env.REHEARSAL_PROFILE_FILE||process.env.REHEARSAL_MODE)throw Error('Use the approved PostgreSQL runtime environment, not a migration/test profile');
-    if(process.env.APP_ALLOW_WRITES)throw Error('Keep APP_ALLOW_WRITES empty during this maintenance import');
+    if(process.env.APP_ALLOW_WRITES&&options.command!=='verify')throw Error('Keep APP_ALLOW_WRITES empty during this maintenance import');
     const uri=new URL(process.env.DATABASE_URL);
     if(!['postgres:','postgresql:'].includes(uri.protocol)||!['localhost','127.0.0.1','[::1]'].includes(uri.hostname)||['postgres','template0','template1'].includes(decodeURIComponent(uri.pathname.slice(1))))throw Error('An explicit local application PostgreSQL destination is required');
     require('../database/catalog').load();
@@ -57,6 +57,11 @@ async function main(argv=process.argv.slice(2)){
     await require('../database/runtime-approval').assertRuntimeApproval(process.env.PG_APPROVED_RUN_ID,require('./migration/engine').mappingVersion());
     const context={workbookHash,identity:{database:live.database,host:uri.hostname,port:uri.port||'5432',runId:process.env.PG_APPROVED_RUN_ID},options:{emailDomain:options.emailDomain,department:options.department,namePreference:options.namePreference,skipMissingStudents:options.skipMissingStudents===true}};
     const engine=require('./counsellors/execute');
+    if(options.command==='verify'){
+      const state=await db.transaction(async()=>{await db.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');return engine.snapshot();});
+      const result=await require('./counsellors/verify').verifyImport(parsed,state);
+      save(result);console.log(JSON.stringify({status:result.status,sheets:result.sheets,databaseWritesPerformed:0,passwordsChanged:0,report:report.file}));return;
+    }
     if(options.command==='dry-run'){
       const {plan,planHash}=await engine.dryRun(parsed,context);
       const result={status:plan.issues.length?'DRY_RUN_BLOCKED':'DRY_RUN_READY',planHash,workbookHash,summary:plan.summary,issues:plan.issues,warnings:plan.warnings,sheets:plan.sheets};
