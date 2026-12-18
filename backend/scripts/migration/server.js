@@ -19,12 +19,12 @@ function argumentsFor(argv) {
 async function main(argv=process.argv.slice(2)) {
   const {command,file,confirmReady,allowPrivilegedSource,postgresContainer,preserveLegacyCounsellorOrphans}=argumentsFor(argv);
   if(command==='help') {
-    console.log('Server-local migration: config-check | grants | preflight | dry-run | schema | migrate | resume | validate | export-recovery');
+    console.log('Server-local migration: config-check | grants | preflight | dry-run | relationships | schema | migrate | resume | validate | export-recovery');
     console.log('For a local Docker PostgreSQL destination, add --postgres-container NAME to verify its loopback publishing and live server address using the local Docker socket.');
     console.log('Optional --preserve-legacy-counsellor-orphans retains missing assigned student IDs as reported unresolved legacy references; it never creates students or approves application cutover.');
     console.log('Default private input: backend/.env (two URI fields). Write/export commands require --confirm-ready after backup, disk and writer-freeze checks. Optional --allow-privileged-source accepts broader MongoDB account privileges while source operations remain read-only. No services or cutover are managed.');return;
   }
-  if(!['config-check','grants','preflight','dry-run','schema','migrate','resume','validate','export-recovery'].includes(command))throw new Error('Unsupported server migration command');
+  if(!['config-check','grants','preflight','dry-run','relationships','schema','migrate','resume','validate','export-recovery'].includes(command))throw new Error('Unsupported server migration command');
   process.env.SERVER_MIGRATION_PROFILE_FILE=file;
   const state=profile.loadProfile(file,command==='schema'?'setup':command==='export-recovery'?'recovery':'migration',{allowPrivilegedSource});
   state.postgresContainer=postgresContainer;
@@ -50,6 +50,17 @@ async function main(argv=process.argv.slice(2)) {
   const preflight=await checks.inspect({sourceRequired:command!=='export-recovery',grantsRequired:['migrate','resume','validate'].includes(command)});
   checks.save('server-preflight',preflight);console.log(JSON.stringify(preflight));
   if(command==='preflight')return;
+  if(command==='relationships') {
+    const source=await require('./source').openSource();
+    try {
+      const {catalog,load}=require('../../database/catalog');load();
+      const report=await require('./source-relationships').auditRelationships(source.database,catalog,preflight.source.collections);
+      checks.save('source-relationships',{...report,sourceIdentity:source.identity,sourcePermission:source.sourcePermission});
+      console.log(JSON.stringify(report));
+      if(report.status!=='SOURCE_RELATIONSHIPS_VALID')process.exitCode=1;
+    }finally{await source.client.close();}
+    return;
+  }
   if(['migrate','resume','validate'].includes(command)) {
     // Install monitors before CLI captures the engine's exported functions.
     const engine=require('./engine'),copy=engine.copyCollection,validate=engine.validate;

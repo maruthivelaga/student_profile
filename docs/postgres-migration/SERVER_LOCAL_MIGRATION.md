@@ -5,6 +5,9 @@ MongoDB, follow [the legacy-reference procedure](LEGACY_COUNSELLOR_REFERENCES.md
 It requires a fresh v3 destination and explicit preservation; never resume an old
 mapping or disable its foreign keys.
 
+Before changing mappings for any additional failed FK batch, run the
+[complete read-only source relationship audit](SOURCE_RELATIONSHIP_AUDIT.md).
+
 Fill only these migration inputs in `backend/.env` (or copy
 `backend/.env.server-migration.example` to a private file):
 
