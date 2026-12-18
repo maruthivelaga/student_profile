@@ -55,7 +55,7 @@ async function exportRecovery(directory,id) {
     if(run.mapping_version!==require('./engine').mappingVersion()) throw new Error('Recovery mapping differs from the validated run');
     const legacyPolicy=require('../../database/legacy-references');
     const legacy=await legacyPolicy.summary((sql,args)=>client.query(sql,args));
-    const legacyAccepted=run.status==='validated_with_legacy_references'&&legacyPolicy.accepted(legacy);
+    const legacyAccepted=['validated_with_legacy_references','approved_with_legacy_references'].includes(run.status)&&legacyPolicy.accepted(legacy);
     if(!['validated','approved'].includes(run.status)&&!legacyAccepted) throw new Error('Recovery run must be validated or approved; legacy-reference runs require explicit preservation and partial archives cannot be exported as complete');
     const maxSequence=(await client.query('SELECT COALESCE(max(sequence),0)::text AS value FROM app.change_journal')).rows[0].value;
     const collections=[...new Set([...(Array.isArray(run.source_manifest)?run.source_manifest:[]),

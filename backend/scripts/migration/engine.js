@@ -19,7 +19,7 @@ async function ensureRun(id,identity) {
   await db.query('INSERT INTO migration.runs(id,source_identity,mapping_version) VALUES($1,$2,$3) ON CONFLICT(id) DO NOTHING',[id,identity,version]);
   const run = (await db.query('SELECT * FROM migration.runs WHERE id=$1',[id])).rows[0];
   if (run.source_identity !== identity || run.mapping_version !== version) throw new Error('Run source or mapping version differs');
-  if (run.status === 'approved') throw new Error('An approved run is immutable');
+  if (['approved','approved_with_legacy_references'].includes(run.status)) throw new Error('An approved run is immutable');
   // A destination database belongs to one source/run. New source snapshots require a fresh database.
   return run;
 }
@@ -83,7 +83,8 @@ async function copyCollection(source,id,name,{ batchSize=100,batchBytes=4*1024*1
   } finally { await cursor.close(); }
 }
 async function validate(source,id,names,{ batchSize=100,onProgress=()=>{} } = {}) {
-  const currentRun=(await db.query('SELECT mapping_version FROM migration.runs WHERE id=$1',[id])).rows[0];
+  const currentRun=(await db.query('SELECT mapping_version,status FROM migration.runs WHERE id=$1',[id])).rows[0];
+  if(['approved','approved_with_legacy_references'].includes(currentRun?.status))throw new Error('An approved run is immutable; validate before approval');
   if(currentRun?.mapping_version!==mappingVersion())throw new Error('Validation mapping differs; use a fresh destination for a changed mapping');
   const report = [];
   const validationId=require('node:crypto').randomUUID();

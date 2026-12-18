@@ -1,5 +1,12 @@
 # Preserve the audited legacy relationships
 
+After successful validation and recovery export, use the separately guarded
+[manual exception-approval and cutover procedure](EXCEPTION_CUTOVER.md). It needs
+no new database or mapping upgrade. Earlier statements below about the original
+strict startup/approval gate describe behavior before that workflow addition;
+an exception run is still rejected unless explicitly approved with a pinned
+count and separately accepted by runtime configuration.
+
 The operator's full source audit reported 31 missing reference occurrences: 30
 counsellor assigned-student occurrences and one profile student reference. It
 reported zero malformed references and zero missing references for other checked

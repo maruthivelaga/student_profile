@@ -123,5 +123,34 @@ test('legacy counsellor and profile references preserve IDs, BSON, API reads and
     assert.equal(args(['migrate','--preserve-legacy-counsellor-orphans']).preserveLegacyCounsellorOrphans,true);
     assert.equal(args(['migrate']).preserveLegacyProfileOrphans,false);
     assert.equal(args(['migrate','--preserve-legacy-profile-orphans']).preserveLegacyProfileOrphans,true);
+    // Explicit server approval revalidates, pins the run and exact count, and remains separate from runtime writes.
+    const approval=require('../scripts/migration/approve-server'),runtime=require('../database/runtime-approval');
+    const version=require('../scripts/migration/engine').mappingVersion(),options={runId:run,expectedLegacyCount:3,names:Object.keys(documents)};
+    const approvedSource={identity:'synthetic-identity',database:src};
+    const oldFreeze=process.env.MIGRATION_WRITES_FROZEN;
+    try {
+      await assert.rejects(()=>approval.approveRun(approvedSource,options,fn=>fn()),/frozen/);
+      process.env.MIGRATION_WRITES_FROZEN='I_CONFIRM_ALL_WRITERS_ARE_BLOCKED';
+      profile.assertEnvironment=()=>({preserveLegacyCounsellorOrphans:true,preserveLegacyProfileOrphans:true});
+      await validate(src,run,Object.keys(documents));
+      await assert.rejects(()=>runtime.assertRuntimeApproval(run,version,{PG_ACCEPTED_LEGACY_REFERENCE_COUNT:'3'}),e=>e.code==='PG_APPROVAL_REQUIRED');
+      await assert.rejects(()=>approval.approveRun({...approvedSource,identity:'wrong'},options,fn=>fn()),/identity/);
+      await assert.rejects(()=>approval.approveRun(approvedSource,{...options,expectedLegacyCount:4},fn=>fn()),/explicitly accepted count/);
+      assert.equal(Number((await db.query('SELECT count(*) AS n FROM migration.approvals')).rows[0].n),0);
+      const approved=await approval.approveRun(approvedSource,options,fn=>fn());
+      assert.equal(approved.status,'RUN_APPROVED_WITH_LEGACY_REFERENCES');assert.equal(approved.applicationWritesEnabled,false);
+      assert.equal((await db.query('SELECT status FROM migration.runs')).rows[0].status,'approved_with_legacy_references');
+      for(const value of [undefined,'','true','-3','3.5','0'])await assert.rejects(()=>runtime.assertRuntimeApproval(run,version,{PG_ACCEPTED_LEGACY_REFERENCE_COUNT:value}),e=>e.code==='PG_LEGACY_ACCEPTANCE_REQUIRED');
+      await assert.rejects(()=>runtime.assertRuntimeApproval(run,version,{PG_ACCEPTED_LEGACY_REFERENCE_COUNT:'2'}),e=>e.code==='PG_LEGACY_COUNT_EXCEEDED');
+      assert.equal((await runtime.assertRuntimeApproval(run,version,{PG_ACCEPTED_LEGACY_REFERENCE_COUNT:'3'})).legacyExceptions,true);
+      await assert.rejects(()=>runtime.assertRuntimeApproval('wrong',version,{PG_ACCEPTED_LEGACY_REFERENCE_COUNT:'3'}),e=>e.code==='PG_APPROVAL_REQUIRED');
+      await assert.rejects(()=>runtime.assertRuntimeApproval(run,'wrong',{PG_ACCEPTED_LEGACY_REFERENCE_COUNT:'3'}),e=>e.code==='PG_APPROVAL_REQUIRED');
+      await assert.rejects(()=>ensureRun(run,'synthetic-identity'),/immutable/);
+      await assert.rejects(()=>validate(src,run,Object.keys(documents)),/immutable/);
+      await assert.rejects(()=>approval.approveRun(approvedSource,options,fn=>fn()),/completed validated run/);
+      const approvedExport=await exportRecovery(require('node:path').join(root,'approved-export'),run);
+      assert.equal(approvedExport.validationStatus,'approved_with_legacy_references');
+      assert.equal(process.env.APP_ALLOW_WRITES,'');
+    }finally{if(oldFreeze===undefined)delete process.env.MIGRATION_WRITES_FROZEN;else process.env.MIGRATION_WRITES_FROZEN=oldFreeze;}
   }finally{profile.active=saved.active;profile.assertEnvironment=saved.assert;await db.close();}
 });

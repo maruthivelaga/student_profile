@@ -17,11 +17,8 @@ export const connectDB = async (): Promise<void> => {
         console.log('Read-only Neon test readiness verified; application writes remain disabled');
         return;
       }
-      if (!process.env.PG_APPROVED_RUN_ID) throw new Error('PG_APPROVED_RUN_ID is required');
-      const ready = await db.query(`SELECT a.run_id FROM migration.approvals a JOIN migration.runs r ON r.id=a.run_id
-        WHERE a.singleton AND a.run_id=$1 AND r.status='approved' AND r.mapping_version=$2`, [process.env.PG_APPROVED_RUN_ID, version]);
-      if (!ready.rows.length) throw new Error('PostgreSQL migration is not approved');
-      console.log('PostgreSQL connected; approved migration verified');
+      const approval=await require('../../database/runtime-approval').assertRuntimeApproval(process.env.PG_APPROVED_RUN_ID,version);
+      console.log(approval.legacyExceptions?'PostgreSQL connected; explicit legacy-reference approval verified':'PostgreSQL connected; approved migration verified');
       return;
     }
     if (driver !== 'mongodb-readonly') throw new Error('Unsupported DATABASE_DRIVER');
@@ -37,7 +34,8 @@ export const connectDB = async (): Promise<void> => {
     assertReadOnly(await mongoose.connection.db!.command({ connectionStatus:1,showPrivileges:true }));
     console.log(`📡 MongoDB Connected successfully.`);
   } catch (error: any) {
-    console.error('Database connection or approval check failed; raw error suppressed');
+    const safeCodes=new Set(['PG_APPROVAL_REQUIRED','PG_LEGACY_ACCEPTANCE_REQUIRED','PG_LEGACY_COUNT_EXCEEDED','ECONNREFUSED','ETIMEDOUT','ENOTFOUND','28P01','3D000','42501']);
+    console.error('Database connection or approval check failed; raw error suppressed', {code:safeCodes.has(error.code)?error.code:'DB_READINESS_FAILED'});
     throw new Error('Database readiness check failed');
   }
 };
