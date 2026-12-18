@@ -1,3 +1,4 @@
+import { jwtSecret } from '../config/security';
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
@@ -31,7 +32,7 @@ export const protect = async (
       return;
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'supersecretkey_vfstr_aeps_2026_go_deepmind_ag_key') as any;
+    const decoded = jwt.verify(token, jwtSecret()) as any;
 
     const user = await User.findById(decoded.id).select('-password');
     if (!user) {

@@ -1,3 +1,4 @@
+if (require.main === module) { throw new Error('Legacy native MongoDB utility is disabled. Use the reviewed read-only migration tools; original MongoDB must remain untouched.'); }
 /**
  * sync-atlas-academics-to-server.js
  * Directly maps and syncs CGPA, SGPA, and Backlog records (Academics)

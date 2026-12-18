@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.restrictTo = exports.protect = void 0;
+const security_1 = require("../config/security");
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const User_1 = __importDefault(require("../models/User"));
 const protect = async (req, res, next) => {
@@ -16,7 +17,7 @@ const protect = async (req, res, next) => {
             res.status(401).json({ message: 'Authentication required. Please login.' });
             return;
         }
-        const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_SECRET || 'supersecretkey_vfstr_aeps_2026_go_deepmind_ag_key');
+        const decoded = jsonwebtoken_1.default.verify(token, (0, security_1.jwtSecret)());
         const user = await User_1.default.findById(decoded.id).select('-password');
         if (!user) {
             res.status(401).json({ message: 'User belonging to this token no longer exists.' });

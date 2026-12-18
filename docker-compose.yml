@@ -13,8 +13,8 @@ services:
       - NODE_ENV=production
       - MONGODB_URI=${MONGODB_URI:-mongodb://mongo:27017/student_profile}
       - REDIS_URL=${REDIS_URL:-redis://redis:6379}
-      - JWT_SECRET=${JWT_SECRET:-supersecretkey_vfstr_aeps_2026_go_deepmind_ag_key}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-supersecretkey_refresh_vfstr_aeps_2026_go_deepmind}
+      - JWT_SECRET=${JWT_SECRET:?Configure JWT_SECRET privately}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:?Configure JWT_REFRESH_SECRET privately}
     volumes:
       - ./backend/uploads:/app/uploads
       - ./:/app/project_root
@@ -65,7 +65,7 @@ services:
     environment:
       - NODE_ENV=production
       - SOURCE_MONGO_URI=${MONGODB_URI:-mongodb://mongo:27017/student_profile}
-      - TARGET_ATLAS_URI=${ATLAS_BACKUP_URI:-mongodb+srv://akashvignan867_db_user:BmKVqPq2d5yQWqDa@cluster0.wvckyjh.mongodb.net/edupulse?retryWrites=true&w=majority}
+      - TARGET_ATLAS_URI=${ATLAS_BACKUP_URI:?Configure a private Atlas backup URI explicitly}
       - BACKUP_INTERVAL_HOURS=6
     volumes:
       - ./backend:/app

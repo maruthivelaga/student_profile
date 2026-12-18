@@ -1,0 +1,628 @@
+{
+  "runId": "atlas-neon-test-1797565223465-122302",
+  "status": "PASS",
+  "sourcePermission": {
+    "status": "APPROVED_TEST_ONLY_EXCEPTION",
+    "readOnlyPrivilegesVerified": false,
+    "exceptionEnabled": true
+  },
+  "sourceWritersFrozenConfirmed": true,
+  "destinationWritersFrozenConfirmed": true,
+  "applicationWritesEnabled": false,
+  "totalRecords": 241135,
+  "totalCanonicalBytes": 141166254,
+  "collections": [
+    {
+      "name": "projects",
+      "count": 1649,
+      "scanned": 1649,
+      "mapped": true,
+      "indexCount": 3,
+      "mappingErrors": 0,
+      "canonicalBytes": 2333479,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "activityscores",
+      "count": 0,
+      "scanned": 0,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 0,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "studentId_1_academicYear_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "auditlogs",
+      "count": 0,
+      "scanned": 0,
+      "mapped": true,
+      "indexCount": 3,
+      "mappingErrors": 0,
+      "canonicalBytes": 0,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "cocurricularactivities",
+      "count": 1051,
+      "scanned": 1051,
+      "mapped": true,
+      "indexCount": 3,
+      "mappingErrors": 0,
+      "canonicalBytes": 912695,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "cambridgecertifications",
+      "count": 2012,
+      "scanned": 2012,
+      "mapped": true,
+      "indexCount": 3,
+      "mappingErrors": 0,
+      "canonicalBytes": 1620478,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "communicationscores",
+      "count": 1661,
+      "scanned": 1661,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 528198,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "studentId_1_academicYear_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "activitycertifications",
+      "count": 0,
+      "scanned": 0,
+      "mapped": true,
+      "indexCount": 3,
+      "mappingErrors": 0,
+      "canonicalBytes": 0,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "leadershipscores",
+      "count": 744,
+      "scanned": 744,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 236594,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "studentId_1_academicYear_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "cambridgescoremaps",
+      "count": 5,
+      "scanned": 5,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 1124,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "level_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "extracurricularscores",
+      "count": 722,
+      "scanned": 722,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 229623,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "studentId_1_academicYear_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "companies",
+      "count": 0,
+      "scanned": 0,
+      "mapped": true,
+      "indexCount": 1,
+      "mappingErrors": 0,
+      "canonicalBytes": 0,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "extracurricularactivities",
+      "count": 1403,
+      "scanned": 1403,
+      "mapped": true,
+      "indexCount": 3,
+      "mappingErrors": 0,
+      "canonicalBytes": 1280628,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "counsellors",
+      "count": 130,
+      "scanned": 130,
+      "mapped": true,
+      "indexCount": 3,
+      "mappingErrors": 0,
+      "canonicalBytes": 246012,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "userId_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "empCode_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "activityscoremaps",
+      "count": 5,
+      "scanned": 5,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 1164,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "level_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "users",
+      "count": 4238,
+      "scanned": 4238,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 1595651,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "email_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "projectscores",
+      "count": 1120,
+      "scanned": 1120,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 325578,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "studentId_1_academicYear_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "physicalfitnessactivities",
+      "count": 539,
+      "scanned": 539,
+      "mapped": true,
+      "indexCount": 3,
+      "mappingErrors": 0,
+      "canonicalBytes": 344624,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "physicalfitnessscores",
+      "count": 260,
+      "scanned": 260,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 82680,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "studentId_1_academicYear_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "certificationscores",
+      "count": 4564,
+      "scanned": 4564,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 1357850,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "studentId_1_academicYear_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "codingchallengescores",
+      "count": 766,
+      "scanned": 766,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 243624,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "studentId_1_academicYear_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "academics",
+      "count": 23211,
+      "scanned": 23211,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 35239269,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "count": 23139,
+      "scanned": 23139,
+      "mapped": true,
+      "indexCount": 1,
+      "mappingErrors": 0,
+      "canonicalBytes": 9409016,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "achievements",
+      "count": 0,
+      "scanned": 0,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 0,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "profiles",
+      "count": 3998,
+      "scanned": 3998,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 2930849,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "studentId_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "codingchallenges",
+      "count": 1297,
+      "scanned": 1297,
+      "mapped": true,
+      "indexCount": 3,
+      "mappingErrors": 0,
+      "canonicalBytes": 1321876,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "attendances",
+      "count": 149032,
+      "scanned": 149032,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 53757559,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "leadershipactivities",
+      "count": 1116,
+      "scanned": 1116,
+      "mapped": true,
+      "indexCount": 3,
+      "mappingErrors": 0,
+      "canonicalBytes": 966664,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "cocurricularscores",
+      "count": 553,
+      "scanned": 553,
+      "mapped": true,
+      "indexCount": 2,
+      "mappingErrors": 0,
+      "canonicalBytes": 175876,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "studentId_1_academicYear_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "certifications",
+      "count": 13818,
+      "scanned": 13818,
+      "mapped": true,
+      "indexCount": 3,
+      "mappingErrors": 0,
+      "canonicalBytes": 10961466,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    },
+    {
+      "name": "students",
+      "count": 4102,
+      "scanned": 4102,
+      "mapped": true,
+      "indexCount": 3,
+      "mappingErrors": 0,
+      "canonicalBytes": 15063677,
+      "duplicates": [
+        {
+          "index": "_id_",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "userId_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        },
+        {
+          "index": "rollNumber_1",
+          "status": "MEASURED",
+          "duplicateGroups": 0,
+          "duplicateRecords": 0
+        }
+      ]
+    }
+  ]
+}

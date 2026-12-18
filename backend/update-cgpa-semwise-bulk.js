@@ -1,3 +1,4 @@
+if (require.main === module) { throw new Error('Legacy native MongoDB utility is disabled. Use the reviewed read-only migration tools; original MongoDB must remain untouched.'); }
 /**
  * update-cgpa-semwise-bulk.js  <- FASTER bulk-write version
  * Updates Academic (semester-wise SGPA), hostelerStatus, gender

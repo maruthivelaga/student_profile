@@ -1,3 +1,4 @@
+if (require.main === module) { throw new Error('Legacy native MongoDB utility is disabled. Use the reviewed read-only migration tools; original MongoDB must remain untouched.'); }
 const mongoose = require('mongoose');
 const dns = require('dns');
 dns.setServers(['8.8.8.8', '1.1.1.1']);

@@ -1,3 +1,4 @@
+if (require.main === module) { throw new Error('Legacy native MongoDB utility is disabled. Use the reviewed read-only migration tools; original MongoDB must remain untouched.'); }
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');

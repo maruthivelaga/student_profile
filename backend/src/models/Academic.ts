@@ -1,4 +1,5 @@
-import { Schema, model } from 'mongoose';
+import { model } from '../persistence/model';
+import { Schema } from 'mongoose';
 
 const subjectScoreSchema = new Schema({
   code: { type: String, required: true, uppercase: true },

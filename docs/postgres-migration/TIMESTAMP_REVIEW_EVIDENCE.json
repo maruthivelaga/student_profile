@@ -1,0 +1,13 @@
+{
+  "runId": "atlas-neon-test-1797565223465-122302",
+  "field": "issueDate",
+  "archivedFailedBatchRecordsInspected": 1000,
+  "expandedYearValues": 1,
+  "positiveExpandedYears": 1,
+  "negativeExpandedYears": 0,
+  "nativeTimestampRangeSupported": 1,
+  "exactMillisecondRoundTrips": 1,
+  "queryMode": "READ_ONLY",
+  "originalDatesAndIdentifiersSuppressed": true,
+  "migrationResumed": false
+}

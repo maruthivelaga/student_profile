@@ -1,0 +1,3030 @@
+[
+  {
+    "name": "Academic",
+    "collection": "academics",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "semester": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "sgpa": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "subjects": {
+        "type": "Array",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "activeBacklogs": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "clearedBacklogs": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "rGradeCount": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "iGradeCount": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "crtAttendance": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "crtPerformance": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "Achievement",
+    "collection": "achievements",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "type": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "title": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "issuer": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "description": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "date": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "fileUrl": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "status": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "remarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "verifiedBy": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "ActivityCertification",
+    "collection": "activitycertifications",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "activityName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "category": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "activityLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "studentSelectedLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "calculatedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "certificateFile": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "provider": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "certificateNumber": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "issueDate": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "status": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "remarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "approvedBy": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": false,
+        "required": false
+      },
+      "approvedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {}
+      ],
+      [
+        {
+          "status": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "ActivityScore",
+    "collection": "activityscores",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "totalPoints": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "score": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {
+          "unique": true
+        }
+      ]
+    ]
+  },
+  {
+    "name": "ActivityScoreMap",
+    "collection": "activityscoremaps",
+    "fields": {
+      "level": {
+        "type": "String",
+        "ref": null,
+        "unique": true,
+        "required": true
+      },
+      "score": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "level": 1
+        },
+        {
+          "unique": true,
+          "_autoIndex": false
+        }
+      ]
+    ]
+  },
+  {
+    "name": "Attendance",
+    "collection": "attendances",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "semester": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "subjectCode": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "subjectName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "attended": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "total": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "AuditLog",
+    "collection": "auditlogs",
+    "fields": {
+      "achievementId": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "achievementModel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "achievementModule": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "previousStatus": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "newStatus": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "previousScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "previousRemarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedRemarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "facultyName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "modifiedBy": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": false,
+        "required": true
+      },
+      "modificationDate": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "achievementId": 1
+        },
+        {}
+      ],
+      [
+        {
+          "modifiedBy": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "CambridgeCertification",
+    "collection": "cambridgecertifications",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "certificateName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "provider": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "certificateNumber": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "issueDate": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "certificateLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "studentSelectedLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "calculatedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "certificateFile": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "status": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "remarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "approvedBy": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": false,
+        "required": false
+      },
+      "approvedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {}
+      ],
+      [
+        {
+          "status": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "CambridgeScoreMap",
+    "collection": "cambridgescoremaps",
+    "fields": {
+      "level": {
+        "type": "String",
+        "ref": null,
+        "unique": true,
+        "required": true
+      },
+      "score": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "level": 1
+        },
+        {
+          "unique": true,
+          "_autoIndex": false
+        }
+      ]
+    ]
+  },
+  {
+    "name": "Certification",
+    "collection": "certifications",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "certificateName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "provider": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "completionDate": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "certificateCategory": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "studentSelectedCategory": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedCategory": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "calculatedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "certificateFile": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "status": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "remarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "approvedBy": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": false,
+        "required": false
+      },
+      "approvedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {}
+      ],
+      [
+        {
+          "status": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "CertificationScore",
+    "collection": "certificationscores",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "totalPoints": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "score": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {
+          "unique": true
+        }
+      ]
+    ]
+  },
+  {
+    "name": "CoCurricularActivity",
+    "collection": "cocurricularactivities",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "activityName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "category": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "activityLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "studentSelectedLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "calculatedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "provider": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "certificateFile": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "certificateNumber": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "issueDate": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "status": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "remarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "approvedBy": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": false,
+        "required": false
+      },
+      "approvedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {}
+      ],
+      [
+        {
+          "status": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "CoCurricularScore",
+    "collection": "cocurricularscores",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "totalPoints": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "score": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {
+          "unique": true
+        }
+      ]
+    ]
+  },
+  {
+    "name": "CodingChallenge",
+    "collection": "codingchallenges",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "eventName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "eventType": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "organizer": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "eventDate": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "platform": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "achievementCategory": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "studentSelectedCategory": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedCategory": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "rank": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "teamName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "teamMembers": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "description": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "certificateNumber": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "certificateFile": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "studentCalculatedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "status": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "remarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "approvedBy": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": false,
+        "required": false
+      },
+      "approvedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {}
+      ],
+      [
+        {
+          "status": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "CodingChallengeScore",
+    "collection": "codingchallengescores",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "totalPoints": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "score": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {
+          "unique": true
+        }
+      ]
+    ]
+  },
+  {
+    "name": "CommunicationScore",
+    "collection": "communicationscores",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "totalPoints": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "score": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {
+          "unique": true
+        }
+      ]
+    ]
+  },
+  {
+    "name": "Company",
+    "collection": "companies",
+    "fields": {
+      "name": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "role": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "packageAmount": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "dateOfVisit": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "status": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "applicants": {
+        "type": "Array",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "eligibilityCriteria": {
+        "type": "Mixed",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": []
+  },
+  {
+    "name": "Counsellor",
+    "collection": "counsellors",
+    "fields": {
+      "userId": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": true,
+        "required": true
+      },
+      "empCode": {
+        "type": "String",
+        "ref": null,
+        "unique": true,
+        "required": true
+      },
+      "name": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "phone": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "assignedRollNumbers": {
+        "type": "Array",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "assignedStudentIds": {
+        "type": "Array",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "userId": 1
+        },
+        {
+          "unique": true,
+          "_autoIndex": false
+        }
+      ],
+      [
+        {
+          "empCode": 1
+        },
+        {
+          "unique": true,
+          "_autoIndex": false
+        }
+      ]
+    ]
+  },
+  {
+    "name": "ExtraCurricularActivity",
+    "collection": "extracurricularactivities",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "activityName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "category": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "studentSelectedCategory": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedCategory": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "activityLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "studentSelectedLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "facultyApprovedLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "calculatedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "provider": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "certificateFile": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "certificateNumber": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "issueDate": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "status": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "remarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "approvedBy": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": false,
+        "required": false
+      },
+      "approvedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {}
+      ],
+      [
+        {
+          "status": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "ExtraCurricularScore",
+    "collection": "extracurricularscores",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "totalPoints": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "score": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {
+          "unique": true
+        }
+      ]
+    ]
+  },
+  {
+    "name": "LeadershipActivity",
+    "collection": "leadershipactivities",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "organizationName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "leadershipRole": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "studentSelectedRole": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedRole": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "leadershipPosition": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "duration": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "appointmentDate": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "description": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "appointmentLetter": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "studentCalculatedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "status": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "remarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "approvedBy": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": false,
+        "required": false
+      },
+      "approvedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {}
+      ],
+      [
+        {
+          "status": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "LeadershipScore",
+    "collection": "leadershipscores",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "totalPoints": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "score": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {
+          "unique": true
+        }
+      ]
+    ]
+  },
+  {
+    "name": "Notification",
+    "collection": "notifications",
+    "fields": {
+      "userId": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": false,
+        "required": true
+      },
+      "title": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "message": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "isRead": {
+        "type": "Boolean",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "type": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": []
+  },
+  {
+    "name": "PhysicalFitnessActivity",
+    "collection": "physicalfitnessactivities",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "activityName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "eventName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "organizer": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "eventDate": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "certificateFile": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "certificateNumber": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "description": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "status": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "remarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "approvedBy": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": false,
+        "required": false
+      },
+      "approvedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {}
+      ],
+      [
+        {
+          "status": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "PhysicalFitnessScore",
+    "collection": "physicalfitnessscores",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "totalPoints": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "score": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {
+          "unique": true
+        }
+      ]
+    ]
+  },
+  {
+    "name": "Profile",
+    "collection": "profiles",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": true,
+        "required": true
+      },
+      "resumeUrl": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "dateOfBirth": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "tenthMarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "tenthMarksImageUrl": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "interMarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "interMarksImageUrl": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "vsatRank": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "vsatRankImageUrl": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "eamcetRank": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "eamcetRankImageUrl": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "jeeMainsImageUrl": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "profileCompletion": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "skills": {
+        "type": "Mixed",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "profiles": {
+        "type": "Mixed",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "codingMetrics": {
+        "type": "Mixed",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1
+        },
+        {
+          "unique": true,
+          "_autoIndex": false
+        }
+      ]
+    ]
+  },
+  {
+    "name": "Project",
+    "collection": "projects",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "projectTitle": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "projectDescription": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "projectLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "studentSelectedLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedLevel": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "technologiesUsed": {
+        "type": "Array",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "projectDuration": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "teamMembers": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "repositoryUrl": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "demoUrl": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "supportingDocuments": {
+        "type": "Array",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "calculatedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "facultyApprovedScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "status": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "remarks": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "approvedBy": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": false,
+        "required": false
+      },
+      "approvedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {}
+      ],
+      [
+        {
+          "status": 1
+        },
+        {}
+      ]
+    ]
+  },
+  {
+    "name": "ProjectScore",
+    "collection": "projectscores",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "ref": "Student",
+        "unique": false,
+        "required": true
+      },
+      "academicYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "totalPoints": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "score": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "studentId": 1,
+          "academicYear": 1
+        },
+        {
+          "unique": true
+        }
+      ]
+    ]
+  },
+  {
+    "name": "Student",
+    "collection": "students",
+    "fields": {
+      "userId": {
+        "type": "ObjectId",
+        "ref": "User",
+        "unique": true,
+        "required": true
+      },
+      "rollNumber": {
+        "type": "String",
+        "ref": null,
+        "unique": true,
+        "required": true
+      },
+      "branch": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "department": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "year": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "section": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "contactNumber": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "counselorName": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "counselorEmpCode": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "intermediatePercentage": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "hostelerStatus": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "gender": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "cgpa": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "attendancePct": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "overallScore": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "yearScores": {
+        "type": "Mixed",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "initialConcession": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "concessionPercentage": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "scholarshipEligible": {
+        "type": "Boolean",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "scholarshipStatusHistory": {
+        "type": "Mixed",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "userId": 1
+        },
+        {
+          "unique": true,
+          "_autoIndex": false
+        }
+      ],
+      [
+        {
+          "rollNumber": 1
+        },
+        {
+          "unique": true,
+          "_autoIndex": false
+        }
+      ]
+    ]
+  },
+  {
+    "name": "User",
+    "collection": "users",
+    "fields": {
+      "name": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "email": {
+        "type": "String",
+        "ref": null,
+        "unique": true,
+        "required": true
+      },
+      "password": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "role": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": true
+      },
+      "department": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "isProfileSetup": {
+        "type": "Boolean",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "empCode": {
+        "type": "String",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "assignedYear": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "ref": null,
+        "unique": false,
+        "required": false
+      },
+      "__v": {
+        "type": "Number",
+        "ref": null,
+        "unique": false,
+        "required": false
+      }
+    },
+    "indexes": [
+      [
+        {
+          "email": 1
+        },
+        {
+          "unique": true,
+          "_autoIndex": false
+        }
+      ]
+    ]
+  }
+]

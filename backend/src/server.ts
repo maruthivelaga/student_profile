@@ -26,9 +26,10 @@ import physicalFitnessRoutes from './routes/physicalFitnessRoutes';
 import facultyRoutes from './routes/facultyRoutes';
 import counsellorRoutes from './routes/counsellorRoutes';
 import { globalRateLimiter } from './middleware/rateLimiter';
+import { databaseTransaction } from './middleware/databaseTransaction';
 
 // Load environment variables using absolute path
-dotenv.config({ path: path.join(__dirname, '../.env') });
+require('../database/environment').loadEnvironment();
 
 // Initialize express app
 const app = express();
@@ -95,16 +96,16 @@ const autoSeedScholarship = async () => {
   }
 };
 
-connectDB().then(async () => {
+const initialize = async () => {
+  await connectDB();
   console.log('📡 Database connected and API is ready.');
   if (process.env.AUTO_SEED === 'true') {
-    await autoSeedAttendance();
-    await autoSeedScholarship();
+    throw new Error('Legacy automatic MongoDB imports are disabled; use reviewed PostgreSQL imports');
   }
   if (process.env.AUTO_WARMUP_SCORES === 'true') {
     warmupScores();
   }
-});
+};
 
 // Middleware
 app.use(cors({
@@ -119,6 +120,7 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Apply global rate limiter to all API endpoints
 app.use(globalRateLimiter);
+app.use('/mad', databaseTransaction);
 
 // Routes mapping
 app.use('/mad/auth', authRoutes);
@@ -164,8 +166,12 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 });
 
 // Start Server
-app.listen(PORT, () => {
-  console.log(`🚀 VFSTR AEPS SYSTEM Backend Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
-});
+export const startServer = async () => {
+  await initialize();
+  return app.listen(PORT, () => console.log(`Backend listening on port ${PORT}`));
+};
+if (require.main === module) {
+  startServer().catch(() => { console.error('Backend startup failed; database details suppressed'); process.exitCode = 1; });
+}
 
 export default app;

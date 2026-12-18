@@ -1,9 +1,7 @@
 name: Deploy to Production
 
 on:
-  push:
-    branches:
-      - master
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -66,11 +64,8 @@ jobs:
           npm run build
 
       # ── 6. Sync Official Grade Reports & Recalculate Student Scores ──────────
-      - name: Sync Official Grade Reports & Recalculate Scores
-        run: |
-          echo "=== Syncing Official Grade Reports & Recalculating Student Scores ==="
-          cd backend
-          node scripts/sync-grade-reports-to-db.js || true
+      # Legacy MongoDB grade-sync is intentionally excluded from deployment.
+      # Data imports require their own reviewed PostgreSQL operation.
 
       # ── 7. Install & Build Frontend (Vite) ───────────────────────────────────
       - name: Build Frontend

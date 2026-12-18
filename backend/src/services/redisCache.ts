@@ -15,6 +15,7 @@ const redisUrl = process.env.REDIS_URL ||
   (process.env.REDIS_HOST ? `redis://${process.env.REDIS_HOST}:${process.env.REDIS_PORT || 6379}` : 'redis://127.0.0.1:6379');
 
 try {
+  if (process.env.REDIS_DISABLED === 'true') throw new Error('Cache disabled by configuration');
   redisClient = new Redis(redisUrl, {
     maxRetriesPerRequest: 1,
     retryStrategy(times) {

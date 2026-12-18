@@ -1,0 +1,129 @@
+# Server migration with two URI fields
+
+Fill only these migration inputs in `backend/.env` (or copy
+`backend/.env.server-migration.example` to a private file):
+
+```dotenv
+SERVER_MIGRATION_MONGO_URI="mongodb://READONLY_USER:URL_ENCODED_PASSWORD@127.0.0.1:27017/YOUR_MONGO_DB?authSource=admin"
+SERVER_MIGRATION_DATABASE_URL="postgresql://DEDICATED_DB_OWNER:URL_ENCODED_PASSWORD@127.0.0.1:5432/YOUR_FRESH_POSTGRES_DB"
+```
+
+Use your real database names and URL-encoded passwords, filled privately. The MongoDB
+account must already have strictly read-only permissions. `authSource` must match
+where that account exists; if omitted, the normal MongoDB URI database default is
+used. Direct local MongoDB connections are enforced automatically. Only numeric
+loopback endpoints are accepted; remote, SRV and proxy connections are rejected.
+
+One PostgreSQL credential is now used for schema setup, copy, validation and recovery.
+It must be a dedicated account that owns the fresh destination database or can create
+and use its schemas. It does not need cluster superuser/role-management privileges.
+Do not point it at an existing live application database or reuse it as the app's
+runtime credential. Existing application/JWT settings remain separate and unchanged.
+APP_ALLOW_WRITES must remain empty; the utility also forces it empty in its process.
+
+## Prepare the server yourself
+
+Keep MongoDB running, with its configuration and storage unchanged. Install PostgreSQL
+15+ alongside it with a separate persistent data directory and loopback-only listening.
+Never expose port 5432 publicly. Verify resource consumption, free disk/inodes, and
+space for both databases, WAL, indexes, the BSON archive, backups and recovery export.
+Use the [full VPS runbook](README.md) for the installation/resource audit and backup
+procedures. No services, users, backups or deployment are managed by this script.
+
+Use a separate release/checkout, not the directory of the running app:
+
+```sh
+cd /path/to/migration-release/backend
+npm ci
+npm run build
+chmod 600 .env
+```
+
+For a separate private environment file, append `--env-file /absolute/private.env`
+to the commands below and protect that file with permissions 0600.
+
+## Check before writing
+
+```sh
+node scripts/migration/server.js config-check
+node scripts/migration/server.js preflight
+node scripts/migration/server.js dry-run
+```
+
+The config check opens no sockets and prints the automatically chosen run ID/report
+location. Preflight verifies the source identity and effective read-only privileges,
+collection/index support, destination identity, PostgreSQL version and loopback-only
+listening. The dry-run checks all source documents without database writes.
+Stop on errors. Do not bypass the source permission gate or alter source records.
+
+## Create schema, copy and validate
+
+First verify an independent backup and a successful isolated restore test, enough
+space on the actual PostgreSQL and backup/export filesystems, and that all application,
+cron/import/deployment writers to both databases are blocked. Keep MongoDB running.
+
+`--confirm-ready` is your explicit confirmation of those conditions. It replaces the
+old backup/capacity/freeze environment fields; it does not itself stop any other
+process, make a backup or verify a restore. The flag is required for write/export
+commands. The utility's write gate does not freeze other applications.
+
+```sh
+node scripts/migration/server.js schema --confirm-ready
+node scripts/migration/server.js migrate --confirm-ready
+```
+
+The schema command refuses a nonempty destination; nothing is dropped or cleared.
+The same dedicated PostgreSQL schema-owning login can run both commands, so a second
+setup URI and extra migration grants are unnecessary in two-URI mode.
+
+`migrate` repeats the dry-run, copies bounded batches, and runs full validation.
+Only `MIGRATION_VALIDATED` with exit status 0 is a completed validated migration.
+Review all private collection counts, hashes, BSON, missing/extra/duplicate/failure
+and relationship results. An error stops the process with existing checkpoints intact.
+It never enables application writes or switches the running application.
+
+## Resume or repeat
+
+Keep the same source, destination and mapping code:
+
+```sh
+node scripts/migration/server.js resume --confirm-ready
+node scripts/migration/server.js validate --confirm-ready
+```
+
+The run ID is derived automatically from database endpoints and names; password
+rotation does not change it. Reports/checkpoints are not reset. A mapping-version or
+source change is still rejected and requires a fresh destination/run. Never rerun
+schema setup as recovery, edit fingerprints, or delete existing tables/checkpoints.
+
+## Recovery export
+
+After validation, with PostgreSQL writers still blocked:
+
+```sh
+node scripts/migration/server.js export-recovery --confirm-ready
+```
+
+This connects only to PostgreSQL and creates a new private Extended JSON export with
+counts/checksums and a complete manifest. It never restores into MongoDB. Test any
+restore in a separate isolated database and keep an independent encrypted copy.
+
+## Automatic defaults and limits
+
+- 100-record copy batches, additionally capped at 4 MiB canonical data per batch.
+- MongoDB pool 2 and PostgreSQL pool 3; bounded connection/query timeouts.
+- Stable run ID from endpoint/database identity; current mapping-version protection.
+- Private reports under `~/.local/state/student-profile-migration/RUN_ID/reports`.
+- Each recovery export gets a new sibling directory with a timestamp/random suffix.
+- PostgreSQL TLS disabled only on loopback by default. For a TLS-requiring cluster,
+  use `?sslmode=verify-full&sslrootcert=URL_ENCODED_CA_PATH` in its URI. Unsafe SSL
+  overrides remain rejected; MongoDB's existing TLS settings can be in its URI.
+- No manually configured database-size cap in two-URI mode. Database size is reported;
+  a low-space report/export filesystem is rejected. This cannot prove free capacity
+  on a different PostgreSQL data filesystem, so check that capacity before confirming.
+  Database-full errors stop safely; space is not automatically reserved or added.
+
+No installation, server connection or migration was performed by the coding agent
+while simplifying this configuration. The old partial Neon rehearsal is separate
+and unchanged. Deployment, runtime credentials and production cutover remain your
+manual steps in the full runbook.

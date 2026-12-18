@@ -3,10 +3,10 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.startServer = void 0;
 // Trigger reload
 const express_1 = __importDefault(require("express"));
 const cors_1 = __importDefault(require("cors"));
-const dotenv_1 = __importDefault(require("dotenv"));
 const path_1 = __importDefault(require("path"));
 const db_1 = __importDefault(require("./config/db"));
 // Import routes
@@ -30,8 +30,9 @@ const physicalFitnessRoutes_1 = __importDefault(require("./routes/physicalFitnes
 const facultyRoutes_1 = __importDefault(require("./routes/facultyRoutes"));
 const counsellorRoutes_1 = __importDefault(require("./routes/counsellorRoutes"));
 const rateLimiter_1 = require("./middleware/rateLimiter");
+const databaseTransaction_1 = require("./middleware/databaseTransaction");
 // Load environment variables using absolute path
-dotenv_1.default.config({ path: path_1.default.join(__dirname, '../.env') });
+require('../database/environment').loadEnvironment();
 // Initialize express app
 const app = (0, express_1.default)();
 const PORT = process.env.PORT || 6002;
@@ -89,16 +90,16 @@ const autoSeedScholarship = async () => {
         console.error('[Auto-Seed] Scholarship auto-seeding encountered an error:', err.message);
     }
 };
-(0, db_1.default)().then(async () => {
+const initialize = async () => {
+    await (0, db_1.default)();
     console.log('📡 Database connected and API is ready.');
     if (process.env.AUTO_SEED === 'true') {
-        await autoSeedAttendance();
-        await autoSeedScholarship();
+        throw new Error('Legacy automatic MongoDB imports are disabled; use reviewed PostgreSQL imports');
     }
     if (process.env.AUTO_WARMUP_SCORES === 'true') {
         warmupScores();
     }
-});
+};
 // Middleware
 app.use((0, cors_1.default)({
     origin: '*', // For development, allow all origins
@@ -110,6 +111,7 @@ app.use(express_1.default.urlencoded({ limit: '50mb', extended: true }));
 app.use('/uploads', express_1.default.static(path_1.default.join(__dirname, '../uploads')));
 // Apply global rate limiter to all API endpoints
 app.use(rateLimiter_1.globalRateLimiter);
+app.use('/mad', databaseTransaction_1.databaseTransaction);
 // Routes mapping
 app.use('/mad/auth', authRoutes_1.default);
 app.use('/mad/students', studentRoutes_1.default);
@@ -148,7 +150,12 @@ app.use((err, req, res, next) => {
     });
 });
 // Start Server
-app.listen(PORT, () => {
-    console.log(`🚀 VFSTR AEPS SYSTEM Backend Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
-});
+const startServer = async () => {
+    await initialize();
+    return app.listen(PORT, () => console.log(`Backend listening on port ${PORT}`));
+};
+exports.startServer = startServer;
+if (require.main === module) {
+    (0, exports.startServer)().catch(() => { console.error('Backend startup failed; database details suppressed'); process.exitCode = 1; });
+}
 exports.default = app;

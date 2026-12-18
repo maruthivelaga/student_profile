@@ -1,3 +1,4 @@
+if (require.main === module) { throw new Error('Legacy native MongoDB utility is disabled. Use the reviewed read-only migration tools; original MongoDB must remain untouched.'); }
 import path from 'path';
 import xlsx from 'xlsx';
 import mongoose from 'mongoose';

@@ -508,7 +508,6 @@ export const calculateOverallScore = async (
 import { scoreEvents } from '../utils/eventEmitter';
 scoreEvents.on('recalculateScore', (studentId: string) => {
   scoreCache.delete(studentId);
-  calculateOverallScore(studentId).catch((err: any) => {
-    console.error(`[ScoreEvent] Failed to recalculate score for student ${studentId}: ${err.message}`);
-  });
+  const { afterCommit } = require('../../database/pool');
+  afterCommit(() => calculateOverallScore(studentId));
 });

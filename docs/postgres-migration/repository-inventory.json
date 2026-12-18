@@ -1,0 +1,3826 @@
+{
+  "description": "Static inventory; values, credentials and student data omitted",
+  "files": [
+    {
+      "file": ".github/workflows/deploy.yml",
+      "lines": 110,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/check-db.js",
+      "lines": 37,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "countDocuments": 3,
+        "find": 1,
+        "findOne": 1
+      },
+      "mongoConnectionLines": [
+        5,
+        6
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/check-local-db.js",
+      "lines": 25,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 1
+      },
+      "mongoConnectionLines": [
+        6,
+        8
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/check-non-students.js",
+      "lines": 14,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 1
+      },
+      "mongoConnectionLines": [
+        7,
+        8
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/check-password.js",
+      "lines": 23,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/check-specific-user.js",
+      "lines": 50,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 2,
+        "findOne": 2
+      },
+      "mongoConnectionLines": [
+        9,
+        10
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/check-student-status.js",
+      "lines": 24,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "findOne": 1
+      },
+      "mongoConnectionLines": [
+        9,
+        10
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/check-users.js",
+      "lines": 31,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 2
+      },
+      "mongoConnectionLines": [
+        10,
+        11
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/database/catalog.js",
+      "lines": 41,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/database/codec.js",
+      "lines": 34,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/database/collection.js",
+      "lines": 186,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/database/config.js",
+      "lines": 36,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/database/environment.js",
+      "lines": 9,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/database/filter.js",
+      "lines": 69,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/database/migration-lock.js",
+      "lines": 59,
+      "imports": [],
+      "operations": {
+        "connect": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        48
+      ]
+    },
+    {
+      "file": "backend/database/neon-client.js",
+      "lines": 66,
+      "imports": [],
+      "operations": {
+        "connect": 2
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/database/pool.js",
+      "lines": 95,
+      "imports": [],
+      "operations": {
+        "connect": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/database/rehearsal-profile.js",
+      "lines": 79,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        60
+      ]
+    },
+    {
+      "file": "backend/database/schema.js",
+      "lines": 92,
+      "imports": [],
+      "operations": {
+        "find": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/database/storage.js",
+      "lines": 117,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/delete-all-achievements.js",
+      "lines": 93,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "countDocuments": 1,
+        "deleteMany": 1
+      },
+      "mongoConnectionLines": [
+        57,
+        59
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/add-missing-students.js",
+      "lines": 95,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "findOne": 2,
+        "create": 3
+      },
+      "mongoConnectionLines": [
+        24
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/analyzeAttendanceFiles.js",
+      "lines": 56,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/atlas-backup-scheduler.js",
+      "lines": 65,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        51
+      ]
+    },
+    {
+      "file": "backend/scripts/backup-db.js",
+      "lines": 146,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "countDocuments": 1,
+        "find": 1
+      },
+      "mongoConnectionLines": [
+        32,
+        35
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/compare-backlog-sources.js",
+      "lines": 75,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/compare-grade-reports.js",
+      "lines": 148,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 2
+      },
+      "mongoConnectionLines": [
+        22,
+        24
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/fast-sync-all-scores.js",
+      "lines": 352,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "bulkWrite": 1,
+        "find": 11,
+        "findOne": 1
+      },
+      "mongoConnectionLines": [
+        21,
+        23
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/fast-verify-backlogs.js",
+      "lines": 95,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 2
+      },
+      "mongoConnectionLines": [
+        10
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/findHydrate.js",
+      "lines": 17,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/findLineNumber.js",
+      "lines": 17,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/inspect-backlogs-trend.js",
+      "lines": 38,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 1
+      },
+      "mongoConnectionLines": [
+        15,
+        16
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/inspect-y4-trend.js",
+      "lines": 40,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 2
+      },
+      "mongoConnectionLines": [
+        15,
+        16
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/inspect2ndYearPastFiles.js",
+      "lines": 27,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/inspect3rdAnd4thYears.js",
+      "lines": 32,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/inspect3rdYearPastFiles.js",
+      "lines": 28,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/inspectAllSheets.js",
+      "lines": 31,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/inspectAttendance.js",
+      "lines": 31,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/inspectPastAttendanceFiles.js",
+      "lines": 30,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/inspectPastFilesRows.js",
+      "lines": 27,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/inspectYearsDetailed.js",
+      "lines": 30,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/migration/audit-repository.js",
+      "lines": 28,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [
+        19
+      ],
+      "backgroundLines": [
+        20
+      ]
+    },
+    {
+      "file": "backend/scripts/migration/benchmark.js",
+      "lines": 28,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/migration/cli.js",
+      "lines": 151,
+      "imports": [],
+      "operations": {
+        "find": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/migration/duplicates.js",
+      "lines": 64,
+      "imports": [],
+      "operations": {
+        "aggregate": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/migration/engine.js",
+      "lines": 159,
+      "imports": [],
+      "operations": {
+        "find": 3
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/migration/export-recovery.js",
+      "lines": 112,
+      "imports": [],
+      "operations": {
+        "connect": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/migration/neon-preflight.js",
+      "lines": 35,
+      "imports": [],
+      "operations": {
+        "connect": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/migration/neon-rehearsal.js",
+      "lines": 36,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/migration/source.js",
+      "lines": 60,
+      "imports": [],
+      "operations": {
+        "connect": 1
+      },
+      "mongoConnectionLines": [
+        2,
+        46
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/remove-excluded-students.js",
+      "lines": 131,
+      "imports": [
+        "${colName}",
+        "students",
+        "users"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 2,
+        "deleteMany": 4,
+        "updateMany": 1
+      },
+      "mongoConnectionLines": [
+        19,
+        22
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/restore-db.js",
+      "lines": 168,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "drop": 1,
+        "insertMany": 2
+      },
+      "mongoConnectionLines": [
+        58,
+        61
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/sync-grade-reports-to-db.js",
+      "lines": 222,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "bulkWrite": 1
+      },
+      "mongoConnectionLines": [
+        44,
+        46
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/sync-server-to-atlas.js",
+      "lines": 163,
+      "imports": [],
+      "operations": {
+        "countDocuments": 1,
+        "drop": 1,
+        "find": 1,
+        "insertMany": 2
+      },
+      "mongoConnectionLines": [
+        37,
+        62,
+        66
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/test3rdYearPastImport.js",
+      "lines": 65,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 1
+      },
+      "mongoConnectionLines": [
+        16
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/testAttendanceCalculation.js",
+      "lines": 64,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/testPastAttendanceImport.js",
+      "lines": 70,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 1
+      },
+      "mongoConnectionLines": [
+        18
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/update-backlogs-from-excel.js",
+      "lines": 329,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 2,
+        "bulkWrite": 2
+      },
+      "mongoConnectionLines": [
+        55
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/scripts/update-backlogs-server-side.js",
+      "lines": 283,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "updateMany": 2,
+        "find": 1,
+        "findOne": 1,
+        "create": 2,
+        "bulkWrite": 2
+      },
+      "mongoConnectionLines": [
+        74
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/config/db.ts",
+      "lines": 46,
+      "imports": [
+        "mongoose",
+        "dns"
+      ],
+      "operations": {
+        "connect": 1
+      },
+      "mongoConnectionLines": [
+        35,
+        37
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/config/security.ts",
+      "lines": 7,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/academicController.ts",
+      "lines": 141,
+      "imports": [
+        "express",
+        "../models/Academic",
+        "../models/Attendance",
+        "../models/Student",
+        "../models/Notification",
+        "../middleware/auth"
+      ],
+      "operations": {
+        "findOne": 3,
+        "find": 2,
+        "findOneAndUpdate": 2,
+        "create": 2
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/achievementController.ts",
+      "lines": 446,
+      "imports": [
+        "express",
+        "../models/Achievement",
+        "../models/Student",
+        "../models/Notification",
+        "../middleware/auth",
+        "../utils/uploadUrl",
+        "../models/Certification",
+        "../models/Project",
+        "../models/CambridgeCertification",
+        "../models/ActivityCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/CodingChallenge",
+        "../models/LeadershipActivity",
+        "../services/redisCache"
+      ],
+      "operations": {
+        "findOne": 3,
+        "create": 2,
+        "find": 12,
+        "populate": 2,
+        "findById": 2,
+        "save": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        434
+      ]
+    },
+    {
+      "file": "backend/src/controllers/activityController.ts",
+      "lines": 407,
+      "imports": [
+        "express",
+        "../models/ActivityCertification",
+        "../models/Student",
+        "../models/Notification",
+        "../models/ActivityScore",
+        "../models/ActivityScoreMap",
+        "../middleware/auth",
+        "../services/activityScoringService",
+        "../utils/uploadUrl"
+      ],
+      "operations": {
+        "findOne": 6,
+        "create": 3,
+        "find": 5,
+        "populate": 1,
+        "findById": 6,
+        "save": 3
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/analyticsController.ts",
+      "lines": 6344,
+      "imports": [
+        "express",
+        "mongoose",
+        "../models/Student",
+        "../models/Academic",
+        "../models/Attendance",
+        "../models/Achievement",
+        "../models/Profile",
+        "../models/Company",
+        "../models/User",
+        "../models/Project",
+        "../models/CodingChallenge",
+        "../models/LeadershipActivity",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/CambridgeCertification",
+        "../models/Certification",
+        "../models/ActivityCertification",
+        "../models/CertificationScore",
+        "../models/CodingChallengeScore",
+        "../models/ProjectScore",
+        "../models/LeadershipScore",
+        "../models/CommunicationScore",
+        "../models/CoCurricularScore",
+        "../models/ExtraCurricularScore",
+        "../models/PhysicalFitnessScore",
+        "../models/Counsellor",
+        "../middleware/auth",
+        "../services/redisCache"
+      ],
+      "operations": {
+        "findOne": 5,
+        "find": 115,
+        "countDocuments": 11,
+        "populate": 11,
+        "aggregate": 2,
+        "distinct": 21,
+        "findById": 2
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/authController.ts",
+      "lines": 328,
+      "imports": [
+        "../config/security",
+        "express",
+        "jsonwebtoken",
+        "../models/User",
+        "../models/Student",
+        "../models/Profile",
+        "../middleware/auth"
+      ],
+      "operations": {
+        "findOne": 11,
+        "create": 4,
+        "findById": 3
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/cambridgeController.ts",
+      "lines": 445,
+      "imports": [
+        "express",
+        "../models/CambridgeCertification",
+        "../models/Student",
+        "../models/Notification",
+        "../models/CommunicationScore",
+        "../models/CambridgeScoreMap",
+        "../middleware/auth",
+        "../services/communicationScoringService",
+        "../utils/uploadUrl"
+      ],
+      "operations": {
+        "findOne": 6,
+        "create": 3,
+        "find": 6,
+        "populate": 3,
+        "findById": 4,
+        "save": 3
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/certificationController.ts",
+      "lines": 423,
+      "imports": [
+        "express",
+        "../models/Certification",
+        "../models/Student",
+        "../models/Notification",
+        "../models/CertificationScore",
+        "../middleware/auth",
+        "../services/certificationScoringService",
+        "../utils/uploadUrl",
+        "../utils/deleteOldProofFile"
+      ],
+      "operations": {
+        "findOne": 5,
+        "create": 3,
+        "find": 5,
+        "populate": 3,
+        "findById": 4,
+        "save": 3
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/coCurricularController.ts",
+      "lines": 366,
+      "imports": [
+        "express",
+        "../models/CoCurricularActivity",
+        "../models/Student",
+        "../models/Notification",
+        "../models/CoCurricularScore",
+        "../models/ActivityScoreMap",
+        "../middleware/auth",
+        "../services/coCurricularScoringService",
+        "../utils/uploadUrl"
+      ],
+      "operations": {
+        "findOne": 6,
+        "create": 3,
+        "find": 5,
+        "populate": 1,
+        "findById": 6,
+        "save": 3
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/codingChallengeController.ts",
+      "lines": 462,
+      "imports": [
+        "express",
+        "../models/CodingChallenge",
+        "../models/Student",
+        "../models/Notification",
+        "../models/CodingChallengeScore",
+        "../middleware/auth",
+        "../services/codingChallengeScoringService",
+        "../utils/uploadUrl",
+        "../utils/deleteOldProofFile"
+      ],
+      "operations": {
+        "findOne": 5,
+        "create": 3,
+        "find": 5,
+        "populate": 3,
+        "findById": 4,
+        "save": 3
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/counsellorController.ts",
+      "lines": 443,
+      "imports": [
+        "express",
+        "../middleware/auth",
+        "../models/Counsellor",
+        "../models/Student",
+        "../models/Academic",
+        "../models/Attendance",
+        "../models/Achievement",
+        "../models/Certification",
+        "../models/Project",
+        "../models/CambridgeCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/CodingChallenge",
+        "../models/LeadershipActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/ActivityCertification",
+        "../models/User",
+        "../models/Notification",
+        "../utils/eventEmitter",
+        "../services/certificationScoringService",
+        "../services/projectScoringService",
+        "../services/communicationScoringService",
+        "../services/coCurricularScoringService",
+        "../services/extraCurricularScoringService",
+        "../services/physicalFitnessScoringService",
+        "../services/codingChallengeScoringService",
+        "../services/leadershipScoringService",
+        "../services/activityScoringService"
+      ],
+      "operations": {
+        "findById": 5,
+        "findOne": 2,
+        "find": 13,
+        "populate": 11,
+        "save": 2,
+        "create": 2
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        343,
+        424
+      ]
+    },
+    {
+      "file": "backend/src/controllers/extraCurricularController.ts",
+      "lines": 402,
+      "imports": [
+        "express",
+        "../models/ExtraCurricularActivity",
+        "../models/Student",
+        "../models/Notification",
+        "../models/ExtraCurricularScore",
+        "../models/ActivityScoreMap",
+        "../middleware/auth",
+        "../services/extraCurricularScoringService",
+        "../utils/uploadUrl"
+      ],
+      "operations": {
+        "findOne": 6,
+        "create": 3,
+        "find": 5,
+        "populate": 1,
+        "findById": 6,
+        "save": 3
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/facultyController.ts",
+      "lines": 589,
+      "imports": [
+        "express",
+        "mongoose",
+        "../middleware/auth",
+        "../models/AuditLog",
+        "../models/Certification",
+        "../models/Project",
+        "../models/CambridgeCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/CodingChallenge",
+        "../models/LeadershipActivity",
+        "../models/ActivityCertification",
+        "../models/Achievement",
+        "../models/Student",
+        "../models/User",
+        "../models/Notification",
+        "../services/certificationScoringService",
+        "../services/projectScoringService",
+        "../services/communicationScoringService",
+        "../services/coCurricularScoringService",
+        "../services/extraCurricularScoringService",
+        "../services/physicalFitnessScoringService",
+        "../services/codingChallengeScoringService",
+        "../services/leadershipScoringService",
+        "../services/activityScoringService",
+        "../services/redisCache"
+      ],
+      "operations": {
+        "find": 5,
+        "populate": 3,
+        "findById": 1,
+        "save": 1,
+        "create": 2
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/leadershipActivityController.ts",
+      "lines": 435,
+      "imports": [
+        "express",
+        "../models/LeadershipActivity",
+        "../models/Student",
+        "../models/Notification",
+        "../models/LeadershipScore",
+        "../middleware/auth",
+        "../services/leadershipScoringService",
+        "../utils/uploadUrl"
+      ],
+      "operations": {
+        "findOne": 5,
+        "create": 3,
+        "find": 5,
+        "populate": 3,
+        "findById": 4,
+        "save": 3
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/notificationController.ts",
+      "lines": 71,
+      "imports": [
+        "express",
+        "../models/Notification",
+        "../middleware/auth"
+      ],
+      "operations": {
+        "find": 1,
+        "findById": 1,
+        "save": 1,
+        "updateMany": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/physicalFitnessController.ts",
+      "lines": 336,
+      "imports": [
+        "express",
+        "../models/PhysicalFitnessActivity",
+        "../models/PhysicalFitnessScore",
+        "../models/Student",
+        "../models/Notification",
+        "../middleware/auth",
+        "../services/physicalFitnessScoringService",
+        "../utils/uploadUrl"
+      ],
+      "operations": {
+        "findOne": 6,
+        "create": 3,
+        "find": 4,
+        "save": 3,
+        "deleteOne": 1,
+        "populate": 1,
+        "findById": 4
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/projectController.ts",
+      "lines": 437,
+      "imports": [
+        "express",
+        "../models/Project",
+        "../models/Student",
+        "../models/Notification",
+        "../models/ProjectScore",
+        "../middleware/auth",
+        "../services/projectScoringService",
+        "../utils/uploadUrl",
+        "../utils/deleteOldProofFile"
+      ],
+      "operations": {
+        "findOne": 5,
+        "create": 3,
+        "find": 5,
+        "populate": 3,
+        "findById": 4,
+        "save": 3
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/scoringController.ts",
+      "lines": 58,
+      "imports": [
+        "express",
+        "../middleware/auth",
+        "../models/Student",
+        "../services/scoringEngine"
+      ],
+      "operations": {
+        "findOne": 1,
+        "findById": 1,
+        "populate": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/searchController.ts",
+      "lines": 670,
+      "imports": [
+        "express",
+        "../models/Student",
+        "../models/Academic",
+        "../models/Attendance",
+        "../models/Achievement",
+        "../models/Company",
+        "../models/User",
+        "../models/Certification",
+        "../models/CambridgeCertification",
+        "../models/ActivityCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/CodingChallenge",
+        "../models/LeadershipActivity",
+        "../models/Project",
+        "../middleware/auth",
+        "../models/Profile",
+        "../services/scoringEngine",
+        "../services/summaryService"
+      ],
+      "operations": {
+        "find": 19,
+        "populate": 11,
+        "findOne": 1,
+        "distinct": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/controllers/studentController.ts",
+      "lines": 273,
+      "imports": [
+        "express",
+        "../models/Student",
+        "../models/Profile",
+        "../middleware/auth",
+        "../utils/uploadUrl",
+        "../utils/deleteOldProofFile"
+      ],
+      "operations": {
+        "findOne": 8,
+        "create": 1,
+        "save": 4
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/middleware/auth.ts",
+      "lines": 90,
+      "imports": [
+        "../config/security",
+        "express",
+        "jsonwebtoken",
+        "../models/User"
+      ],
+      "operations": {
+        "findById": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/middleware/databaseTransaction.ts",
+      "lines": 38,
+      "imports": [
+        "express"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/middleware/rateLimiter.ts",
+      "lines": 32,
+      "imports": [
+        "express-rate-limit"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/middleware/upload.ts",
+      "lines": 46,
+      "imports": [
+        "multer",
+        "path",
+        "fs",
+        "express"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/Academic.ts",
+      "lines": 71,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/Achievement.ts",
+      "lines": 72,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/ActivityCertification.ts",
+      "lines": 114,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/ActivityScore.ts",
+      "lines": 47,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/ActivityScoreMap.ts",
+      "lines": 32,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/Attendance.ts",
+      "lines": 46,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/AuditLog.ts",
+      "lines": 81,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/CambridgeCertification.ts",
+      "lines": 108,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/CambridgeScoreMap.ts",
+      "lines": 32,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/Certification.ts",
+      "lines": 102,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/CertificationScore.ts",
+      "lines": 47,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/CoCurricularActivity.ts",
+      "lines": 113,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/CoCurricularScore.ts",
+      "lines": 46,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/CodingChallenge.ts",
+      "lines": 139,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/CodingChallengeScore.ts",
+      "lines": 47,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/CommunicationScore.ts",
+      "lines": 47,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/Company.ts",
+      "lines": 57,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/Counsellor.ts",
+      "lines": 60,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/ExtraCurricularActivity.ts",
+      "lines": 122,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/ExtraCurricularScore.ts",
+      "lines": 46,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/LeadershipActivity.ts",
+      "lines": 112,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/LeadershipScore.ts",
+      "lines": 47,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/Notification.ts",
+      "lines": 38,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/PhysicalFitnessActivity.ts",
+      "lines": 96,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/PhysicalFitnessScore.ts",
+      "lines": 49,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/Profile.ts",
+      "lines": 95,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/Project.ts",
+      "lines": 123,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/ProjectScore.ts",
+      "lines": 45,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/Student.ts",
+      "lines": 109,
+      "imports": [
+        "../persistence/model",
+        "mongoose"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/models/User.ts",
+      "lines": 73,
+      "imports": [
+        "../persistence/model",
+        "mongoose",
+        "bcryptjs"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/persistence/model.ts",
+      "lines": 33,
+      "imports": [
+        "mongoose",
+        "path",
+        "dotenv"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/academicRoutes.ts",
+      "lines": 16,
+      "imports": [
+        "express",
+        "../controllers/academicController",
+        "../middleware/auth"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/achievementRoutes.ts",
+      "lines": 21,
+      "imports": [
+        "express",
+        "../controllers/achievementController",
+        "../middleware/auth",
+        "../middleware/upload"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/activityRoutes.ts",
+      "lines": 85,
+      "imports": [
+        "express",
+        "../controllers/activityController",
+        "../middleware/auth",
+        "../middleware/upload"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/analyticsRoutes.ts",
+      "lines": 40,
+      "imports": [
+        "express",
+        "../controllers/analyticsController",
+        "../middleware/auth"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/authRoutes.ts",
+      "lines": 21,
+      "imports": [
+        "express",
+        "../controllers/authController",
+        "../middleware/auth",
+        "../middleware/rateLimiter"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/cambridgeRoutes.ts",
+      "lines": 85,
+      "imports": [
+        "express",
+        "../controllers/cambridgeController",
+        "../middleware/auth",
+        "../middleware/upload"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/certificationRoutes.ts",
+      "lines": 78,
+      "imports": [
+        "express",
+        "../controllers/certificationController",
+        "../middleware/auth",
+        "../middleware/upload"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/coCurricularRoutes.ts",
+      "lines": 75,
+      "imports": [
+        "express",
+        "../controllers/coCurricularController",
+        "../middleware/auth",
+        "../middleware/upload"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/codingChallengeRoutes.ts",
+      "lines": 78,
+      "imports": [
+        "express",
+        "../controllers/codingChallengeController",
+        "../middleware/auth",
+        "../middleware/upload"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/counsellorRoutes.ts",
+      "lines": 20,
+      "imports": [
+        "express",
+        "../middleware/auth",
+        "../controllers/counsellorController"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/extraCurricularRoutes.ts",
+      "lines": 75,
+      "imports": [
+        "express",
+        "../controllers/extraCurricularController",
+        "../middleware/auth",
+        "../middleware/upload"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/facultyRoutes.ts",
+      "lines": 17,
+      "imports": [
+        "express",
+        "../controllers/facultyController",
+        "../middleware/auth"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/leadershipActivityRoutes.ts",
+      "lines": 78,
+      "imports": [
+        "express",
+        "../controllers/leadershipActivityController",
+        "../middleware/auth",
+        "../middleware/upload"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/notificationRoutes.ts",
+      "lines": 16,
+      "imports": [
+        "express",
+        "../controllers/notificationController",
+        "../middleware/auth"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/physicalFitnessRoutes.ts",
+      "lines": 68,
+      "imports": [
+        "express",
+        "../controllers/physicalFitnessController",
+        "../middleware/auth",
+        "../middleware/upload"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/projectRoutes.ts",
+      "lines": 74,
+      "imports": [
+        "express",
+        "../controllers/projectController",
+        "../middleware/auth",
+        "../middleware/upload"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/scoringRoutes.ts",
+      "lines": 19,
+      "imports": [
+        "express",
+        "../controllers/scoringController",
+        "../middleware/auth"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/searchRoutes.ts",
+      "lines": 11,
+      "imports": [
+        "express",
+        "../controllers/searchController",
+        "../middleware/auth"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/routes/studentRoutes.ts",
+      "lines": 14,
+      "imports": [
+        "express",
+        "../controllers/studentController",
+        "../middleware/auth",
+        "../middleware/upload"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/scripts/calculate_per_year_breakdown.ts",
+      "lines": 80,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "../models/Student",
+        "../models/Academic",
+        "../models/Certification"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 3
+      },
+      "mongoConnectionLines": [
+        11
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/scripts/calculate_real_sem_trends.ts",
+      "lines": 152,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "../models/Student",
+        "../models/Academic",
+        "../models/Attendance"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 3
+      },
+      "mongoConnectionLines": [
+        13
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/scripts/update_crt_data_4th_year.ts",
+      "lines": 157,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "../models/Student",
+        "../models/Academic",
+        "../services/scoringEngine",
+        "Attendance",
+        "Assessments"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "bulkWrite": 1
+      },
+      "mongoConnectionLines": [
+        19
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/server.ts",
+      "lines": 178,
+      "imports": [
+        "express",
+        "cors",
+        "dotenv",
+        "path",
+        "./config/db",
+        "./routes/authRoutes",
+        "./routes/studentRoutes",
+        "./routes/achievementRoutes",
+        "./routes/academicRoutes",
+        "./routes/analyticsRoutes",
+        "./routes/notificationRoutes",
+        "./routes/searchRoutes",
+        "./routes/scoringRoutes",
+        "./routes/certificationRoutes",
+        "./routes/cambridgeRoutes",
+        "./routes/activityRoutes",
+        "./routes/projectRoutes",
+        "./routes/codingChallengeRoutes",
+        "./routes/leadershipActivityRoutes",
+        "./routes/coCurricularRoutes",
+        "./routes/extraCurricularRoutes",
+        "./routes/physicalFitnessRoutes",
+        "./routes/facultyRoutes",
+        "./routes/counsellorRoutes",
+        "./middleware/rateLimiter",
+        "./middleware/databaseTransaction",
+        "./models/Student",
+        "./services/scoringEngine",
+        "./models/Attendance",
+        "./utils/update-attendance-from-excel",
+        "./utils/import-scholarship-data"
+      ],
+      "operations": {
+        "find": 1,
+        "countDocuments": 2
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        76,
+        77,
+        89,
+        90,
+        102,
+        105
+      ]
+    },
+    {
+      "file": "backend/src/services/activityScoringService.ts",
+      "lines": 53,
+      "imports": [
+        "../utils/eventEmitter",
+        "../models/ActivityCertification",
+        "../models/ActivityScore"
+      ],
+      "operations": {
+        "find": 1,
+        "findOneAndUpdate": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        50
+      ]
+    },
+    {
+      "file": "backend/src/services/certificationScoringService.ts",
+      "lines": 53,
+      "imports": [
+        "../utils/eventEmitter",
+        "../models/Certification",
+        "../models/CertificationScore"
+      ],
+      "operations": {
+        "find": 1,
+        "findOneAndUpdate": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        50
+      ]
+    },
+    {
+      "file": "backend/src/services/coCurricularScoringService.ts",
+      "lines": 55,
+      "imports": [
+        "../utils/eventEmitter",
+        "../models/CoCurricularActivity",
+        "../models/CoCurricularScore"
+      ],
+      "operations": {
+        "find": 1,
+        "findOneAndUpdate": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        50
+      ]
+    },
+    {
+      "file": "backend/src/services/codingChallengeScoringService.ts",
+      "lines": 53,
+      "imports": [
+        "../utils/eventEmitter",
+        "../models/CodingChallenge",
+        "../models/CodingChallengeScore"
+      ],
+      "operations": {
+        "find": 1,
+        "findOneAndUpdate": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        50
+      ]
+    },
+    {
+      "file": "backend/src/services/communicationScoringService.ts",
+      "lines": 53,
+      "imports": [
+        "../utils/eventEmitter",
+        "../models/CambridgeCertification",
+        "../models/CommunicationScore"
+      ],
+      "operations": {
+        "find": 1,
+        "findOneAndUpdate": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        50
+      ]
+    },
+    {
+      "file": "backend/src/services/extraCurricularScoringService.ts",
+      "lines": 55,
+      "imports": [
+        "../utils/eventEmitter",
+        "../models/ExtraCurricularActivity",
+        "../models/ExtraCurricularScore"
+      ],
+      "operations": {
+        "find": 1,
+        "findOneAndUpdate": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        50
+      ]
+    },
+    {
+      "file": "backend/src/services/leadershipScoringService.ts",
+      "lines": 54,
+      "imports": [
+        "../utils/eventEmitter",
+        "../models/LeadershipActivity",
+        "../models/LeadershipScore"
+      ],
+      "operations": {
+        "find": 1,
+        "findOneAndUpdate": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        50
+      ]
+    },
+    {
+      "file": "backend/src/services/physicalFitnessScoringService.ts",
+      "lines": 46,
+      "imports": [
+        "../utils/eventEmitter",
+        "../models/PhysicalFitnessActivity",
+        "../models/PhysicalFitnessScore"
+      ],
+      "operations": {
+        "find": 1,
+        "findOneAndUpdate": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        41
+      ]
+    },
+    {
+      "file": "backend/src/services/projectScoringService.ts",
+      "lines": 49,
+      "imports": [
+        "../utils/eventEmitter",
+        "../models/Project",
+        "../models/ProjectScore"
+      ],
+      "operations": {
+        "find": 1,
+        "findOneAndUpdate": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        47
+      ]
+    },
+    {
+      "file": "backend/src/services/redisCache.ts",
+      "lines": 166,
+      "imports": [
+        "ioredis"
+      ],
+      "operations": {
+        "connect": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/services/scoringEngine.ts",
+      "lines": 514,
+      "imports": [
+        "mongoose",
+        "../models/Student",
+        "../models/Academic",
+        "../models/Attendance",
+        "../models/Achievement",
+        "../models/CommunicationScore",
+        "../models/ActivityScore",
+        "../models/ProjectScore",
+        "../models/CodingChallengeScore",
+        "../models/LeadershipScore",
+        "../models/CoCurricularScore",
+        "../models/ExtraCurricularScore",
+        "../models/PhysicalFitnessScore",
+        "../models/CertificationScore",
+        "../models/Project",
+        "../models/Certification",
+        "../models/CambridgeCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/CodingChallenge",
+        "../models/LeadershipActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/ActivityCertification",
+        "../utils/eventEmitter"
+      ],
+      "operations": {
+        "findById": 2,
+        "find": 12,
+        "findOne": 8,
+        "distinct": 1,
+        "updateOne": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        509
+      ]
+    },
+    {
+      "file": "backend/src/services/summaryService.ts",
+      "lines": 555,
+      "imports": [
+        "../models/Student",
+        "../models/Academic",
+        "../models/Attendance",
+        "../models/Achievement",
+        "../models/Certification",
+        "../models/Project",
+        "../models/CambridgeCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/CodingChallenge",
+        "../models/LeadershipActivity",
+        "../models/ActivityCertification",
+        "../models/Company",
+        "./scoringEngine"
+      ],
+      "operations": {
+        "find": 12,
+        "populate": 2
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/check-missing-proofs.ts",
+      "lines": 84,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "../models/Achievement",
+        "../models/Certification",
+        "../models/Project",
+        "../models/CodingChallenge",
+        "../models/CambridgeCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/LeadershipActivity"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "save": 2
+      },
+      "mongoConnectionLines": [
+        25
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/check-student-achievements.ts",
+      "lines": 86,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "dns",
+        "../models/Student",
+        "../models/Achievement",
+        "../models/Certification",
+        "../models/CambridgeCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/CodingChallenge",
+        "../models/LeadershipActivity"
+      ],
+      "operations": {
+        "connect": 1,
+        "findOne": 1,
+        "find": 8
+      },
+      "mongoConnectionLines": [
+        26
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/clean-mismatched-proofs.ts",
+      "lines": 153,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "zlib",
+        "../models/Student",
+        "../models/User",
+        "../models/Achievement",
+        "../models/Certification",
+        "../models/Project",
+        "../models/CodingChallenge",
+        "../models/CambridgeCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/LeadershipActivity"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 2,
+        "populate": 1,
+        "save": 1
+      },
+      "mongoConnectionLines": [
+        48
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/debug-student-login.ts",
+      "lines": 65,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "bcryptjs",
+        "../models/Student",
+        "../models/User"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 2,
+        "findById": 1,
+        "findOne": 1
+      },
+      "mongoConnectionLines": [
+        20
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/delete-students-from-docx.ts",
+      "lines": 126,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "../models/Student",
+        "../models/User",
+        "../models/Academic",
+        "../models/Attendance",
+        "../models/Profile",
+        "../models/Achievement",
+        "../models/Certification",
+        "../models/Project",
+        "../models/CambridgeCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/CodingChallenge",
+        "../models/LeadershipActivity",
+        "../models/CertificationScore",
+        "../models/CodingChallengeScore",
+        "../models/ProjectScore",
+        "../models/LeadershipScore",
+        "../models/CommunicationScore",
+        "../models/CoCurricularScore",
+        "../models/ExtraCurricularScore",
+        "../models/PhysicalFitnessScore",
+        "../models/ActivityCertification",
+        "../models/ActivityScore",
+        "../models/Notification"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "populate": 1,
+        "deleteMany": 4
+      },
+      "mongoConnectionLines": [
+        41
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/deleteOldProofFile.ts",
+      "lines": 34,
+      "imports": [
+        "fs",
+        "path"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/eventEmitter.ts",
+      "lines": 7,
+      "imports": [
+        "events"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/import-cgpa-list.ts",
+      "lines": 191,
+      "imports": [
+        "path",
+        "xlsx",
+        "mongoose",
+        "dotenv",
+        "../models/Student",
+        "../models/Academic",
+        "../services/scoringEngine"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 3,
+        "bulkWrite": 3
+      },
+      "mongoConnectionLines": [
+        24,
+        25
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/import-counsellors.ts",
+      "lines": 162,
+      "imports": [
+        "dotenv",
+        "path",
+        "fs",
+        "xlsx",
+        "../config/db",
+        "../models/User",
+        "../models/Student",
+        "../models/Counsellor"
+      ],
+      "operations": {
+        "findOne": 1,
+        "save": 2,
+        "find": 1,
+        "findOneAndUpdate": 1,
+        "updateMany": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/import-cse-backlogs-from-excel.ts",
+      "lines": 315,
+      "imports": [
+        "mongoose",
+        "path",
+        "fs",
+        "xlsx",
+        "dotenv"
+      ],
+      "operations": {
+        "connect": 1,
+        "findOne": 1,
+        "create": 2,
+        "find": 1,
+        "updateOne": 2
+      },
+      "mongoConnectionLines": [
+        128
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/import-scholarship-data.ts",
+      "lines": 187,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "dns",
+        "xlsx",
+        "../models/Student",
+        "../models/Academic"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 2,
+        "bulkWrite": 1
+      },
+      "mongoConnectionLines": [
+        39,
+        41
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/import-second-year.ts",
+      "lines": 344,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "bcryptjs",
+        "dns",
+        "xlsx",
+        "../models/User",
+        "../models/Student",
+        "../models/Profile",
+        "../models/Academic",
+        "../models/Attendance"
+      ],
+      "operations": {
+        "find": 2,
+        "connect": 1,
+        "insertMany": 5
+      },
+      "mongoConnectionLines": [
+        117,
+        332,
+        336,
+        337
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/import-third-year.ts",
+      "lines": 216,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "bcryptjs",
+        "dns",
+        "xlsx",
+        "../models/User",
+        "../models/Student",
+        "../models/Profile",
+        "../models/Academic",
+        "../models/Attendance"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "insertMany": 5
+      },
+      "mongoConnectionLines": [
+        36,
+        208
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/inspect_db.ts",
+      "lines": 49,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "../models/User",
+        "../models/Student"
+      ],
+      "operations": {
+        "connect": 1,
+        "countDocuments": 2,
+        "find": 3
+      },
+      "mongoConnectionLines": [
+        14
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/link-recovered-proofs.ts",
+      "lines": 152,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "zlib",
+        "../models/Student",
+        "../models/Achievement",
+        "../models/Certification",
+        "../models/Project",
+        "../models/CodingChallenge",
+        "../models/CambridgeCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/LeadershipActivity"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "populate": 1,
+        "save": 2
+      },
+      "mongoConnectionLines": [
+        69
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/recalculate-all-scores.ts",
+      "lines": 54,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "../models/Student",
+        "../services/scoringEngine",
+        "dns",
+        "fs"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 1
+      },
+      "mongoConnectionLines": [
+        25
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/seed-coordinators.ts",
+      "lines": 100,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "dns",
+        "bcryptjs"
+      ],
+      "operations": {
+        "connect": 1,
+        "findOne": 1,
+        "updateOne": 1
+      },
+      "mongoConnectionLines": [
+        35,
+        36,
+        89,
+        92,
+        93
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/seed-students.ts",
+      "lines": 245,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "dns",
+        "bcryptjs",
+        "xlsx",
+        "../models/User",
+        "../models/Student",
+        "../models/Profile"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 4,
+        "bulkWrite": 3
+      },
+      "mongoConnectionLines": [
+        122,
+        233
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/seed.ts",
+      "lines": 378,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "bcryptjs",
+        "dns",
+        "xlsx",
+        "../models/User",
+        "../models/Student",
+        "../models/Profile",
+        "../models/Academic",
+        "../models/Attendance",
+        "../models/Achievement",
+        "../models/Company",
+        "../models/Notification",
+        "../models/CambridgeScoreMap",
+        "../models/ActivityScoreMap"
+      ],
+      "operations": {
+        "connect": 1,
+        "create": 6,
+        "insertMany": 7,
+        "deleteMany": 2
+      },
+      "mongoConnectionLines": [
+        32,
+        37,
+        38,
+        370
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/smart-match-pdf-proofs.ts",
+      "lines": 162,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "zlib",
+        "../models/Student",
+        "../models/Certification",
+        "../models/Project",
+        "../models/CodingChallenge",
+        "../models/CambridgeCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/LeadershipActivity"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 2
+      },
+      "mongoConnectionLines": [
+        44
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/test-activity.ts",
+      "lines": 251,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "dns",
+        "../models/Student",
+        "../models/ActivityScoreMap",
+        "../models/ActivityCertification",
+        "../models/ActivityScore",
+        "../services/activityScoringService"
+      ],
+      "operations": {
+        "connect": 1,
+        "findOne": 8,
+        "deleteMany": 2,
+        "find": 2,
+        "create": 6,
+        "save": 2
+      },
+      "mongoConnectionLines": [
+        23
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/test-api.ts",
+      "lines": 80,
+      "imports": [
+        "dns"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/test-cambridge.ts",
+      "lines": 191,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "dns",
+        "../models/Student",
+        "../models/User",
+        "../models/CambridgeScoreMap",
+        "../models/CambridgeCertification",
+        "../models/CommunicationScore",
+        "../services/communicationScoringService"
+      ],
+      "operations": {
+        "connect": 1,
+        "findOne": 7,
+        "deleteMany": 2,
+        "find": 2,
+        "create": 3,
+        "save": 2
+      },
+      "mongoConnectionLines": [
+        24
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/test-certifications.ts",
+      "lines": 334,
+      "imports": [
+        "dns",
+        "path",
+        "dotenv",
+        "mongoose",
+        "../models/Student",
+        "../models/User",
+        "../models/Certification",
+        "../models/CertificationScore"
+      ],
+      "operations": {
+        "connect": 1,
+        "findOne": 1,
+        "findById": 1,
+        "deleteMany": 2,
+        "find": 9
+      },
+      "mongoConnectionLines": [
+        24,
+        328
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/test-coding-challenges.ts",
+      "lines": 345,
+      "imports": [
+        "dns",
+        "path",
+        "dotenv",
+        "mongoose",
+        "../models/Student",
+        "../models/User",
+        "../models/CodingChallenge",
+        "../models/CodingChallengeScore"
+      ],
+      "operations": {
+        "connect": 1,
+        "findOne": 1,
+        "findById": 1,
+        "deleteMany": 2,
+        "find": 9
+      },
+      "mongoConnectionLines": [
+        24,
+        339
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/test-faculty-history.ts",
+      "lines": 250,
+      "imports": [
+        "dns",
+        "path",
+        "dotenv",
+        "mongoose",
+        "../models/Student",
+        "../models/User",
+        "../models/Certification",
+        "../models/CertificationScore",
+        "../models/AuditLog"
+      ],
+      "operations": {
+        "connect": 1,
+        "findOne": 4,
+        "findById": 3,
+        "deleteMany": 3,
+        "find": 3
+      },
+      "mongoConnectionLines": [
+        26
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/test-leadership.ts",
+      "lines": 288,
+      "imports": [
+        "dns",
+        "path",
+        "dotenv",
+        "mongoose",
+        "../models/Student",
+        "../models/User",
+        "../models/LeadershipActivity",
+        "../models/LeadershipScore"
+      ],
+      "operations": {
+        "connect": 1,
+        "findOne": 4,
+        "findById": 2,
+        "deleteMany": 2
+      },
+      "mongoConnectionLines": [
+        24
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/test-login-load.ts",
+      "lines": 98,
+      "imports": [
+        "dns"
+      ],
+      "operations": {
+        "find": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/test-separation.ts",
+      "lines": 178,
+      "imports": [
+        "dns"
+      ],
+      "operations": {
+        "find": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/test-sports.ts",
+      "lines": 296,
+      "imports": [
+        "dns",
+        "path",
+        "dotenv",
+        "mongoose",
+        "../models/Student",
+        "../models/User",
+        "../models/PhysicalFitnessActivity",
+        "../models/PhysicalFitnessScore"
+      ],
+      "operations": {
+        "connect": 1,
+        "findOne": 7,
+        "findById": 3,
+        "deleteMany": 2
+      },
+      "mongoConnectionLines": [
+        24,
+        289
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/transfer-data.ts",
+      "lines": 115,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "dns"
+      ],
+      "operations": {
+        "deleteMany": 1,
+        "countDocuments": 1,
+        "find": 1,
+        "insertMany": 2
+      },
+      "mongoConnectionLines": [
+        36,
+        40
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/update-2nd-year-past-attendance.ts",
+      "lines": 206,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "xlsx",
+        "../models/Student",
+        "../models/Attendance"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "deleteMany": 1,
+        "insertMany": 1
+      },
+      "mongoConnectionLines": [
+        63
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/update-3rd-year-past-attendance.ts",
+      "lines": 238,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "xlsx",
+        "../models/Student",
+        "../models/Attendance"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "deleteMany": 1,
+        "insertMany": 1
+      },
+      "mongoConnectionLines": [
+        91
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/update-attendance-from-excel.ts",
+      "lines": 340,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "dns",
+        "xlsx",
+        "../models/Student",
+        "../models/Attendance"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "deleteMany": 2,
+        "insertMany": 2
+      },
+      "mongoConnectionLines": [
+        89,
+        91
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/update-cgpa-backlogs.ts",
+      "lines": 530,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "xlsx",
+        "../models/Student",
+        "../models/Academic",
+        "../services/scoringEngine",
+        "../controllers/analyticsController"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 2,
+        "bulkWrite": 2
+      },
+      "mongoConnectionLines": [
+        193
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/update-past-attendance-from-excel.ts",
+      "lines": 241,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "xlsx",
+        "../models/Student",
+        "../models/Attendance"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "deleteMany": 1,
+        "insertMany": 1
+      },
+      "mongoConnectionLines": [
+        94
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/update-student-credentials.ts",
+      "lines": 70,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "../models/User",
+        "../models/Student"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "findById": 1,
+        "save": 1
+      },
+      "mongoConnectionLines": [
+        17
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/uploadUrl.ts",
+      "lines": 5,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/verify-proof-matches.ts",
+      "lines": 134,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "fs",
+        "zlib",
+        "../models/Student",
+        "../models/User",
+        "../models/Certification",
+        "../models/Project",
+        "../models/CodingChallenge",
+        "../models/CambridgeCertification",
+        "../models/CoCurricularActivity",
+        "../models/ExtraCurricularActivity",
+        "../models/PhysicalFitnessActivity",
+        "../models/LeadershipActivity",
+        "../models/Achievement"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 2,
+        "populate": 1
+      },
+      "mongoConnectionLines": [
+        42
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/verify-scores-calculation.ts",
+      "lines": 99,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "dns",
+        "fs",
+        "../models/Student",
+        "../models/Academic",
+        "../models/Attendance",
+        "../models/Achievement",
+        "../models/CommunicationScore",
+        "../models/CodingChallengeScore",
+        "../models/ExtraCurricularScore",
+        "../models/CertificationScore",
+        "../models/ProjectScore",
+        "../models/CoCurricularScore",
+        "../models/LeadershipScore",
+        "../models/PhysicalFitnessScore",
+        "../services/scoringEngine"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 1
+      },
+      "mongoConnectionLines": [
+        35
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/src/utils/verify-updated-cgpa-backlogs.ts",
+      "lines": 48,
+      "imports": [
+        "mongoose",
+        "dotenv",
+        "path",
+        "../models/Student",
+        "../models/Academic"
+      ],
+      "operations": {
+        "connect": 1,
+        "findOne": 1,
+        "find": 1
+      },
+      "mongoConnectionLines": [
+        12
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/sync-atlas-academics-to-server.js",
+      "lines": 211,
+      "imports": [],
+      "operations": {
+        "find": 3,
+        "bulkWrite": 2,
+        "countDocuments": 1,
+        "aggregate": 1
+      },
+      "mongoConnectionLines": [
+        54,
+        60
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/test-normalize.js",
+      "lines": 136,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 3
+      },
+      "mongoConnectionLines": [
+        15
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/tests/neon-compat.test.js",
+      "lines": 218,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "updateOne": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/tests/neon-remote.test.js",
+      "lines": 90,
+      "imports": [],
+      "operations": {
+        "find": 3,
+        "connect": 2
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/tests/postgres.test.js",
+      "lines": 297,
+      "imports": [],
+      "operations": {
+        "create": 15,
+        "findById": 7,
+        "populate": 1,
+        "find": 5,
+        "distinct": 1,
+        "countDocuments": 8,
+        "findOne": 3,
+        "findOneAndUpdate": 2,
+        "updateOne": 2,
+        "updateMany": 1,
+        "deleteOne": 2,
+        "aggregate": 2
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/update-admin-password.js",
+      "lines": 56,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "updateMany": 1
+      },
+      "mongoConnectionLines": [
+        16,
+        19
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/update-cgpa-semwise-bulk.js",
+      "lines": 197,
+      "imports": [
+        "CGPA List.xlsx"
+      ],
+      "operations": {
+        "connect": 1,
+        "find": 2,
+        "bulkWrite": 2
+      },
+      "mongoConnectionLines": [
+        70
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/update-cgpa-semwise.js",
+      "lines": 180,
+      "imports": [
+        "CGPA List.xlsx"
+      ],
+      "operations": {
+        "connect": 1,
+        "findOne": 2,
+        "updateOne": 2,
+        "create": 1
+      },
+      "mongoConnectionLines": [
+        80
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/update-counsellor-credentials.js",
+      "lines": 287,
+      "imports": [],
+      "operations": {
+        "findOne": 4,
+        "updateOne": 2,
+        "updateMany": 2,
+        "connect": 1,
+        "find": 1
+      },
+      "mongoConnectionLines": [
+        153,
+        156,
+        279
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "backend/update-faculty-admin-passwords.js",
+      "lines": 57,
+      "imports": [],
+      "operations": {
+        "connect": 1,
+        "find": 1,
+        "updateMany": 1
+      },
+      "mongoConnectionLines": [
+        16,
+        19
+      ],
+      "backgroundLines": []
+    },
+    {
+      "file": "docker-compose.yml",
+      "lines": 128,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "docker.yml",
+      "lines": 105,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/eslint.config.js",
+      "lines": 23,
+      "imports": [
+        "@eslint/js",
+        "globals",
+        "eslint-plugin-react-hooks",
+        "eslint-plugin-react-refresh",
+        "typescript-eslint",
+        "eslint/config"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/postcss.config.js",
+      "lines": 7,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/App.tsx",
+      "lines": 162,
+      "imports": [
+        "react",
+        "react-router-dom",
+        "./components/ProtectedRoute",
+        "./components/DashboardRedirect",
+        "./components/DashboardLayout",
+        "./components/PageSkeleton",
+        "./components/GlobalLoading"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/components/DashboardLayout.tsx",
+      "lines": 404,
+      "imports": [
+        "react",
+        "react-router-dom",
+        "react-redux",
+        "../store/authSlice",
+        "../utils/api",
+        "./GlobalLoading",
+        "lucide-react",
+        "../store"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        80
+      ]
+    },
+    {
+      "file": "frontend/src/components/DashboardRedirect.tsx",
+      "lines": 65,
+      "imports": [
+        "react",
+        "react-router-dom",
+        "react-redux",
+        "../store"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/components/GlobalLoading.tsx",
+      "lines": 77,
+      "imports": [
+        "react",
+        "../utils/api",
+        "lucide-react"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/components/InstitutionExecutiveKpiSummary.tsx",
+      "lines": 2356,
+      "imports": [
+        "react",
+        "xlsx",
+        "jspdf",
+        "jspdf-autotable",
+        "recharts",
+        "lucide-react",
+        "framer-motion",
+        "../utils/api"
+      ],
+      "operations": {
+        "save": 1,
+        "find": 2
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/components/PageSkeleton.tsx",
+      "lines": 89,
+      "imports": [
+        "react"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/components/ProtectedRoute.tsx",
+      "lines": 35,
+      "imports": [
+        "react",
+        "react-router-dom",
+        "react-redux",
+        "../store"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/components/QuickInsights.tsx",
+      "lines": 1130,
+      "imports": [
+        "react",
+        "xlsx",
+        "lucide-react",
+        "../utils/api"
+      ],
+      "operations": {
+        "find": 2
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/components/SemesterAspectsProgression.tsx",
+      "lines": 1505,
+      "imports": [
+        "react",
+        "recharts",
+        "lucide-react",
+        "xlsx",
+        "jspdf",
+        "jspdf-autotable",
+        "../utils/api"
+      ],
+      "operations": {
+        "save": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/components/StudentAchievementCenter.tsx",
+      "lines": 2335,
+      "imports": [
+        "react",
+        "react-redux",
+        "../store",
+        "lucide-react",
+        "../utils/api"
+      ],
+      "operations": {
+        "find": 9
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/components/SubmittedAchievementsModal.tsx",
+      "lines": 449,
+      "imports": [
+        "react",
+        "framer-motion",
+        "lucide-react",
+        "../utils/api"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/main.tsx",
+      "lines": 40,
+      "imports": [
+        "react",
+        "react-dom/client",
+        "react-redux",
+        "react-router-dom",
+        "./store",
+        "./App"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/pages/CounsellorAdminDuplicateDashboard.tsx",
+      "lines": 940,
+      "imports": [
+        "react",
+        "recharts",
+        "lucide-react",
+        "../utils/api",
+        "../components/InstitutionExecutiveKpiSummary",
+        "../components/SemesterAspectsProgression",
+        "../components/QuickInsights"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/pages/CounsellorDashboard.tsx",
+      "lines": 1216,
+      "imports": [
+        "react",
+        "react-router-dom",
+        "lucide-react",
+        "../utils/api",
+        "./CounsellorAdminDuplicateDashboard"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/pages/CounsellorLogin.tsx",
+      "lines": 145,
+      "imports": [
+        "react",
+        "react-router-dom",
+        "react-redux",
+        "lucide-react",
+        "../utils/api",
+        "../store/authSlice"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/pages/FacultyDashboard.tsx",
+      "lines": 4591,
+      "imports": [
+        "react",
+        "react-redux",
+        "../store",
+        "../components/PageSkeleton",
+        "framer-motion",
+        "lucide-react",
+        "../utils/api",
+        "recharts"
+      ],
+      "operations": {
+        "find": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        361
+      ]
+    },
+    {
+      "file": "frontend/src/pages/HODDashboard.tsx",
+      "lines": 2719,
+      "imports": [
+        "react",
+        "react-redux",
+        "../store",
+        "../components/PageSkeleton",
+        "xlsx",
+        "jspdf",
+        "jspdf-autotable",
+        "recharts",
+        "lucide-react",
+        "../utils/api",
+        "../components/SemesterAspectsProgression",
+        "../components/QuickInsights"
+      ],
+      "operations": {
+        "find": 1,
+        "save": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        450
+      ]
+    },
+    {
+      "file": "frontend/src/pages/InstitutionDashboard.tsx",
+      "lines": 2962,
+      "imports": [
+        "react",
+        "../components/PageSkeleton",
+        "xlsx",
+        "jspdf",
+        "jspdf-autotable",
+        "recharts",
+        "lucide-react",
+        "framer-motion",
+        "../utils/api",
+        "../components/InstitutionExecutiveKpiSummary",
+        "../components/SemesterAspectsProgression",
+        "../components/QuickInsights"
+      ],
+      "operations": {
+        "save": 1
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        676
+      ]
+    },
+    {
+      "file": "frontend/src/pages/Login.tsx",
+      "lines": 122,
+      "imports": [
+        "react",
+        "react-router-dom",
+        "react-redux",
+        "framer-motion",
+        "lucide-react",
+        "../store/authSlice",
+        "../utils/api",
+        "../store"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/pages/PlacementDashboard.tsx",
+      "lines": 504,
+      "imports": [
+        "react",
+        "../components/PageSkeleton",
+        "lucide-react",
+        "../utils/api",
+        "xlsx",
+        "recharts"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/pages/Search.tsx",
+      "lines": 977,
+      "imports": [
+        "react",
+        "react-redux",
+        "lucide-react",
+        "../utils/api",
+        "../store",
+        "xlsx"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/pages/StudentAchievementMonitor.tsx",
+      "lines": 437,
+      "imports": [
+        "react",
+        "../components/PageSkeleton",
+        "lucide-react",
+        "../utils/api"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/pages/StudentDashboard.tsx",
+      "lines": 553,
+      "imports": [
+        "react",
+        "../components/PageSkeleton",
+        "framer-motion",
+        "react-redux",
+        "../store/authSlice",
+        "../store",
+        "recharts",
+        "lucide-react",
+        "../utils/api",
+        "../components/StudentAchievementCenter",
+        "../components/SubmittedAchievementsModal"
+      ],
+      "operations": {
+        "find": 2
+      },
+      "mongoConnectionLines": [],
+      "backgroundLines": [
+        130
+      ]
+    },
+    {
+      "file": "frontend/src/pages/StudentProfile.tsx",
+      "lines": 844,
+      "imports": [
+        "react",
+        "react-redux",
+        "lucide-react",
+        "../utils/api",
+        "../store/authSlice",
+        "../store"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/pages/YearCoordinatorDashboard.tsx",
+      "lines": 455,
+      "imports": [
+        "react",
+        "react-redux",
+        "../store",
+        "../components/PageSkeleton",
+        "lucide-react",
+        "../utils/api",
+        "./CounsellorAdminDuplicateDashboard"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/pages/YearCoordinatorLogin.tsx",
+      "lines": 148,
+      "imports": [
+        "react",
+        "react-router-dom",
+        "react-redux",
+        "framer-motion",
+        "lucide-react",
+        "../store/authSlice",
+        "../utils/api",
+        "../store"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/store/authSlice.ts",
+      "lines": 126,
+      "imports": [
+        "@reduxjs/toolkit"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/store/index.ts",
+      "lines": 12,
+      "imports": [
+        "@reduxjs/toolkit",
+        "./authSlice"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/src/utils/api.ts",
+      "lines": 191,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/tailwind.config.js",
+      "lines": 59,
+      "imports": [],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    },
+    {
+      "file": "frontend/vite.config.ts",
+      "lines": 26,
+      "imports": [
+        "vite",
+        "@vitejs/plugin-react"
+      ],
+      "operations": {},
+      "mongoConnectionLines": [],
+      "backgroundLines": []
+    }
+  ]
+}

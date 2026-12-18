@@ -1,4 +1,5 @@
-import { Schema, model } from 'mongoose';
+import { model } from '../persistence/model';
+import { Schema } from 'mongoose';
 
 const profileSchema = new Schema(
   {

@@ -1,3 +1,4 @@
+import { jwtSecret } from '../config/security';
 import { Response } from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
@@ -10,13 +11,13 @@ const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]
 const generateTokens = (userId: string, role: string) => {
   const accessToken = jwt.sign(
     { id: userId, role },
-    process.env.JWT_SECRET || 'supersecretkey_vfstr_aeps_2026_go_deepmind_ag_key',
+    jwtSecret(),
     { expiresIn: '1d' }
   );
 
   const refreshToken = jwt.sign(
     { id: userId },
-    process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_vfstr_aeps_2026_go_deepmind',
+    jwtSecret(true),
     { expiresIn: '7d' }
   );
 
@@ -103,7 +104,7 @@ export const register = async (req: AuthenticatedRequest, res: Response): Promis
       refreshToken,
     });
   } catch (error: any) {
-    res.status(500).json({ message: error.message });
+    res.status(error.code === '23505' ? 400 : 500).json({ message: error.message });
   }
 };
 
@@ -234,7 +235,7 @@ export const refreshToken = async (req: AuthenticatedRequest, res: Response): Pr
 
     const decoded = jwt.verify(
       token,
-      process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_vfstr_aeps_2026_go_deepmind'
+      jwtSecret(true)
     ) as any;
 
     const user = await User.findById(decoded.id);

@@ -1,6 +1,6 @@
 # Dependency directories
 node_modules/
-
+#postgresql://attenduser:password12348296467@localhost:4829/attenddb
 # Production/build outputs
 dist/
 dist-ssr/
@@ -30,3 +30,7 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.swp
+# Local dependency cache and migration reports must never be committed.
+.npm-cache/
+migration-output/
+.test-postgres/

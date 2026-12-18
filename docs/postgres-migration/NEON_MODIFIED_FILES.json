@@ -1,0 +1,180 @@
+{
+  "scope": "Content changes since start of the approved test-only Neon fixes; excludes private environments, test temp files and dependency caches",
+  "files": [
+    {
+      "file": "backend/database/collection.js",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/database/config.js",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/database/environment.js",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/database/migration-lock.js",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/database/neon-client.js",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/database/pool.js",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/database/rehearsal-profile.js",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/database/schema.js",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/dist/config/db.js",
+      "status": "modified",
+      "category": "generated-backend-build"
+    },
+    {
+      "file": "backend/dist/persistence/model.js",
+      "status": "modified",
+      "category": "generated-backend-build"
+    },
+    {
+      "file": "backend/dist/server.js",
+      "status": "modified",
+      "category": "generated-backend-build"
+    },
+    {
+      "file": "backend/package.json",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/scripts/migration/cli.js",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/scripts/migration/duplicates.js",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/scripts/migration/engine.js",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/scripts/migration/export-recovery.js",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/scripts/migration/neon-preflight.js",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/scripts/migration/neon-rehearsal.js",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/scripts/migration/source.js",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/src/config/db.ts",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/src/persistence/model.ts",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/src/server.ts",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/tests/neon-compat.test.js",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/tests/neon-remote.test.js",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "backend/tests/postgres.test.js",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "docs/postgres-migration/NEON_COMPATIBILITY_REVIEW.md",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "docs/postgres-migration/NEON_FIXES_AND_TEST_REPORT.md",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "docs/postgres-migration/NEON_MODIFIED_FILES.json",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "docs/postgres-migration/NEON_TEST_PROFILES.md",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "docs/postgres-migration/neon-profiles/migration.env.example",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "docs/postgres-migration/neon-profiles/recovery.env.example",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "docs/postgres-migration/neon-profiles/setup.env.example",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "docs/postgres-migration/neon-profiles/smoke.env.example",
+      "status": "added",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "docs/postgres-migration/repository-inventory.json",
+      "status": "modified",
+      "category": "source-or-documentation"
+    },
+    {
+      "file": "docs/postgres-migration/schema.sql",
+      "status": "modified",
+      "category": "source-or-documentation"
+    }
+  ]
+}

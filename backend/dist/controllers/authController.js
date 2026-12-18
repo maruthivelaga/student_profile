@@ -4,14 +4,15 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getMe = exports.adminCreateUser = exports.refreshToken = exports.login = exports.register = void 0;
+const security_1 = require("../config/security");
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const User_1 = __importDefault(require("../models/User"));
 const Student_1 = __importDefault(require("../models/Student"));
 const Profile_1 = __importDefault(require("../models/Profile"));
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const generateTokens = (userId, role) => {
-    const accessToken = jsonwebtoken_1.default.sign({ id: userId, role }, process.env.JWT_SECRET || 'supersecretkey_vfstr_aeps_2026_go_deepmind_ag_key', { expiresIn: '1d' });
-    const refreshToken = jsonwebtoken_1.default.sign({ id: userId }, process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_vfstr_aeps_2026_go_deepmind', { expiresIn: '7d' });
+    const accessToken = jsonwebtoken_1.default.sign({ id: userId, role }, (0, security_1.jwtSecret)(), { expiresIn: '1d' });
+    const refreshToken = jsonwebtoken_1.default.sign({ id: userId }, (0, security_1.jwtSecret)(true), { expiresIn: '7d' });
     return { accessToken, refreshToken };
 };
 // @desc    Register a new student
@@ -86,7 +87,7 @@ const register = async (req, res) => {
         });
     }
     catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(error.code === '23505' ? 400 : 500).json({ message: error.message });
     }
 };
 exports.register = register;
@@ -204,7 +205,7 @@ const refreshToken = async (req, res) => {
             res.status(400).json({ message: 'Refresh token is required.' });
             return;
         }
-        const decoded = jsonwebtoken_1.default.verify(token, process.env.JWT_REFRESH_SECRET || 'supersecretkey_refresh_vfstr_aeps_2026_go_deepmind');
+        const decoded = jsonwebtoken_1.default.verify(token, (0, security_1.jwtSecret)(true));
         const user = await User_1.default.findById(decoded.id);
         if (!user) {
             res.status(401).json({ message: 'User does not exist.' });

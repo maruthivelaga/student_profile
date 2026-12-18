@@ -1,3 +1,4 @@
+if (require.main === module) { throw new Error('Legacy native MongoDB utility is disabled. Use the reviewed read-only migration tools; original MongoDB must remain untouched.'); }
 /**
  * Imports the institutional student spreadsheet without touching dashboards,
  * scoring data, staff accounts, or any existing student profile content.

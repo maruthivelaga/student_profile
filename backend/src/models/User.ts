@@ -1,4 +1,5 @@
-import { Schema, model } from 'mongoose';
+import { model } from '../persistence/model';
+import { Schema } from 'mongoose';
 import bcrypt from 'bcryptjs';
 
 const userSchema = new Schema(
@@ -59,6 +60,10 @@ userSchema.pre('save', async function (this: any) {
 });
 
 // Compare password method
+userSchema.set('toJSON', {
+  transform: (_document: any, value: any) => { delete value.password; return value; },
+});
+
 userSchema.methods.comparePassword = async function (password: string): Promise<boolean> {
   return bcrypt.compare(password, this.password);
 };

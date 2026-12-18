@@ -1,4 +1,5 @@
-import { Schema, model, Document, Types } from 'mongoose';
+import { model } from '../persistence/model';
+import { Schema, Document, Types } from 'mongoose';
 
 export interface IAuditLog extends Document {
   achievementId: Types.ObjectId;

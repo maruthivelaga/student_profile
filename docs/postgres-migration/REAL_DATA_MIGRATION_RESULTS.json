@@ -1,0 +1,571 @@
+{
+  "runId": "atlas-neon-test-1797565223465-122302",
+  "status": "STOPPED_PARTIAL_COPY",
+  "reason": "PostgreSQL SQLSTATE 22009: one source issueDate has expanded-year syntax rejected by timestamp input",
+  "sourcePermission": {
+    "status": "APPROVED_TEST_ONLY_EXCEPTION",
+    "readOnlyPrivilegesVerified": false
+  },
+  "applicationWritesEnabled": false,
+  "sourceModified": false,
+  "productionAccess": false,
+  "smokeTests": "SKIPPED_BY_REQUEST",
+  "storage": {
+    "limitBytes": 1000000000,
+    "reportedUsedBeforeBytes": 32000000,
+    "databaseBytes": 317677568
+  },
+  "schema": {
+    "indexes": 89,
+    "applicationForeignKeys": 41,
+    "sequences": {
+      "sequences": 1,
+      "usable": 1
+    },
+    "grants": {
+      "schema_usage": true,
+      "required_table_grants": true
+    }
+  },
+  "interruption": {
+    "checkpoint": [
+      {
+        "collection": "users",
+        "copied": "100",
+        "complete": false
+      }
+    ],
+    "counts": {
+      "users": 100,
+      "archived": 100,
+      "unresolved_failures": 0,
+      "application_writes": 0
+    }
+  },
+  "timestampDiagnostic": {
+    "collection": "cambridgecertifications",
+    "postgresErrorCode": "22009",
+    "dateFields": [
+      {
+        "field": "approvedAt",
+        "nonnull_dates": 1547,
+        "postgres_invalid_dates": 0,
+        "expanded_year_dates": 0
+      },
+      {
+        "field": "createdAt",
+        "nonnull_dates": 2012,
+        "postgres_invalid_dates": 0,
+        "expanded_year_dates": 0
+      },
+      {
+        "field": "issueDate",
+        "nonnull_dates": 2012,
+        "postgres_invalid_dates": 1,
+        "expanded_year_dates": 1
+      },
+      {
+        "field": "updatedAt",
+        "nonnull_dates": 2012,
+        "postgres_invalid_dates": 0,
+        "expanded_year_dates": 0
+      }
+    ],
+    "valuesAndIdentifiersSuppressed": true
+  },
+  "referenceDiagnostic": {
+    "collection": "cambridgecertifications",
+    "recordsScanned": 2012,
+    "completeParentCollections": true,
+    "references": {
+      "studentId": {
+        "nonnull": 2012,
+        "missingParents": 0
+      },
+      "approvedBy": {
+        "nonnull": 1547,
+        "missingParents": 0
+      }
+    },
+    "identifiersSuppressed": true
+  },
+  "failures": [
+    {
+      "collection": "cambridgecertifications",
+      "error_code": "22009",
+      "count": 1000
+    }
+  ],
+  "checkpoints": [
+    {
+      "collection": "cambridgecertifications",
+      "copied": "1000",
+      "complete": false
+    },
+    {
+      "collection": "users",
+      "copied": "4238",
+      "complete": true
+    },
+    {
+      "collection": "students",
+      "copied": "4102",
+      "complete": true
+    },
+    {
+      "collection": "academics",
+      "copied": "23211",
+      "complete": true
+    },
+    {
+      "collection": "achievements",
+      "copied": "0",
+      "complete": true
+    },
+    {
+      "collection": "activitycertifications",
+      "copied": "0",
+      "complete": true
+    },
+    {
+      "collection": "activityscoremaps",
+      "copied": "5",
+      "complete": true
+    },
+    {
+      "collection": "activityscores",
+      "copied": "0",
+      "complete": true
+    },
+    {
+      "collection": "attendances",
+      "copied": "149032",
+      "complete": true
+    }
+  ],
+  "tableCounts": [
+    {
+      "table_name": "migration.checkpoints",
+      "count": "9"
+    },
+    {
+      "table_name": "app.codingchallenges",
+      "count": "0"
+    },
+    {
+      "table_name": "app.projects",
+      "count": "0"
+    },
+    {
+      "table_name": "app.profiles",
+      "count": "0"
+    },
+    {
+      "table_name": "app.extracurricularactivities",
+      "count": "0"
+    },
+    {
+      "table_name": "app.leadershipactivities",
+      "count": "0"
+    },
+    {
+      "table_name": "app.cocurricularactivities",
+      "count": "0"
+    },
+    {
+      "table_name": "app.activitycertifications",
+      "count": "0"
+    },
+    {
+      "table_name": "app.physicalfitnessactivities",
+      "count": "0"
+    },
+    {
+      "table_name": "app.certifications",
+      "count": "0"
+    },
+    {
+      "table_name": "app.auditlogs",
+      "count": "0"
+    },
+    {
+      "table_name": "app.achievements",
+      "count": "0"
+    },
+    {
+      "table_name": "app.companies",
+      "count": "0"
+    },
+    {
+      "table_name": "app.notifications",
+      "count": "0"
+    },
+    {
+      "table_name": "app.counsellors",
+      "count": "0"
+    },
+    {
+      "table_name": "app.company_applicants",
+      "count": "0"
+    },
+    {
+      "table_name": "app.projectscores",
+      "count": "0"
+    },
+    {
+      "table_name": "app.physicalfitnessscores",
+      "count": "0"
+    },
+    {
+      "table_name": "app.leadershipscores",
+      "count": "0"
+    },
+    {
+      "table_name": "app.extracurricularscores",
+      "count": "0"
+    },
+    {
+      "table_name": "app.communicationscores",
+      "count": "0"
+    },
+    {
+      "table_name": "app.codingchallengescores",
+      "count": "0"
+    },
+    {
+      "table_name": "app.cocurricularscores",
+      "count": "0"
+    },
+    {
+      "table_name": "app.certificationscores",
+      "count": "0"
+    },
+    {
+      "table_name": "app.activityscores",
+      "count": "0"
+    },
+    {
+      "table_name": "migration.runs",
+      "count": "1"
+    },
+    {
+      "table_name": "app.change_journal",
+      "count": "0"
+    },
+    {
+      "table_name": "migration.validation_unique_keys",
+      "count": "0"
+    },
+    {
+      "table_name": "migration.validation_issues",
+      "count": "0"
+    },
+    {
+      "table_name": "app.cambridgescoremaps",
+      "count": "0"
+    },
+    {
+      "table_name": "app.activityscoremaps",
+      "count": "5"
+    },
+    {
+      "table_name": "app.counsellor_assignments",
+      "count": "0"
+    },
+    {
+      "table_name": "migration.validation_seen",
+      "count": "0"
+    },
+    {
+      "table_name": "migration.approvals",
+      "count": "0"
+    },
+    {
+      "table_name": "migration.failures",
+      "count": "1000"
+    },
+    {
+      "table_name": "app.cambridgecertifications",
+      "count": "1000"
+    },
+    {
+      "table_name": "app.students",
+      "count": "4102"
+    },
+    {
+      "table_name": "app.users",
+      "count": "4238"
+    },
+    {
+      "table_name": "app.academics",
+      "count": "23211"
+    },
+    {
+      "table_name": "app.academic_subjects",
+      "count": "98106"
+    },
+    {
+      "table_name": "app.attendances",
+      "count": "149032"
+    },
+    {
+      "table_name": "migration.source_documents",
+      "count": "182588"
+    }
+  ],
+  "collections": [
+    {
+      "collection": "projects",
+      "sourceCount": 1649,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 1649,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "activityscores",
+      "sourceCount": 0,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 0,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "auditlogs",
+      "sourceCount": 0,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 0,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "cocurricularactivities",
+      "sourceCount": 1051,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 1051,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "cambridgecertifications",
+      "sourceCount": 2012,
+      "destinationCount": 1000,
+      "archivedCount": 2000,
+      "uncopiedRecords": 1012,
+      "rejectedBatchRecords": 1000
+    },
+    {
+      "collection": "communicationscores",
+      "sourceCount": 1661,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 1661,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "activitycertifications",
+      "sourceCount": 0,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 0,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "leadershipscores",
+      "sourceCount": 744,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 744,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "cambridgescoremaps",
+      "sourceCount": 5,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 5,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "extracurricularscores",
+      "sourceCount": 722,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 722,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "companies",
+      "sourceCount": 0,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 0,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "extracurricularactivities",
+      "sourceCount": 1403,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 1403,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "counsellors",
+      "sourceCount": 130,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 130,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "activityscoremaps",
+      "sourceCount": 5,
+      "destinationCount": 5,
+      "archivedCount": 5,
+      "uncopiedRecords": 0,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "users",
+      "sourceCount": 4238,
+      "destinationCount": 4238,
+      "archivedCount": 4238,
+      "uncopiedRecords": 0,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "projectscores",
+      "sourceCount": 1120,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 1120,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "physicalfitnessactivities",
+      "sourceCount": 539,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 539,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "physicalfitnessscores",
+      "sourceCount": 260,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 260,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "certificationscores",
+      "sourceCount": 4564,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 4564,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "codingchallengescores",
+      "sourceCount": 766,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 766,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "academics",
+      "sourceCount": 23211,
+      "destinationCount": 23211,
+      "archivedCount": 23211,
+      "uncopiedRecords": 0,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "notifications",
+      "sourceCount": 23139,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 23139,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "achievements",
+      "sourceCount": 0,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 0,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "profiles",
+      "sourceCount": 3998,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 3998,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "codingchallenges",
+      "sourceCount": 1297,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 1297,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "attendances",
+      "sourceCount": 149032,
+      "destinationCount": 149032,
+      "archivedCount": 149032,
+      "uncopiedRecords": 0,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "leadershipactivities",
+      "sourceCount": 1116,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 1116,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "cocurricularscores",
+      "sourceCount": 553,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 553,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "certifications",
+      "sourceCount": 13818,
+      "destinationCount": 0,
+      "archivedCount": 0,
+      "uncopiedRecords": 13818,
+      "rejectedBatchRecords": 0
+    },
+    {
+      "collection": "students",
+      "sourceCount": 4102,
+      "destinationCount": 4102,
+      "archivedCount": 4102,
+      "uncopiedRecords": 0,
+      "rejectedBatchRecords": 0
+    }
+  ],
+  "hashValidation": "NOT_RUN_COPY_INCOMPLETE",
+  "fullRelationshipValidation": "NOT_RUN_COPY_INCOMPLETE",
+  "idempotency": "NOT_RUN_COPY_INCOMPLETE",
+  "recoveryExport": "NOT_RUN_COPY_INCOMPLETE",
+  "offlineTests": {
+    "passed": 48,
+    "failed": 0,
+    "remoteSkipped": 1
+  },
+  "sourceRecords": 241135,
+  "copiedRecords": 181588,
+  "archivedRecords": 182588,
+  "uncopiedRecords": 59547
+}

@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.User = void 0;
+const model_1 = require("../persistence/model");
 const mongoose_1 = require("mongoose");
 const bcryptjs_1 = __importDefault(require("bcryptjs"));
 const userSchema = new mongoose_1.Schema({
@@ -61,8 +62,11 @@ userSchema.pre('save', async function () {
     }
 });
 // Compare password method
+userSchema.set('toJSON', {
+    transform: (_document, value) => { delete value.password; return value; },
+});
 userSchema.methods.comparePassword = async function (password) {
     return bcryptjs_1.default.compare(password, this.password);
 };
-exports.User = (0, mongoose_1.model)('User', userSchema);
+exports.User = (0, model_1.model)('User', userSchema);
 exports.default = exports.User;

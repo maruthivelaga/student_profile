@@ -1,4 +1,5 @@
-import { Schema, model, Document } from 'mongoose';
+import { model } from '../persistence/model';
+import { Schema, Document } from 'mongoose';
 
 export interface ICambridgeScoreMap extends Document {
   level: string;

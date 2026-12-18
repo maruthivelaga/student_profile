@@ -1,0 +1,686 @@
+{
+  "runId": "atlas-neon-test-1797565223465-122302",
+  "status": "PASS",
+  "collections": [
+    {
+      "name": "projects",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1
+          },
+          "name": "status_1"
+        }
+      ]
+    },
+    {
+      "name": "activityscores",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "auditlogs",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "achievementId": 1
+          },
+          "name": "achievementId_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "modifiedBy": 1
+          },
+          "name": "modifiedBy_1"
+        }
+      ]
+    },
+    {
+      "name": "cocurricularactivities",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1
+          },
+          "name": "status_1"
+        }
+      ]
+    },
+    {
+      "name": "cambridgecertifications",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1
+          },
+          "name": "status_1"
+        }
+      ]
+    },
+    {
+      "name": "communicationscores",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "activitycertifications",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1
+          },
+          "name": "status_1"
+        }
+      ]
+    },
+    {
+      "name": "leadershipscores",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "cambridgescoremaps",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "level": 1
+          },
+          "name": "level_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "extracurricularscores",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "companies",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        }
+      ]
+    },
+    {
+      "name": "extracurricularactivities",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1
+          },
+          "name": "status_1"
+        }
+      ]
+    },
+    {
+      "name": "counsellors",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "userId": 1
+          },
+          "name": "userId_1",
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "empCode": 1
+          },
+          "name": "empCode_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "activityscoremaps",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "level": 1
+          },
+          "name": "level_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "users",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "email": 1
+          },
+          "name": "email_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "projectscores",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "physicalfitnessactivities",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1
+          },
+          "name": "status_1"
+        }
+      ]
+    },
+    {
+      "name": "physicalfitnessscores",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "certificationscores",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "codingchallengescores",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "academics",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1
+          },
+          "name": "studentId_1"
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        }
+      ]
+    },
+    {
+      "name": "achievements",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1
+          },
+          "name": "studentId_1"
+        }
+      ]
+    },
+    {
+      "name": "profiles",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1
+          },
+          "name": "studentId_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "codingchallenges",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1
+          },
+          "name": "status_1"
+        }
+      ]
+    },
+    {
+      "name": "attendances",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1
+          },
+          "name": "studentId_1"
+        }
+      ]
+    },
+    {
+      "name": "leadershipactivities",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1
+          },
+          "name": "status_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1"
+        }
+      ]
+    },
+    {
+      "name": "cocurricularscores",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1",
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "certifications",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "studentId": 1,
+            "academicYear": 1
+          },
+          "name": "studentId_1_academicYear_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1
+          },
+          "name": "status_1"
+        }
+      ]
+    },
+    {
+      "name": "students",
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "userId": 1
+          },
+          "name": "userId_1",
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "rollNumber": 1
+          },
+          "name": "rollNumber_1",
+          "unique": true
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "dataSize": 82531129,
+    "storageSize": 28422144,
+    "indexSize": 13303808
+  }
+}

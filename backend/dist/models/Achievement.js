@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Achievement = void 0;
+const model_1 = require("../persistence/model");
 const mongoose_1 = require("mongoose");
 const achievementSchema = new mongoose_1.Schema({
     studentId: {
@@ -63,5 +64,5 @@ const achievementSchema = new mongoose_1.Schema({
     timestamps: true,
 });
 achievementSchema.index({ studentId: 1 });
-exports.Achievement = (0, mongoose_1.model)('Achievement', achievementSchema);
+exports.Achievement = (0, model_1.model)('Achievement', achievementSchema);
 exports.default = exports.Achievement;

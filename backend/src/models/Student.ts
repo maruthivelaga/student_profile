@@ -1,4 +1,5 @@
-import { Schema, model, Types } from 'mongoose';
+import { model } from '../persistence/model';
+import { Schema, Types } from 'mongoose';
 
 const studentSchema = new Schema(
   {

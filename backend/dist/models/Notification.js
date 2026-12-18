@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Notification = void 0;
+const model_1 = require("../persistence/model");
 const mongoose_1 = require("mongoose");
 const notificationSchema = new mongoose_1.Schema({
     userId: {
@@ -30,5 +31,5 @@ const notificationSchema = new mongoose_1.Schema({
 }, {
     timestamps: true,
 });
-exports.Notification = (0, mongoose_1.model)('Notification', notificationSchema);
+exports.Notification = (0, model_1.model)('Notification', notificationSchema);
 exports.default = exports.Notification;

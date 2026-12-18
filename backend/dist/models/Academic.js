@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Academic = void 0;
+const model_1 = require("../persistence/model");
 const mongoose_1 = require("mongoose");
 const subjectScoreSchema = new mongoose_1.Schema({
     code: { type: String, required: true, uppercase: true },
@@ -60,5 +61,5 @@ const academicSchema = new mongoose_1.Schema({
     timestamps: true,
 });
 academicSchema.index({ studentId: 1 });
-exports.Academic = (0, mongoose_1.model)('Academic', academicSchema);
+exports.Academic = (0, model_1.model)('Academic', academicSchema);
 exports.default = exports.Academic;
