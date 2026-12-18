@@ -46,12 +46,13 @@ async function inspect({sourceRequired=true,grantsRequired=false}={}) {
     }
     client=await db.getPool().connect();
     const row=(await client.query(`SELECT current_database() AS database,current_user AS username,current_setting('server_version_num')::int AS version,
-      current_setting('listen_addresses') AS listen_addresses,inet_server_addr()::text AS server_address,
+      current_setting('listen_addresses') AS listen_addresses,inet_server_addr()::text AS server_address,current_setting('port')::int AS server_port,
       has_database_privilege(current_user,current_database(),'CREATE') AS can_create,
       pg_database_size(current_database())::text AS database_bytes`)).rows[0];
     if(!row||row.database!==state.identity.database||row.username!==state.identity.user)fail('PostgreSQL authenticated database or role differs from the configured identity');
     if(row.version<150000)fail('PostgreSQL 15 or newer is required');
-    if(!['127.0.0.1','::1'].includes(row.server_address)||!row.listen_addresses.split(',').every(a=>['localhost','127.0.0.1','::1'].includes(a.trim())))fail('PostgreSQL must listen only on loopback addresses; do not expose port 5432 publicly');
+    if(state.postgresContainer)report.docker=await require('./docker-postgres').verifyEndpoint(state,row);
+    else if(!['127.0.0.1','::1'].includes(row.server_address)||!row.listen_addresses.split(',').every(a=>['localhost','127.0.0.1','::1'].includes(a.trim())))fail('PostgreSQL must listen only on loopback addresses; for a loopback-published Docker database use --postgres-container NAME');
     if(state.config.env.SERVER_PG_SSL_MODE==='verify-full'&&(!client.connection?.stream?.encrypted||client.connection.stream.authorized!==true))fail('Configured PostgreSQL TLS was not verified');
     if(state.purpose==='setup'&&!row.can_create)fail('Setup role lacks CREATE permission on the dedicated destination database');
     report.postgres={version:row.version,identityVerified:true,loopbackOnly:true,tls:state.config.env.SERVER_PG_SSL_MODE,databaseBytes:Number(row.database_bytes),storageBudget:state.config.simple?'operator-confirmed; no manual database-size cap':'configured maximum'};

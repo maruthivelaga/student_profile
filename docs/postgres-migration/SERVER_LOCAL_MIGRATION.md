@@ -147,6 +147,29 @@ do not opt into this exception and still require read-only credentials.
 
 ### CI/CD and Docker checks
 
+If PostgreSQL itself runs in Docker, set the destination URI to its loopback host
+port, for example `localhost:4829`, and a fresh dedicated migration database.
+Add `--postgres-container attend-postgres` to each operation, alongside other
+required flags. This explicitly checks the local Docker socket for a running
+container, loopback-only port publications matching the configured endpoint, and
+container network addresses matching PostgreSQL's live `inet_server_addr()` and
+internal port. Its internal `listen_addresses='*'` is then allowed. Public/wildcard
+host publications, wrong ports, mismatched servers and failed inspection stop the
+operation. Normal host PostgreSQL retains the strict internal loopback check.
+No container or service configuration is changed. The CLI must already have access
+to the local Docker socket; it never attempts sudo or requests new permissions.
+
+```bash
+node scripts/migration/server.js preflight --allow-privileged-source --postgres-container attend-postgres
+node scripts/migration/server.js dry-run --allow-privileged-source --postgres-container attend-postgres
+```
+
+Do not use an existing attendance application's database as the destination. A
+separate fresh database can share the same PostgreSQL instance. Docker publishing
+verification does not audit firewall rules, direct container routing or other
+services; the operator still controls server networking. Do not mount the Docker
+socket into an application container just to run these checks; use the host CLI.
+
 The existing manually triggered deployment workflow uses Node.js and PM2 directly.
 It now runs `config-check`, `preflight` and `dry-run` after building the backend and
 before publishing frontend files or restarting PM2. Any failed check stops deployment.
