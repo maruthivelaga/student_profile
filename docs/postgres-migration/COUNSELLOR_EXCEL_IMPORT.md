@@ -77,6 +77,24 @@ them after first login; this script does not implement or claim a forced reset.
    If `DRY_RUN_BLOCKED`, inspect its private JSON `issues` and resolve the problem.
    Missing students are not invented or silently skipped. No writes have occurred.
    Do not infer all workbook students exist merely because migration succeeded.
+
+   For the reported 34 STUDENT_NOT_FOUND rows, an explicit optional policy is now
+   available. It is disabled by default. To deliberately leave those rows
+   unimported while planning updates for matched students, run:
+
+   ```bash
+   node scripts/import-counsellors.js dry-run --file "../akash excel.xlsx" --prefer-name-from "III B.TECH:23" --skip-missing-students
+   ```
+
+   Expected counts for the reported database snapshot are 4,104 listed,
+   4,070 matched, and 34 skipped. All skipped rows are recorded as
+   MISSING_STUDENT_SKIPPED warnings with Excel sheet/row references. Their old
+   roll/legacy-ID assignment entries are preserved, not removed, and no missing
+   student record or account is created. Counsellor accounts for workbook employee
+   groups may still be created even if that group has no matched students.
+   Ambiguous students, account/role collisions, invalid mobiles and other issues
+   remain blockers. Source/target counts can change, so review the actual report.
+   A blocked old plan hash cannot be reused: this policy produces a new plan.
 5. Before applying, make an independent PostgreSQL backup and verify recovery
    readiness. Pause all PostgreSQL writers/jobs for this application. Keep services
    and other applications sharing PostgreSQL running. Obtain a fresh dry-run and
@@ -85,6 +103,16 @@ them after first login; this script does not implement or claim a forced reset.
    ```bash
    node scripts/import-counsellors.js apply --file "/root/imports/akash excel.xlsx" --prefer-name-from "III B.TECH:23" --approve-plan REPLACE_WITH_DRY_RUN_PLAN_HASH --confirm-backup --writers-paused
    ```
+
+   If the reviewed plan used skip mode, apply must use the same explicit option:
+
+   ```bash
+   node scripts/import-counsellors.js apply --file "../akash excel.xlsx" --prefer-name-from "III B.TECH:23" --skip-missing-students --approve-plan REPLACE_WITH_NEW_DRY_RUN_PLAN_HASH --confirm-backup --writers-paused
+   ```
+
+   Both dry-run and apply reports include skipped-row warnings. The existing
+   username/password policy is unchanged: only new counsellor accounts get
+   faculty-mobile initial passwords, and existing passwords are not reset.
 
    The file, options, destination/run and database snapshot must still match that
    hash. A changed password, student, account, assignment or journal sequence

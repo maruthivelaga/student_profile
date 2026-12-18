@@ -12,6 +12,7 @@ function args(argv){
     if(key&&argv[i+1])options[key]=argv[++i];
     else if(argv[i]==='--confirm-backup')options.confirmBackup=true;
     else if(argv[i]==='--writers-paused')options.writersPaused=true;
+    else if(argv[i]==='--skip-missing-students')options.skipMissingStudents=true;
     else throw Error('Unknown or incomplete import option');
   }
   if(!['inspect','dry-run','apply'].includes(options.command)||!options.file)throw Error('Use inspect|dry-run|apply --file /private/assignments.xlsx');
@@ -54,7 +55,7 @@ async function main(argv=process.argv.slice(2)){
     const live=(await db.query('SELECT current_database() AS database')).rows[0];
     if(live.database!==decodeURIComponent(uri.pathname.slice(1)))throw Error('PostgreSQL database identity differs');
     await require('../database/runtime-approval').assertRuntimeApproval(process.env.PG_APPROVED_RUN_ID,require('./migration/engine').mappingVersion());
-    const context={workbookHash,identity:{database:live.database,host:uri.hostname,port:uri.port||'5432',runId:process.env.PG_APPROVED_RUN_ID},options:{emailDomain:options.emailDomain,department:options.department,namePreference:options.namePreference}};
+    const context={workbookHash,identity:{database:live.database,host:uri.hostname,port:uri.port||'5432',runId:process.env.PG_APPROVED_RUN_ID},options:{emailDomain:options.emailDomain,department:options.department,namePreference:options.namePreference,skipMissingStudents:options.skipMissingStudents===true}};
     const engine=require('./counsellors/execute');
     if(options.command==='dry-run'){
       const {plan,planHash}=await engine.dryRun(parsed,context);
@@ -62,7 +63,7 @@ async function main(argv=process.argv.slice(2)){
       save(result);console.log(JSON.stringify({status:result.status,planHash,summary:result.summary,report:report.file}));if(plan.issues.length)process.exitCode=1;
     }else{
       const result=await engine.apply(parsed,context,options.approvePlan);
-      save({status:'APPLIED',workbookHash,approvedPlan:options.approvePlan,...result});console.log(JSON.stringify({status:'APPLIED',...result,report:report.file}));
+      save({status:'APPLIED',workbookHash,approvedPlan:options.approvePlan,...result});console.log(JSON.stringify({status:'APPLIED',summary:result.summary,changedRecords:result.changedRecords,reconciled:result.reconciled,report:report.file}));
     }
   }catch(error){
     try{save({status:error.code==='COMMIT_OUTCOME_UNKNOWN'?'OUTCOME_UNCERTAIN':'STOPPED',code:error.code||'IMPORT_CHECK_FAILED'});}catch{}

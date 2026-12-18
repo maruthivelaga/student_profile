@@ -1,8 +1,9 @@
 'use strict';
 const {employeeKey}=require('./workbook');
-function makePlan(parsed,snapshot,{emailDomain='vignan.ac.in',department='CSE'}={}){
+function makePlan(parsed,snapshot,{emailDomain='vignan.ac.in',department='CSE',skipMissingStudents=false}={}){
   if(!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(emailDomain))throw Error('Invalid account email domain');
-  const issues=[...parsed.issues],users=[],counsellors=[],students=[],targets=new Map();
+  const issues=[...parsed.issues],warnings=[...parsed.warnings],users=[],counsellors=[],students=[],targets=new Map();
+  let matchedStudents=0,skippedStudents=0;
   const byRoll=new Map();
   for(const s of snapshot.students){const key=s.rollNumber.trim().toUpperCase();if(!byRoll.has(key))byRoll.set(key,[]);byRoll.get(key).push(s);}
   for(const g of parsed.groups){
@@ -30,7 +31,9 @@ function makePlan(parsed,snapshot,{emailDomain='vignan.ac.in',department='CSE'}=
   const listedIds=new Set(),listedRolls=new Set(),additions=new Map();
   for(const assignment of parsed.assignments){
     const matches=byRoll.get(assignment.rollNumber)||[];
+    if(!matches.length&&skipMissingStudents===true){warnings.push({kind:'MISSING_STUDENT_SKIPPED',...assignment.source});skippedStudents++;continue;}
     if(matches.length!==1){issues.push({kind:matches.length?'AMBIGUOUS_DATABASE_STUDENT':'STUDENT_NOT_FOUND',...assignment.source});continue;}
+    matchedStudents++;
     const target=targets.get(assignment.employeeKey);if(!target)continue;
     const student=matches[0];listedIds.add(student._id);listedRolls.add(assignment.rollNumber);
     if(!additions.has(assignment.employeeKey))additions.set(assignment.employeeKey,[]);
@@ -51,9 +54,9 @@ function makePlan(parsed,snapshot,{emailDomain='vignan.ac.in',department='CSE'}=
     const values={userId:target.userRef,empCode:target.empCode,name:target.group.name,phone:target.group.phone,assignedStudentIds:ids,assignedRollNumbers:rolls};
     if(!profile||Object.entries(values).some(([k,v])=>JSON.stringify(v)!==JSON.stringify(profile[k])))counsellors.push({id:profile?._id||null,employeeKey:key,values});
   }
-  return {users,counsellors,students,issues,warnings:parsed.warnings,sheets:parsed.sheets,
-    summary:{listedStudents:parsed.assignments.length,counsellorsInWorkbook:parsed.groups.length,newAccounts:users.filter(u=>!u.id).length,
+  return {users,counsellors,students,issues,warnings,sheets:parsed.sheets,
+    summary:{listedStudents:parsed.assignments.length,matchedStudents,skippedStudents,counsellorsInWorkbook:parsed.groups.length,newAccounts:users.filter(u=>!u.id).length,
       updatedAccounts:users.filter(u=>u.id).length,newCounsellorProfiles:counsellors.filter(c=>!c.id).length,
-      changedCounsellorProfiles:counsellors.filter(c=>c.id).length,changedStudents:students.length,blockers:issues.length,warnings:parsed.warnings.length}};
+      changedCounsellorProfiles:counsellors.filter(c=>c.id).length,changedStudents:students.length,blockers:issues.length,warnings:warnings.length}};
 }
 module.exports={makePlan};

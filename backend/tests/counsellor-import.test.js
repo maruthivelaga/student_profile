@@ -28,9 +28,12 @@ test('parser blocks conflicting assignments, faculty details and formulas; blank
 test('planning rejects role conflicts, ambiguous students and missing students without creating accounts',()=>{
   const p=parseWorkbook(workbook()),base={users:[],students:[],counsellors:[],deletedUsers:[],deletedCounsellors:[]};
   assert(makePlan(p,base).issues.some(i=>i.kind==='STUDENT_NOT_FOUND'));
+  const skipped=makePlan(p,base,{skipMissingStudents:true});assert.equal(skipped.issues.length,0);assert.equal(skipped.summary.skippedStudents,1);assert.equal(skipped.students.length,0);
+  assert.equal(skipped.warnings[0].kind,'MISSING_STUDENT_SKIPPED');
   const s={...base,users:[{_id:'user',empCode:'2',role:'ADMIN'}],students:[{_id:'a',rollNumber:'NEW001'},{_id:'b',rollNumber:'new001'}]};
   const plan=makePlan(p,s);
   assert(plan.issues.some(i=>i.kind==='EXISTING_ACCOUNT_ROLE_CONFLICT'));assert(plan.issues.some(i=>i.kind==='AMBIGUOUS_DATABASE_STUDENT'));
+  const stillBlocked=makePlan(p,s,{skipMissingStudents:true});assert(stillBlocked.issues.some(i=>i.kind==='AMBIGUOUS_DATABASE_STUDENT'));assert(stillBlocked.issues.some(i=>i.kind==='EXISTING_ACCOUNT_ROLE_CONFLICT'));
   assert.equal(plan.users.length,0);
   const conflict={...base,users:[{_id:'user',empCode:'00002',role:'COUNSELLOR',name:'a',email:'original@fixture.test',password:'existing-hash'}],students:[{_id:'a',rollNumber:'NEW001'}],counsellors:[{_id:'c',empCode:'2',userId:'user',name:'old',phone:'9345678901',assignedStudentIds:[],assignedRollNumbers:[]}]};
   const existing=makePlan(p,conflict);assert.equal(existing.issues.length,0);assert.equal(existing.summary.newAccounts,0);
@@ -64,8 +67,13 @@ test('PostgreSQL import is atomic, journalled and idempotent; account passwords 
       await db.query("INSERT INTO app.counsellor_assignments(counsellor_id,kind,ordinal,legacy_student_id) VALUES($1,'assignedStudentIds',2,$2)",[c1,legacy]);
     });
     const engine=require('../scripts/counsellors/execute'),parsed=parseWorkbook(workbook());
-    const context={workbookHash:'synthetic-file',identity:{database:'synthetic',runId:'test'},options:{emailDomain:'vignan.ac.in',department:'CSE'}};
+    parsed.assignments.push({rollNumber:'GHOST001',employeeKey:'2',source:{sheet:'III B.TECH',row:4}});
+    const context={workbookHash:'synthetic-file',identity:{database:'synthetic',runId:'test'},options:{emailDomain:'vignan.ac.in',department:'CSE',skipMissingStudents:true}};
+    const strict=await engine.dryRun(parsed,{...context,options:{...context.options,skipMissingStudents:false}});
+    assert(strict.plan.issues.some(i=>i.kind==='STUDENT_NOT_FOUND'));
     const ready=await engine.dryRun(parsed,context);
+    assert.equal(ready.plan.summary.matchedStudents,1);assert.equal(ready.plan.summary.skippedStudents,1);
+    assert.notEqual(strict.planHash,ready.planHash);
     assert.equal(ready.plan.summary.newAccounts,1);assert.equal(ready.plan.issues.length,0);
     assert.equal(Number((await db.query('SELECT count(*) AS n FROM app.change_journal')).rows[0].n),0);
     await assert.rejects(()=>engine.apply(parsed,context,'incorrect-plan'),/stale/);
@@ -75,6 +83,7 @@ test('PostgreSQL import is atomic, journalled and idempotent; account passwords 
     assert.equal(Number((await db.query('SELECT count(*) AS n FROM app.users')).rows[0].n),3);
     assert.equal(Number((await db.query('SELECT count(*) AS n FROM app.change_journal')).rows[0].n),0);
     const result=await engine.apply(parsed,context,ready.planHash);assert.equal(result.reconciled,true);
+    assert(result.warnings.some(w=>w.kind==='MISSING_STUDENT_SKIPPED'));assert.equal(result.summary.skippedStudents,1);
     const after=await engine.snapshot(),newUser=after.users.find(u=>u.empCode==='00002');
     assert.equal(await bcrypt.compare('9123456789',newUser.password),true);assert.notEqual(newUser.password,'9123456789');
     assert.equal(after.users.find(u=>u._id===u1).password,originalPassword);
@@ -104,5 +113,7 @@ test('CLI inspection opens no sockets and reports contain no names, mobile passw
   const output=r.stdout+fs.readFileSync(report,'utf8');
   for(const privateValue of ['Synthetic private student','Dr New Counsellor','9123456789','NEW001','9999999999'])assert(!output.includes(privateValue));
   const cli=require('../scripts/import-counsellors');assert.throws(()=>cli.args(['apply','--file',file]),/Apply requires/);
+  assert.equal(cli.args(['dry-run','--file',file]).skipMissingStudents,undefined);
+  assert.equal(cli.args(['dry-run','--file',file,'--skip-missing-students']).skipMissingStudents,true);
   assert.throws(()=>cli.outputFile(path.resolve(__dirname,'unsafe-report.json')),/outside/);
 });

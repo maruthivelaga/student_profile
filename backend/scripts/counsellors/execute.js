@@ -55,7 +55,7 @@ async function apply(parsed,context,expectedHash){
     for(const action of plan.students){const before=originals.students.get(action.id);await write(catalog.get('students'),{...before,...action.values,updatedAt:new Date()},{before});}
     const after=await snapshot(),remaining=makePlan(parsed,after,context.options);
     if(remaining.issues.length||remaining.users.length||remaining.counsellors.length||remaining.students.length)throw Error('Import reconciliation failed; transaction rolled back');
-    return {summary:plan.summary,changedRecords:plan.users.length+plan.counsellors.length+plan.students.length,reconciled:true};
+    return {summary:plan.summary,warnings:plan.warnings,sheets:plan.sheets,changedRecords:plan.users.length+plan.counsellors.length+plan.students.length,reconciled:true};
   });
 }
 module.exports={snapshot,dryRun,apply,approvedHash};
