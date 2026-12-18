@@ -127,16 +127,16 @@ export const getCounsellorDashboard = async (req: AuthenticatedRequest, res: Res
       physicalActs,
       activityCerts
     ] = await Promise.all([
-      Achievement.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
-      Certification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
-      Project.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
-      CambridgeCertification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
-      CoCurricularActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
-      ExtraCurricularActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
-      CodingChallenge.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
-      LeadershipActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
-      PhysicalFitnessActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean(),
-      ActivityCertification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId' } }).lean()
+      Achievement.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
+      Certification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
+      Project.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
+      CambridgeCertification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
+      CoCurricularActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
+      ExtraCurricularActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
+      CodingChallenge.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
+      LeadershipActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
+      PhysicalFitnessActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
+      ActivityCertification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean()
     ]);
 
     // Format all items into unified structure

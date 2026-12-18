@@ -185,6 +185,18 @@ test('HTTP registration, JWT refresh, authorization and failed registration rema
     assert.equal(joined[0].user.name,'HTTP Fixture');
     assert.equal(joined[0].academics[0].sgpa,8);
     assert.equal(joined[0].attendances[0].attended,7);
+    const counsellorUser=await User.create({name:'Synthetic Counsellor',email:'http-counsellor@example.test',password:'counsellor-secret',role:'COUNSELLOR',empCode:'HTTP001'});
+    await require('../dist/models/Counsellor').default.create({userId:counsellorUser._id,empCode:'HTTP001',name:'Synthetic Counsellor',phone:'9123456789',assignedStudentIds:[student._id],assignedRollNumbers:[student.rollNumber]});
+    const counsellorLogin=await post('/auth/login',{email:'HTTP001',password:'counsellor-secret'});assert.equal(counsellorLogin.status,200);
+    const dashboardResponse=await fetch(base+'/counsellor/dashboard',{headers:{Authorization:'Bearer '+counsellorLogin.body.accessToken}});
+    const dashboard=await dashboardResponse.json();assert.equal(dashboardResponse.status,200);
+    const returned=dashboard.historyQueue.find(item=>String(item.id)===String(certification._id));assert(returned);
+    assert.equal(returned.proofUrl,'/uploads/fixture.pdf');assert.equal(returned.studentName,'HTTP Fixture');assert.equal(returned.moduleType,'certifications');
+    assert.equal(returned.rawItem.studentId.userId.password,undefined);
+    const ui=require('./helpers/counsellor-ui').normalizeCounsellorDashboard(dashboard);
+    const history=ui.historyQueue.find(item=>String(item._id)===String(certification._id));
+    assert.equal(history.studentId.userId.name,'HTTP Fixture');assert.equal(history.studentId.rollNumber,'24HTTP001');
+    assert.equal(require('./helpers/counsellor-ui').getItemFileUrl(history),'/uploads/fixture.pdf');assert.equal(history._moduleType,'certifications');
   } finally { server.closeAllConnections();await new Promise(resolve=>server.close(resolve)); }
 });
 

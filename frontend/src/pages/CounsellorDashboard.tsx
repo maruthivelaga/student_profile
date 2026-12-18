@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { getItemFileUrl, normalizeCounsellorDashboard } from '../utils/counsellorSubmissions';
+export { getItemFileUrl };
 import { useNavigate } from 'react-router-dom';
 import {
   UserCheck,
@@ -78,22 +80,6 @@ interface VerificationItem {
   createdAt?: string;
 }
 
-export const getItemFileUrl = (item: any): string => {
-  if (!item) return '';
-  if (item.certificateFile) return item.certificateFile;
-  if (Array.isArray(item.supportingDocuments) && item.supportingDocuments.length > 0) return item.supportingDocuments[0];
-  if (typeof item.supportingDocuments === 'string' && item.supportingDocuments) return item.supportingDocuments;
-  if (item.proofDocument) return item.proofDocument;
-  if (item.fileUrl) return item.fileUrl;
-  if (item.appointmentLetter) return item.appointmentLetter;
-  if (item.projectDocument) return item.projectDocument;
-  if (item.certificateUrl) return item.certificateUrl;
-  if (item.reportUrl) return item.reportUrl;
-  if (item.demoUrl) return item.demoUrl;
-  if (item.repositoryUrl) return item.repositoryUrl;
-  return '';
-};
-
 export const CounsellorDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -122,7 +108,7 @@ export const CounsellorDashboard: React.FC = () => {
     setError('');
     try {
       const res = await apiFetch('/counsellor/dashboard');
-      setData(res);
+      setData(normalizeCounsellorDashboard(res));
     } catch (err: any) {
       setError(err.message || 'Failed to load counsellor dashboard data.');
     } finally {
