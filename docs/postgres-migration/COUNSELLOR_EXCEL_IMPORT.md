@@ -1,0 +1,137 @@
+# Update counsellors and student assignments from Excel
+
+Use `backend/scripts/import-counsellors.js`. This is an explicit PostgreSQL
+maintenance import for the existing approved database. It never connects to
+MongoDB, creates a schema, reruns migration, deploys code or restarts services.
+No new database is needed and the migration mapping fingerprint is unchanged.
+Do not use the old `update-counsellor-credentials.js` or the legacy TypeScript
+importer for this workbook.
+
+## Workbook policy approved by the operator
+
+- Ignore `Sheet1` entirely. Read only the student-assignment sheets.
+- Match students by exact trimmed, uppercase register number; never by name.
+- Match employees by code, treating explicit leading-zero variants as the same
+  numeric code. Preserve existing account/profile code spelling. For new accounts,
+  retain the most explicitly padded code present in the assignment sheets.
+- New accounts have role COUNSELLOR and log in with their employee code. Their
+  initial password is the normalized ten-digit **Faculty Mobile**, bcrypt-hashed
+  once. Student/father mobile numbers are never used. The application requires an
+  internal email, so new users also get `counsellor.<code>@vignan.ac.in`.
+- Existing passwords, emails and roles are unchanged. Existing counsellor names
+  and contact details are updated from the approved assignment data. Existing
+  non-counsellor accounts are never silently promoted or overwritten.
+- Update assignment fields only for listed, assigned students. Remove reassigned
+  students from former counsellor ID/roll lists and add them to their new lists.
+  Preserve unlisted students, their grades/details, and unrelated assignments,
+  including previously preserved unresolved legacy IDs.
+- Two rows without counsellor details stay untouched, with warnings.
+- For the supplied workbook, the operator explicitly chose the name from
+  **III B.TECH row 23** to resolve the same employee-code/mobile group's name
+  variants. Pass `--prefer-name-from "III B.TECH:23"` to record this choice. It
+  does not waive mobile conflicts, ambiguous accounts or duplicate assignments.
+  The authority must be that employee group's first occurrence in workbook order;
+  if workbook rows/layout change, inspect/review the authority again.
+
+Offline inspection of `akash excel.xlsx` with that authority found 150 employee
+groups and 4,104 distinct assigned registrations, with zero blockers and 22
+warnings (20 explicitly resolved name variants and two unassigned rows). Those
+are workbook counts, not newly created account counts or verified database matches.
+Database dry-run must still identify new accounts, conflicts and missing students.
+
+Mobile-number passwords are predictable. These are operator-requested initial
+passwords, not recommended long-term credentials. Have new counsellors change
+them after first login; this script does not implement or claim a forced reset.
+
+## Run on the server manually
+
+1. Commit/push the code, pull it onto the server and build the backend. No new
+   package dependency was added. Transfer the workbook privately to a location
+   such as `/root/imports/akash excel.xlsx`, outside public uploads and static
+   files. The local root workbook is Git-ignored; do not commit personal data.
+2. Use the approved PostgreSQL runtime environment in `backend/.env`, with
+   DATABASE_DRIVER=postgres, DATABASE_URL for the approved destination,
+   PG_APPROVED_RUN_ID and its explicit legacy-reference acceptance count. Keep
+   APP_ALLOW_WRITES empty. Do not use server migration/rehearsal profile modes.
+3. Inspect the workbook, opening no database connections:
+
+   ```bash
+   cd ~/actions-runner-student/_work/student_profile/student_profile/backend
+   node scripts/import-counsellors.js inspect --file "/root/imports/akash excel.xlsx" --prefer-name-from "III B.TECH:23"
+   ```
+
+4. Generate the database dry-run:
+
+   ```bash
+   node scripts/import-counsellors.js dry-run --file "/root/imports/akash excel.xlsx" --prefer-name-from "III B.TECH:23"
+   ```
+
+   It checks runtime database approval/identity, reads a consistent read-only
+   snapshot, and reports new/updated account/profile/student counts. Reports
+   contain counts and Excel row references, not names, mobile passwords, register
+   numbers, hashes of stored passwords or connection strings. The console shows
+   the report path and SHA256 `planHash`. A report filename is unique; existing
+   files are never overwritten. An optional `--report /absolute/private/file.json`
+   must be outside the repository/application data.
+
+   If `DRY_RUN_BLOCKED`, inspect its private JSON `issues` and resolve the problem.
+   Missing students are not invented or silently skipped. No writes have occurred.
+   Do not infer all workbook students exist merely because migration succeeded.
+5. Before applying, make an independent PostgreSQL backup and verify recovery
+   readiness. Pause all PostgreSQL writers/jobs for this application. Keep services
+   and other applications sharing PostgreSQL running. Obtain a fresh dry-run and
+   review every count/warning. Execute only with its exact hash:
+
+   ```bash
+   node scripts/import-counsellors.js apply --file "/root/imports/akash excel.xlsx" --prefer-name-from "III B.TECH:23" --approve-plan REPLACE_WITH_DRY_RUN_PLAN_HASH --confirm-backup --writers-paused
+   ```
+
+   The file, options, destination/run and database snapshot must still match that
+   hash. A changed password, student, account, assignment or journal sequence
+   invalidates it. This explicit maintenance command can write directly to
+   PostgreSQL while APP_ALLOW_WRITES stays empty; it does not enable website writes.
+6. Require `APPLIED` and `reconciled:true`, then run dry-run again. Change counts
+   should all be zero. Existing and new counsellors can check their assignments
+   through the website. No frontend rebuild or backend restart is needed solely
+   for these data changes. No account credentials are printed or exported.
+
+If an error occurs, stop. All writes, new accounts, reassignments and journal rows
+are in one database transaction and roll back together on ordinary failures.
+`COMMIT_OUTCOME_UNKNOWN` is different: determine committed state with a new dry-run
+and database inspection before any retry. If the database committed but report
+finalization failed, a dry-run likewise determines the actual state. Do not retry
+blindly, reset passwords, delete rows or rerun migration.
+
+## Operational details
+
+Reads are paginated in 100-row batches. Snapshot size is capped at 32 MiB and
+50,000 active rows per collection; large imports require a separate reviewed
+approach. Apply uses a serializable transaction and table locks with a five-second
+lock timeout. Readers may continue, but writers must be paused. The operator login
+needs existing SELECT/INSERT/UPDATE privileges for app users/students/counsellors,
+assignments, app.change_journal and its sequence, plus read access to migration
+approval metadata. It must be able to acquire the table locks. Missing permissions
+stop the script; it never obtains privileges or changes security configuration.
+
+Every changed record has a before/after entry in app.change_journal, using the
+existing storage layer. Original migration BSON archives are not modified. A new
+PostgreSQL recovery export can include the post-import state. Rollback after an
+applied import requires reviewed journal reconciliation or an independently
+tested PostgreSQL restore; switching to old MongoDB would discard PostgreSQL
+changes and is not an automatic rollback procedure.
+
+Optional `--email-domain` and `--department` affect only new users (defaults
+vignan.ac.in and CSE). Existing emails/passwords/roles are preserved. Do not
+hand-edit the database or change account roles to hide a blocked plan.
+
+## Verification
+
+Backend `npm.cmd test`, including build: 88 passed, 0 failed, 1 gated remote test
+skipped (89 total). New tests cover sheet exclusion/layouts, row authority,
+formula/conflict rejection, missing/ambiguous student detection, account role
+protection, leading-zero matching, mobile bcrypt authentication, unchanged
+passwords, removal of old assignments, preserved unlisted students and legacy IDs,
+transaction rollback, reconciliation, idempotency, stale plan rejection and
+zero-socket/redacted workbook inspection. The supplied workbook was inspected
+offline only. No live database import, account creation, server operation or
+application-write enablement was performed by the coding agent.

@@ -1,6 +1,9 @@
 # Dependency directories
 node_modules/
 
+# Private counsellor/student assignment workbook; transfer to the server privately.
+/akash excel.xlsx
+
 # Production/build outputs
 dist/
 dist-ssr/
