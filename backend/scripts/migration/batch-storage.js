@@ -32,12 +32,17 @@ async function copyBatch(id,name,documents) {
   });
   const arrays=normalizedArrays[name]||[];
   const fields=Object.keys(entry.fields).filter(k=>!arrays.includes(k));
-  const rows=fresh.map(d=>{
+  let rows=fresh.map(d=>{
     const extra=Object.fromEntries(Object.entries(d).filter(([k])=>!fields.includes(k)&&!arrays.includes(k)));
     for(const k of arrays)if(d[k]===null)extra[k]=null;
     return {...Object.fromEntries(fields.map(k=>[k,d[k]==null?null:entry.fields[k].type==='Date'?toPgTimestamp(d[k],{field:k}):d[k]])),_present:Object.keys(d),_extra:extra};
   });
-  await insertRows(name,[...fields,'_present','_extra'],rows);
+  const columns=[...fields,'_present','_extra'];
+  if(name==='profiles'){
+    const refs=require('../../database/profile-references');
+    rows=await refs.resolveProfiles(rows,{allowNewLegacy:refs.preservationAllowed()});columns.push('legacy_student_id');
+  }
+  await insertRows(name,columns,rows);
   const specs={subjects:{table:'academic_subjects',parent:'academic_id',fields:{_id:'legacy_id',code:'code',name:'name',internalMarks:'internal_marks',externalMarks:'external_marks',totalMarks:'total_marks',maxMarks:'max_marks',grade:'grade'}},
     applicants:{table:'company_applicants',parent:'company_id',fields:{_id:'legacy_id',studentId:'student_id',status:'status'}}};
   for(const key of arrays) {

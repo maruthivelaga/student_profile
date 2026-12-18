@@ -38,9 +38,12 @@ function schemaSQL() {
   const refs = [];
   for (const entry of catalog.values()) {
     const columns = ['_present text[] NOT NULL', "_extra jsonb NOT NULL DEFAULT '{}'::jsonb", '_deleted boolean NOT NULL DEFAULT false'];
+    if(entry.collection==='profiles')columns.push(`legacy_student_id text,
+      CHECK(COALESCE("studentId",legacy_student_id) IS NOT NULL),
+      CHECK(legacy_student_id IS NULL OR ("studentId" IS NULL AND legacy_student_id ~ '^[a-fA-F0-9]{24}$'))`);
     for (const [key, field] of Object.entries(entry.fields)) {
       if (normalizedArrays[entry.collection]?.includes(key)) continue;
-      columns.push(`${q(key)} ${sqlType(field)}${key === '_id' ? ' PRIMARY KEY' : field.required ? ' NOT NULL' : ''}`);
+      columns.push(`${q(key)} ${sqlType(field)}${key === '_id' ? ' PRIMARY KEY' : field.required&&!(entry.collection==='profiles'&&key==='studentId') ? ' NOT NULL' : ''}`);
       if (field.ref) {
         const target = [...catalog.values()].find(e => e.name === field.ref);
         if (!target) throw new Error('Unmapped foreign key target');
@@ -52,7 +55,8 @@ function schemaSQL() {
     for (const [indexFields, options] of entry.indexes) {
       const keys = Object.keys(indexFields);
       const name = `${entry.collection}_${keys.join('_')}_${options.unique ? 'unique' : 'idx'}`;
-      statements.push(`CREATE ${options.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${q(name)} ON ${table(entry.collection)} (${keys.map(q).join(',')})${options.unique ? ' NULLS NOT DISTINCT' : ''}`);
+      const indexed=keys.map(k=>entry.collection==='profiles'&&k==='studentId'?`(COALESCE("studentId",legacy_student_id))`:q(k));
+      statements.push(`CREATE ${options.unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${q(name)} ON ${table(entry.collection)} (${indexed.join(',')})${options.unique ? ' NULLS NOT DISTINCT' : ''}`);
     }
   }
   statements.push(
@@ -84,8 +88,10 @@ function schemaSQL() {
   }
   const { documentExpression } = require('./storage');
   for (const entry of catalog.values()) {
+    const selected=entry.collection==='profiles'?
+      ['t._present','t._extra','t._deleted','t.legacy_student_id',...Object.keys(entry.fields).map(k=>k==='studentId'?`COALESCE(t."studentId",t.legacy_student_id) AS "studentId"`:`t.${q(k)}`)].join(','):'t.*';
     statements.push(`CREATE OR REPLACE VIEW app.${q(entry.collection + '_documents')} AS
-      SELECT t.*, ${documentExpression(entry)} AS document FROM ${table(entry.collection)} t WHERE NOT t._deleted`);
+      SELECT ${selected}, ${documentExpression(entry)} AS document FROM ${table(entry.collection)} t WHERE NOT t._deleted`);
   }
   return statements.map(s => s + ';').join('\n\n');
 }

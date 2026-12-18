@@ -1,5 +1,9 @@
 # Preserve unresolved legacy counsellor assignments
 
+For the later complete audit showing both counsellor and profile orphans, follow
+[the v4 procedure](LEGACY_PROFILE_REFERENCES.md) instead. The current code uses v4;
+this document records the earlier counsellor-only approach.
+
 The operator's failed server run archived a 100-document counsellor batch. Its
 diagnostics found 23 distinct assigned-student IDs absent from both the completed
 PostgreSQL student copy and MongoDB students. Counsellor user references in that

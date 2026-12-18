@@ -13,7 +13,7 @@ function source(documents){return {collection(name){return {find(filter={}){
   const rows=(documents[name]||[]).filter(d=>!filter._id?.$gt||String(d._id)>String(filter._id.$gt));
   return {sort(){return this;},batchSize(){return this;},async close(){},async *[Symbol.asyncIterator](){yield* rows;}};
 }};}};}
-test('legacy assignments preserve IDs, BSON, duplicate order and recovery; strict defaults, resumability and runtime writes remain protected',async()=>{
+test('legacy counsellor and profile references preserve IDs, BSON, API reads and recovery; defaults, resumability and writes remain protected',async()=>{
   load();const pg=new PGlite();
   db.useTestPool({query:(sql,args)=>pg.query(sql,args),connect:async()=>({query:(sql,args)=>pg.query(sql,args),release(){}}),end:()=>pg.close()},{engine:pg});
   const saved={active:profile.active,assert:profile.assertEnvironment};
@@ -25,6 +25,7 @@ test('legacy assignments preserve IDs, BSON, duplicate order and recovery; stric
       users:[{_id:user,name:'Synthetic student',email:'student@fixture.test',password:'fixture',role:'STUDENT'},
         {_id:counsellorUser,name:'Synthetic counsellor',email:'counsellor@fixture.test',password:'fixture',role:'COUNSELLOR'}],
       students:[{_id:student,userId:user,rollNumber:'TEST001',branch:'CSE',department:'CSE',year:1,section:'A'}],
+      profiles:[{_id:new ObjectId(),studentId:student},{_id:new ObjectId(),studentId:missing,skills:{technical:['SQL']},legacy_student_id:'original-extra-field'}],
       counsellors:[{_id:counsellor,userId:counsellorUser,empCode:'EMP001',name:'Synthetic counsellor',phone:'0000000000',
         assignedStudentIds:[missing,student,missing],assignedRollNumbers:['TEST001','UNKNOWN','TEST001']}]
     };
@@ -40,6 +41,11 @@ test('legacy assignments preserve IDs, BSON, duplicate order and recovery; stric
     await assert.rejects(()=>copyCollection(src,run,'counsellors',{batchSize:1,onProgress:()=>{throw Error('Synthetic interruption after checkpoint');}}),/interruption/);
     await copyCollection(src,run,'counsellors',{batchSize:1});
     await copyCollection(src,run,'counsellors',{batchSize:1});
+    // Counsellor acceptance never implicitly enables the profile exception.
+    await assert.rejects(()=>copyCollection(src,run,'profiles',{batchSize:1}),e=>e.code==='23503');
+    profile.assertEnvironment=()=>({preserveLegacyCounsellorOrphans:true,preserveLegacyProfileOrphans:true});
+    await copyCollection(src,run,'profiles',{batchSize:1});
+    await copyCollection(src,run,'profiles',{batchSize:1});
     const assignments=(await db.query("SELECT student_id,legacy_student_id FROM app.counsellor_assignments WHERE kind='assignedStudentIds' ORDER BY ordinal")).rows;
     assert.deepEqual(assignments,[{student_id:null,legacy_student_id:String(missing)},{student_id:String(student),legacy_student_id:null},{student_id:null,legacy_student_id:String(missing)}]);
     assert.equal(Number((await db.query('SELECT count(*) AS n FROM app.students')).rows[0].n),1); // No invented parents.
@@ -52,9 +58,19 @@ test('legacy assignments preserve IDs, BSON, duplicate order and recovery; stric
     await assert.rejects(()=>db.transaction(()=>db.query("UPDATE app.counsellor_assignments SET student_id=$1 WHERE kind='assignedStudentIds' AND ordinal=1",[String(new ObjectId())])),e=>e.code==='23503');
     const report=await validate(src,run,Object.keys(documents));
     assert.equal(report.success,false);assert.equal(report.dataIntegrityPassed,true);assert.equal(report.relationshipsPassed,false);
-    assert.equal(report.acceptedWithLegacyReferences,true);assert.equal(report.unresolvedLegacyReferences,2);assert.equal(report.distinctUnresolvedStudentIds,1);
+    assert.equal(report.acceptedWithLegacyReferences,true);assert.equal(report.unresolvedLegacyReferences,3);assert.equal(report.distinctUnresolvedStudentIds,1);
+    assert.equal(report.unresolvedLegacyCounsellorReferences,2);assert.equal(report.unresolvedLegacyProfileReferences,1);
     assert(report.collections.every(r=>r.status==='PASS'));
     assert.equal((await db.query('SELECT status FROM migration.runs')).rows[0].status,'validated_with_legacy_references');
+    // Data-only acceptance does not grant application startup approval.
+    const priorArg=process.argv[2],priorEnv={MIGRATION_RUN_ID:process.env.MIGRATION_RUN_ID,MIGRATION_APPROVE:process.env.MIGRATION_APPROVE,MIGRATION_WRITES_FROZEN:process.env.MIGRATION_WRITES_FROZEN};
+    try {
+      process.argv[2]='approve';Object.assign(process.env,{MIGRATION_RUN_ID:run,MIGRATION_APPROVE:run,MIGRATION_WRITES_FROZEN:'I_CONFIRM_ALL_WRITERS_ARE_BLOCKED'});
+      await assert.rejects(()=>require('../scripts/migration/cli').main(),/Only a successfully validated run/);
+    }finally{
+      process.argv[2]=priorArg;
+      for(const [key,value] of Object.entries(priorEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}
+    }
     // A corrupt legacy ID cannot be accepted merely because exception mode is active.
     await db.query("UPDATE app.counsellor_assignments SET legacy_student_id=$1 WHERE kind='assignedStudentIds' AND ordinal=0",[String(new ObjectId())]);
     const corrupt=await validate(src,run,Object.keys(documents));
@@ -64,15 +80,36 @@ test('legacy assignments preserve IDs, BSON, duplicate order and recovery; stric
     const {exportRecovery}=require('../scripts/migration/export-recovery');
     const dest=require('node:path').join(root,'recovery');
     const manifest=await exportRecovery(dest,run);
-    assert.equal(manifest.unresolvedLegacyReferences,2);assert.equal(manifest.validationStatus,'validated_with_legacy_references');
+    assert.equal(manifest.unresolvedLegacyReferences,3);assert.equal(manifest.validationStatus,'validated_with_legacy_references');
     const recovered=EJSON.parse(require('node:fs').readFileSync(require('node:path').join(dest,manifest.files.counsellors),'utf8').trim(),{relaxed:false});
     assert.equal(hash(recovered),hash(documents.counsellors[0]));
+    profile.assertEnvironment=()=>({preserveLegacyCounsellorOrphans:true,preserveLegacyProfileOrphans:false});
+    await assert.rejects(()=>exportRecovery(require('node:path').join(root,'profile-not-accepted'),run),/explicit preservation/);
+    profile.assertEnvironment=()=>({preserveLegacyCounsellorOrphans:false,preserveLegacyProfileOrphans:true});
+    await assert.rejects(()=>exportRecovery(require('node:path').join(root,'counsellor-not-accepted'),run),/explicit preservation/);
+    profile.assertEnvironment=()=>({preserveLegacyCounsellorOrphans:true,preserveLegacyProfileOrphans:true});
+    const recoveredProfiles=require('node:fs').readFileSync(require('node:path').join(dest,manifest.files.profiles),'utf8').trim().split('\n').map(line=>EJSON.parse(line,{relaxed:false}));
+    assert.equal(hash(recoveredProfiles.find(p=>String(p._id)===String(documents.profiles[1]._id))),hash(documents.profiles[1]));
+    const readProfile=async()=>(await find(catalog.get('profiles'),{studentId:missing}))[0];
+    assert.equal(hash(await readProfile()),hash(plain(documents.profiles[1])));
+    const projected=await find(catalog.get('profiles'),{studentId:missing},{projection:{studentId:1}});
+    assert.equal(projected[0].studentId,String(missing));
+    const grouped=await require('../database/collection').aggregate(catalog.get('profiles'),[{$match:{studentId:missing}},{$group:{_id:'$studentId',count:{$sum:1}}}]);
+    assert.equal(grouped[0]._id,String(missing));assert.equal(grouped[0].count,1);
+    // Required identity, unique identity and valid relationships remain enforced.
+    await assert.rejects(()=>db.transaction(()=>db.query('INSERT INTO app.profiles("_id",legacy_student_id,_present) VALUES($1,$2,ARRAY[\'_id\',\'studentId\'])',[String(new ObjectId()),String(missing)])),e=>e.code==='23505');
+    await assert.rejects(()=>db.transaction(()=>db.query('UPDATE app.profiles SET "studentId"=$1 WHERE "_id"=$2',[String(new ObjectId()),String(documents.profiles[0]._id)])),e=>e.code==='23503');
     profile.assertEnvironment=()=>({preserveLegacyCounsellorOrphans:false});
     await assert.rejects(()=>exportRecovery(require('node:path').join(root,'not-approved'),run),/explicit preservation/);
     const strict=await validate(src,run,Object.keys(documents));
     assert.equal(strict.success,false);assert.equal(strict.acceptedWithLegacyReferences,false);
     // Runtime can retain existing legacy IDs, but cannot introduce new orphan IDs or extra duplicates.
     const {write}=require('../database/storage');
+    await db.transaction(()=>write(catalog.get('profiles'),documents.profiles[1],{journal:false}));
+    assert.equal(hash(await readProfile()),hash(plain(documents.profiles[1])));
+    await assert.rejects(()=>db.transaction(()=>write(catalog.get('profiles'),{...documents.profiles[1],studentId:new ObjectId()},{journal:false})),e=>e.code==='23503');
+    assert.equal(hash(await readProfile()),hash(plain(documents.profiles[1])));
+    await assert.rejects(()=>db.transaction(()=>write(catalog.get('profiles'),{...documents.profiles[1],studentId:null},{journal:false})),/Required/);
     await db.transaction(()=>write(catalog.get('counsellors'),documents.counsellors[0],{journal:false}));
     assert.equal(hash(await read()),hash(plain(documents.counsellors[0])));
     for(const assignedStudentIds of [[new ObjectId()],[missing,missing,missing]]) {
@@ -84,5 +121,7 @@ test('legacy assignments preserve IDs, BSON, duplicate order and recovery; stric
     const args=require('../scripts/migration/server').argumentsFor;
     assert.equal(args(['migrate']).preserveLegacyCounsellorOrphans,false);
     assert.equal(args(['migrate','--preserve-legacy-counsellor-orphans']).preserveLegacyCounsellorOrphans,true);
+    assert.equal(args(['migrate']).preserveLegacyProfileOrphans,false);
+    assert.equal(args(['migrate','--preserve-legacy-profile-orphans']).preserveLegacyProfileOrphans,true);
   }finally{profile.active=saved.active;profile.assertEnvironment=saved.assert;await db.close();}
 });

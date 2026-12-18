@@ -4,24 +4,26 @@ const path=require('node:path');
 const profile=require('../../database/server-migration-profile');
 function argumentsFor(argv) {
   const command=argv[0]||'help';
-  let file=path.resolve(__dirname,'../../.env'),confirmReady=false,allowPrivilegedSource=false,postgresContainer='',preserveLegacyCounsellorOrphans=false;
+  let file=path.resolve(__dirname,'../../.env'),confirmReady=false,allowPrivilegedSource=false,postgresContainer='',preserveLegacyCounsellorOrphans=false,preserveLegacyProfileOrphans=false;
   for(let i=1;i<argv.length;i++) {
     if(argv[i]==='--env-file'&&argv[i+1])file=argv[++i];
     else if(argv[i]==='--confirm-ready')confirmReady=true;
     else if(argv[i]==='--allow-privileged-source')allowPrivilegedSource=true;
     else if(argv[i]==='--preserve-legacy-counsellor-orphans')preserveLegacyCounsellorOrphans=true;
+    else if(argv[i]==='--preserve-legacy-profile-orphans')preserveLegacyProfileOrphans=true;
     else if(argv[i]==='--postgres-container'&&argv[i+1])postgresContainer=require('./docker-postgres').containerName(argv[++i]);
     else throw new Error('Use COMMAND [--env-file /absolute/private.env] [--confirm-ready] [--allow-privileged-source] [--postgres-container NAME]');
   }
   if(!path.isAbsolute(file))throw new Error('Use an absolute private environment file path');
-  return {command,file,confirmReady,allowPrivilegedSource,postgresContainer,preserveLegacyCounsellorOrphans};
+  return {command,file,confirmReady,allowPrivilegedSource,postgresContainer,preserveLegacyCounsellorOrphans,preserveLegacyProfileOrphans};
 }
 async function main(argv=process.argv.slice(2)) {
-  const {command,file,confirmReady,allowPrivilegedSource,postgresContainer,preserveLegacyCounsellorOrphans}=argumentsFor(argv);
+  const {command,file,confirmReady,allowPrivilegedSource,postgresContainer,preserveLegacyCounsellorOrphans,preserveLegacyProfileOrphans}=argumentsFor(argv);
   if(command==='help') {
     console.log('Server-local migration: config-check | grants | preflight | dry-run | relationships | schema | migrate | resume | validate | export-recovery');
     console.log('For a local Docker PostgreSQL destination, add --postgres-container NAME to verify its loopback publishing and live server address using the local Docker socket.');
     console.log('Optional --preserve-legacy-counsellor-orphans retains missing assigned student IDs as reported unresolved legacy references; it never creates students or approves application cutover.');
+    console.log('Optional --preserve-legacy-profile-orphans preserves missing profile student IDs; both options are required if both legacy reference types exist.');
     console.log('Default private input: backend/.env (two URI fields). Write/export commands require --confirm-ready after backup, disk and writer-freeze checks. Optional --allow-privileged-source accepts broader MongoDB account privileges while source operations remain read-only. No services or cutover are managed.');return;
   }
   if(!['config-check','grants','preflight','dry-run','relationships','schema','migrate','resume','validate','export-recovery'].includes(command))throw new Error('Unsupported server migration command');
@@ -29,6 +31,7 @@ async function main(argv=process.argv.slice(2)) {
   const state=profile.loadProfile(file,command==='schema'?'setup':command==='export-recovery'?'recovery':'migration',{allowPrivilegedSource});
   state.postgresContainer=postgresContainer;
   state.preserveLegacyCounsellorOrphans=preserveLegacyCounsellorOrphans;
+  state.preserveLegacyProfileOrphans=preserveLegacyProfileOrphans;
   await profile.prepareConnections();
   if(command==='config-check'){console.log(JSON.stringify({status:'LOCAL_CONFIG_VALID',connectionsOpened:0,applicationWritesEnabled:false,runId:process.env.MIGRATION_RUN_ID,reports:process.env.MIGRATION_OUTPUT_DIR,singlePostgresCredential:state.config.simple}));return;}
   if(command==='grants') {
@@ -83,7 +86,9 @@ async function main(argv=process.argv.slice(2)) {
     await run('dry-run');await checks.storageBudget();await run('execute');await run('validate');
     const result=(await db.query('SELECT status FROM migration.runs WHERE id=$1',[process.env.MIGRATION_RUN_ID])).rows[0];
     if(!['validated','validated_with_legacy_references'].includes(result?.status))throw Object.assign(new Error('Migration has not reached a validated state'),{code:'MIGRATION_CHECK_FAILED'});
-    console.log(JSON.stringify({status:result.status==='validated_with_legacy_references'?'MIGRATION_VALIDATED_WITH_LEGACY_REFERENCES':'MIGRATION_VALIDATED',runId:process.env.MIGRATION_RUN_ID,applicationWritesEnabled:false,cutoverPerformed:false}));
+    const legacy=await require('../../database/legacy-references').summary(db.query);
+    console.log(JSON.stringify({status:result.status==='validated_with_legacy_references'?'MIGRATION_VALIDATED_WITH_LEGACY_REFERENCES':'MIGRATION_VALIDATED',
+      ...legacy,dataIntegrityPassed:true,relationshipsPassed:result.status==='validated',runId:process.env.MIGRATION_RUN_ID,applicationWritesEnabled:false,cutoverPerformed:false}));
   } else await run('validate');
 }
 if(require.main===module)main().catch(error=>{

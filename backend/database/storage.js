@@ -13,6 +13,7 @@ const childSpecs = {
 };
 function documentExpression(entry, alias = 't') {
   let expression = `(to_jsonb(${alias}) - '_present' - '_extra' - '_deleted') || ${alias}._extra`;
+  if(entry.collection==='profiles')expression+=` || jsonb_build_object('studentId',COALESCE(${alias}."studentId",${alias}.legacy_student_id))`;
   for (const key of normalizedArrays[entry.collection] || []) {
     let value;
     const spec = childSpecs[key];
@@ -84,8 +85,9 @@ async function write(entry, input, { insertOnly = false, journal = true, before 
     if (doc[key] === null) extra[key] = null;
   }
   const columns = [...fields, '_present', '_extra'];
+  const transport=entry.collection==='profiles'?(await require('./profile-references').resolveProfiles([doc]))[0]:doc;
   const values = fields.map(key => {
-    const value = doc[key] === undefined ? null : doc[key];
+    const value = transport[key] === undefined ? null : transport[key];
     const field = entry.fields[key];
     if (value !== null && sqlType(field) === 'text' && typeof value !== 'string') throw new Error('Unexpected value for text field');
     if (value !== null && field.type === 'Number' && typeof value !== 'number') throw new Error('Unexpected numeric field type');
@@ -94,6 +96,7 @@ async function write(entry, input, { insertOnly = false, journal = true, before 
     return sqlType(field) === 'jsonb' && value !== null ? JSON.stringify(value) : value;
   });
   values.push(Object.keys(doc), JSON.stringify(extra));
+  if(entry.collection==='profiles'){columns.push('legacy_student_id');values.push(transport.legacy_student_id);}
   const conflict = insertOnly ? '' : ` ON CONFLICT ("_id") DO UPDATE SET ${columns.filter(c => c !== '_id').map(c => `${q(c)}=EXCLUDED.${q(c)}`).join(',')}`;
   await db.query(`INSERT INTO ${table(entry.collection)} (${columns.map(q).join(',')}) VALUES (${values.map((_,i) => '$'+(i+1)).join(',')})${conflict}`, values);
   for (const key of normalizedArrays[entry.collection] || []) {
