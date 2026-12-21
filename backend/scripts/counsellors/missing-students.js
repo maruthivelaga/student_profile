@@ -60,8 +60,12 @@ function planFor(input,state,context){
     if(state.deletedUsers.some(u=>String(u.email).trim().toLowerCase()===email)){issue('DELETED_USER_COLLISION');continue;}
     const marker={version:1,workbookHash:context.workbookHash,...s.source};
     if(!matches.length&&!users.length){
-      if(state.counsellors.some(c=>(c.assignedRollNumbers||[]).some(r=>String(r).trim().toUpperCase()===s.rollNumber))){issue('PREEXISTING_ROLL_ASSIGNMENT');continue;}
-      create.push({...s,email,counsellorId:c._id,marker});continue;
+      const rollAssignments=state.counsellors.flatMap(profile=>(profile.assignedRollNumbers||[])
+        .filter(r=>String(r).trim().toUpperCase()===s.rollNumber).map(()=>profile._id));
+      // A legacy roll-only entry is safe to retain only when its sole owner is
+      // the workbook's counsellor. Never move or silently deduplicate entries.
+      if(rollAssignments.length>1||(rollAssignments.length===1&&rollAssignments[0]!==c._id)){issue('PREEXISTING_ROLL_ASSIGNMENT');continue;}
+      create.push({...s,email,counsellorId:c._id,marker,reuseRollAssignment:rollAssignments.length===1});continue;
     }
     // Only this import's complete records may be treated as an idempotent repeat.
     const d=matches[0],u=users[0];
@@ -74,7 +78,7 @@ function planFor(input,state,context){
       (c.assignedRollNumbers||[]).filter(r=>String(r).trim().toUpperCase()===s.rollNumber).length!==1){issue('EXISTING_RECORD_COLLISION_OR_RECONCILIATION_MISMATCH');continue;}
     preserved.push({...s.source});
   }
-  return {create,preserved,issues,summary:{requested:input.students.length,newAccounts:create.length,newStudents:create.length,newProfiles:create.length,alreadyComplete:preserved.length,blockers:issues.length}};
+  return {create,preserved,issues,summary:{requested:input.students.length,newAccounts:create.length,newStudents:create.length,newProfiles:create.length,reusedRollAssignments:create.filter(a=>a.reuseRollAssignment).length,alreadyComplete:preserved.length,blockers:issues.length}};
 }
 async function dryRun(input,context){
   return db.transaction(async()=>{
@@ -106,7 +110,9 @@ async function apply(input,context,expectedHash){
       student.missingStudentImport=a.marker;
       await write(catalog.get('students'),student,{insertOnly:true});
       await write(catalog.get('profiles'),await defaults('profiles',{studentId:student._id,profileCompletion:40,createdAt:now,updatedAt:now}),{insertOnly:true});
-      c.assignedStudentIds=[...(c.assignedStudentIds||[]),student._id];c.assignedRollNumbers=[...(c.assignedRollNumbers||[]),a.rollNumber];c.updatedAt=now;
+      c.assignedStudentIds=[...(c.assignedStudentIds||[]),student._id];
+      if(!a.reuseRollAssignment)c.assignedRollNumbers=[...(c.assignedRollNumbers||[]),a.rollNumber];
+      c.updatedAt=now;
       changed.set(c._id,c);
     }
     for(const [id,c] of changed)await write(catalog.get('counsellors'),c,{before:state.counsellors.find(c=>c._id===id)});

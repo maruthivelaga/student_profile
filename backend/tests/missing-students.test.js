@@ -62,6 +62,17 @@ test('planning blocks existing accounts, deleted records, and incorrect counsell
   assert(engine.planFor(input,{...state,counsellors:[]},context).issues.length);
   assert(engine.planFor(input,{...state,users:[{_id:'u',role:'ADMIN',empCode:'1'}]},context).issues.length);
 });
+test('only a single roll-only assignment to the workbook counsellor can be reused; duplicates and other owners stay blocked',()=>{
+  const {w,report}=fixture(),input=engine.extract(w,parseWorkbook(w),report,'fixture',2);
+  const state={students:[],users:[{_id:'u',role:'COUNSELLOR',empCode:'1'}],counsellors:[{_id:'c',userId:'u',empCode:'1',name:'Faculty',assignedStudentIds:[],assignedRollNumbers:[' new001 ']}],deletedUsers:[],deletedStudents:[],targetProfiles:[]};
+  const original=JSON.stringify(state),plan=engine.planFor(input,state,context);
+  assert.equal(plan.summary.newAccounts,2);assert.equal(plan.summary.reusedRollAssignments,1);assert.equal(plan.issues.length,0);
+  assert.equal(plan.create[0].reuseRollAssignment,true);assert.equal(plan.create[1].reuseRollAssignment,false);assert.equal(JSON.stringify(state),original);
+  const assertBlocked=variant=>{const p=engine.planFor(input,variant,context);assert.equal(p.issues[0].kind,'PREEXISTING_ROLL_ASSIGNMENT');assert.equal(p.create.length,1);};
+  const duplicate=structuredClone(state);duplicate.counsellors[0].assignedRollNumbers.push('NEW001');assertBlocked(duplicate);
+  const shared=structuredClone(state);shared.counsellors.push({_id:'other',empCode:'2',assignedRollNumbers:['NEW001']});assertBlocked(shared);
+  const wrong=structuredClone(shared);wrong.counsellors[0].assignedRollNumbers=[];assertBlocked(wrong);
+});
 test('PostgreSQL student creation is atomic, assigns both lists, creates profiles, hashes credentials, preserves unrelated data, and is idempotent',async()=>{
   const {PGlite}=require('@electric-sql/pglite'),pg=new PGlite(),db=require('../database/pool');
   const {load,catalog}=require('../database/catalog'),{schemaSQL}=require('../database/schema'),{write}=require('../database/storage'),{ObjectId}=require('../database/codec');
@@ -71,10 +82,11 @@ test('PostgreSQL student creation is atomic, assigns both lists, creates profile
     const uid=new ObjectId().toHexString(),cid=new ObjectId().toHexString();
     await db.transaction(async()=>{
       await write(catalog.get('users'),{_id:uid,name:'Synthetic Counsellor',email:'faculty@fixture.test',password:'untouched-password',role:'COUNSELLOR',empCode:'00001'},{journal:false});
-      await write(catalog.get('counsellors'),{_id:cid,userId:uid,empCode:'00001',name:'Synthetic Counsellor',phone:'9123456789',assignedStudentIds:[],assignedRollNumbers:['UNLISTED'],extraPreserved:{key:'original'}},{journal:false});
+      await write(catalog.get('counsellors'),{_id:cid,userId:uid,empCode:'00001',name:'Synthetic Counsellor',phone:'9123456789',assignedStudentIds:[],assignedRollNumbers:['UNLISTED',' new001 '],extraPreserved:{key:'original'}},{journal:false});
     });
     const {w,report}=fixture(),input=engine.extract(w,parseWorkbook(w),report,'fixture',2);
     const ready=await engine.dryRun(input,context);assert.equal(ready.plan.summary.newAccounts,2);assert.equal(ready.plan.summary.blockers,0);
+    assert.equal(ready.plan.summary.reusedRollAssignments,1);
     assert.equal(Number((await db.query('SELECT count(*) n FROM app.change_journal')).rows[0].n),0);
     await assert.rejects(()=>engine.apply(input,context,'bad-hash'),/Stale/);
     const saved=db.query;let fault=true;
@@ -83,10 +95,11 @@ test('PostgreSQL student creation is atomic, assigns both lists, creates profile
     assert.equal(Number((await db.query('SELECT count(*) n FROM app.users')).rows[0].n),1);
     assert.equal(Number((await db.query('SELECT count(*) n FROM app.students')).rows[0].n),0);
     assert.equal(Number((await db.query('SELECT count(*) n FROM app.change_journal')).rows[0].n),0);
+    assert.deepEqual((await engine.stateFor(input.students)).counsellors[0].assignedRollNumbers,['UNLISTED',' new001 ']);
     const result=await engine.apply(input,context,ready.planHash);assert.equal(result.reconciled,true);assert.equal(result.credentialHashesVerified,2);assert.equal(result.changedRecords,7);
     const state=await engine.stateFor(input.students),c=state.counsellors[0];
     assert.equal(state.users.find(u=>u._id===uid).password,'untouched-password');assert.deepEqual(c.extraPreserved,{key:'original'});
-    assert.equal(c.assignedStudentIds.length,2);assert.deepEqual(c.assignedRollNumbers,['UNLISTED','NEW001','NEW002']);
+    assert.equal(c.assignedStudentIds.length,2);assert.deepEqual(c.assignedRollNumbers,['UNLISTED',' new001 ','NEW002']);
     assert.equal(state.targetProfiles.length,2);assert(state.targetProfiles.every(p=>p.profileCompletion===40));
     assert(state.students.every(s=>s.counselorEmpCode==='00001'&&s.year===2&&s.branch==='CSE'));
     const log=JSON.stringify(result);for(const value of ['Synthetic Student','9234567890','new001','NEW001'])assert(!log.includes(value));
