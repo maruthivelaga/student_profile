@@ -219,7 +219,7 @@ export const StudentDashboard: React.FC = () => {
   return (
     <div className="w-full space-y-6">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-indigo-700 to-violet-600 p-6 text-white shadow-xl shadow-indigo-900/20 md:p-8">
+      <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-indigo-950 via-indigo-700 to-violet-600 p-6 text-white shadow-xl shadow-indigo-900/20 md:p-8">
         <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full bg-fuchsia-400/25 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl" />
 
@@ -235,7 +235,7 @@ export const StudentDashboard: React.FC = () => {
             </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-200">Student Performance Dashboard</p>
-              <h1 className="mt-2 break-words text-2xl font-extrabold tracking-tight md:text-3xl">
+              <h1 className="mt-2 wrap-break-word text-2xl font-extrabold tracking-tight md:text-3xl">
                 Welcome back{userName ? `, ${userName}` : ''}
               </h1>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-indigo-100/90">
@@ -306,7 +306,7 @@ export const StudentDashboard: React.FC = () => {
         <motion.section
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="space-y-4 rounded-2xl border border-rose-200 bg-gradient-to-r from-rose-50 to-orange-50 p-5 shadow-sm"
+          className="space-y-4 rounded-2xl border border-rose-200 bg-linear-to-r from-rose-50 to-orange-50 p-5 shadow-sm"
         >
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
@@ -363,8 +363,8 @@ export const StudentDashboard: React.FC = () => {
                   key={yr}
                   onClick={() => dispatch(setCurrentAcademicYear(yr))}
                   aria-pressed={isActive}
-                  className={`flex cursor-pointer flex-col items-stretch justify-start rounded-2xl p-[2px] text-left transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10 ${isActive
-                    ? 'bg-gradient-to-br from-indigo-600 via-blue-500 to-violet-500 shadow-lg shadow-indigo-500/20'
+                  className={`flex cursor-pointer flex-col items-stretch justify-start rounded-2xl p-0.5 text-left transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10 ${isActive
+                    ? 'bg-linear-to-br from-indigo-600 via-blue-500 to-violet-500 shadow-lg shadow-indigo-500/20'
                     : 'bg-slate-200/70'
                     }`}
                 >
@@ -379,7 +379,7 @@ export const StudentDashboard: React.FC = () => {
                           {scoreVal}<span className="text-xs font-semibold text-slate-400"> / 100</span>
                         </span>
                         <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-slate-100">
-                          <span className="block h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-500" style={{ width: `${Math.min(scoreVal, 100)}%` }} />
+                          <span className="block h-full rounded-full bg-linear-to-r from-indigo-600 to-violet-500" style={{ width: `${Math.min(scoreVal, 100)}%` }} />
                         </span>
                         <span className="mt-3 block space-y-1">
                           {parts.map(([cat, val]) => (
@@ -407,7 +407,7 @@ export const StudentDashboard: React.FC = () => {
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           {kpis.map(({ label, value, icon: Icon, tone, note, good }) => (
             <div key={label} className={`${CARD} flex flex-col gap-3 p-4`}>
-              <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${tone}`}>
+              <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-sm ${tone}`}>
                 <Icon className="h-5 w-5" />
               </span>
               <div>
@@ -423,7 +423,7 @@ export const StudentDashboard: React.FC = () => {
             onClick={() => setShowSubmittedModal(true)}
             className={`${CARD} flex cursor-pointer flex-col items-start gap-3 p-4 text-left`}
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white shadow-sm">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-violet-600 to-fuchsia-500 text-white shadow-sm">
               <Award className="h-5 w-5" />
             </span>
             <span className="block">
@@ -437,7 +437,7 @@ export const StudentDashboard: React.FC = () => {
           </button>
 
           <div className={`${CARD} col-span-2 flex flex-col gap-3 p-4 lg:col-span-1`}>
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-400 text-white shadow-sm">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-amber-500 to-orange-400 text-white shadow-sm">
               <CheckCircle2 className="h-5 w-5" />
             </span>
             <div>
@@ -445,7 +445,7 @@ export const StudentDashboard: React.FC = () => {
               <p className="text-xs font-semibold text-slate-500">Profile Completion</p>
             </div>
             <div className="mt-auto h-1.5 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400" style={{ width: `${Math.min(completion, 100)}%` }} />
+              <div className="h-full rounded-full bg-linear-to-r from-amber-500 to-orange-400" style={{ width: `${Math.min(completion, 100)}%` }} />
             </div>
           </div>
         </div>

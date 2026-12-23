@@ -178,7 +178,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   // Students have only two destinations, so they get a top bar instead of a sidebar
   if (currentUser.role === 'STUDENT') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-slate-50 to-violet-50 text-slate-900 [font-family:'Plus_Jakarta_Sans',system-ui,sans-serif]">
+      <div className="min-h-screen bg-linear-to-br from-indigo-50 via-slate-50 to-violet-50 text-slate-900 font-[family-name:'Plus_Jakarta_Sans',system-ui,sans-serif]">
         <GlobalLoading />
         <StudentTopBar
           displayName={displayName}
@@ -189,7 +189,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           onMarkAllRead={handleMarkAllRead}
           onLogout={handleLogout}
         />
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 [&>*]:mx-auto">
+        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 *:mx-auto">
           {children || <Outlet />}
         </main>
       </div>
@@ -398,7 +398,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
                 <div className="h-6 w-6 bg-primary/15 text-primary font-bold rounded-full border border-primary/20 flex items-center justify-center text-xs">
                   {displayName.charAt(0)}
                 </div>
-                <span className="text-xs font-semibold text-slate-700 truncate max-w-[140px]" title={displayName}>{displayName}</span>
+                <span className="text-xs font-semibold text-slate-700 truncate max-w-35" title={displayName}>{displayName}</span>
               </div>
 
               {/* Sign Out Button */}
