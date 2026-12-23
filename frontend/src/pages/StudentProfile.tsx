@@ -4,9 +4,10 @@ import { User, Mail, Phone, Globe, Award, Upload, Plus, X, FileText, ExternalLin
 import { apiFetch } from '../utils/api';
 import { updateStudentDetails } from '../store/authSlice';
 import type { RootState } from '../store';
+import StudentPhoto from '../components/StudentPhoto';
 
 export const StudentProfile: React.FC = () => {
-  const { user } = useSelector((state: RootState) => state.auth);
+  const { user, studentInfo } = useSelector((state: RootState) => state.auth);
   const dispatch = useDispatch();
 
   const [loading, setLoading] = useState(false);
@@ -290,9 +291,11 @@ export const StudentProfile: React.FC = () => {
     <div className="space-y-6 max-w-5xl">
       <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center gap-5">
-          <div className="h-16 w-16 bg-primary/10 text-primary font-bold rounded-2xl border border-primary/20 flex items-center justify-center text-3xl">
-            {user?.name?.charAt(0)}
-          </div>
+          <StudentPhoto
+            rollNumber={student?.rollNumber || studentInfo?.rollNumber}
+            displayName={user?.name || 'Student'}
+            className="h-16 w-16 rounded-2xl border border-primary/20 text-3xl"
+          />
           <div>
             <h1 className="text-xl font-bold text-slate-800 tracking-tight">{user?.name}</h1>
             <p className="text-xs text-slate-500 mt-1">

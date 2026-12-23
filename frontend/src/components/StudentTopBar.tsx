@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Award, Bell, ChevronDown, LayoutDashboard, LogOut, User } from 'lucide-react';
+import StudentPhoto from './StudentPhoto';
 
 interface StudentTopBarProps {
   displayName: string;
+  rollNumber?: string;
   email?: string;
   notifications: any[];
   onMarkAsRead: (id: string) => void;
@@ -18,6 +20,7 @@ const NAV_ITEMS = [
 
 export const StudentTopBar: React.FC<StudentTopBarProps> = ({
   displayName,
+  rollNumber,
   email,
   notifications,
   onMarkAsRead,
@@ -28,7 +31,6 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
   const menusRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const unreadCount = notifications.filter((n) => !n.isRead).length;
-  const initial = displayName.charAt(0).toUpperCase();
 
   // Each page starts at the top, not at the previous page's scroll position
   useEffect(() => {
@@ -129,7 +131,7 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
               onClick={() => setOpenMenu(openMenu === 'account' ? null : 'account')}
               className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white pl-1.5 pr-2 transition hover:border-indigo-200"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-100 text-xs font-extrabold text-indigo-700">{initial}</span>
+              <StudentPhoto rollNumber={rollNumber} displayName={displayName} className="h-7 w-7 rounded-lg text-xs" />
               <span className="hidden max-w-[140px] truncate text-xs font-semibold text-slate-700 lg:block">{displayName}</span>
               <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
             </button>

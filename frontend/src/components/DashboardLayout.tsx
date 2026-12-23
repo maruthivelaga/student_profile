@@ -33,7 +33,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
-  const { user } = useSelector((state: RootState) => state.auth);
+  const { user, studentInfo } = useSelector((state: RootState) => state.auth);
   const currentUser = user || {
     name: 'Dr. S.V Phani Kumar',
     email: 'hod.cse@institution.edu',
@@ -182,6 +182,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
         <GlobalLoading />
         <StudentTopBar
           displayName={displayName}
+          rollNumber={studentInfo?.rollNumber}
           email={user?.email}
           notifications={notifications}
           onMarkAsRead={handleMarkAsRead}

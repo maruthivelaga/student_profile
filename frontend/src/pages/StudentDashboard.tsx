@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import PageSkeleton from '../components/PageSkeleton';
 import { motion } from 'framer-motion';
 import { useSelector, useDispatch } from 'react-redux';
-import { Link } from 'react-router-dom';
 import { setCurrentAcademicYear } from '../store/authSlice';
 import type { RootState } from '../store';
 import {
@@ -20,8 +19,6 @@ import {
 import {
   Plus,
   CheckCircle2,
-  XCircle,
-  Clock,
   GraduationCap,
   Calendar,
   Users,
@@ -182,31 +179,8 @@ export const StudentDashboard: React.FC = () => {
   }
 
   const summary = data?.summary || {};
-  const recentAchievements = data?.recentAchievements || [];
   const rejectedSubmissions = data?.rejectedSubmissions || [];
   const isEligible = (Number(summary.cgpa) || 0) >= 7.0 && (summary.activeBacklogs || 0) === 0 && (Number(summary.attendancePct) || 0) >= 75;
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'VERIFIED':
-        return <CheckCircle2 className="h-4 w-4 text-emerald-600" />;
-      case 'REJECTED':
-        return <XCircle className="h-4 w-4 text-rose-600" />;
-      default:
-        return <Clock className="h-4 w-4 text-amber-600" />;
-    }
-  };
-
-  const getStatusClass = (status: string) => {
-    switch (status) {
-      case 'VERIFIED':
-        return 'text-emerald-700 bg-emerald-50 border border-emerald-200';
-      case 'REJECTED':
-        return 'text-rose-700 bg-rose-50 border border-rose-200';
-      default:
-        return 'text-amber-700 bg-amber-50 border border-amber-200';
-    }
-  };
 
   const overallScore = Number(scoreData?.overallScore) || 0;
   const activeYearScore = scoreData?.yearScores?.find((y: any) => y.year === currentAcademicYear)?.score ?? 0;
@@ -502,67 +476,6 @@ export const StudentDashboard: React.FC = () => {
               <EmptyState icon={Calendar} message="No attendance data found." />
             )}
           </div>
-        </div>
-      </section>
-
-      {/* Timeline & readiness */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className={`${CARD} p-5 lg:col-span-2`}>
-          <CardTitle icon={Clock} title="Submission Timeline" />
-          {recentAchievements.length === 0 ? (
-            <EmptyState icon={Award} message="No achievements logged. Upload a certificate to get started!" className="min-h-40" />
-          ) : (
-            <ol className="ml-2 space-y-4 border-l-2 border-indigo-100 pt-1">
-              {recentAchievements.map((ach: any) => (
-                <li key={ach._id} className="relative pl-6">
-                  <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full bg-gradient-to-br from-indigo-600 to-violet-500 ring-4 ring-white" />
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-slate-900">{ach.title}</h4>
-                      <p className="text-xs text-slate-500">{ach.issuer}</p>
-                      <span className="text-[11px] text-slate-400">{new Date(ach.date).toLocaleDateString()}</span>
-                      {ach.remarks && (
-                        <p className="mt-1 rounded-lg bg-slate-50 p-2 text-xs italic text-slate-500">Remarks: "{ach.remarks}"</p>
-                      )}
-                    </div>
-                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${getStatusClass(ach.status)}`}>
-                      {getStatusIcon(ach.status)} {ach.status}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-
-        <div className={`${CARD} p-5`}>
-          <CardTitle icon={CheckCircle2} title="Profile Readiness" />
-          <div className="mb-2 flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-500">Profile Completion</span>
-            <span className="font-extrabold text-indigo-700">{completion}%</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-500" style={{ width: `${Math.min(completion, 100)}%` }} />
-          </div>
-          <dl className="mt-4 divide-y divide-slate-100 text-sm">
-            <div className="flex items-center justify-between py-3">
-              <dt className="text-slate-500">Resume Uploaded</dt>
-              <dd className={`font-bold ${summary.hasResume ? 'text-emerald-600' : 'text-rose-600'}`}>{summary.hasResume ? 'Yes' : 'No'}</dd>
-            </div>
-            <div className="flex items-center justify-between py-3">
-              <dt className="text-slate-500">Active Backlogs</dt>
-              <dd className={`font-bold ${backlogs > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{backlogs}</dd>
-            </div>
-            <div className="flex items-center justify-between py-3">
-              <dt className="text-slate-500">Eligibility Status</dt>
-              <dd className={`rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-wider ${isEligible ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-                {isEligible ? 'Eligible' : 'Ineligible'}
-              </dd>
-            </div>
-          </dl>
-          <Link to="/student/profile" className="mt-2 flex items-center justify-center rounded-xl border border-indigo-200 py-2.5 text-sm font-bold text-indigo-700 transition hover:bg-indigo-50">
-            Update Profile Details
-          </Link>
         </div>
       </section>
 
