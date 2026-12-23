@@ -8,6 +8,8 @@ dist-ssr/
 build/
 backups/
 backend/backups/
+backend/.local-demo/
+backend/.neon-demo/
 
 # Environment files
 .env

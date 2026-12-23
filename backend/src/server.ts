@@ -4,6 +4,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
 import connectDB from './config/db';
+import { getUploadDirectory } from './config/uploadStorage';
 
 // Import routes
 import authRoutes from './routes/authRoutes';
@@ -116,7 +117,7 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Serve Uploads statically (bypasses rate limiting)
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+app.use('/uploads', express.static(getUploadDirectory()));
 
 // Apply global rate limiter to all API endpoints
 app.use(globalRateLimiter);

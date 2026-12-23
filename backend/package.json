@@ -24,6 +24,8 @@
     "backup:atlas": "node scripts/sync-server-to-atlas.js",
     "backup:schedule": "node scripts/atlas-backup-scheduler.js",
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "demo": "npm run build && node scripts/local-demo.js",
+    "demo:neon": "npm run build && node scripts/neon-demo.js",
     "build": "tsc",
     "start": "node dist/server.js",
     "seed": "npm run seed:students",

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { getUploadDirectory, isLocalDemo } from '../config/uploadStorage';
 
 /**
  * Deletes an old/replaced proof file from disk across all upload directories
@@ -11,8 +12,8 @@ export const deleteOldProofFile = (oldUrl?: string): void => {
     const filename = path.basename(oldUrl.replace(/\\/g, '/'));
     if (!filename || filename === '.' || filename === '/') return;
 
-    const pathsToDelete = [
-      path.join(__dirname, '../../uploads', filename),
+    const pathsToDelete = isLocalDemo() ? [path.join(getUploadDirectory(), filename)] : [
+      path.join(getUploadDirectory(), filename),
       path.join('/data/projects/docker-apps/student_profile/backend/uploads', filename),
       path.join('/data/backups/student_profile_uploads', filename)
     ];

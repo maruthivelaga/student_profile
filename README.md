@@ -2,6 +2,14 @@
 
 Integrated student performance tracking, activity scoring, and attendance management portal
 
+## Local demo
+
+Run `npm.cmd run demo` from the repository root in PowerShell to start both portals
+with isolated demo accounts and two pending proofs. See the
+[localhost guide](docs/local-demo.md) for URLs, credentials and saved demo data.
+Use `npm.cmd run demo:neon` to create and use a separate demo database on the Neon
+development/test endpoint configured privately in `backend/.env`.
+
 ## Manual deployment
 - **Branch**: `master`
 - **Trigger**: manual GitHub Actions dispatch; pushing code does not deploy.

@@ -11,12 +11,12 @@ export default defineConfig({
   server: {
     proxy: {
       '/student_profile/mad': {
-        target: 'http://localhost:6002',
+        target: 'http://127.0.0.1:6002',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/student_profile\/mad/, '/mad'),
       },
       '/student_profile/uploads': {
-        target: 'http://localhost:6002',
+        target: 'http://127.0.0.1:6002',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/student_profile\/uploads/, '/uploads'),
       },
