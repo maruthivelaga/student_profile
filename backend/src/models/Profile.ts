@@ -80,6 +80,11 @@ const profileSchema = new Schema(
       type: String,
       default: '',
     },
+    // Only server-side submission/review handlers write this bounded metadata.
+    profileDocumentReviews: {
+      type: Schema.Types.Mixed,
+      default: () => ({}),
+    },
     profileCompletion: {
       type: Number,
       default: 0,

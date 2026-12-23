@@ -79,6 +79,7 @@ interface VerificationItem {
   eventDate?: string;
   createdAt?: string;
   marksOrRank?: string;
+  revision?: string;
 }
 
 export const CounsellorDashboard: React.FC = () => {
@@ -254,8 +255,9 @@ export const CounsellorDashboard: React.FC = () => {
         bodyData: {
           moduleType: reviewItem._moduleType,
           itemId: reviewItem._id,
-          facultyApprovedScore: Number(reviewScore),
-          category: reviewCategory,
+          ...(reviewItem._moduleType === 'profile_doc'
+            ? { revision: reviewItem.revision }
+            : { facultyApprovedScore: Number(reviewScore), category: reviewCategory }),
           remarks: reviewRemarks.trim() || 'Approved by Counsellor',
         },
       });
@@ -284,6 +286,7 @@ export const CounsellorDashboard: React.FC = () => {
         bodyData: {
           moduleType: reviewItem._moduleType,
           itemId: reviewItem._id,
+          ...(reviewItem._moduleType === 'profile_doc' ? { revision: reviewItem.revision } : {}),
           remarks: reviewRemarks.trim(),
         },
       });
@@ -930,7 +933,7 @@ export const CounsellorDashboard: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-base font-extrabold text-white">Inspect & Verify Submission</h3>
-                  <p className="text-xs text-slate-400">Review proof document, set score points, or reject with feedback note.</p>
+                  <p className="text-xs text-slate-400">{reviewItem._moduleType === 'profile_doc' ? 'Verify the entered details against the proof, or reject with a note for the student.' : 'Review proof document, set score points, or reject with feedback note.'}</p>
                 </div>
               </div>
               <button onClick={() => setReviewItem(null)} className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-all">
@@ -951,7 +954,7 @@ export const CounsellorDashboard: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                      {reviewItem._moduleType === 'profile_doc' ? 'Document & Entered Marks / Rank' : 'Certificate Name & Provider'}
+                      {reviewItem._moduleType === 'profile_doc' ? 'Personal / Academic Details & Proof' : 'Certificate Name & Provider'}
                     </span>
                     <p className="font-bold text-white mt-0.5">
                       {reviewItem.title || reviewItem.certificateName || reviewItem.projectTitle || reviewItem.eventName || reviewItem.activityName || 'Submission'}
@@ -1035,6 +1038,7 @@ export const CounsellorDashboard: React.FC = () => {
                 )}
 
                 {/* Editable Approved Category */}
+                {reviewItem._moduleType !== 'profile_doc' && <>
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
                     Editable Approved Category
@@ -1072,6 +1076,7 @@ export const CounsellorDashboard: React.FC = () => {
                 </div>
 
                 {/* Faculty Feedback / Remarks */}
+                </>}
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider">
                     Faculty Feedback / Remarks (Optional on Approval, Required on Rejection)
@@ -1086,6 +1091,7 @@ export const CounsellorDashboard: React.FC = () => {
                 </div>
 
                 {/* Modal Actions Footer */}
+                {actionMsg && <p role="status" className="text-xs text-amber-300">{actionMsg}</p>}
                 <div className="flex items-center gap-3 pt-2">
                   <button
                     onClick={handleApproveConfirm}
@@ -1111,6 +1117,14 @@ export const CounsellorDashboard: React.FC = () => {
               </div>
 
               {/* Right Column: Reference Table (1 Col) */}
+              {reviewItem._moduleType === 'profile_doc' ? (
+                <div className="bg-slate-950/60 border border-slate-800/80 p-4.5 rounded-2xl space-y-3 text-xs text-slate-300">
+                  <h4 className="font-bold">Verification guidance</h4>
+                  <p>Check the entered date, marks or rank against the uploaded proof. The 10th marks memo also supports date of birth verification.</p>
+                  <p>If the proof is missing, unclear or does not match, reject the submission with a note explaining what to correct.</p>
+                  <p>Profile verification does not add score points. Changes to the details or proof require a fresh review.</p>
+                </div>
+              ) : (
               <div className="bg-slate-950/60 border border-slate-800/80 p-4.5 rounded-2xl space-y-4">
                 <h4 className="text-xs font-extrabold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                   <HelpCircle className="h-4 w-4 text-indigo-400" /> Reference Table
@@ -1147,6 +1161,7 @@ export const CounsellorDashboard: React.FC = () => {
                   Note: Approved scores are capped year-wise: Max 5 for Year 1/2, Max 10 for Year 3/4. Recalculation is automatic upon approval or category change.
                 </div>
               </div>
+              )}
             </div>
           </div>
         </div>

@@ -60,6 +60,8 @@ function schemaSQL() {
     }
   }
   statements.push(
+    // Existing PostgreSQL installations also need the new review metadata column.
+    'ALTER TABLE app.profiles ADD COLUMN IF NOT EXISTS "profileDocumentReviews" jsonb',
     `CREATE TABLE IF NOT EXISTS app.academic_subjects (
       academic_id text NOT NULL REFERENCES app.academics("_id") DEFERRABLE INITIALLY DEFERRED,
       ordinal integer NOT NULL, legacy_id text, code text NOT NULL, name text NOT NULL, internal_marks double precision NOT NULL,
@@ -89,9 +91,12 @@ function schemaSQL() {
   const { documentExpression } = require('./storage');
   for (const entry of catalog.values()) {
     const selected=entry.collection==='profiles'?
-      ['t._present','t._extra','t._deleted','t.legacy_student_id',...Object.keys(entry.fields).map(k=>k==='studentId'?`COALESCE(t."studentId",t.legacy_student_id) AS "studentId"`:`t.${q(k)}`)].join(','):'t.*';
+      ['t._present','t._extra','t._deleted','t.legacy_student_id',...Object.keys(entry.fields).filter(k=>k!=='profileDocumentReviews').map(k=>k==='studentId'?`COALESCE(t."studentId",t.legacy_student_id) AS "studentId"`:`t.${q(k)}`)].join(','):'t.*';
+    // PostgreSQL allows appending view columns, but existing column positions
+    // must remain stable when upgrading an installation with legacy profiles.
+    const appended=entry.collection==='profiles'&&entry.fields.profileDocumentReviews?', t."profileDocumentReviews"':'';
     statements.push(`CREATE OR REPLACE VIEW app.${q(entry.collection + '_documents')} AS
-      SELECT ${selected}, ${documentExpression(entry)} AS document FROM ${table(entry.collection)} t WHERE NOT t._deleted`);
+      SELECT ${selected}, ${documentExpression(entry)} AS document${appended} FROM ${table(entry.collection)} t WHERE NOT t._deleted`);
   }
   return statements.map(s => s + ';').join('\n\n');
 }

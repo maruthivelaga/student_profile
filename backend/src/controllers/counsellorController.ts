@@ -16,6 +16,8 @@ import PhysicalFitnessActivity from '../models/PhysicalFitnessActivity';
 import ActivityCertification from '../models/ActivityCertification';
 import User from '../models/User';
 import Notification from '../models/Notification';
+import Profile from '../models/Profile';
+import { PROFILE_DOCUMENTS, getProfileDocuments, isProfileDocumentType, isAssignedStudent } from '../services/profileDocumentService';
 import { scoreEvents } from '../utils/eventEmitter';
 import { calculateAndStoreCertificationScore } from '../services/certificationScoringService';
 import { calculateAndStoreProjectScore } from '../services/projectScoringService';
@@ -37,6 +39,66 @@ const getCounsellorProfile = async (userId: string) => {
     counsellor = await Counsellor.findOne({ empCode: user.empCode });
   }
   return counsellor;
+};
+
+const reviewProfileDocument = async (
+  req: AuthenticatedRequest, res: Response, counsellor: any, status: 'APPROVED' | 'REJECTED'
+) => {
+  const { itemId, revision, remarks } = req.body;
+  const [profileId, docType, extra] = String(itemId).split(':');
+  if (!/^[a-f\d]{24}$/i.test(profileId) || !isProfileDocumentType(docType) || extra !== undefined || typeof revision !== 'string') {
+    res.status(400).json({ message: 'A valid profile document and revision are required. Refresh the queue.' });
+    return;
+  }
+  const profile = await Profile.findById(profileId);
+  const student = profile && await Student.findById(profile.studentId);
+  if (!profile || !student) {
+    res.status(404).json({ message: 'Profile document not found.' });
+    return;
+  }
+  if (!isAssignedStudent(counsellor, student)) {
+    res.status(403).json({ message: 'You can only review your assigned students.' });
+    return;
+  }
+  const doc = getProfileDocuments(profile).find(item => item.docType === docType);
+  if (!doc || doc.revision !== revision) {
+    res.status(409).json({ message: 'The student changed this submission. Refresh the queue and review it again.' });
+    return;
+  }
+  if (status === 'APPROVED' && (!doc.proofUrl || (docType !== 'jeeMains' && !doc.marksOrRank))) {
+    res.status(400).json({ message: 'The student must provide the entered details and supporting proof before approval.' });
+    return;
+  }
+  const review = {
+    revision: doc.revision, marksOrRank: doc.marksOrRank, proofUrl: doc.proofUrl,
+    submittedAt: doc.submittedAt, status,
+    remarks: typeof remarks === 'string' && remarks.trim() ? remarks.trim() : 'Approved by Counsellor',
+    reviewedBy: String(req.user!.id), reviewedAt: new Date().toISOString(),
+  };
+  // A concurrent upload/edit must not approve a value the counsellor never saw.
+  const definition = PROFILE_DOCUMENTS[docType];
+  const snapshot: Record<string, any> = {
+    _id: profile._id,
+    [definition.proofField]: doc.proofUrl || { $in: ['', null] },
+    [`profileDocumentReviews.${docType}.revision`]: profile.profileDocumentReviews?.[docType]?.revision || { $exists: false },
+  };
+  if (profile.updatedAt) snapshot.updatedAt = profile.updatedAt;
+  if (definition.valueField) snapshot[definition.valueField] = doc.marksOrRank || { $in: ['', null] };
+  const updated = await Profile.findOneAndUpdate(
+    snapshot,
+    { $set: { [`profileDocumentReviews.${docType}`]: review } },
+    { returnDocument: 'after' }
+  );
+  if (!updated) {
+    res.status(409).json({ message: 'The profile changed during review. Refresh the queue and try again.' });
+    return;
+  }
+  await Notification.create({
+    userId: student.userId, title: `Profile Details ${status === 'APPROVED' ? 'Approved' : 'Rejected'}`,
+    message: `${doc.title} was ${status.toLowerCase()} by your counsellor. ${review.remarks}`,
+    type: 'VERIFICATION_UPDATE', isRead: false,
+  });
+  res.status(200).json({ message: `Profile document ${status.toLowerCase()} successfully.`, item: getProfileDocuments(updated).find(item => item.docType === docType) });
 };
 
 // Helper for module score recalculation
@@ -87,9 +149,10 @@ export const getCounsellorDashboard = async (req: AuthenticatedRequest, res: Res
     const studentIds: any[] = students.map((s) => s._id);
 
     // Fetch Academic CGPAs and Attendance in parallel
-    const [academicRecords, attendanceRecords] = await Promise.all([
+    const [academicRecords, attendanceRecords, profiles] = await Promise.all([
       Academic.find({ studentId: { $in: studentIds } }),
-      Attendance.find({ studentId: { $in: studentIds } })
+      Attendance.find({ studentId: { $in: studentIds } }),
+      Profile.find({ studentId: { $in: studentIds } }).lean(),
     ]);
 
     // Map CGPA and Attendance per student (Option 2: Current Academic Year Attendance)
@@ -171,7 +234,20 @@ export const getCounsellorDashboard = async (req: AuthenticatedRequest, res: Res
       });
     };
 
+    const profileSubmissions = profiles.flatMap(profile => {
+      const student = students.find(s => String(s._id) === String(profile.studentId));
+      if (!student) return [];
+      return getProfileDocuments(profile).map(doc => ({
+        ...doc, moduleType: 'profile_doc', studentId: student._id,
+        studentName: (student.userId as any)?.name || student.rollNumber,
+        rollNumber: student.rollNumber, department: student.department || student.branch,
+        section: student.section, year: student.year, academicYear: student.year,
+        category: 'Personal & Academic Entrance Details', calculatedScore: 0, facultyApprovedScore: 0,
+        ...(studentStatsMap.get(String(student._id)) || { cgpa: 0, attendancePct: 0 }),
+      }));
+    });
     const allSubmissions = [
+      ...profileSubmissions,
       ...formatItems(achievements, 'achievements'),
       ...formatItems(certs, 'certifications'),
       ...formatItems(projects, 'projects'),
@@ -288,6 +364,11 @@ export const approveCounsellorItem = async (req: AuthenticatedRequest, res: Resp
       return;
     }
 
+    if (moduleType === 'profile_doc') {
+      await reviewProfileDocument(req, res, counsellor, 'APPROVED');
+      return;
+    }
+
     const modelMap: Record<string, any> = {
       achievements: Achievement,
       certifications: Certification,
@@ -372,7 +453,7 @@ export const rejectCounsellorItem = async (req: AuthenticatedRequest, res: Respo
     }
 
     const { moduleType, itemId, remarks } = req.body;
-    if (!moduleType || !itemId || !remarks || !remarks.trim()) {
+    if (!moduleType || !itemId || typeof remarks !== 'string' || !remarks.trim()) {
       res.status(400).json({ message: 'moduleType, itemId, and rejection remarks note are required.' });
       return;
     }
@@ -380,6 +461,11 @@ export const rejectCounsellorItem = async (req: AuthenticatedRequest, res: Respo
     const counsellor = await getCounsellorProfile(req.user.id);
     if (!counsellor) {
       res.status(404).json({ message: 'Counsellor profile not found.' });
+      return;
+    }
+
+    if (moduleType === 'profile_doc') {
+      await reviewProfileDocument(req, res, counsellor, 'REJECTED');
       return;
     }
 

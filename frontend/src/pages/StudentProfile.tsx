@@ -44,6 +44,12 @@ export const StudentProfile: React.FC = () => {
   const [uploadingDoc, setUploadingDoc] = useState<string | null>(null);
   const [profileDocuments, setProfileDocuments] = useState<Record<string, { status: string; remarks?: string }>>({});
 
+  const updateDocumentStatuses = (documents: any[] = []) => {
+    setProfileDocuments(Object.fromEntries(documents.map(doc => [doc.docType, {
+      status: doc.status || 'PENDING', remarks: doc.remarks || '',
+    }])));
+  };
+
   const fetchProfile = async () => {
     try {
       const data = await apiFetch('/students/profile');
@@ -74,15 +80,7 @@ export const StudentProfile: React.FC = () => {
       setInterMarks(data.profile.interMarks || '');
       setVsatRank(data.profile.vsatRank || '');
       setEamcetRank(data.profile.eamcetRank || '');
-      if (Array.isArray(data.profileDocuments)) {
-        const docMap: Record<string, { status: string; remarks?: string }> = {};
-        data.profileDocuments.forEach((doc: any) => {
-          if (doc?.docType) {
-            docMap[doc.docType] = { status: doc.status || 'PENDING', remarks: doc.remarks || '' };
-          }
-        });
-        setProfileDocuments(docMap);
-      }
+      updateDocumentStatuses(data.profileDocuments);
     } catch (err) {
       console.error('Failed to load profile', err);
     }
@@ -118,6 +116,7 @@ export const StudentProfile: React.FC = () => {
 
       setProfile(data.profile);
       setStudent(data.student);
+      updateDocumentStatuses(data.profileDocuments);
       setMsg('✅ Profile updated successfully!');
 
       dispatch(updateStudentDetails({
@@ -171,6 +170,9 @@ export const StudentProfile: React.FC = () => {
     const formData = new FormData();
     formData.append('docType', docType);
     formData.append('document', file);
+    if (docType !== 'jeeMains') {
+      formData.append('marksOrRank', { tenthMarks, interMarks, vsatRank, eamcetRank }[docType]);
+    }
 
     try {
       const data = await apiFetch('/students/upload-document', {
@@ -179,15 +181,7 @@ export const StudentProfile: React.FC = () => {
         isMultipart: true,
       });
       setProfile(data.profile);
-      if (Array.isArray(data.profileDocuments)) {
-        const docMap: Record<string, { status: string; remarks?: string }> = {};
-        data.profileDocuments.forEach((doc: any) => {
-          if (doc?.docType) {
-            docMap[doc.docType] = { status: doc.status || 'PENDING', remarks: doc.remarks || '' };
-          }
-        });
-        setProfileDocuments(docMap);
-      }
+      updateDocumentStatuses(data.profileDocuments);
       setMsg('✅ Document image uploaded and sent for counsellor verification!');
     } catch (err: any) {
       setMsg(`❌ Document upload failed: ${err.message}`);
@@ -196,33 +190,35 @@ export const StudentProfile: React.FC = () => {
     }
   };
 
+  const renderVerification = (docType: ProfileDocType | 'dateOfBirth') => {
+    const currentValue = { dateOfBirth, tenthMarks, interMarks, vsatRank, eamcetRank, jeeMains: '' }[docType].trim();
+    const savedValue = docType === 'jeeMains' ? '' : String(profile?.[docType] || '');
+    const unsaved = currentValue !== savedValue;
+    const docStatus = profileDocuments[docType];
+    if (!docStatus && !unsaved) return null;
+    return <div className="space-y-1">
+      <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+        !unsaved && docStatus?.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : !unsaved && docStatus?.status === 'REJECTED' ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : 'bg-amber-50 text-amber-700 border-amber-200'
+      }`}>
+        {unsaved ? 'Save changes for review' : docStatus?.status === 'APPROVED' ? 'Verified'
+          : docStatus?.status === 'REJECTED' ? 'Rejected' : 'Pending Verification'}
+      </span>
+      {!unsaved && docStatus?.remarks && <p className="text-[11px] text-slate-600">Counsellor Note: {docStatus.remarks}</p>}
+    </div>;
+  };
+
   const renderDocUpload = (docType: ProfileDocType, label: string, currentUrl?: string) => {
     const isUploading = uploadingDoc === docType;
     const isPdf = currentUrl?.toLowerCase().endsWith('.pdf');
-    const docStatus = profileDocuments[docType];
 
     return (
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <label className="text-[11px] font-semibold text-slate-600">{label}</label>
-            {currentUrl && docStatus && (
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                  docStatus.status === 'APPROVED'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : docStatus.status === 'REJECTED'
-                    ? 'bg-rose-50 text-rose-700 border-rose-200'
-                    : 'bg-amber-50 text-amber-700 border-amber-200'
-                }`}
-              >
-                {docStatus.status === 'APPROVED'
-                  ? '✓ Verified'
-                  : docStatus.status === 'REJECTED'
-                  ? '✗ Rejected'
-                  : '⏳ Pending Verification'}
-              </span>
-            )}
+            {renderVerification(docType)}
           </div>
           {currentUrl && (
             <a
@@ -236,11 +232,6 @@ export const StudentProfile: React.FC = () => {
             </a>
           )}
         </div>
-        {docStatus?.status === 'REJECTED' && docStatus.remarks && (
-          <p className="text-[11px] text-rose-600 font-medium bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1">
-            Counsellor Note: {docStatus.remarks}
-          </p>
-        )}
         <div className="flex items-center gap-3">
           {currentUrl && !isPdf && (
             <a href={currentUrl} target="_blank" rel="noreferrer" className="shrink-0">
@@ -259,7 +250,7 @@ export const StudentProfile: React.FC = () => {
             <input
               type="file"
               accept="image/*,.pdf"
-              disabled={isUploading}
+              disabled={loading || uploadingDoc !== null}
               onChange={(e) => {
                 const file = e.target.files ? e.target.files[0] : null;
                 handleDocumentUpload(docType, file);
@@ -587,10 +578,12 @@ export const StudentProfile: React.FC = () => {
                 </h4>
                 <span className="text-[10px] text-slate-400 font-medium">Marks, Ranks & Proof Images</span>
               </div>
+              <p className="text-xs text-slate-500">Saved details and uploaded proofs require counsellor verification. Changing a value or replacing a proof sends it for review again.</p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5 md:col-span-2">
                   <label className="text-xs font-semibold text-slate-650">Date of Birth</label>
+                  {renderVerification('dateOfBirth')}
                   <div className="relative max-w-xs">
                     <Calendar className="absolute left-3 top-3 h-4 w-4 text-slate-400 pointer-events-none" />
                     <input
@@ -600,6 +593,7 @@ export const StudentProfile: React.FC = () => {
                       className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                     />
                   </div>
+                  <p className="text-[11px] text-slate-500">Your counsellor can use the 10th marks memo to verify your date of birth.</p>
                 </div>
 
                 {/* 10th Marks & Image */}
@@ -873,7 +867,7 @@ export const StudentProfile: React.FC = () => {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || uploadingDoc !== null}
               className="w-full py-2.5 bg-primary hover:bg-primary/95 text-white font-semibold text-xs rounded-xl transition-all hover:shadow-glow-primary active:scale-[0.98] disabled:opacity-50"
             >
               {loading ? 'Processing...' : 'Save Profile Settings'}
