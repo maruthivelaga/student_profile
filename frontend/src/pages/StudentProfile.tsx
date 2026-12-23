@@ -42,6 +42,7 @@ export const StudentProfile: React.FC = () => {
   const [vsatRank, setVsatRank] = useState('');
   const [eamcetRank, setEamcetRank] = useState('');
   const [uploadingDoc, setUploadingDoc] = useState<string | null>(null);
+  const [profileDocuments, setProfileDocuments] = useState<Record<string, { status: string; remarks?: string }>>({});
 
   const fetchProfile = async () => {
     try {
@@ -73,6 +74,15 @@ export const StudentProfile: React.FC = () => {
       setInterMarks(data.profile.interMarks || '');
       setVsatRank(data.profile.vsatRank || '');
       setEamcetRank(data.profile.eamcetRank || '');
+      if (Array.isArray(data.profileDocuments)) {
+        const docMap: Record<string, { status: string; remarks?: string }> = {};
+        data.profileDocuments.forEach((doc: any) => {
+          if (doc?.docType) {
+            docMap[doc.docType] = { status: doc.status || 'PENDING', remarks: doc.remarks || '' };
+          }
+        });
+        setProfileDocuments(docMap);
+      }
     } catch (err) {
       console.error('Failed to load profile', err);
     }
@@ -169,7 +179,16 @@ export const StudentProfile: React.FC = () => {
         isMultipart: true,
       });
       setProfile(data.profile);
-      setMsg('✅ Document image uploaded successfully!');
+      if (Array.isArray(data.profileDocuments)) {
+        const docMap: Record<string, { status: string; remarks?: string }> = {};
+        data.profileDocuments.forEach((doc: any) => {
+          if (doc?.docType) {
+            docMap[doc.docType] = { status: doc.status || 'PENDING', remarks: doc.remarks || '' };
+          }
+        });
+        setProfileDocuments(docMap);
+      }
+      setMsg('✅ Document image uploaded and sent for counsellor verification!');
     } catch (err: any) {
       setMsg(`❌ Document upload failed: ${err.message}`);
     } finally {
@@ -180,11 +199,31 @@ export const StudentProfile: React.FC = () => {
   const renderDocUpload = (docType: ProfileDocType, label: string, currentUrl?: string) => {
     const isUploading = uploadingDoc === docType;
     const isPdf = currentUrl?.toLowerCase().endsWith('.pdf');
+    const docStatus = profileDocuments[docType];
 
     return (
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <label className="text-[11px] font-semibold text-slate-600">{label}</label>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <label className="text-[11px] font-semibold text-slate-600">{label}</label>
+            {currentUrl && docStatus && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                  docStatus.status === 'APPROVED'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : docStatus.status === 'REJECTED'
+                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                }`}
+              >
+                {docStatus.status === 'APPROVED'
+                  ? '✓ Verified'
+                  : docStatus.status === 'REJECTED'
+                  ? '✗ Rejected'
+                  : '⏳ Pending Verification'}
+              </span>
+            )}
+          </div>
           {currentUrl && (
             <a
               href={currentUrl}
@@ -197,6 +236,11 @@ export const StudentProfile: React.FC = () => {
             </a>
           )}
         </div>
+        {docStatus?.status === 'REJECTED' && docStatus.remarks && (
+          <p className="text-[11px] text-rose-600 font-medium bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1">
+            Counsellor Note: {docStatus.remarks}
+          </p>
+        )}
         <div className="flex items-center gap-3">
           {currentUrl && !isPdf && (
             <a href={currentUrl} target="_blank" rel="noreferrer" className="shrink-0">

@@ -78,6 +78,7 @@ interface VerificationItem {
   completionDate?: string;
   eventDate?: string;
   createdAt?: string;
+  marksOrRank?: string;
 }
 
 export const CounsellorDashboard: React.FC = () => {
@@ -213,11 +214,17 @@ export const CounsellorDashboard: React.FC = () => {
   // Open Review & Inspect Modal
   const openReviewModal = (item: VerificationItem) => {
     setReviewItem(item);
-    const initialCategory = item.category || item.certificateType || (item._moduleType === 'projects' ? (item.projectLevel || item.studentSelectedLevel || 'Department') : 'Normal Certificate');
+    const initialCategory =
+      item._moduleType === 'profile_doc'
+        ? 'Academic & Entrance Proof'
+        : item.category || item.certificateType || (item._moduleType === 'projects' ? (item.projectLevel || item.studentSelectedLevel || 'Department') : 'Normal Certificate');
     setReviewCategory(initialCategory);
-    const defaultScore = item.facultyApprovedScore !== undefined && item.facultyApprovedScore !== null 
-      ? item.facultyApprovedScore 
-      : (item.calculatedScore || 2);
+    const defaultScore =
+      item._moduleType === 'profile_doc'
+        ? 0
+        : item.facultyApprovedScore !== undefined && item.facultyApprovedScore !== null
+        ? item.facultyApprovedScore
+        : (item.calculatedScore || 2);
     setReviewScore(defaultScore);
     setReviewRemarks(item.remarks || '');
   };
@@ -943,11 +950,17 @@ export const CounsellorDashboard: React.FC = () => {
                     <p className="font-mono text-[10px] text-indigo-400 font-bold">{reviewItem.studentId?.rollNumber || ''}</p>
                   </div>
                   <div>
-                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Certificate Name & Provider</span>
+                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
+                      {reviewItem._moduleType === 'profile_doc' ? 'Document & Entered Marks / Rank' : 'Certificate Name & Provider'}
+                    </span>
                     <p className="font-bold text-white mt-0.5">
                       {reviewItem.title || reviewItem.certificateName || reviewItem.projectTitle || reviewItem.eventName || reviewItem.activityName || 'Submission'}
                     </p>
-                    <p className="text-[10px] text-slate-400">{reviewItem.issuer || reviewItem.provider || reviewItem.organization || 'Issuer / Provider'}</p>
+                    <p className="text-[10px] text-slate-400">
+                      {reviewItem._moduleType === 'profile_doc'
+                        ? (reviewItem.marksOrRank ? `Entered Value: ${reviewItem.marksOrRank}` : 'Academic / Entrance Proof')
+                        : (reviewItem.issuer || reviewItem.provider || reviewItem.organization || 'Issuer / Provider')}
+                    </p>
                   </div>
                   <div>
                     <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Academic Year</span>
