@@ -143,16 +143,17 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
                   {email && <p className="truncate text-xs text-slate-500" title={email}>{email}</p>}
                   <span className="mt-2 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700">Student</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-50"
-                >
-                  <LogOut className="h-4 w-4" /> Sign Out
-                </button>
               </div>
             )}
           </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>Sign Out</span>
+          </button>
         </div>
 
         {/* Primary navigation: top-right corner, full-width second row on phones */}

@@ -24,6 +24,8 @@ const StudentPhoto: React.FC<StudentPhotoProps> = ({ rollNumber, displayName, cl
         <img
           src={photoUrl}
           alt=""
+          draggable={false}
+          onDragStart={(event) => event.preventDefault()}
           referrerPolicy="no-referrer"
           onError={() => {
             if (normalizedRollNumber) setFailedRollNumber(normalizedRollNumber);
