@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import PageSkeleton from '../components/PageSkeleton';
 import { motion } from 'framer-motion';
 import { useSelector, useDispatch } from 'react-redux';
+import { Link } from 'react-router-dom';
 import { setCurrentAcademicYear } from '../store/authSlice';
 import type { RootState } from '../store';
 import {
@@ -13,7 +14,8 @@ import {
   Tooltip,
   ResponsiveContainer,
   BarChart,
-  Bar
+  Bar,
+  ReferenceLine
 } from 'recharts';
 import {
   Plus,
@@ -34,16 +36,16 @@ import SubmittedAchievementsModal from '../components/SubmittedAchievementsModal
 const SGPAProgressionChart: React.FC<{ data: any[] }> = React.memo(({ data }) => {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <AreaChart data={data} margin={{ top: 5, right: 10, left: -25, bottom: 5 }}>
+      <AreaChart data={data} margin={{ top: 8, right: 20, left: -25, bottom: 5 }}>
         <defs>
           <linearGradient id="colorSgpa" x1="0" y1="0" x2="0" y2="1">
             <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
             <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
           </linearGradient>
         </defs>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-        <XAxis dataKey="semester" stroke="#64748b" fontSize={10} tickFormatter={(v) => `Sem ${v}`} />
-        <YAxis domain={[0, 10]} stroke="#64748b" fontSize={10} />
+        <CartesianGrid strokeDasharray="3 3" stroke="#eef2ff" vertical={false} />
+        <XAxis dataKey="semester" stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `Sem ${v}`} />
+        <YAxis domain={[0, 10]} stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
         <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '12px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
         <Area
           type="monotone"
@@ -66,17 +68,18 @@ const SGPAProgressionChart: React.FC<{ data: any[] }> = React.memo(({ data }) =>
 const SubjectAttendanceChart: React.FC<{ data: any[] }> = React.memo(({ data }) => {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={data} margin={{ top: 5, right: 10, left: -25, bottom: 35 }}>
+      <BarChart data={data} margin={{ top: 8, right: 10, left: -25, bottom: 35 }}>
         <defs>
           <linearGradient id="colorAttd" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#10b981" stopOpacity={0.9} />
-            <stop offset="95%" stopColor="#059669" stopOpacity={0.6} />
+            <stop offset="5%" stopColor="#6366f1" stopOpacity={1} />
+            <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.75} />
           </linearGradient>
         </defs>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-        <XAxis dataKey="name" stroke="#64748b" fontSize={8} interval={0} angle={-25} textAnchor="end" height={50} />
-        <YAxis domain={[0, 100]} stroke="#64748b" fontSize={10} />
+        <CartesianGrid strokeDasharray="3 3" stroke="#eef2ff" vertical={false} />
+        <XAxis dataKey="name" padding={{ left: 24 }} stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} interval={0} angle={-25} textAnchor="end" height={50} />
+        <YAxis domain={[0, 100]} stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
         <Tooltip contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', color: '#0f172a', borderRadius: '12px', fontSize: '11px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+        <ReferenceLine y={75} stroke="#f59e0b" strokeDasharray="4 4" />
         <Bar
           dataKey="attendancePct"
           name="Attendance %"
@@ -90,6 +93,32 @@ const SubjectAttendanceChart: React.FC<{ data: any[] }> = React.memo(({ data }) 
   );
 });
 
+const CARD = 'rounded-2xl border border-slate-200/70 bg-white shadow-sm shadow-indigo-950/5 transition hover:shadow-lg hover:shadow-indigo-500/10';
+
+const SectionHeading: React.FC<{ title: string; subtitle: string }> = ({ title, subtitle }) => (
+  <div>
+    <h2 className="text-base font-extrabold tracking-tight text-slate-900">{title}</h2>
+    <p className="text-xs text-slate-500">{subtitle}</p>
+  </div>
+);
+
+const CardTitle: React.FC<{ icon: React.ElementType; title: string; children?: React.ReactNode }> = ({ icon: Icon, title, children }) => (
+  <h3 className="mb-4 flex items-center gap-2.5 text-sm font-extrabold text-slate-900">
+    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+      <Icon className="h-4 w-4" />
+    </span>
+    {title}
+    {children}
+  </h3>
+);
+
+const EmptyState: React.FC<{ icon: React.ElementType; message: string; className?: string }> = ({ icon: Icon, message, className = 'h-full' }) => (
+  <div className={`flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-4 text-center ${className}`}>
+    <Icon className="h-6 w-6 text-slate-300" />
+    <p className="text-xs text-slate-500">{message}</p>
+  </div>
+);
+
 export const StudentDashboard: React.FC = () => {
   const dispatch = useDispatch();
   const currentAcademicYear = useSelector((state: RootState) => state.auth.currentAcademicYear);
@@ -102,6 +131,14 @@ export const StudentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(!cachedData);
   const [showAchievementCenter, setShowAchievementCenter] = useState(false);
   const [showSubmittedModal, setShowSubmittedModal] = useState(false);
+  const userName = useSelector((state: RootState) => state.auth.user?.name);
+  const achievementRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (showAchievementCenter) {
+      achievementRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [showAchievementCenter]);
 
   const fetchDashboardData = async (isInitial = false) => {
     try {
@@ -171,376 +208,364 @@ export const StudentDashboard: React.FC = () => {
     }
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Top Main Banner - Dark Blue Pattern */}
-      <div className="bg-[#0b1a50] text-white p-4 rounded-xl flex flex-col md:flex-row justify-between items-center gap-3 shadow-md">
-        <div className="flex items-center gap-3">
-          <GraduationCap className="h-7 w-7 text-white" />
-          <h1 className="text-base md:text-lg font-bold uppercase tracking-wider text-white">Student Performance Dashboard</h1>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 bg-[#122b7d] border border-white/20 px-3 py-1.5 rounded-lg">
-            <Calendar className="h-4 w-4 text-indigo-200" />
-            <span className="text-xs font-semibold">Active Academic Year: {currentAcademicYear}</span>
-          </div>
-          <button
-            onClick={() => setShowSubmittedModal(true)}
-            className="flex items-center gap-2 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-lg transition-all active:scale-[0.98] shadow-sm cursor-pointer"
-          >
-            <Award className="h-3.5 w-3.5" /> Submitted Achievements
-          </button>
-          <button
-            onClick={() => setShowAchievementCenter((value) => !value)}
-            className="flex items-center gap-2 px-3 py-1.5 bg-primary hover:bg-primary/95 text-white font-semibold text-xs rounded-lg transition-all active:scale-[0.98] cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" /> Submit Achievement
-          </button>
-        </div>
-      </div>
+  const overallScore = Number(scoreData?.overallScore) || 0;
+  const activeYearScore = scoreData?.yearScores?.find((y: any) => y.year === currentAcademicYear)?.score ?? 0;
+  const ringLength = 2 * Math.PI * 52;
+  const ringOffset = ringLength * (1 - Math.min(Math.max(overallScore, 0), 100) / 100);
+  const completion = summary.profileCompletion || 0;
+  const backlogs = summary.activeBacklogs ?? 0;
 
-      {/* Rejection Feedback Alert Banner */}
+  const kpis = [
+    {
+      label: 'CGPA',
+      value: summary.cgpa || 'N/A',
+      icon: GraduationCap,
+      tone: 'from-indigo-600 to-blue-500',
+      note: summary.activeBacklogs === 0 ? 'Good Standing' : 'Active Backlogs',
+      good: summary.activeBacklogs === 0,
+    },
+    {
+      label: 'Attendance',
+      value: summary.attendancePct !== undefined ? `${summary.attendancePct}%` : 'N/A',
+      icon: Users,
+      tone: 'from-blue-600 to-cyan-500',
+      note: summary.attendancePct >= 75 ? 'Compliance Safe' : 'Attendance Shortage',
+      good: summary.attendancePct >= 75,
+    },
+    {
+      label: 'Active Backlogs',
+      value: backlogs,
+      icon: AlertTriangle,
+      tone: 'from-rose-600 to-orange-400',
+      note: backlogs === 0 ? 'Clear History' : 'Action Required',
+      good: backlogs === 0,
+    },
+  ];
+
+  return (
+    <div className="w-full space-y-6">
+      {/* Hero */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-indigo-700 to-violet-600 p-6 text-white shadow-xl shadow-indigo-900/20 md:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full bg-fuchsia-400/25 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl" />
+
+        <div className="relative flex flex-col items-center justify-between gap-8 md:flex-row">
+          <div className="w-full min-w-0 space-y-4">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 ring-1 ring-inset ring-white/20">
+                <Calendar className="h-3.5 w-3.5" /> Active Academic Year: {currentAcademicYear}
+              </span>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ring-1 ring-inset ${isEligible ? 'bg-emerald-400/15 text-emerald-200 ring-emerald-300/40' : 'bg-amber-400/15 text-amber-200 ring-amber-300/40'}`}>
+                <span className="h-1.5 w-1.5 rounded-full bg-current" /> {isEligible ? 'Eligible' : 'Ineligible'}
+              </span>
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-200">Student Performance Dashboard</p>
+              <h1 className="mt-2 break-words text-2xl font-extrabold tracking-tight md:text-3xl">
+                Welcome back{userName ? `, ${userName}` : ''}
+              </h1>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-indigo-100/90">
+                Track your grades, attendance and verified achievements in one place.
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
+              <button
+                type="button"
+                onClick={() => setShowAchievementCenter((value) => !value)}
+                aria-expanded={showAchievementCenter}
+                className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-indigo-700 shadow-lg shadow-indigo-950/30 transition hover:-translate-y-0.5 hover:bg-indigo-50 active:translate-y-0"
+              >
+                <Plus className={`h-4 w-4 transition-transform ${showAchievementCenter ? 'rotate-45' : ''}`} />
+                {showAchievementCenter ? 'Close Submission Form' : 'Submit Achievement'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowSubmittedModal(true)}
+                className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/10 px-5 py-2.5 text-sm font-bold text-white ring-1 ring-inset ring-white/30 transition hover:bg-white/20"
+              >
+                <Award className="h-4 w-4" /> Submitted Achievements
+              </button>
+            </div>
+          </div>
+
+          {scoreData && (
+            <div className="flex shrink-0 flex-col items-center gap-3 rounded-2xl bg-white/10 px-8 py-5 ring-1 ring-inset ring-white/20 backdrop-blur-md">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-100">Overall Profile Score</span>
+              <div className="relative h-36 w-36">
+                <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="scoreRing" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#67e8f9" />
+                      <stop offset="100%" stopColor="#f0abfc" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="10" />
+                  <motion.circle
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    fill="none"
+                    stroke="url(#scoreRing)"
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    strokeDasharray={ringLength}
+                    initial={{ strokeDashoffset: ringLength }}
+                    animate={{ strokeDashoffset: ringOffset }}
+                    transition={{ duration: 1.2, ease: 'easeOut' }}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-3xl font-extrabold">{scoreData.overallScore}</span>
+                  <span className="text-[11px] font-semibold text-indigo-200">out of 100</span>
+                </div>
+              </div>
+              <span className="rounded-full bg-indigo-950/40 px-3 py-1 text-xs font-semibold">
+                Year {currentAcademicYear}: <strong>{activeYearScore}</strong> / 100
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Rejection feedback */}
       {rejectedSubmissions.length > 0 && (
-        <motion.div
+        <motion.section
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-rose-950/90 border border-rose-500/40 p-4 rounded-xl shadow-lg space-y-3 text-white"
+          className="space-y-4 rounded-2xl border border-rose-200 bg-gradient-to-r from-rose-50 to-orange-50 p-5 shadow-sm"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-rose-500/20 text-rose-400 rounded-xl shrink-0">
+              <div className="shrink-0 rounded-xl bg-rose-600 p-2.5 text-white">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-xs font-bold text-rose-200 uppercase tracking-wider">
-                  ⚠️ Action Required: Rejection Feedback Note ({rejectedSubmissions.length})
-                </h3>
-                <p className="text-[11px] text-slate-300">
-                  Your counsellor or reviewer left a note requiring updates for your submission(s):
-                </p>
+                <h2 className="text-sm font-extrabold text-rose-900">Action required: rejection feedback ({rejectedSubmissions.length})</h2>
+                <p className="text-xs text-rose-800/80">Your counsellor or reviewer left a note requiring updates for your submission(s).</p>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => setShowSubmittedModal(true)}
-              className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-xl transition-all shadow-sm shrink-0 cursor-pointer"
+              className="shrink-0 cursor-pointer rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700"
             >
               View & Re-upload Proof
             </button>
           </div>
-
-          <div className="space-y-2">
+          <ul className="space-y-2">
             {rejectedSubmissions.map((item: any) => (
-              <div key={item._id} className="bg-slate-900/90 p-3 rounded-lg border border-rose-500/30 text-xs flex justify-between items-center flex-wrap gap-2">
-                <div>
-                  <span className="font-bold text-white block">{item.title}</span>
-                  <span className="text-[11px] text-rose-300 italic">Counsellor Note: "{item.remarks}"</span>
+              <li key={item._id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-100 bg-white p-3">
+                <div className="min-w-0">
+                  <span className="block text-sm font-bold text-slate-900">{item.title}</span>
+                  <span className="text-xs italic text-rose-700">Counsellor Note: "{item.remarks}"</span>
                 </div>
-                <span className="px-2.5 py-0.5 bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-extrabold rounded-full uppercase">
-                  REJECTED
-                </span>
-              </div>
+                <span className="rounded-full bg-rose-100 px-2.5 py-1 text-[10px] font-extrabold uppercase text-rose-700">Rejected</span>
+              </li>
             ))}
-          </div>
-        </motion.div>
-      )}
-
-      {/* SECTION: Profile Quantified Score */}
-      {scoreData && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-r from-slate-900 to-[#1e1b4b] text-white p-5 rounded-xl border border-indigo-900/50 shadow-md"
-        >
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-5">
-            <div>
-              <div className="flex items-center gap-2">
-                <Award className="h-5 w-5 text-indigo-400" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-white">Quantified Profile Score</h2>
-              </div>
-              <p className="text-[10px] text-indigo-200 mt-1">Rule-based scoring calculation out of 100 based on CGPA, attendance, and verified achievements. Click a year below to set it as active.</p>
-            </div>
-            <div className="flex gap-3 shrink-0 flex-wrap items-center">
-              <div className="bg-[#122b7d] px-4 py-1.5 rounded-lg border border-indigo-500/30 flex items-center gap-3">
-                <span className="text-[9px] text-indigo-300 font-bold uppercase tracking-wider">Year {currentAcademicYear} Score</span>
-                <span className="text-xl font-black text-white">
-                  {scoreData.yearScores?.find((y: any) => y.year === currentAcademicYear)?.score ?? 0}
-                  <span className="text-[10px] text-indigo-400 font-normal"> / 100</span>
-                </span>
-              </div>
-              <div className="bg-indigo-900/60 px-5 py-2 rounded-xl border border-indigo-400/50 flex items-center gap-3 shadow-[0_0_15px_rgba(99,102,241,0.25)]">
-                <span className="text-[10px] text-indigo-300 font-extrabold uppercase tracking-wider">Overall Profile Score</span>
-                <span className="text-3xl font-black text-white animate-blink">
-                  {scoreData.overallScore}
-                  <span className="text-xs text-indigo-400 font-normal"> / 100</span>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Year-Wise Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[1, 2, 3, 4].map(yr => {
-              const yrScoreObj = scoreData.yearScores?.find((y: any) => y.year === yr);
-              const scoreVal = yrScoreObj ? yrScoreObj.score : null;
-              const isActive = currentAcademicYear === yr;
-
-              return (
-                <div
-                  key={yr}
-                  onClick={() => dispatch(setCurrentAcademicYear(yr))}
-                  className={`p-3 rounded-lg border transition-all cursor-pointer hover:shadow-glow-primary active:scale-[0.98] select-none ${
-                    isActive
-                      ? 'bg-indigo-950/70 border-primary ring-2 ring-primary/40 shadow-md scale-[1.02]'
-                      : scoreVal !== null
-                        ? 'bg-indigo-950/30 border-indigo-500/20 hover:border-indigo-400/40 shadow-sm'
-                        : 'bg-slate-900/30 border-slate-800 opacity-60'
-                  }`}
-                >
-                  <div className="flex justify-between items-center mb-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[9px] font-extrabold uppercase tracking-widest text-indigo-400">Year {yr}</span>
-                      {isActive && <span className="h-1.5 w-1.5 bg-primary rounded-full animate-ping"></span>}
-                    </div>
-                    {scoreVal !== null && (
-                      <span className="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded font-bold">{scoreVal} / 100</span>
-                    )}
-                  </div>
-
-                  {scoreVal !== null ? (
-                    <div className="space-y-1 mt-2.5">
-                      {Object.keys(yrScoreObj.breakdown || {}).map(cat => {
-                        const val = yrScoreObj.breakdown[cat];
-                        if (val > 0) {
-                          return (
-                            <div key={cat} className="flex justify-between text-[9px] text-slate-350">
-                              <span className="capitalize">{cat.replace(/([A-Z])/g, ' $1')}</span>
-                              <span className="font-semibold text-white">+{val}</span>
-                            </div>
-                          );
-                        }
-                        return null;
-                      })}
-                    </div>
-                  ) : (
-                    <div className="text-[9px] text-slate-500 italic mt-3 text-center">
-                      Academic Year Pending
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </motion.div>
+          </ul>
+        </motion.section>
       )}
 
       {showAchievementCenter && (
-        <div id="submit-achievement">
+        <div ref={achievementRef} id="submit-achievement" className="w-full scroll-mt-36 [&>div]:mx-auto">
           <StudentAchievementCenter />
         </div>
       )}
 
-      {/* SECTION 1: Personal Academic & Extracurricular Profile */}
-      <div className="border-l-4 border-l-primary pl-3 mb-2 mt-4">
-        <h2 className="text-sm font-black text-slate-800 uppercase tracking-wider">My Academic & Profile Summary</h2>
-        <p className="text-[10px] text-slate-500">Your personal grade averages, attendance compliance, and verification stats.</p>
-      </div>
+      {/* Year-wise score */}
+      {scoreData && (
+        <section className="space-y-3">
+          <SectionHeading title="Year-wise Profile Score" subtitle="Based on CGPA, attendance and verified achievements. Select a year to set it as active." />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((yr) => {
+              const yrScoreObj = scoreData.yearScores?.find((y: any) => y.year === yr);
+              const scoreVal = yrScoreObj ? yrScoreObj.score : null;
+              const isActive = currentAcademicYear === yr;
+              const parts = Object.entries(yrScoreObj?.breakdown || {}).filter(([, val]) => (val as number) > 0);
 
-      {/* KPI Cards Grid - Personal Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        {/* Personal CGPA */}
-        <div className="bg-[#0f172a] text-white p-4 rounded-xl border border-slate-800 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
-          <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">My CGPA</span>
-              <p className="text-2xl font-black text-white">{summary.cgpa || 'N/A'}</p>
-            </div>
-            <div className="bg-primary text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-              <GraduationCap className="h-4.5 w-4.5" />
-            </div>
+              return (
+                <button
+                  type="button"
+                  key={yr}
+                  onClick={() => dispatch(setCurrentAcademicYear(yr))}
+                  aria-pressed={isActive}
+                  className={`flex cursor-pointer flex-col items-stretch justify-start rounded-2xl p-[2px] text-left transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10 ${isActive
+                    ? 'bg-gradient-to-br from-indigo-600 via-blue-500 to-violet-500 shadow-lg shadow-indigo-500/20'
+                    : 'bg-slate-200/70'
+                    }`}
+                >
+                  <span className="block h-full rounded-[14px] bg-white p-4">
+                    <span className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Year {yr}</span>
+                      {isActive && <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white">Active</span>}
+                    </span>
+                    {scoreVal !== null ? (
+                      <>
+                        <span className="mt-2 block text-2xl font-extrabold text-slate-900">
+                          {scoreVal}<span className="text-xs font-semibold text-slate-400"> / 100</span>
+                        </span>
+                        <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-slate-100">
+                          <span className="block h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-500" style={{ width: `${Math.min(scoreVal, 100)}%` }} />
+                        </span>
+                        <span className="mt-3 block space-y-1">
+                          {parts.map(([cat, val]) => (
+                            <span key={cat} className="flex justify-between gap-2 text-[11px] text-slate-500">
+                              <span className="capitalize">{cat.replace(/([A-Z])/g, ' $1')}</span>
+                              <span className="font-bold text-slate-800">+{val as number}</span>
+                            </span>
+                          ))}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="mt-4 block text-xs italic text-slate-400">Academic Year Pending</span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <div className="text-[9px] text-slate-400 mt-2">
-            Status: <span className="text-emerald-400 font-semibold">{summary.activeBacklogs === 0 ? 'Good Standing' : 'Active Backlogs'}</span>
-          </div>
-        </div>
+        </section>
+      )}
 
-        {/* Personal Attendance */}
-        <div className="bg-white p-4 rounded-xl border border-blue-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
-          <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <span className="text-[9px] font-bold text-blue-755 uppercase tracking-wider block">My Attendance</span>
-              <p className="text-2xl font-black text-slate-800">{summary.attendancePct !== undefined ? `${summary.attendancePct}%` : 'N/A'}</p>
+      {/* Summary */}
+      <section className="space-y-3">
+        <SectionHeading title="My Academic & Profile Summary" subtitle="Your grade averages, attendance compliance and verification stats." />
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          {kpis.map(({ label, value, icon: Icon, tone, note, good }) => (
+            <div key={label} className={`${CARD} flex flex-col gap-3 p-4`}>
+              <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${tone}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-2xl font-extrabold text-slate-900">{value}</p>
+                <p className="text-xs font-semibold text-slate-500">{label}</p>
+              </div>
+              <span className={`mt-auto w-fit rounded-full px-2 py-0.5 text-[11px] font-bold ${good ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>{note}</span>
             </div>
-            <div className="bg-blue-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-              <Users className="h-4.5 w-4.5" />
-            </div>
-          </div>
-          <div className="text-[9px] text-slate-400 mt-2">
-            Status: <span className={summary.attendancePct >= 75 ? "text-emerald-600 font-semibold" : "text-rose-600 font-semibold"}>
-              {summary.attendancePct >= 75 ? 'Compliance Safe' : 'Attendance Shortage'}
+          ))}
+
+          <button
+            type="button"
+            onClick={() => setShowSubmittedModal(true)}
+            className={`${CARD} flex cursor-pointer flex-col items-start gap-3 p-4 text-left`}
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white shadow-sm">
+              <Award className="h-5 w-5" />
             </span>
-          </div>
-        </div>
-
-        {/* Active Backlogs */}
-        <div className="bg-white p-4 rounded-xl border border-rose-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
-          <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <span className="text-[9px] font-bold text-rose-755 uppercase tracking-wider block">Active Backlogs</span>
-              <p className="text-2xl font-black text-slate-800">{summary.activeBacklogs ?? 0}</p>
-            </div>
-            <div className="bg-rose-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-              <AlertTriangle className="h-4.5 w-4.5" />
-            </div>
-          </div>
-          <div className="text-[9px] text-slate-400 mt-2">
-            Status: <span className={(summary.activeBacklogs ?? 0) === 0 ? "text-emerald-600 font-semibold" : "text-rose-600 font-semibold"}>
-              {(summary.activeBacklogs ?? 0) === 0 ? 'Clear History' : 'Action Required'}
+            <span className="block">
+              <span className="block text-2xl font-extrabold text-slate-900">{summary.achievementsCount || 0}</span>
+              <span className="block text-xs font-semibold text-slate-500">Achievements Logged</span>
             </span>
+            <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-1 text-[11px] font-bold">
+              <span className="text-emerald-700">{summary.verifiedAchievementsCount || 0} verified</span>
+              <span className="text-violet-600">View all →</span>
+            </span>
+          </button>
+
+          <div className={`${CARD} col-span-2 flex flex-col gap-3 p-4 lg:col-span-1`}>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-400 text-white shadow-sm">
+              <CheckCircle2 className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-2xl font-extrabold text-slate-900">{completion}%</p>
+              <p className="text-xs font-semibold text-slate-500">Profile Completion</p>
+            </div>
+            <div className="mt-auto h-1.5 overflow-hidden rounded-full bg-slate-100">
+              <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400" style={{ width: `${Math.min(completion, 100)}%` }} />
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* Total Achievements */}
-        <div
-          onClick={() => setShowSubmittedModal(true)}
-          className="bg-white p-4 rounded-xl border border-purple-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-all cursor-pointer group"
-        >
-          <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <span className="text-[9px] font-bold text-purple-755 uppercase tracking-wider block">Achievements Logged</span>
-              <p className="text-2xl font-black text-slate-800">{summary.achievementsCount || 0}</p>
-            </div>
-            <div className="bg-purple-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-              <Award className="h-4.5 w-4.5" />
-            </div>
-          </div>
-          <div className="flex items-center justify-between text-[9px] text-slate-400 mt-2 border-t border-purple-100 pt-2">
-            <span>Verified: <strong className="text-slate-700">{summary.verifiedAchievementsCount || 0}</strong></span>
-            <span className="text-purple-600 font-bold group-hover:underline">View All →</span>
-          </div>
-        </div>
-
-        {/* Profile Completion */}
-        <div className="bg-white p-4 rounded-xl border border-amber-200 shadow-sm flex flex-col justify-between min-h-[110px] hover:shadow-md transition-shadow">
-          <div className="flex items-start justify-between">
-            <div className="space-y-1">
-              <span className="text-[9px] font-bold text-amber-755 uppercase tracking-wider block">Profile Completion</span>
-              <p className="text-2xl font-black text-slate-800">{summary.profileCompletion || 0}%</p>
-            </div>
-            <div className="bg-amber-600 text-white p-2 rounded-full h-8 w-8 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="h-4.5 w-4.5" />
-            </div>
-          </div>
-          <div className="w-full bg-slate-100 rounded-full h-1.5 mt-2">
-            <progress value={summary.profileCompletion || 0} max={100} className="w-full h-1.5 rounded-full overflow-hidden bg-slate-100 [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:bg-amber-500 [&::-moz-progress-bar]:bg-amber-500" />
-          </div>
-        </div>
-      </div>
-
-      {/* Personal Charts Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 my-6">
-        {/* GPA Progression Line Chart */}
-        <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-          <h3 className="text-xs font-bold text-slate-850 mb-4 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3">
-            <TrendingUp className="h-4.5 w-4.5 text-primary" /> My SGPA Progression
-          </h3>
+      {/* Charts */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className={`${CARD} min-w-0 p-5`}>
+          <CardTitle icon={TrendingUp} title="My SGPA Progression" />
           <div className="h-64 w-full">
             {data?.charts?.gpaProgression?.length > 0 ? (
               <SGPAProgressionChart data={data.charts.gpaProgression} />
             ) : (
-              <div className="flex h-full items-center justify-center text-xs text-slate-450 italic">No semester records uploaded.</div>
+              <EmptyState icon={TrendingUp} message="No semester records uploaded." />
             )}
           </div>
         </div>
-
-        {/* Subject wise attendance bar chart */}
-        <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-          <h3 className="text-xs font-bold text-slate-850 mb-4 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3">
-            <Calendar className="h-4.5 w-4.5 text-emerald-600" /> My Subject-Wise Attendance %
-          </h3>
+        <div className={`${CARD} min-w-0 p-5`}>
+          <CardTitle icon={Calendar} title="My Subject-Wise Attendance %">
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+              <span className="w-4 border-t-2 border-dashed border-amber-500" /> 75% required
+            </span>
+          </CardTitle>
           <div className="h-64 w-full">
             {data?.charts?.subjectAttendance?.length > 0 ? (
               <SubjectAttendanceChart data={data.charts.subjectAttendance} />
             ) : (
-              <div className="flex h-full items-center justify-center text-xs text-slate-450 italic">No attendance data found.</div>
+              <EmptyState icon={Calendar} message="No attendance data found." />
             )}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Timeline & Progress Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-2 bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-5">
-          <h3 className="text-xs font-bold text-slate-800 border-b border-slate-100 pb-3 uppercase tracking-wider">Submission Timeline</h3>
-          <div className="relative border-l border-slate-150 ml-2 space-y-5 pt-2">
-            {recentAchievements.length === 0 ? (
-              <p className="text-xs text-slate-500 italic pl-6">No achievements logged. Upload a certificate to get started!</p>
-            ) : (
-              recentAchievements.map((ach: any) => (
-                <div key={ach._id} className="relative pl-6">
-                  {/* Timeline dot */}
-                  <span className="absolute -left-2 top-1.5 h-4 w-4 bg-white border-2 border-primary rounded-full flex items-center justify-center">
-                    <span className="h-1.5 w-1.5 bg-primary rounded-full"></span>
-                  </span>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-800">{ach.title}</h4>
-                      <p className="text-[10px] text-slate-500">{ach.issuer}</p>
-                      <span className="text-[9px] text-slate-400">{new Date(ach.date).toLocaleDateString()}</span>
+      {/* Timeline & readiness */}
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className={`${CARD} p-5 lg:col-span-2`}>
+          <CardTitle icon={Clock} title="Submission Timeline" />
+          {recentAchievements.length === 0 ? (
+            <EmptyState icon={Award} message="No achievements logged. Upload a certificate to get started!" className="min-h-40" />
+          ) : (
+            <ol className="ml-2 space-y-4 border-l-2 border-indigo-100 pt-1">
+              {recentAchievements.map((ach: any) => (
+                <li key={ach._id} className="relative pl-6">
+                  <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full bg-gradient-to-br from-indigo-600 to-violet-500 ring-4 ring-white" />
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-bold text-slate-900">{ach.title}</h4>
+                      <p className="text-xs text-slate-500">{ach.issuer}</p>
+                      <span className="text-[11px] text-slate-400">{new Date(ach.date).toLocaleDateString()}</span>
                       {ach.remarks && (
-                        <p className="text-[10px] text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-100 mt-1 italic">
-                          Remarks: "{ach.remarks}"
-                        </p>
+                        <p className="mt-1 rounded-lg bg-slate-50 p-2 text-xs italic text-slate-500">Remarks: "{ach.remarks}"</p>
                       )}
                     </div>
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-semibold ${getStatusClass(ach.status)}`}>
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${getStatusClass(ach.status)}`}>
                       {getStatusIcon(ach.status)} {ach.status}
                     </span>
                   </div>
-                </div>
-              ))
-            )}
-          </div>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
 
-        {/* Profile Readiness side panel */}
-        <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-6">
-          <h3 className="text-xs font-bold text-slate-800 border-b border-slate-100 pb-3 uppercase tracking-wider">Profile Readiness</h3>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-500 font-medium">Profile Completion</span>
-              <span className="text-xs font-bold text-primary">{summary.profileCompletion}%</span>
-            </div>
-            <div className="w-full bg-slate-100 rounded-full h-1.5">
-              <progress value={summary.profileCompletion || 0} max={100} className="w-full h-1.5 rounded-full overflow-hidden bg-slate-100 [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary" />
-            </div>
-
-            <div className="pt-2 space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-500">Resume Uploaded</span>
-                {summary.hasResume ? (
-                  <span className="text-emerald-600 font-bold">Yes</span>
-                ) : (
-                  <span className="text-rose-600 font-bold">No</span>
-                )}
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-500">Active Backlogs</span>
-                <span className={`font-bold ${summary.activeBacklogs > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                  {summary.activeBacklogs}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-500">Eligibility Status</span>
-                {isEligible ? (
-                  <span className="text-emerald-600 font-bold uppercase tracking-wider">ELIGIBLE</span>
-                ) : (
-                  <span className="text-rose-600 font-bold uppercase tracking-wider">INELIGIBLE</span>
-                )}
-              </div>
-            </div>
+        <div className={`${CARD} p-5`}>
+          <CardTitle icon={CheckCircle2} title="Profile Readiness" />
+          <div className="mb-2 flex items-center justify-between text-xs">
+            <span className="font-semibold text-slate-500">Profile Completion</span>
+            <span className="font-extrabold text-indigo-700">{completion}%</span>
           </div>
+          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-500" style={{ width: `${Math.min(completion, 100)}%` }} />
+          </div>
+          <dl className="mt-4 divide-y divide-slate-100 text-sm">
+            <div className="flex items-center justify-between py-3">
+              <dt className="text-slate-500">Resume Uploaded</dt>
+              <dd className={`font-bold ${summary.hasResume ? 'text-emerald-600' : 'text-rose-600'}`}>{summary.hasResume ? 'Yes' : 'No'}</dd>
+            </div>
+            <div className="flex items-center justify-between py-3">
+              <dt className="text-slate-500">Active Backlogs</dt>
+              <dd className={`font-bold ${backlogs > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{backlogs}</dd>
+            </div>
+            <div className="flex items-center justify-between py-3">
+              <dt className="text-slate-500">Eligibility Status</dt>
+              <dd className={`rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-wider ${isEligible ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                {isEligible ? 'Eligible' : 'Ineligible'}
+              </dd>
+            </div>
+          </dl>
+          <Link to="/student/profile" className="mt-2 flex items-center justify-center rounded-xl border border-indigo-200 py-2.5 text-sm font-bold text-indigo-700 transition hover:bg-indigo-50">
+            Update Profile Details
+          </Link>
         </div>
-      </div>
+      </section>
+
       <SubmittedAchievementsModal
         isOpen={showSubmittedModal}
         onClose={() => setShowSubmittedModal(false)}

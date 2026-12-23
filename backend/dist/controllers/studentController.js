@@ -8,6 +8,7 @@ const Student_1 = __importDefault(require("../models/Student"));
 const Profile_1 = __importDefault(require("../models/Profile"));
 const uploadUrl_1 = require("../utils/uploadUrl");
 const deleteOldProofFile_1 = require("../utils/deleteOldProofFile");
+const profileDocumentService_1 = require("../services/profileDocumentService");
 const DOC_FIELD_MAP = {
     tenthMarks: 'tenthMarksImageUrl',
     interMarks: 'interMarksImageUrl',
@@ -69,6 +70,7 @@ const getProfile = async (req, res) => {
         res.status(200).json({
             student,
             profile,
+            profileDocuments: (0, profileDocumentService_1.getProfileDocuments)(profile),
         });
     }
     catch (error) {
@@ -142,12 +144,14 @@ const updateProfile = async (req, res) => {
         if (eamcetRank !== undefined) {
             profile.eamcetRank = eamcetRank !== null ? String(eamcetRank).trim() : '';
         }
+        (0, profileDocumentService_1.syncProfileDocumentReviews)(profile);
         profile.profileCompletion = calculateCompletion(student, profile);
         await profile.save();
         res.status(200).json({
             message: 'Profile updated successfully',
             student,
             profile,
+            profileDocuments: (0, profileDocumentService_1.getProfileDocuments)(profile),
         });
     }
     catch (error) {
@@ -203,7 +207,7 @@ const uploadProfileDocument = async (req, res) => {
             return;
         }
         const docType = req.body?.docType;
-        if (!docType || !(docType in DOC_FIELD_MAP)) {
+        if (!docType || !Object.hasOwn(DOC_FIELD_MAP, docType)) {
             res.status(400).json({ message: 'Invalid or missing document type.' });
             return;
         }
@@ -222,18 +226,23 @@ const uploadProfileDocument = async (req, res) => {
         }
         const targetField = DOC_FIELD_MAP[docType];
         const oldUrl = profile[targetField];
-        if (oldUrl) {
-            (0, deleteOldProofFile_1.deleteOldProofFile)(oldUrl);
-        }
         const fileUrl = (0, uploadUrl_1.getUploadUrl)(req.file.filename);
         profile[targetField] = fileUrl;
+        if (docType !== 'jeeMains' && req.body.marksOrRank !== undefined) {
+            profile[docType] = String(req.body.marksOrRank).trim();
+        }
+        (0, profileDocumentService_1.syncProfileDocumentReviews)(profile, docType);
         profile.profileCompletion = calculateCompletion(student, profile);
         await profile.save();
+        if (oldUrl && oldUrl !== fileUrl) {
+            require('../../database/pool').afterCommit(() => (0, deleteOldProofFile_1.deleteOldProofFile)(oldUrl));
+        }
         res.status(200).json({
             message: 'Document uploaded successfully',
             docType,
             fileUrl,
             profile,
+            profileDocuments: (0, profileDocumentService_1.getProfileDocuments)(profile),
         });
     }
     catch (error) {

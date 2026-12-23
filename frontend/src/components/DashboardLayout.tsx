@@ -4,6 +4,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { logout } from '../store/authSlice';
 import { apiFetch } from '../utils/api';
 import { GlobalLoading } from './GlobalLoading';
+import { StudentTopBar } from './StudentTopBar';
 import {
   LayoutDashboard,
   User,
@@ -173,6 +174,26 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
         return [];
     }
   };
+
+  // Students have only two destinations, so they get a top bar instead of a sidebar
+  if (currentUser.role === 'STUDENT') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-slate-50 to-violet-50 text-slate-900 [font-family:'Plus_Jakarta_Sans',system-ui,sans-serif]">
+        <GlobalLoading />
+        <StudentTopBar
+          displayName={displayName}
+          email={user?.email}
+          notifications={notifications}
+          onMarkAsRead={handleMarkAsRead}
+          onMarkAllRead={handleMarkAllRead}
+          onLogout={handleLogout}
+        />
+        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 [&>*]:mx-auto">
+          {children || <Outlet />}
+        </main>
+      </div>
+    );
+  }
 
   const sidebarItems = getSidebarItems();
 

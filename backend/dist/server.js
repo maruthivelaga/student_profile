@@ -7,8 +7,8 @@ exports.startServer = void 0;
 // Trigger reload
 const express_1 = __importDefault(require("express"));
 const cors_1 = __importDefault(require("cors"));
-const path_1 = __importDefault(require("path"));
 const db_1 = __importDefault(require("./config/db"));
+const uploadStorage_1 = require("./config/uploadStorage");
 // Import routes
 const authRoutes_1 = __importDefault(require("./routes/authRoutes"));
 const studentRoutes_1 = __importDefault(require("./routes/studentRoutes"));
@@ -108,7 +108,7 @@ app.use((0, cors_1.default)({
 app.use(express_1.default.json({ limit: '50mb' }));
 app.use(express_1.default.urlencoded({ limit: '50mb', extended: true }));
 // Serve Uploads statically (bypasses rate limiting)
-app.use('/uploads', express_1.default.static(path_1.default.join(__dirname, '../uploads')));
+app.use('/uploads', express_1.default.static((0, uploadStorage_1.getUploadDirectory)()));
 // Apply global rate limiter to all API endpoints
 app.use(rateLimiter_1.globalRateLimiter);
 app.use('/mad', databaseTransaction_1.databaseTransaction);

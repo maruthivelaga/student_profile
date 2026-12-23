@@ -81,6 +81,11 @@ const profileSchema = new mongoose_1.Schema({
         type: String,
         default: '',
     },
+    // Only server-side submission/review handlers write this bounded metadata.
+    profileDocumentReviews: {
+        type: mongoose_1.Schema.Types.Mixed,
+        default: () => ({}),
+    },
     profileCompletion: {
         type: Number,
         default: 0,
