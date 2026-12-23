@@ -52,7 +52,7 @@ export const StudentProfile: React.FC = () => {
 
   const fetchProfile = async () => {
     try {
-      const data = await apiFetch('/students/profile');
+      const data = await apiFetch('/students/profile', { cache: 'no-store' });
       setProfile(data.profile);
       setStudent(data.student);
       setContactNumber(data.student.contactNumber || '');

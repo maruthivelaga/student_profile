@@ -55,6 +55,7 @@ export const getCachedData = (endpoint: string): any | null => {
 export const apiFetch = async (endpoint: string, options: FetchOptions = {}): Promise<any> => {
   const url = `${BASE_URL}${endpoint}`;
   const method = (options.method || 'GET').toUpperCase();
+  const useGetCache = method === 'GET' && options.cache !== 'no-store' && options.cache !== 'reload';
   const isBg = !!options.isBackground;
   
   const headers = new Headers(options.headers || {});
@@ -75,7 +76,7 @@ export const apiFetch = async (endpoint: string, options: FetchOptions = {}): Pr
   const cacheKey = `${method}::${url}::${currentAcademicYear || ''}::${token || ''}`;
 
   // If request is GET and cache entry is valid, return it
-  if (method === 'GET') {
+  if (useGetCache) {
     const cached = apiCache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
       return cached.data;
@@ -158,7 +159,7 @@ export const apiFetch = async (endpoint: string, options: FetchOptions = {}): Pr
         throw new Error(data.message || 'Something went wrong');
       }
 
-      if (method === 'GET') {
+      if (useGetCache) {
         apiCache.set(cacheKey, { data, timestamp: Date.now() });
       }
 
@@ -170,7 +171,7 @@ export const apiFetch = async (endpoint: string, options: FetchOptions = {}): Pr
       }
       throw error;
     } finally {
-      if (method === 'GET') {
+      if (useGetCache) {
         inflightRequests.delete(cacheKey);
       }
       if (!isBg) {
@@ -180,7 +181,7 @@ export const apiFetch = async (endpoint: string, options: FetchOptions = {}): Pr
     }
   };
 
-  if (method === 'GET') {
+  if (useGetCache) {
     const promise = execute();
     inflightRequests.set(cacheKey, promise);
     return promise;

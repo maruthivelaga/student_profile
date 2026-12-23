@@ -109,7 +109,7 @@ export const CounsellorDashboard: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const res = await apiFetch('/counsellor/dashboard');
+      const res = await apiFetch('/counsellor/dashboard', { cache: 'no-store' });
       setData(normalizeCounsellorDashboard(res));
     } catch (err: any) {
       setError(err.message || 'Failed to load counsellor dashboard data.');

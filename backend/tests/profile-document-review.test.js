@@ -191,6 +191,32 @@ test('personal and entrance details complete the counsellor review lifecycle ove
       assert(isAssignedStudent({ empCode: 'CODE' }, { ...student.toObject(), counselorEmpCode: 'CODE' }));
       assert(!isAssignedStudent({}, student));
     });
+    await t.test('two proof photos with blank marks still create exactly two pending submissions', async () => {
+      const photoUser = await User.create({ name: 'Photo Only Student', email: 'photo-only@fixture.test', password: 'fixture', role: 'STUDENT' });
+      const photoStudent = await Student.create({ userId: photoUser._id, rollNumber: 'PHOTO001', branch: 'CSE', department: 'CSE', year: 4, section: 'A' });
+      await Counsellor.updateOne({ userId: staff._id }, { $push: { assignedStudentIds: photoStudent._id } });
+      for (const type of ['tenthMarks', 'interMarks']) {
+        const form = new FormData();
+        form.append('docType', type);
+        form.append('marksOrRank', '');
+        form.append('document', new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aM1sAAAAASUVORK5CYII=', 'base64')], { type: 'image/png' }), 'photo-fixture.png');
+        const uploaded = await api('/students/upload-document', photoUser, form, 'POST');
+        assert.equal(uploaded.status, 200, JSON.stringify(uploaded.data));
+        uploadedFiles.push(path.join(__dirname, '../uploads', path.basename(uploaded.data.fileUrl)));
+        const doc = uploaded.data.profileDocuments.find(doc => doc.docType === type);
+        assert.equal(doc.status, 'PENDING');
+        assert.equal(doc.marksOrRank, '');
+      }
+      const saved = await api('/students/profile', photoUser, { dateOfBirth: '', tenthMarks: '', interMarks: '' });
+      assert.equal(saved.status, 200);
+      assert.equal(saved.data.profileDocuments.length, 2);
+      const data = await dashboard();
+      const photos = data.pendingQueue.filter(doc => doc.rollNumber === photoStudent.rollNumber);
+      assert.equal(photos.length, 2);
+      assert.deepEqual(photos.map(doc => doc.docType).sort(), ['interMarks', 'tenthMarks']);
+      assert(photos.every(doc => doc.status === 'PENDING' && doc.proofUrl.endsWith('.png')));
+      assert.equal(data.students.find(row => row.rollNumber === photoStudent.rollNumber).pendingUploads, 2);
+    });
   } finally {
     if (server) await new Promise(resolve => server.close(resolve));
     for (const filename of uploadedFiles) if (fs.existsSync(filename)) fs.unlinkSync(filename);

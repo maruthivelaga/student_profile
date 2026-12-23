@@ -19,6 +19,7 @@
     "db:migration:approve": "node scripts/migration/cli.js approve",
     "db:migration:export-recovery": "node scripts/migration/export-recovery.js",
     "db:backup": "node scripts/backup-db.js",
+    "db:upgrade:profile-reviews": "node scripts/upgrade-profile-reviews.js",
     "db:restore": "node scripts/restore-db.js",
     "backup:atlas": "node scripts/sync-server-to-atlas.js",
     "backup:schedule": "node scripts/atlas-backup-scheduler.js",
