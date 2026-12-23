@@ -10,7 +10,7 @@ Use the **original `akash excel.xlsx`**, not `akash excel.cleaned.xlsx`: the cle
 - Name, section, contact number, and counsellor employee code come from the original assignment row. Year comes from the assignment sheet (II = 2, III = 3, IV = 4). `--branch` and `--department` are mandatory operator choices because the workbook does not supply these fields. The commands below use CSE; change them if that is not the correct value.
 - Creates a profile with the same defaults and initial completion value (40) as normal registration. It does not invent academic scores, achievements, or proof documents.
 - Requires an existing, unique counsellor profile linked to a COUNSELLOR user with the matching employee code. It does not create/recreate counsellor accounts.
-- An existing roll-only assignment is retained when it occurs exactly once across all counsellors and belongs to the counsellor specified in Excel. Apply adds the new student ID without duplicating or rewriting that roll entry. `reusedRollAssignments` counts these retained entries in the new-account plan. An entry under another counsellor, duplicate entries, or entries shared by multiple counsellors still block creation with `PREEXISTING_ROLL_ASSIGNMENT`. Resolve such conflicts through a separately reviewed correction; do not remove the safety check or delete assignments automatically.
+- An existing roll-only assignment is retained when it occurs exactly once across all counsellors and belongs to the counsellor specified in Excel. Apply adds the new student ID without duplicating or rewriting that roll entry. `reusedRollAssignments` counts these retained entries in the new-account plan. An entry under another counsellor blocks by default with `PREEXISTING_ROLL_ASSIGNMENT`. A row-specific correction can be explicitly planned as described below. Duplicate entries or entries shared by multiple counsellors always block, including when the correction option is supplied.
 - Existing or soft-deleted conflicting student/user records, unresolved workbook conflicts, formulas in relevant fields, and invalid contact details block creation. Only complete records carrying this import's exact workbook/row provenance qualify as a safe idempotent repeat; existing passwords are never reset.
 - Requires the original workbook hash to match a complete, successful, read-only MongoDB lookup report with all selected rows NOT_FOUND. The default expected count is exactly 34 (bounded configurable maximum 100).
 - Only an approved local PostgreSQL runtime destination is accepted. Existing legacy-reference approval remains enforced. `APP_ALLOW_WRITES` must stay empty. Do not change production credentials or use migration/test environment profiles for this command.
@@ -62,6 +62,22 @@ node scripts/create-missing-students.js apply \
 Success requires `APPLIED`, `reconciled: true`, and `credentialHashesVerified: 34` on first creation. The command does not enable application writes, restart services, reset existing passwords, delete accounts, or modify the workbook. It is an explicit maintenance write despite the global application write gate remaining empty.
 
 Rerun the same dry-run to verify `newAccounts: 0`, `newStudents: 0`, `newProfiles: 0`, `alreadyComplete: 34`, and `blockers: 0`. There is no need to apply again. If a password has subsequently changed, repeat verification preserves it. Refresh the counsellor dashboard; restart only if the application still serves stale cached data under the normal deployment procedure.
+
+## Explicit correction for a single wrong-counsellor roll entry
+
+The server diagnostic identified one occurrence of the roll from **II B.TECH row 1213** under a counsellor other than the one specified in Excel. To include this correction in the account-creation plan, append:
+
+```bash
+--reassign-roll-from "II B.TECH:1213"
+```
+
+to the same `dry-run` command. This is a workbook **sheet:row**, not an employee code or student ID. The row must belong to the verified missing-student set; mismatched rows are rejected before connecting. Only one uniquely owned roll entry may move. No correction is allowed for duplicate/shared entries or an existing student/user collision. The default conflict protection stays enabled for every other row.
+
+Review the new plan: if the rest of the database remains unchanged, expect 34 new accounts/students/profiles, 29 reused roll assignments, **1 reassigned roll assignment**, and zero blockers. The private report's `corrections` array identifies the selected sheet/row without personal data. Review this correction before applying.
+
+Use the new plan hash and the **same `--reassign-roll-from "II B.TECH:1213"` option on apply**, together with the existing backup/writer-pause confirmations. The option is bound to the approved plan. The single roll is removed from its old counsellor list and appended to the Excel counsellor list, and the new student ID is linked to that counsellor. Both counsellor updates, new account/student/profile creation, and before/after journalling happen in the same transaction. Unrelated rolls, student-ID entries, accounts, and passwords are preserved. No account is deleted and MongoDB is not accessed.
+
+Repeat the dry-run with the same option after success: expect 34 already-complete students and zero new accounts, corrections, or blockers. Do not reuse any earlier blocked plan hash.
 
 ## Offline validation
 

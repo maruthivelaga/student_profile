@@ -46,7 +46,7 @@ async function stateFor(students){
   return state;
 }
 function planFor(input,state,context){
-  const issues=[...input.issues],create=[],preserved=[];
+  const issues=[...input.issues],create=[],preserved=[],corrections=[];
   if(state.deletedStudents.length)issues.push({kind:'DELETED_STUDENT_COLLISION'});
   for(const s of input.students){
     const issue=kind=>issues.push({...s.source,kind});
@@ -62,10 +62,15 @@ function planFor(input,state,context){
     if(!matches.length&&!users.length){
       const rollAssignments=state.counsellors.flatMap(profile=>(profile.assignedRollNumbers||[])
         .filter(r=>String(r).trim().toUpperCase()===s.rollNumber).map(()=>profile._id));
-      // A legacy roll-only entry is safe to retain only when its sole owner is
-      // the workbook's counsellor. Never move or silently deduplicate entries.
-      if(rollAssignments.length>1||(rollAssignments.length===1&&rollAssignments[0]!==c._id)){issue('PREEXISTING_ROLL_ASSIGNMENT');continue;}
-      create.push({...s,email,counsellorId:c._id,marker,reuseRollAssignment:rollAssignments.length===1});continue;
+      const wrongOwner=rollAssignments.length===1&&rollAssignments[0]!==c._id;
+      const approvedRow=context.options.reassignRollFrom;
+      const reassignApproved=approvedRow?.sheet===s.source.sheet&&approvedRow.row===s.source.row;
+      // Default remains fail-closed. A row-specific option permits moving one
+      // unique roll-only entry; duplicate/shared assignments always block.
+      if(rollAssignments.length>1||(wrongOwner&&!reassignApproved)){issue('PREEXISTING_ROLL_ASSIGNMENT');continue;}
+      if(wrongOwner)corrections.push({...s.source,kind:'ROLL_REASSIGNMENT_TO_WORKBOOK_COUNSELLOR'});
+      create.push({...s,email,counsellorId:c._id,marker,reuseRollAssignment:rollAssignments.length===1&&!wrongOwner,
+        reassignRollFromCounsellorId:wrongOwner?rollAssignments[0]:null});continue;
     }
     // Only this import's complete records may be treated as an idempotent repeat.
     const d=matches[0],u=users[0];
@@ -78,7 +83,7 @@ function planFor(input,state,context){
       (c.assignedRollNumbers||[]).filter(r=>String(r).trim().toUpperCase()===s.rollNumber).length!==1){issue('EXISTING_RECORD_COLLISION_OR_RECONCILIATION_MISMATCH');continue;}
     preserved.push({...s.source});
   }
-  return {create,preserved,issues,summary:{requested:input.students.length,newAccounts:create.length,newStudents:create.length,newProfiles:create.length,reusedRollAssignments:create.filter(a=>a.reuseRollAssignment).length,alreadyComplete:preserved.length,blockers:issues.length}};
+  return {create,preserved,issues,corrections,summary:{requested:input.students.length,newAccounts:create.length,newStudents:create.length,newProfiles:create.length,reusedRollAssignments:create.filter(a=>a.reuseRollAssignment).length,reassignedRollAssignments:corrections.length,alreadyComplete:preserved.length,blockers:issues.length}};
 }
 async function dryRun(input,context){
   return db.transaction(async()=>{
@@ -103,7 +108,13 @@ async function apply(input,context,expectedHash){
     if(approvedHash(plan,state,context.workbookHash,context.identity,context.options)!==expectedHash)throw Error('Stale or unapproved plan; rerun dry-run');
     const changed=new Map();
     for(const a of plan.create){
-      const now=new Date(),c=changed.get(a.counsellorId)||structuredClone(state.counsellors.find(c=>c._id===a.counsellorId));
+      const now=new Date();
+      if(a.reassignRollFromCounsellorId){
+        const old=changed.get(a.reassignRollFromCounsellorId)||structuredClone(state.counsellors.find(c=>c._id===a.reassignRollFromCounsellorId));
+        old.assignedRollNumbers=old.assignedRollNumbers.filter(r=>String(r).trim().toUpperCase()!==a.rollNumber);
+        old.updatedAt=now;changed.set(old._id,old);
+      }
+      const c=changed.get(a.counsellorId)||structuredClone(state.counsellors.find(c=>c._id===a.counsellorId));
       const user=await defaults('users',{name:a.name,email:a.email,password:await require('bcryptjs').hash(a.rollNumber.toLowerCase(),10),role:'STUDENT',isProfileSetup:true,createdAt:now,updatedAt:now});
       await write(catalog.get('users'),user,{insertOnly:true});
       const student=await defaults('students',{userId:user._id,rollNumber:a.rollNumber,branch:context.options.branch,department:context.options.department,year:a.year,section:a.section,contactNumber:a.contactNumber,counselorName:c.name,counselorEmpCode:c.empCode,createdAt:now,updatedAt:now});
@@ -119,7 +130,7 @@ async function apply(input,context,expectedHash){
     const after=await stateFor(input.students),remaining=planFor(input,after,context);
     if(remaining.issues.length||remaining.create.length||remaining.preserved.length!==input.students.length)throw Error('Reconciliation failed; transaction rolled back');
     for(const a of plan.create){const u=after.users.find(u=>u.email===a.email);if(!await require('bcryptjs').compare(a.rollNumber.toLowerCase(),u.password))throw Error('New credential verification failed');}
-    return {status:'APPLIED',summary:plan.summary,reconciled:true,credentialHashesVerified:plan.create.length,changedRecords:plan.create.length*3+changed.size};
+    return {status:'APPLIED',summary:plan.summary,corrections:plan.corrections,reconciled:true,credentialHashesVerified:plan.create.length,changedRecords:plan.create.length*3+changed.size};
   });
 }
 module.exports={extract,stateFor,planFor,dryRun,apply,defaults};

@@ -31,6 +31,8 @@ test('CLI requires explicit apply approval, backup, paused writers, and departme
   assert.equal(args(['dry-run',...base]).expectedCount,34);
   assert.throws(()=>args(['dry-run',...base,'--expected-count','101']));
   assert.equal(args(['apply',...base,'--approve-plan','a'.repeat(64),'--confirm-backup','--writers-paused']).command,'apply');
+  assert.deepEqual(args(['dry-run',...base,'--reassign-roll-from','II B.TECH:1213']).reassignRollFrom,{sheet:'II B.TECH',row:1213});
+  assert.throws(()=>args(['dry-run',...base,'--reassign-roll-from','Sheet1:2']));
 });
 test('CLI inspection opens no sockets and writes only redacted row/count reports',()=>{
   const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{spawnSync}=require('node:child_process');
@@ -47,6 +49,8 @@ test('CLI inspection opens no sockets and writes only redacted row/count reports
     const saved=fs.readFileSync(output,'utf8');assert.equal(JSON.parse(saved).students,2);
     for(const value of ['Synthetic Student','9234567890','9123456789','NEW001','new001'])assert(!saved.includes(value)&&!result.stdout.includes(value));
     if(process.platform!=='win32')assert.equal(fs.statSync(output).mode&0o777,0o600);
+    const invalid=spawnSync(process.execPath,['-e',code,JSON.stringify([...argv,'--reassign-roll-from','II B.TECH:99'])],{cwd:path.join(__dirname,'..'),encoding:'utf8'});
+    assert.equal(invalid.status,1);assert.equal(fs.readFileSync(output,'utf8'),saved);
   }finally{
     for(const f of [file,evidence,output])if(fs.existsSync(f))fs.unlinkSync(f);
     fs.rmdirSync(temp);
@@ -72,6 +76,49 @@ test('only a single roll-only assignment to the workbook counsellor can be reuse
   const duplicate=structuredClone(state);duplicate.counsellors[0].assignedRollNumbers.push('NEW001');assertBlocked(duplicate);
   const shared=structuredClone(state);shared.counsellors.push({_id:'other',empCode:'2',assignedRollNumbers:['NEW001']});assertBlocked(shared);
   const wrong=structuredClone(shared);wrong.counsellors[0].assignedRollNumbers=[];assertBlocked(wrong);
+  const scoped={...context,options:{...context.options,reassignRollFrom:{sheet:'II B.TECH',row:2}}};
+  const correction=engine.planFor(input,wrong,scoped);assert.equal(correction.issues.length,0);assert.equal(correction.summary.reassignedRollAssignments,1);
+  assert.equal(correction.create[0].reassignRollFromCounsellorId,'other');assert.equal(correction.create[0].reuseRollAssignment,false);
+  assert.equal(engine.planFor(input,wrong,{...scoped,options:{...scoped.options,reassignRollFrom:{sheet:'II B.TECH',row:3}}}).issues.length,1);
+  assert.equal(engine.planFor(input,duplicate,scoped).issues.length,1);assert.equal(engine.planFor(input,shared,scoped).issues.length,1);
+});
+test('explicit row-scoped reassignment moves only the selected roll atomically, journals both counsellors, and remains idempotent',async()=>{
+  const {PGlite}=require('@electric-sql/pglite'),pg=new PGlite(),db=require('../database/pool');
+  const {load,catalog}=require('../database/catalog'),{schemaSQL}=require('../database/schema'),{write}=require('../database/storage'),{ObjectId}=require('../database/codec');
+  db.useTestPool({query:(sql,args)=>pg.query(sql,args),connect:async()=>({query:(sql,args)=>pg.query(sql,args),release(){}}),end:()=>pg.close()},{engine:pg});
+  try{
+    load();await pg.exec(schemaSQL());
+    const [u1,u2,c1,c2]=Array.from({length:4},()=>new ObjectId().toHexString());
+    await db.transaction(async()=>{
+      for(const [id,emp] of [[u1,'00001'],[u2,'00002']])await write(catalog.get('users'),{_id:id,name:'Synthetic faculty',email:emp+'@fixture.test',password:'unchanged',role:'COUNSELLOR',empCode:emp},{journal:false});
+      for(const [id,uid,emp,rolls] of [[c1,u1,'00001',['KEEP_EXPECTED']],[c2,u2,'00002',['KEEP_OTHER',' new001 ']]])await write(catalog.get('counsellors'),{_id:id,userId:uid,empCode:emp,name:'Synthetic faculty',phone:'9123456789',assignedRollNumbers:rolls,assignedStudentIds:[],extraPreserved:{key:emp}},{journal:false});
+    });
+    const {w,report}=fixture(),input=engine.extract(w,parseWorkbook(w),report,'fixture',2);
+    const scoped={...context,options:{...context.options,reassignRollFrom:{sheet:'II B.TECH',row:2}}};
+    const blocked=await engine.dryRun(input,context),ready=await engine.dryRun(input,scoped);
+    assert.equal(blocked.plan.issues.length,1);assert.equal(ready.plan.issues.length,0);assert.equal(ready.plan.summary.reassignedRollAssignments,1);assert.notEqual(ready.planHash,blocked.planHash);
+    assert.deepEqual(ready.plan.corrections,[{sheet:'II B.TECH',row:2,kind:'ROLL_REASSIGNMENT_TO_WORKBOOK_COUNSELLOR'}]);
+    await assert.rejects(()=>engine.apply(input,context,ready.planHash),/blocking issues/);
+    await assert.rejects(()=>engine.apply(input,scoped,blocked.planHash),/Stale/);
+    const saved=db.query;let writes=0;
+    db.query=async(sql,args)=>{if(sql.startsWith('INSERT INTO app."counsellors"')&&++writes===2)throw Error('Synthetic reassignment failure');return saved(sql,args);};
+    try{await assert.rejects(()=>engine.apply(input,scoped,ready.planHash),/Synthetic reassignment failure/);}finally{db.query=saved;}
+    let state=await engine.stateFor(input.students);
+    assert.equal(state.students.length,0);assert.equal(state.users.length,2);assert.equal(state.targetProfiles.length,0);
+    assert.deepEqual(state.counsellors.find(c=>c._id===c2).assignedRollNumbers,['KEEP_OTHER',' new001 ']);
+    assert.equal(Number((await db.query('SELECT count(*) n FROM app.change_journal')).rows[0].n),0);
+    const result=await engine.apply(input,scoped,ready.planHash);assert.equal(result.reconciled,true);assert.equal(result.changedRecords,8);
+    assert.deepEqual(result.corrections,ready.plan.corrections);
+    state=await engine.stateFor(input.students);
+    const expected=state.counsellors.find(c=>c._id===c1),old=state.counsellors.find(c=>c._id===c2);
+    assert.deepEqual(expected.assignedRollNumbers,['KEEP_EXPECTED','NEW001','NEW002']);assert.deepEqual(old.assignedRollNumbers,['KEEP_OTHER']);
+    assert.equal(expected.assignedStudentIds.length,2);assert.deepEqual(old.assignedStudentIds,[]);assert.deepEqual(old.extraPreserved,{key:'00002'});
+    assert(state.users.filter(u=>u.role==='COUNSELLOR').every(u=>u.password==='unchanged'));
+    const journal=(await db.query("SELECT before_record,after_record FROM app.change_journal WHERE collection='counsellors' ORDER BY legacy_id")).rows;
+    assert.equal(journal.length,2);assert(journal.every(j=>j.before_record&&j.after_record));
+    const repeat=await engine.dryRun(input,scoped);assert.equal(repeat.plan.summary.alreadyComplete,2);assert.equal(repeat.plan.summary.reassignedRollAssignments,0);
+    assert.equal((await engine.apply(input,scoped,repeat.planHash)).changedRecords,0);
+  }finally{await db.close();}
 });
 test('PostgreSQL student creation is atomic, assigns both lists, creates profiles, hashes credentials, preserves unrelated data, and is idempotent',async()=>{
   const {PGlite}=require('@electric-sql/pglite'),pg=new PGlite(),db=require('../database/pool');
