@@ -433,6 +433,7 @@ const CreateUserForm: React.FC<CreateUserFormProps> = React.memo(({ onSubmit, lo
             <option value="FACULTY" className="bg-white">Faculty</option>
             <option value="HOD" className="bg-white">HOD</option>
             <option value="PLACEMENT_OFFICER" className="bg-white">Placement Officer</option>
+            <option value="DEO" className="bg-white">Data Entry Officer</option>
             <option value="ADMIN" className="bg-white">Admin</option>
           </select>
         </div>

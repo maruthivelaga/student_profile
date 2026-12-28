@@ -19,6 +19,7 @@ import {
   TrendingUp,
   Search,
   UserCheck,
+  FileSpreadsheet,
   FileCheck2
 } from 'lucide-react';
 
@@ -170,6 +171,10 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Verification Engine', path: '/faculty/dashboard', icon: CheckSquare },
           { name: 'Enterprise Search', path: '/search', icon: Search },
+        ];
+      case 'DEO':
+        return [
+          { name: 'Data Upload', path: '/deo/dashboard', icon: FileSpreadsheet },
         ];
 
       default:

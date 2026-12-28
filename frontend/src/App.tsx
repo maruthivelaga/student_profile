@@ -8,6 +8,8 @@ import GlobalLoading from './components/GlobalLoading';
 
 // Dashboards Lazy Loaded
 const Login = lazy(() => import('./pages/Login'));
+const DeoLogin = lazy(() => import('./pages/DeoLogin'));
+const DeoDashboard = lazy(() => import('./pages/DeoDashboard'));
 const StudentDashboard = lazy(() => import('./pages/StudentDashboard'));
 const StudentProfile = lazy(() => import('./pages/StudentProfile'));
 const FacultyDashboard = lazy(() => import('./pages/FacultyDashboard'));
@@ -30,6 +32,7 @@ export const App: React.FC = () => {
       <Suspense fallback={<PageSkeleton />}>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/deo/login" element={<DeoLogin />} />
         <Route path="/year_co-ordinator" element={<YearCoordinatorLogin />} />
         <Route path="/year-coordinator" element={<YearCoordinatorLogin />} />
         <Route path="/counsellor" element={<CounsellorLogin />} />
@@ -53,6 +56,14 @@ export const App: React.FC = () => {
             </ProtectedRoute>
           }
         >
+          <Route
+            path="/deo/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['DEO']}>
+                <DeoDashboard />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/student/dashboard"
             element={

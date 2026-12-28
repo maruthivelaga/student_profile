@@ -262,7 +262,7 @@ export const adminCreateUser = async (req: AuthenticatedRequest, res: Response):
   try {
     const { name, email, password, role } = req.body;
 
-    if (!['FACULTY', 'HOD', 'PLACEMENT_OFFICER', 'ADMIN'].includes(role)) {
+    if (!['FACULTY', 'HOD', 'PLACEMENT_OFFICER', 'ADMIN', 'DEO'].includes(role)) {
       res.status(400).json({ message: 'Invalid role for admin creation.' });
       return;
     }

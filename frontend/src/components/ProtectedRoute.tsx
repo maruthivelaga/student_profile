@@ -5,7 +5,7 @@ import type { RootState } from '../store';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  allowedRoles?: Array<'STUDENT' | 'FACULTY' | 'HOD' | 'PLACEMENT_OFFICER' | 'ADMIN' | 'COUNSELLOR'>;
+  allowedRoles?: Array<'STUDENT' | 'FACULTY' | 'HOD' | 'PLACEMENT_OFFICER' | 'ADMIN' | 'COUNSELLOR' | 'DEO'>;
   requireAssignedYear?: boolean;
 }
 

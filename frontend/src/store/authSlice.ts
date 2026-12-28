@@ -4,7 +4,7 @@ interface UserInfo {
   id: string;
   name: string;
   email: string;
-  role: 'STUDENT' | 'FACULTY' | 'HOD' | 'PLACEMENT_OFFICER' | 'ADMIN' | 'COUNSELLOR';
+  role: 'STUDENT' | 'FACULTY' | 'HOD' | 'PLACEMENT_OFFICER' | 'ADMIN' | 'COUNSELLOR' | 'DEO';
   department?: string;
   isProfileSetup: boolean;
 }

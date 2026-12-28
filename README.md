@@ -10,6 +10,17 @@ with isolated demo accounts and two pending proofs. See the
 Use `npm.cmd run demo:neon` to create and use a separate demo database on the Neon
 development/test endpoint configured privately in `backend/.env`.
 
+## DEO student data uploads
+
+An administrator can provision a Data Entry Officer account from the Executive
+Insights dashboard by selecting **Data Entry Officer** as the staff role. DEOs
+sign in at `/deo/login`, download the workbook template, and upload the completed
+Excel file from the DEO dashboard. Keep the template sheet names and headers
+unchanged; its Instructions sheet documents student, attendance, and semester
+marks fields. Uploads match existing students by roll number and reject invalid
+workbooks without applying their data. Student dashboards refresh academic and
+attendance data automatically.
+
 ## Manual deployment
 - **Branch**: `master`
 - **Trigger**: manual GitHub Actions dispatch; pushing code does not deploy.

@@ -143,7 +143,7 @@ export const StudentDashboard: React.FC = () => {
       if (isInitial && !cached) {
         setLoading(true);
       }
-      const res = await apiFetch('/analytics/student/dashboard');
+      const res = await apiFetch('/analytics/student/dashboard', { cache: 'no-store' });
       setData(res);
       try {
         const scoreRes = await apiFetch('/scoring/my-score');

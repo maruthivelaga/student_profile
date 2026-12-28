@@ -46,6 +46,9 @@ export const DashboardRedirect: React.FC = () => {
       case 'ADMIN':
         navigate('/institution/dashboard', { replace: true });
         break;
+      case 'DEO':
+        navigate('/deo/dashboard', { replace: true });
+        break;
       default:
         navigate('/login', { replace: true });
     }

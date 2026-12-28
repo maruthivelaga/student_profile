@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { motion } from 'framer-motion';
 import { LogIn, Mail, Lock, ShieldAlert, Award } from 'lucide-react';
@@ -113,6 +113,11 @@ export const Login: React.FC = () => {
             )}
           </button>
         </form>
+        <div className="mt-6 text-center">
+          <Link to="/deo/login" className="text-xs font-medium text-slate-500 hover:text-primary transition-colors">
+            Data Entry Officer login
+          </Link>
+        </div>
       </motion.div>
     </div>
   );
