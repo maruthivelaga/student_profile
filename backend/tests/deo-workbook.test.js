@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const XLSX = require('xlsx');
-const { parseDeoWorkbook } = require('../dist/controllers/deoController');
+const { createDeoTemplateBuffer, parseDeoWorkbook } = require('../dist/controllers/deoController');
 
 const headers = {
   Students: [
@@ -41,6 +41,18 @@ test('parses valid data sheets and normalizes student and subject identifiers', 
   assert.equal(parsed.attendance[0].subjectCode, 'CSE101');
   assert.equal(parsed.academics[0].subjects[0].code, 'CSE101');
   assert.equal(parsed.academics[0].updates.sgpa, 8.5);
+});
+
+test('template includes ten mock rows per data sheet and ignores unchanged example IDs', () => {
+  const buffer = createDeoTemplateBuffer();
+  const workbook = XLSX.read(buffer, { type: 'buffer' });
+  for (const sheetName of Object.keys(headers)) {
+    const sheetRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1 });
+    assert.equal(sheetRows.length, 11);
+    assert.equal(sheetRows[1][0], 'EXAMPLE-001');
+    assert.equal(sheetRows[10][0], 'EXAMPLE-010');
+  }
+  assert.deepEqual(parseDeoWorkbook(buffer), { students: [], attendance: [], academics: [] });
 });
 
 test('rejects attendance totals that are inconsistent', () => {

@@ -17,7 +17,9 @@ Insights dashboard by selecting **Data Entry Officer** as the staff role. DEOs
 sign in at `/deo/login`, download the workbook template, and upload the completed
 Excel file from the DEO dashboard. Keep the template sheet names and headers
 unchanged; its Instructions sheet documents student, attendance, and semester
-marks fields. Uploads match existing students by roll number and reject invalid
+marks fields. Each data sheet contains ten `EXAMPLE-001` through `EXAMPLE-010`
+sample rows; replace them with actual records. Unchanged example rows are ignored.
+Uploads match existing students by roll number and reject invalid
 workbooks without applying their data. Student dashboards refresh academic and
 attendance data automatically.
 

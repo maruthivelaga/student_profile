@@ -70,6 +70,7 @@ const workbookRows = (workbook: XLSX.WorkBook, sheetName: string, expectedHeader
   return rows.slice(1).flatMap((values, index) => {
     const row = Object.fromEntries(headers.map((header, column) => [header, values[column] ?? '']));
     if (Object.values(row).every(value => String(value).trim() === '')) return [];
+    if (/^EXAMPLE-\d{3}$/i.test(String(row.rollNumber ?? '').trim())) return [];
     return [{ row, rowNumber: index + 2 }];
   });
 };
@@ -233,16 +234,22 @@ export const parseDeoWorkbook = (buffer: Buffer) => {
   return { students, attendance, academics: [...academicGroups.values()] };
 };
 
-export const downloadDeoTemplate = (_req: AuthenticatedRequest, res: Response): void => {
+export const createDeoTemplateBuffer = (): Buffer => {
   const workbook = XLSX.utils.book_new();
-  const addSheet = (name: string, headers: string[]) => {
-    const sheet = XLSX.utils.aoa_to_sheet([headers]);
+  const exampleRows = Array.from({ length: 10 }, (_, index) => {
+    const number = index + 1;
+    const rollNumber = `EXAMPLE-${String(number).padStart(3, '0')}`;
+    return { number, rollNumber };
+  });
+  const addSheet = (name: string, headers: string[], examples: unknown[][]) => {
+    const sheet = XLSX.utils.aoa_to_sheet([headers, ...examples]);
     sheet['!cols'] = headers.map(header => ({ wch: Math.max(header.length + 3, 18) }));
     XLSX.utils.book_append_sheet(workbook, sheet, name);
   };
   const instructions = XLSX.utils.aoa_to_sheet([
     ['DEO Student Data Upload Template'],
-    ['Keep the worksheet names and column headers unchanged. Delete unused example rows; blank rows are ignored.'],
+    ['Keep the worksheet names and column headers unchanged. Replace the 10 EXAMPLE rows with your data or delete unused rows.'],
+    ['Rows whose rollNumber remains EXAMPLE-001 through EXAMPLE-010 are ignored during upload.'],
     ['Students: rollNumber must match an existing student. Blank optional fields are left unchanged.'],
     ['Attendance: one row per rollNumber, semester, and subjectCode; attended/total must be whole numbers.'],
     ['Marks: one row per subject. Repeat semester-level fields consistently on all rows for the same student and semester.'],
@@ -252,11 +259,27 @@ export const downloadDeoTemplate = (_req: AuthenticatedRequest, res: Response): 
   ]);
   instructions['!cols'] = [{ wch: 118 }];
   XLSX.utils.book_append_sheet(workbook, instructions, 'Instructions');
-  addSheet('Students', STUDENT_HEADERS);
-  addSheet('Attendance', ATTENDANCE_HEADERS);
-  addSheet('Marks', MARKS_HEADERS);
+  addSheet('Students', STUDENT_HEADERS, exampleRows.map(({ number, rollNumber }) => [
+    rollNumber, 'CSE', 'Computer Science and Engineering', 2, 'A', '9000000000',
+    `Example Counselor ${number}`, `EX${String(number).padStart(3, '0')}`,
+    85 + (number % 10), number % 2 ? 'D' : 'H', number % 2 ? 'M' : 'F',
+    0, 0, 'TRUE',
+  ]));
+  addSheet('Attendance', ATTENDANCE_HEADERS, exampleRows.map(({ number, rollNumber }) => [
+    rollNumber, 3, `CS${String(number).padStart(3, '0')}`, `Example Subject ${number}`,
+    30 + number, 40,
+  ]));
+  addSheet('Marks', MARKS_HEADERS, exampleRows.map(({ number, rollNumber }) => [
+    rollNumber, 3, 7 + (number % 30) / 10, 0, 0, 0, 0, 85, 80,
+    `CS${String(number).padStart(3, '0')}`, `Example Subject ${number}`,
+    25 + number, 55 + number, 80 + (2 * number), 100, 'A',
+  ]));
 
-  const output = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+  return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+};
+
+export const downloadDeoTemplate = (_req: AuthenticatedRequest, res: Response): void => {
+  const output = createDeoTemplateBuffer();
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', 'attachment; filename="deo-student-data-template.xlsx"');
   res.status(200).send(output);
