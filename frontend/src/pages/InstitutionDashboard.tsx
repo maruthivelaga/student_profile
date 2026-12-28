@@ -48,10 +48,11 @@ import {
   Minus,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { apiFetch, getCachedData, triggerFilterLoading } from '../utils/api';
 import InstitutionExecutiveKpiSummary from '../components/InstitutionExecutiveKpiSummary';
 import { SemesterAspectsProgression } from '../components/SemesterAspectsProgression';
-import { QuickInsights } from '../components/QuickInsights';
+import { QuickInsights, QuickInsightsRadial } from '../components/QuickInsights';
 
 // Helper to get standard department abbreviation
 const getDeptShortName = (name: string) => {
@@ -345,7 +346,7 @@ const TrendBadge: React.FC<{ value: number; unit?: string }> = ({ value, unit = 
 };
 
 // ─── Inline Trading Sparkline (computed from real data points) ────────────────
-const TradingSparkline: React.FC<{ points: number[]; color: string; id: string }> = ({ points, color, id }) => {
+const TradingSparkline: React.FC<{ points: number[]; color: string; id: string; fill?: boolean }> = ({ points, color, id, fill = false }) => {
   const pts = points && points.length > 0 ? points : [10, 10];
   const min = Math.min(...pts);
   const max = Math.max(...pts);
@@ -358,8 +359,8 @@ const TradingSparkline: React.FC<{ points: number[]; color: string; id: string }
   const filled = `${d} L${(pts.length - 1) * step},${h} L0,${h} Z`;
   const cx = (pts.length - 1) * step;
   const cy = h - ((pts[pts.length - 1] - min) / range) * (h - 4) - 2;
-  return (
-    <svg className="w-full mt-1" style={{ height: h }} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
+  const chart = (
+    <svg className={fill ? 'absolute inset-0 h-full w-full' : 'w-full mt-1'} style={fill ? undefined : { height: h }} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
       <defs>
         <linearGradient id={`spkGrad-${id}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity={0.4} />
@@ -367,10 +368,12 @@ const TradingSparkline: React.FC<{ points: number[]; color: string; id: string }
         </linearGradient>
       </defs>
       <path d={filled} fill={`url(#spkGrad-${id})`} />
-      <path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect={fill ? 'non-scaling-stroke' : undefined} />
       <circle cx={cx} cy={cy} r="3" fill={color} />
     </svg>
   );
+  // In fill mode the chart takes up whatever height its card has left over
+  return fill ? <div className="relative mt-2 min-h-7 flex-1">{chart}</div> : chart;
 };
 
 interface CreateUserFormProps {
@@ -452,6 +455,9 @@ const CreateUserForm: React.FC<CreateUserFormProps> = React.memo(({ onSubmit, lo
 });
 
 export const InstitutionDashboard: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const showMenu = location.hash === '#menu';
   const [filterYear, setFilterYear] = useState('');
   const [filterDept, setFilterDept] = useState('');
   const [allBranches, setAllBranches] = useState<string[]>([]);
@@ -1164,6 +1170,202 @@ export const InstitutionDashboard: React.FC = () => {
     return <PageSkeleton />;
   }
 
+  if (showMenu) {
+    const menuMetrics = [
+      {
+        key: 'backlogs',
+        label: 'BACKLOGS',
+        value: summary.studentsWithBacklogs !== undefined
+          ? summary.studentsWithBacklogs
+          : (summary.totalBacklogs ?? ((summary.totalIGrades || 0) + (summary.totalRGrades || 0))),
+        detail: `I Grade: ${summary.totalIGrades || 0} | R Grade: ${summary.totalRGrades || 0}`,
+        icon: AlertTriangle,
+        iconClass: 'bg-rose-50 text-rose-600 border-rose-200',
+        labelClass: 'text-rose-600',
+        color: '#ef4444',
+        points: backlogPoints,
+      },
+      {
+        key: 'extracurricular',
+        label: 'EXTRA-CURRICULAR',
+        value: summary.totalExtraCurricular || 0,
+        detail: 'Participants',
+        icon: Star,
+        iconClass: 'bg-pink-50 text-pink-600 border-pink-200',
+        labelClass: 'text-pink-600',
+        color: '#ec4899',
+        points: [40, 55, 65, 80, 75, 90],
+      },
+      {
+        key: 'cocurricular',
+        label: 'CO-CURRICULAR',
+        value: summary.totalCoCurricular || 0,
+        detail: 'Participants',
+        icon: Activity,
+        iconClass: 'bg-teal-50 text-teal-600 border-teal-200',
+        labelClass: 'text-teal-600',
+        color: '#0d9488',
+        points: [30, 45, 55, 60, 70, 80],
+      },
+      {
+        key: 'sports',
+        label: 'SPORTS PARTICIPANTS',
+        value: summary.totalSports || 0,
+        detail: 'Participants',
+        icon: Star,
+        iconClass: 'bg-purple-50 text-purple-600 border-purple-200',
+        labelClass: 'text-purple-600',
+        color: '#8b5cf6',
+        points: [20, 30, 35, 45, 50, 60],
+      },
+      {
+        key: 'managerial',
+        label: 'MANAGERIAL',
+        value: summary.totalManagerial || 0,
+        detail: 'Participants',
+        icon: Briefcase,
+        iconClass: 'bg-blue-50 text-blue-600 border-blue-200',
+        labelClass: 'text-blue-600',
+        color: '#3b82f6',
+        points: [50, 60, 70, 65, 80, 90],
+      },
+      {
+        key: 'nss',
+        label: 'NSS / NCC',
+        value: summary.totalNssNcc || 0,
+        detail: 'Participants',
+        icon: Shield,
+        iconClass: 'bg-emerald-50 text-emerald-600 border-emerald-200',
+        labelClass: 'text-emerald-600',
+        color: '#10b981',
+        points: [10, 15, 20, 18, 25, 30],
+      },
+      {
+        key: 'higherStudies',
+        label: 'GRE / IELTS',
+        value: summary.totalGreIelts || 0,
+        detail: 'Qualified Students',
+        icon: BookOpen,
+        iconClass: 'bg-purple-50 text-purple-600 border-purple-200',
+        labelClass: 'text-purple-600',
+        color: '#8b5cf6',
+        points: [2, 5, 8, 10, 9, 12],
+      },
+      {
+        key: 'certifications',
+        label: 'CERTIFICATIONS',
+        value: summary.totalCertifications || 0,
+        detail: summary.totalCertificationParticipants !== undefined || summary.totalCertificationsParticipants !== undefined
+          ? `${summary.totalCertificationParticipants ?? summary.totalCertificationsParticipants} Participants`
+          : 'Total Certifications',
+        icon: Award,
+        iconClass: 'bg-orange-50 text-orange-600 border-orange-200',
+        labelClass: 'text-orange-600',
+        color: '#f97316',
+        points: [100, 200, 350, 500, 450, 600],
+      },
+      {
+        key: 'crt',
+        label: 'CRT PERFORMANCE (Avg)',
+        value: `${summary.avgCrtPerformance || 0}%`,
+        detail: 'Average Score',
+        icon: TrendingUp,
+        iconClass: 'bg-blue-50 text-blue-600 border-blue-200',
+        labelClass: 'text-blue-600',
+        color: '#3b82f6',
+        points: crtPoints.length > 1 ? crtPoints : [60, 65, 70, 75, 72, 80],
+      },
+      {
+        key: 'projects',
+        label: 'PROJECTS',
+        value: summary.totalProjects || 0,
+        detail: 'Total Projects',
+        icon: FolderClosed,
+        iconClass: 'bg-emerald-50 text-emerald-600 border-emerald-200',
+        labelClass: 'text-emerald-600',
+        color: '#10b981',
+        points: [20, 35, 55, 80, 100, 135],
+      },
+    ];
+
+    const renderMenuMetric = (metric: typeof menuMetrics[number], compact = false) => {
+      const Icon = metric.icon;
+      return (
+        <button
+          key={metric.key}
+          type="button"
+          onClick={() => {
+            setPbMetric(metric.key);
+            setPbPath([]);
+            navigate('/institution/dashboard');
+          }}
+          className="flex min-h-[8.5rem] flex-col rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 space-y-1">
+              <span className={`block truncate text-[9px] font-bold uppercase tracking-wider ${metric.labelClass}`}>
+                {metric.label}
+              </span>
+              <p className={`${compact ? 'text-lg' : 'text-xl'} font-serif font-extrabold text-slate-900`}>
+                {typeof metric.value === 'number' ? metric.value.toLocaleString() : metric.value}
+              </p>
+            </div>
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${metric.iconClass}`}>
+              <Icon className="h-4 w-4" />
+            </span>
+          </div>
+          <span className="mt-1 block truncate text-[9px] text-slate-500">{metric.detail}</span>
+          <TradingSparkline points={metric.points} color={metric.color} id={`menu-${metric.key}`} fill />
+        </button>
+      );
+    };
+
+    return (
+      <div className="flex min-h-full flex-col bg-slate-50 p-2 text-slate-800 sm:p-3">
+        <div className="grid flex-1 items-stretch gap-3 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+          <section className="flex flex-col rounded-2xl border border-slate-200 bg-slate-100/70 p-3 shadow-sm sm:p-4">
+            <div className="mb-4 flex items-center justify-between gap-2 pl-12 pr-1 sm:pl-12">
+              <div>
+                <h2 className="text-lg font-extrabold leading-tight tracking-tight text-slate-900 sm:text-xl">Institution Snapshot</h2>
+                <p className="mt-1 text-xs text-slate-500">Select a metric to open its existing analysis</p>
+              </div>
+              <span className="rounded-full border border-indigo-100 bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-indigo-600">
+                {menuMetrics.length} metrics
+              </span>
+            </div>
+            <div className="flex flex-1 flex-col gap-3">
+              <div className="grid grid-cols-1 flex-[2_1_auto] auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {menuMetrics.slice(0, 6).map(metric => renderMenuMetric(metric))}
+              </div>
+              <div className="grid flex-[2_1_auto] auto-rows-fr grid-cols-2 gap-3 2xl:flex-[1_1_auto] 2xl:grid-cols-4">
+                {menuMetrics.slice(6).map(metric => renderMenuMetric(metric, true))}
+              </div>
+            </div>
+          </section>
+
+          <section className="flex flex-col rounded-2xl border border-indigo-100 bg-white p-3 shadow-sm sm:p-4">
+            <div className="mb-3 flex items-center justify-between gap-2 px-1">
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900">Quick Insights</h2>
+                <p className="mt-0.5 text-[10px] text-slate-500">Choose an insight to view its student list</p>
+              </div>
+              <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-indigo-600">
+                Explore
+              </span>
+            </div>
+            {data?.quickInsights ? (
+              <QuickInsightsRadial data={data.quickInsights} />
+            ) : (
+              <div className="flex min-h-[34rem] items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500">
+                Quick Insights are not available right now.
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 bg-slate-50 text-slate-800 -m-6 md:-m-8 p-6 md:p-8 min-h-screen font-sans">
       {/* Header Banner */}
@@ -1224,8 +1426,8 @@ export const InstitutionDashboard: React.FC = () => {
 
       {/* ── Quick Insights (One-Click Analytics for Admin & HOD) ── */}
       {data?.quickInsights && (
-        <div id="quick-insights" className="scroll-mt-6 bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
-          <QuickInsights data={data.quickInsights} layout="orbit" />
+        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+          <QuickInsights data={data.quickInsights} />
         </div>
       )}
 

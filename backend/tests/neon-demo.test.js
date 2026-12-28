@@ -42,6 +42,9 @@ test('Neon demo fixtures pass full migration validation before ordinary startup 
     const documentsForReview = require('../dist/services/profileDocumentService').getProfileDocuments(profile);
     assert.equal(documentsForReview.length, 2);
     assert(documentsForReview.every(doc => doc.status === 'PENDING'));
+    const adminUser = documents.users.find(user => user.role === 'ADMIN');
+    assert.equal(adminUser.email, 'admin@demo.test');
+    assert(await require('bcryptjs').compare('DemoAdmin123!', adminUser.password));
     assert(await require('bcryptjs').compare('DemoStudent123!', documents.users.find(user => user.role === 'STUDENT').password));
   } finally {
     await db.close();

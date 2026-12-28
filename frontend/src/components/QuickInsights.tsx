@@ -69,7 +69,6 @@ export interface QuickInsightsData {
 export interface QuickInsightsProps {
   data: QuickInsightsData;
   readOnly?: boolean;
-  layout?: "cards" | "orbit";
 }
 
 const CARDS = [
@@ -1083,7 +1082,7 @@ const InsightCard: React.FC<{ cfg: typeof CARDS[0]; count: number; onClick: () =
   );
 };
 
-export const QuickInsights: React.FC<QuickInsightsProps> = ({ data, readOnly = false, layout = "cards" }) => {
+export const QuickInsights: React.FC<QuickInsightsProps> = ({ data, readOnly = false }) => {
   const [open, setOpen] = useState<string | null>(null);
   if (!data) return null;
   const activeCfg = CARDS.find(c => c.key === open);
@@ -1095,85 +1094,26 @@ export const QuickInsights: React.FC<QuickInsightsProps> = ({ data, readOnly = f
 
   return (
     <section className="space-y-4">
-      {layout === "orbit" ? (
-        <div className="relative isolate overflow-hidden rounded-3xl border border-indigo-100 bg-[radial-gradient(ellipse_at_center,_rgba(224,231,255,0.65),_rgba(255,255,255,0.98)_62%)] px-3 py-6 sm:px-8 sm:py-8">
-          <div className="pointer-events-none absolute inset-0 opacity-40" aria-hidden="true">
-            <div className="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-indigo-200 sm:h-80 sm:w-80" />
-            <div className="absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dotted border-violet-200 sm:h-[26rem] sm:w-[26rem]" />
-          </div>
-          <div className="relative mx-auto grid max-w-2xl grid-cols-3 grid-rows-3 place-items-center gap-x-1 gap-y-2 sm:gap-x-8 sm:gap-y-4">
-            {CARDS.map((cfg, index) => {
-              const Icon = cfg.icon;
-              const count = cfg.key === "scholarshipConcession"
-                ? (data.scholarshipSummary?.currentlyLostCount || 0)
-                : ((data as any)[cfg.key] || []).length;
-              const positions = [
-                "col-start-2 row-start-1",
-                "col-start-1 row-start-2",
-                "col-start-3 row-start-2",
-                "col-start-1 row-start-3",
-                "col-start-3 row-start-3",
-                "col-start-1 row-start-1",
-                "col-start-2 row-start-3",
-                "col-start-3 row-start-1",
-              ];
-              return (
-                <button
-                  key={cfg.key}
-                  type="button"
-                  onClick={() => setOpen(cfg.key)}
-                  aria-label={`${cfg.label}, ${count} students`}
-                  className={`${positions[index]} group flex w-full max-w-36 flex-col items-center gap-2 rounded-2xl px-1 py-1 text-center transition-transform hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2`}
-                >
-                  <span className={`relative flex h-[4.25rem] w-[4.25rem] items-center justify-center rounded-full border-2 border-dotted ${cfg.border} bg-white/90 shadow-sm transition-all group-hover:scale-105 group-hover:shadow-lg sm:h-[5rem] sm:w-[5rem]`}>
-                    <span className={`flex h-11 w-11 items-center justify-center rounded-full ${cfg.iconBg} ${cfg.iconColor} sm:h-12 sm:w-12`}>
-                      <Icon className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={1.8} />
-                    </span>
-                    <span className={`absolute -right-1 -top-1 min-w-5 rounded-full px-1 py-0.5 text-[9px] font-black shadow-sm ${cfg.badge}`}>
-                      {count}
-                    </span>
-                  </span>
-                  <span className="max-w-32 text-[10px] font-bold leading-tight text-slate-700 group-hover:text-indigo-700 sm:text-xs">
-                    {cfg.label}
-                  </span>
-                </button>
-              );
-            })}
-            <div className="col-start-2 row-start-2 flex flex-col items-center text-center">
-              <div className="flex h-[4.25rem] w-[4.25rem] items-center justify-center rounded-full border-2 border-dotted border-indigo-400 bg-white shadow-[0_8px_24px_rgba(79,70,229,0.16)] sm:h-[5rem] sm:w-[5rem]">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-500 text-white shadow-inner sm:h-14 sm:w-14">
-                  <GraduationCap className="h-7 w-7 sm:h-8 sm:w-8" strokeWidth={1.8} />
-                </div>
-              </div>
-              <span className="mt-2 text-sm font-black tracking-wide text-indigo-950 sm:text-base">AEPS</span>
-              <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500 sm:text-[10px]">Quick Insights</span>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="flex items-center gap-2">
-            <div className="h-4 w-1 rounded-full bg-gradient-to-b from-indigo-500 to-purple-500" />
-            <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">Quick Insights</span>
-            <span className="text-[10px] text-slate-400">one-click student analytics</span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-3">
-            {CARDS.map(cfg => {
-              const count = cfg.key === "scholarshipConcession"
-                ? (data.scholarshipSummary?.currentlyLostCount || 0)
-                : ((data as any)[cfg.key] || []).length;
-              return (
-                <InsightCard
-                  key={cfg.key}
-                  cfg={cfg}
-                  count={count}
-                  onClick={() => setOpen(cfg.key)}
-                />
-              );
-            })}
-          </div>
-        </>
-      )}
+      <div className="flex items-center gap-2">
+        <div className="h-4 w-1 rounded-full bg-gradient-to-b from-indigo-500 to-purple-500" />
+        <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">Quick Insights</span>
+        <span className="text-[10px] text-slate-400">one-click student analytics</span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-3">
+        {CARDS.map(cfg => {
+          const count = cfg.key === "scholarshipConcession"
+            ? (data.scholarshipSummary?.currentlyLostCount || 0)
+            : ((data as any)[cfg.key] || []).length;
+          return (
+            <InsightCard
+              key={cfg.key}
+              cfg={cfg}
+              count={count}
+              onClick={() => setOpen(cfg.key)}
+            />
+          );
+        })}
+      </div>
       {open && activeCfg && (
         <Modal
           card={activeCfg}
@@ -1184,6 +1124,91 @@ export const QuickInsights: React.FC<QuickInsightsProps> = ({ data, readOnly = f
         />
       )}
     </section>
+  );
+};
+
+const RADIAL_INSIGHT_POSITIONS = [
+  { key: "topCertified", x: 50, y: 10 },
+  { key: "scholarshipConcession", x: 75, y: 23 },
+  { key: "multiProjectStars", x: 81, y: 50 },
+  { key: "lowestPerformers", x: 75, y: 77 },
+  { key: "improvedExceptionally", x: 25, y: 77 },
+  { key: "noProjects", x: 50, y: 90 },
+  { key: "deteriorated", x: 25, y: 23 },
+  { key: "topExcellent", x: 19, y: 50 },
+] as const;
+
+export const QuickInsightsRadial: React.FC<QuickInsightsProps> = ({ data, readOnly = false }) => {
+  const [open, setOpen] = useState<string | null>(null);
+  if (!data) return null;
+
+  const activeCfg = CARDS.find(card => card.key === open);
+  const activeStudents: QuickInsightStudent[] = open === "scholarshipConcession"
+    ? (data.scholarshipSummary?.lostStudentsList || [])
+    : open
+      ? ((data as any)[open] || [])
+      : [];
+
+  return (
+    <>
+      <div className="relative isolate flex min-h-[34rem] flex-1 items-center justify-center overflow-hidden rounded-3xl border border-indigo-100 bg-[radial-gradient(ellipse_at_center,_rgba(224,231,255,0.7),_rgba(255,255,255,0.98)_62%)] p-3 sm:p-5">
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-60" aria-hidden="true">
+          <div className="h-[78%] aspect-square rounded-full border border-dashed border-indigo-200" />
+          <div className="absolute h-[58%] aspect-square rounded-full border border-dotted border-violet-200" />
+        </div>
+        <div className="relative min-h-[31rem] w-full max-w-[42rem] self-stretch">
+          {RADIAL_INSIGHT_POSITIONS.map(({ key, x, y }) => {
+            const cfg = CARDS.find(card => card.key === key);
+            if (!cfg) return null;
+            const Icon = cfg.icon;
+            const count = key === "scholarshipConcession"
+              ? (data.scholarshipSummary?.currentlyLostCount || 0)
+              : ((data as any)[key] || []).length;
+
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setOpen(key)}
+                aria-label={`${cfg.label}, ${count} students`}
+                style={{ left: `${x}%`, top: `${y}%`, transform: "translate(-50%, -50%)" }}
+                className="group absolute z-10 flex w-28 flex-col items-center gap-2 rounded-2xl px-1 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 sm:w-36"
+              >
+                <span className={`relative flex h-[4.25rem] w-[4.25rem] shrink-0 items-center justify-center rounded-full border-2 border-dotted ${cfg.border} bg-white/95 shadow-sm transition-all group-hover:scale-105 group-hover:shadow-lg sm:h-[5.25rem] sm:w-[5.25rem]`}>
+                  <span className={`flex h-12 w-12 items-center justify-center rounded-full ${cfg.iconBg} ${cfg.iconColor} sm:h-14 sm:w-14`}>
+                    <Icon className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={1.8} />
+                  </span>
+                  <span className={`absolute -right-1 -top-1 min-w-6 rounded-full px-1 py-0.5 text-[9px] font-black shadow-sm ${cfg.badge}`}>
+                    {count.toLocaleString()}
+                  </span>
+                </span>
+                <span className="max-w-36 text-[10px] font-bold leading-tight text-slate-700 group-hover:text-indigo-700 sm:text-xs">
+                  {cfg.label}
+                </span>
+              </button>
+            );
+          })}
+          <div className="absolute left-1/2 top-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center">
+            <div className="flex h-[4.25rem] w-[4.25rem] items-center justify-center rounded-full border-2 border-dotted border-indigo-400 bg-white shadow-[0_8px_24px_rgba(79,70,229,0.16)] sm:h-[5.25rem] sm:w-[5.25rem]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-500 text-white shadow-inner sm:h-14 sm:w-14">
+                <GraduationCap className="h-7 w-7 sm:h-8 sm:w-8" strokeWidth={1.8} />
+              </div>
+            </div>
+            <span className="mt-2 text-sm font-black tracking-wide text-indigo-950 sm:text-base">AEPS</span>
+            <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500 sm:text-[10px]">Quick Insights</span>
+          </div>
+        </div>
+      </div>
+      {open && activeCfg && (
+        <Modal
+          card={activeCfg}
+          students={activeStudents}
+          scholarshipSummary={data.scholarshipSummary}
+          onClose={() => setOpen(null)}
+          readOnly={readOnly}
+        />
+      )}
+    </>
   );
 };
 

@@ -5,6 +5,7 @@ const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const dotenv = require('dotenv');
 const credentials = {
+  admin: { email: 'admin@demo.test', password: 'DemoAdmin123!' },
   student: { email: 'demo001@gmail.com', password: 'DemoStudent123!' },
   counsellor: { empCode: 'DEMO01', password: 'DemoCounsellor123!' },
 };
@@ -98,6 +99,8 @@ async function makeFixtures(uploadDirectory) {
   const Counsellor = require('../dist/models/Counsellor').default;
   const bcrypt = require('bcryptjs');
   const timestamps = { createdAt: new Date(), updatedAt: new Date() };
+  const adminUser = new User({ ...credentials.admin, password: await bcrypt.hash(credentials.admin.password, 10),
+    name: 'Demo Admin', role: 'ADMIN', isProfileSetup: true, ...timestamps });
   const studentUser = new User({ ...credentials.student, password: await bcrypt.hash(credentials.student.password, 10), name: 'Demo Student', role: 'STUDENT', isProfileSetup: true, ...timestamps });
   const counsellorUser = new User({ email: 'counsellor@demo.test', password: await bcrypt.hash(credentials.counsellor.password, 10), empCode: credentials.counsellor.empCode,
     name: 'Demo Counsellor', role: 'COUNSELLOR', department: 'CSE', isProfileSetup: true, ...timestamps });
@@ -108,12 +111,12 @@ async function makeFixtures(uploadDirectory) {
   const profile = new Profile({ studentId: student._id, tenthMarks: '95%', interMarks: '96%',
     tenthMarksImageUrl: '/student_profile/uploads/demo-tenth.png', interMarksImageUrl: '/student_profile/uploads/demo-inter.png', ...timestamps });
   require('../dist/services/profileDocumentService').syncProfileDocumentReviews(profile);
-  const docs = [studentUser, counsellorUser, student, counsellor, profile];
+  const docs = [adminUser, studentUser, counsellorUser, student, counsellor, profile];
   for (const doc of docs) await doc.validate();
   const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aM1sAAAAASUVORK5CYII=', 'base64');
   for (const filename of ['demo-tenth.png', 'demo-inter.png']) fs.writeFileSync(path.join(uploadDirectory, filename), image);
   const plain = doc => doc.toObject({ depopulate: true });
-  return { users: [studentUser, counsellorUser].map(plain), students: [plain(student)], counsellors: [plain(counsellor)], profiles: [plain(profile)] };
+  return { users: [adminUser, studentUser, counsellorUser].map(plain), students: [plain(student)], counsellors: [plain(counsellor)], profiles: [plain(profile)] };
 }
 
 async function startNeonDemo() {
@@ -188,6 +191,10 @@ async function runNeonDemo(root, releaseLock) {
     }
     Object.assign(process.env, { PG_APPROVED_RUN_ID: runId, APP_ALLOW_WRITES: 'I_APPROVE_POSTGRES_WRITES' });
     await require('../database/runtime-approval').assertRuntimeApproval(runId, version);
+    const User = require('../dist/models/User').default;
+    if (!await User.findOne({ email: credentials.admin.email })) {
+      await User.create({ ...credentials.admin, name: 'Demo Admin', role: 'ADMIN', isProfileSetup: true });
+    }
     manifest.mappingVersion = version;
     fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2), { mode: 0o600 });
     await require('../dist/config/db').default();
@@ -204,6 +211,7 @@ async function runNeonDemo(root, releaseLock) {
     process.on('message', message => { if (message.stop) shutdown(); });
     if (process.send) process.once('disconnect', shutdown);
     console.log('Neon demo API: http://127.0.0.1:6002/health');
+    console.log(`Admin: ${credentials.admin.email} / ${credentials.admin.password}`);
     console.log(`Student: ${credentials.student.email} / ${credentials.student.password}`);
     console.log(`Counsellor: ${credentials.counsellor.empCode} / ${credentials.counsellor.password}`);
     console.log('The separate Neon demo database is fully validated and approved; two sample proofs start pending.');

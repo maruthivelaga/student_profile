@@ -1,4 +1,4 @@
-# Run the student and counsellor portals on localhost
+# Run the portals on localhost
 
 ## Neon development/test database
 
@@ -19,7 +19,7 @@ setup and application connections verify TLS and mandatory channel binding; the
 application client checks the exact dedicated demo database and role on every
 connection. The API listens only on `127.0.0.1:6002`.
 
-The demo student/counsellor credentials and URLs below apply to this mode too.
+The demo Admin, student and counsellor credentials below apply to this mode too.
 An existing matching Vite frontend on port 5173 is reused. Neon demo records persist
 remotely, while signing secrets, the chosen database identity, source fixtures and
 uploaded files are kept in the ignored `backend/.neon-demo/` folder. Restart with
@@ -27,7 +27,8 @@ the same command to retain those records and files. Do not remove that folder if
 you want to keep using the same demo database and uploaded proofs.
 
 The configured Neon role must be allowed to create the dedicated database and
-its schema. Credentials and database URLs are never printed by the launcher.
+its schema. Neon connection credentials and database URLs are never printed by
+the launcher.
 The ordinary `npm start` command retains its existing connection and migration
 approval requirements.
 
@@ -45,6 +46,7 @@ development dependencies. No PostgreSQL service, Docker, Neon URL or Redis is ne
 
 | Portal | URL | Login | Password |
 | --- | --- | --- | --- |
+| Admin | http://localhost:5173/student_profile/login | admin@demo.test | DemoAdmin123! |
 | Student | http://localhost:5173/student_profile/login | demo001@gmail.com | DemoStudent123! |
 | Counsellor | http://localhost:5173/student_profile/counsellor/login | DEMO01 | DemoCounsellor123! |
 

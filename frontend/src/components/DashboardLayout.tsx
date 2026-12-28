@@ -21,8 +21,7 @@ import {
   UserCheck,
   FileSpreadsheet,
   FileCheck2,
-  Bot,
-  Sparkles
+  Bot
 } from 'lucide-react';
 
 import type { RootState } from '../store';
@@ -48,6 +47,9 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   const navigate = useNavigate();
   const location = useLocation();
   const isDarkDashboard = false;
+  const isMenuDashboard = currentUser.role === 'ADMIN'
+    && location.pathname === '/institution/dashboard'
+    && location.hash === '#menu';
 
   const getDisplayName = () => {
     const role = currentUser?.role || '';
@@ -168,8 +170,8 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
         ];
       case 'ADMIN':
         return [
+          { name: 'Menu', path: '/institution/dashboard#menu', icon: LayoutDashboard },
           { name: 'Executive Insights', path: '/institution/dashboard', icon: TrendingUp },
-          { name: 'Quick Insights', path: '/institution/dashboard#quick-insights', icon: Sparkles },
           { name: 'Certificate Uploads', path: '/admin/certificate-uploads', icon: FileCheck2 },
           { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Verification Engine', path: '/faculty/dashboard', icon: CheckSquare },
@@ -209,11 +211,11 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   const sidebarItems = getSidebarItems();
 
   return (
-    <div className={`min-h-screen flex flex-col md:flex-row relative ${isDarkDashboard ? 'bg-[#081026] text-slate-100' : 'bg-background text-foreground'
+    <div className={`${isMenuDashboard ? 'h-screen overflow-hidden' : 'min-h-screen'} flex flex-col md:flex-row relative ${isDarkDashboard ? 'bg-[#081026] text-slate-100' : 'bg-background text-foreground'
       }`}>
       <GlobalLoading />
       {/* Mobile Top Bar */}
-      <div className={`md:hidden flex items-center justify-between px-4 py-3 border-b sticky top-0 z-40 shadow-sm ${isDarkDashboard ? 'bg-[#0c1838] border-blue-900/40 text-white' : 'bg-white border-border/80 text-foreground'
+      {!isMenuDashboard && <div className={`md:hidden flex items-center justify-between px-4 py-3 border-b sticky top-0 z-40 shadow-sm ${isDarkDashboard ? 'bg-[#0c1838] border-blue-900/40 text-white' : 'bg-white border-border/80 text-foreground'
         }`}>
         <div className="flex items-center gap-2">
           <Award className={`h-6 w-6 ${isDarkDashboard ? 'text-amber-400' : 'text-primary'}`} />
@@ -243,14 +245,25 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
             {isSidebarOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
         </div>
-      </div>
+      </div>}
+
+      {isMenuDashboard && isSidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation sidebar"
+          onClick={() => setIsSidebarOpen(false)}
+          className="fixed inset-0 z-40 cursor-default bg-slate-950/25"
+        />
+      )}
 
       {/* Sidebar Navigation */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 md:sticky w-64 border-r flex flex-col justify-between p-4 transform transition-transform duration-300 ease-in-out md:translate-x-0 ${isDarkDashboard
+        className={`${isMenuDashboard ? 'fixed inset-y-0 left-0 z-50 w-64 shadow-xl' : 'fixed inset-y-0 left-0 z-50 md:sticky w-64 md:translate-x-0'} border-r flex flex-col justify-between p-4 transform transition-transform duration-300 ease-in-out ${isDarkDashboard
           ? 'bg-[#0c1838] border-blue-900/40 text-slate-200'
           : 'bg-white border-border text-slate-700'
-          } ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
+          } ${isMenuDashboard
+            ? isSidebarOpen ? 'translate-x-0' : 'hidden'
+            : isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="space-y-6">
           {/* Brand header */}
@@ -264,7 +277,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
                 VFSTR AEPS SYSTEM
               </span>
             </div>
-            <button className="md:hidden p-1.5 text-slate-400 hover:text-slate-800" onClick={() => setIsSidebarOpen(false)}>
+            <button className={`${isMenuDashboard ? '' : 'md:hidden'} p-1.5 text-slate-400 hover:text-slate-800`} onClick={() => setIsSidebarOpen(false)} aria-label="Close navigation sidebar">
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -287,9 +300,9 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           {/* Links list */}
           <nav className="space-y-1">
             {sidebarItems.map((item) => {
-              const isQuickInsights = item.path.endsWith('#quick-insights');
-              const isActive = location.pathname === item.path.split('#')[0]
-                && (isQuickInsights ? location.hash === '#quick-insights' : location.hash !== '#quick-insights');
+              const [itemPath, itemHash] = item.path.split('#');
+              const isActive = location.pathname === itemPath
+                && (itemHash ? location.hash === `#${itemHash}` : !location.hash);
               const Icon = item.icon;
               return (
                 <Link
@@ -297,11 +310,6 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
                   to={item.path}
                   onClick={() => {
                     setIsSidebarOpen(false);
-                    if (isQuickInsights) {
-                      window.setTimeout(() => {
-                        document.getElementById('quick-insights')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }, 0);
-                    }
                     if (item.path === '/coordinator/dashboard') {
                       localStorage.setItem('activePortal', 'YEAR_COORDINATOR');
                     } else if (item.path === '/counsellor/dashboard') {
@@ -362,7 +370,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
       {/* Main Content Pane */}
       <div className="flex-1 flex flex-col min-w-0 relative">
         {/* Desktop Header */}
-        {!isDarkDashboard && (
+        {!isDarkDashboard && !isMenuDashboard && (
           <header className="hidden md:flex items-center justify-between px-8 py-4 bg-white border-b border-border sticky top-0 z-30 shadow-sm">
             <div>
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Portal Section</span>
@@ -443,7 +451,17 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
         )}
 
         {/* Dashboard Pages Mount */}
-        <main className="flex-1 p-6 md:p-8 overflow-y-auto">
+        <main className={`${isMenuDashboard ? 'flex-1 min-h-0 overflow-y-auto p-0' : 'flex-1 p-6 md:p-8 overflow-y-auto'}`}>
+          {isMenuDashboard && !isSidebarOpen && (
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen(true)}
+              aria-label="Open navigation sidebar"
+              className="fixed left-3 top-3 z-40 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white/95 text-slate-700 shadow-md transition-colors hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          )}
           {children || <Outlet />}
         </main>
       </div>

@@ -29,6 +29,8 @@ test('the loopback demo supports login, proof approval, isolated uploads and per
       return data;
     }
     assert.equal((await api('/health')).status, 'OK');
+    const admin = await api('/mad/auth/login', null, demo.credentials.admin);
+    assert.equal(admin.user.role, 'ADMIN');
     const student = await api('/mad/auth/login', null, demo.credentials.student);
     const counsellor = await api('/mad/auth/login', null, { email: demo.credentials.counsellor.empCode, password: demo.credentials.counsellor.password });
     let queue = await api('/mad/counsellor/dashboard', counsellor.accessToken);

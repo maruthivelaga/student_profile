@@ -4,6 +4,7 @@ const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const KIND = 'student-profile-local-demo-v1';
 const credentials = {
+  admin: { email: 'admin@demo.test', password: 'DemoAdmin123!' },
   student: { email: 'demo001@gmail.com', password: 'DemoStudent123!' },
   counsellor: { empCode: 'DEMO01', password: 'DemoCounsellor123!' },
 };
@@ -76,6 +77,9 @@ async function startDemo({ dataRoot = path.resolve(__dirname, '../.local-demo'),
     const Profile = require('../dist/models/Profile').default;
     const Counsellor = require('../dist/models/Counsellor').default;
     await db.transaction(async () => {
+      if (!await User.findOne({ email: credentials.admin.email })) {
+        await User.create({ ...credentials.admin, name: 'Demo Admin', role: 'ADMIN', isProfileSetup: true });
+      }
       if (await User.findOne({ email: credentials.student.email })) return;
       const studentUser = await User.create({ ...credentials.student, name: 'Demo Student', role: 'STUDENT', isProfileSetup: true });
       const counsellorUser = await User.create({ email: 'counsellor@demo.test', password: credentials.counsellor.password,
@@ -116,6 +120,7 @@ async function startDemo({ dataRoot = path.resolve(__dirname, '../.local-demo'),
 
 if (require.main === module) startDemo().then(demo => {
   console.log(`Local demo API: http://127.0.0.1:${demo.port}/health`);
+  console.log(`Admin: ${credentials.admin.email} / ${credentials.admin.password}`);
   console.log(`Student: ${credentials.student.email} / ${credentials.student.password}`);
   console.log(`Counsellor: ${credentials.counsellor.empCode} / ${credentials.counsellor.password}`);
   console.log('Demo records and uploads persist in backend/.local-demo. Two sample proofs start pending.');
