@@ -20,7 +20,8 @@ import {
   Search,
   UserCheck,
   FileSpreadsheet,
-  FileCheck2
+  FileCheck2,
+  Bot
 } from 'lucide-react';
 
 import type { RootState } from '../store';
@@ -324,17 +325,29 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           </nav>
         </div>
 
-        {/* Footer logout - visible on both desktop and mobile sidebar */}
-        <button
-          onClick={handleLogout}
-          className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-semibold border rounded-xl transition-all cursor-pointer ${isDarkDashboard
-            ? 'text-red-400 bg-red-500/10 border-red-500/20 hover:bg-red-500/20 hover:text-red-300'
-            : 'text-red-600 bg-red-50 border-red-200 hover:bg-red-100 hover:text-red-700'
-            }`}
-        >
-          <LogOut className="h-4 w-4" />
-          <span>Sign Out</span>
-        </button>
+        <div className="space-y-2">
+          {['ADMIN', 'PLACEMENT_OFFICER', 'HOD', 'FACULTY', 'COUNSELLOR'].includes(currentUser.role) && (
+            <Link
+              to="/agent"
+              onClick={() => setIsSidebarOpen(false)}
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-500 border border-transparent rounded-xl transition-colors hover:bg-slate-50 hover:text-primary"
+            >
+              <Bot className="h-4 w-4" />
+              <span>Agent</span>
+            </Link>
+          )}
+          {/* Footer logout - visible on both desktop and mobile sidebar */}
+          <button
+            onClick={handleLogout}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-semibold border rounded-xl transition-all cursor-pointer ${isDarkDashboard
+              ? 'text-red-400 bg-red-500/10 border-red-500/20 hover:bg-red-500/20 hover:text-red-300'
+              : 'text-red-600 bg-red-50 border-red-200 hover:bg-red-100 hover:text-red-700'
+              }`}
+          >
+            <LogOut className="h-4 w-4" />
+            <span>Sign Out</span>
+          </button>
+        </div>
       </aside>
 
       {/* Main Content Pane */}
