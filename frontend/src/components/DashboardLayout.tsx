@@ -21,7 +21,8 @@ import {
   UserCheck,
   FileSpreadsheet,
   FileCheck2,
-  Bot
+  Bot,
+  Sparkles
 } from 'lucide-react';
 
 import type { RootState } from '../store';
@@ -168,6 +169,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
       case 'ADMIN':
         return [
           { name: 'Executive Insights', path: '/institution/dashboard', icon: TrendingUp },
+          { name: 'Quick Insights', path: '/institution/dashboard#quick-insights', icon: Sparkles },
           { name: 'Certificate Uploads', path: '/admin/certificate-uploads', icon: FileCheck2 },
           { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Verification Engine', path: '/faculty/dashboard', icon: CheckSquare },
@@ -285,7 +287,9 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           {/* Links list */}
           <nav className="space-y-1">
             {sidebarItems.map((item) => {
-              const isActive = location.pathname === item.path;
+              const isQuickInsights = item.path.endsWith('#quick-insights');
+              const isActive = location.pathname === item.path.split('#')[0]
+                && (isQuickInsights ? location.hash === '#quick-insights' : location.hash !== '#quick-insights');
               const Icon = item.icon;
               return (
                 <Link
@@ -293,6 +297,11 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
                   to={item.path}
                   onClick={() => {
                     setIsSidebarOpen(false);
+                    if (isQuickInsights) {
+                      window.setTimeout(() => {
+                        document.getElementById('quick-insights')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }, 0);
+                    }
                     if (item.path === '/coordinator/dashboard') {
                       localStorage.setItem('activePortal', 'YEAR_COORDINATOR');
                     } else if (item.path === '/counsellor/dashboard') {

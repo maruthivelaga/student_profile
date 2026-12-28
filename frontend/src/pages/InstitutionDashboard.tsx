@@ -1224,8 +1224,8 @@ export const InstitutionDashboard: React.FC = () => {
 
       {/* ── Quick Insights (One-Click Analytics for Admin & HOD) ── */}
       {data?.quickInsights && (
-        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
-          <QuickInsights data={data.quickInsights} />
+        <div id="quick-insights" className="scroll-mt-6 bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+          <QuickInsights data={data.quickInsights} layout="orbit" />
         </div>
       )}
 
