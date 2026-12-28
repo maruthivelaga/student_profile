@@ -142,6 +142,15 @@ test('student information agent answers guided queries within each role scope', 
         assert.equal((await get(deo, `/students/${alice._id}/${part}`)).status, 403, part);
       }
       assert.deepEqual((await get(hod, '/context')).body.departments, ['CSE']);
+
+      await model('Project').create({ studentId: alice._id, projectTitle: 'Alice project', projectDescription: 'x',
+        academicYear: 2, projectLevel: 'Department', studentSelectedLevel: 'Department', projectDuration: '1 month', teamMembers: '1' });
+      await model('Project').create({ studentId: carol._id, projectTitle: 'Carol project', projectDescription: 'x',
+        academicYear: 2, projectLevel: 'Department', studentSelectedLevel: 'Department', projectDuration: '1 month', teamMembers: '1' });
+      const own = await get(counsellor, `/students/${alice._id}/achievements?studentId=${carol._id}`);
+      assert.equal(own.status, 200);
+      assert.deepEqual(own.body.achievements.map(a => a.title), ['Alice project']);
+      assert.equal((await get(hod, `/students/${carol._id}/achievements`)).status, 404);
     });
 
     await t.test('rejects invalid selections', async () => {

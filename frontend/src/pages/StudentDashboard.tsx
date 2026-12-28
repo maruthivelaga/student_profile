@@ -29,6 +29,7 @@ import {
 import { apiFetch, getCachedData, clearApiCache } from '../utils/api';
 import StudentAchievementCenter from '../components/StudentAchievementCenter';
 import SubmittedAchievementsModal from '../components/SubmittedAchievementsModal';
+import { sectionTarget, type StudentSection } from '../components/studentSections';
 
 const SGPAProgressionChart: React.FC<{ data: any[] }> = React.memo(({ data }) => {
   return (
@@ -119,7 +120,7 @@ const EmptyState: React.FC<{ icon: React.ElementType; message: string; className
 /** Set when a staff member views this student's dashboard, which is then read-only. */
 export interface ViewedStudent { id: string; name: string; year: number }
 
-export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent }> = ({ viewedStudent }) => {
+export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent; section?: StudentSection }> = ({ viewedStudent, section }) => {
   const dispatch = useDispatch();
   const ownAcademicYear = useSelector((state: RootState) => state.auth.currentAcademicYear);
   const [viewedYear, setViewedYear] = useState(viewedStudent?.year || 1);
@@ -137,6 +138,7 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent }> = ({ 
   const [loading, setLoading] = useState(!cachedData);
   const [showAchievementCenter, setShowAchievementCenter] = useState(false);
   const [showSubmittedModal, setShowSubmittedModal] = useState(false);
+  const { anchor, category } = sectionTarget(section);
   const ownName = useSelector((state: RootState) => state.auth.user?.name);
   const userName = viewedStudent ? viewedStudent.name : ownName;
   const achievementRef = useRef<HTMLDivElement>(null);
@@ -183,6 +185,16 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent }> = ({ 
       window.removeEventListener('dashboard-refresh', handleDashboardRefresh);
     };
   }, [currentAcademicYear]);
+
+  // Open the section the Agent asked for. Data arriving above it moves it, so scroll again then.
+  const hasData = !!data;
+  const hasScore = !!scoreData;
+  useEffect(() => {
+    setShowSubmittedModal(!!category);
+  }, [category]);
+  useEffect(() => {
+    if (hasData && anchor) document.getElementById(anchor)?.scrollIntoView({ block: 'start' });
+  }, [anchor, hasData, hasScore]);
 
   if (loading && !data) {
     return <PageSkeleton />;
@@ -252,8 +264,8 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent }> = ({ 
                 {viewedStudent ? 'Read-only view of this student’s dashboard.' : 'Track your grades, attendance and verified achievements in one place.'}
               </p>
             </div>
-            {!viewedStudent && <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
-              <button
+            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
+              {!viewedStudent && <button
                 type="button"
                 onClick={() => setShowAchievementCenter((value) => !value)}
                 aria-expanded={showAchievementCenter}
@@ -261,7 +273,7 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent }> = ({ 
               >
                 <Plus className={`h-4 w-4 transition-transform ${showAchievementCenter ? 'rotate-45' : ''}`} />
                 {showAchievementCenter ? 'Close Submission Form' : 'Submit Achievement'}
-              </button>
+              </button>}
               <button
                 type="button"
                 onClick={() => setShowSubmittedModal(true)}
@@ -269,7 +281,7 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent }> = ({ 
               >
                 <Award className="h-4 w-4" /> Submitted Achievements
               </button>
-            </div>}
+            </div>
           </div>
 
           {scoreData && (
@@ -431,7 +443,6 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent }> = ({ 
           <button
             type="button"
             onClick={() => setShowSubmittedModal(true)}
-            disabled={!!viewedStudent}
             className={`${CARD} flex cursor-pointer flex-col items-start gap-3 p-4 text-left`}
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-violet-600 to-fuchsia-500 text-white shadow-sm">
@@ -443,7 +454,7 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent }> = ({ 
             </span>
             <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-1 text-[11px] font-bold">
               <span className="text-emerald-700">{summary.verifiedAchievementsCount || 0} verified</span>
-              {!viewedStudent && <span className="text-violet-600">View all →</span>}
+              <span className="text-violet-600">View all →</span>
             </span>
           </button>
 
@@ -464,7 +475,7 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent }> = ({ 
 
       {/* Charts */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className={`${CARD} min-w-0 p-5`}>
+        <div id="dashboard-marks" className={`${CARD} min-w-0 scroll-mt-24 p-5 ${anchor === 'dashboard-marks' ? 'ring-2 ring-indigo-400' : ''}`}>
           <CardTitle icon={TrendingUp} title="My SGPA Progression" />
           <div className="h-64 w-full">
             {data?.charts?.gpaProgression?.length > 0 ? (
@@ -474,7 +485,7 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent }> = ({ 
             )}
           </div>
         </div>
-        <div className={`${CARD} min-w-0 p-5`}>
+        <div id="dashboard-attendance" className={`${CARD} min-w-0 scroll-mt-24 p-5 ${anchor === 'dashboard-attendance' ? 'ring-2 ring-indigo-400' : ''}`}>
           <CardTitle icon={Calendar} title="My Subject-Wise Attendance %">
             <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-slate-500">
               <span className="w-4 border-t-2 border-dashed border-amber-500" /> 75% required
@@ -490,10 +501,13 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent }> = ({ 
         </div>
       </section>
 
-      {!viewedStudent && <SubmittedAchievementsModal
+      <SubmittedAchievementsModal
+        key={category || 'ALL'}
         isOpen={showSubmittedModal}
         onClose={() => setShowSubmittedModal(false)}
-      />}
+        viewedStudentId={viewedStudent?.id}
+        initialCategory={category}
+      />
     </div>
   );
 };

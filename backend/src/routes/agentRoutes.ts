@@ -5,6 +5,7 @@ import {
   findStudent, getStudentProfile, getStudentProfilePage, resolveScope, searchStudents,
 } from '../services/studentAgentService';
 import { getStudentDashboard } from '../controllers/analyticsController';
+import { getStudentAchievements } from '../controllers/achievementController';
 
 const router = Router();
 
@@ -44,6 +45,14 @@ router.get('/students/:id/score', handle(async (scope, req) => {
   // Stored scores only: recalculating would write to the student record.
   const student = await findStudent(scope, String(req.params.id));
   return { overallScore: Number(student.overallScore) || 0, yearScores: student.yearScores || [] };
+}));
+router.get('/students/:id/achievements', handle(async (scope, req, res) => {
+  const student = await findStudent(scope, String(req.params.id));
+  // Drop the caller's query so a ?studentId= cannot reach past the scope check.
+  Object.defineProperty(req, 'query', { value: {}, configurable: true });
+  req.user = { ...req.user!, id: String(student.userId?._id) };
+  res.set('Cache-Control', 'no-store');
+  await getStudentAchievements(req, res);
 }));
 router.get('/students/:id/dashboard', handle(async (scope, req, res) => {
   const student = await findStudent(scope, String(req.params.id));

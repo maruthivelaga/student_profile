@@ -409,7 +409,7 @@ export const StudentProfile: React.FC<{ viewedStudentId?: string; focusId?: stri
             </form>}
           </div>
 
-          <div id="profile-skills" className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-6">
+          <div id="profile-skills" className="scroll-mt-24 bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-6">
             <div>
               <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4 uppercase tracking-wider">
                 <Award className="h-4.5 w-4.5 text-primary" /> Skills Mapping
@@ -473,7 +473,7 @@ export const StudentProfile: React.FC<{ viewedStudentId?: string; focusId?: stri
         </div>
 
         <div className="md:col-span-2">
-          <form id="profile-personal" onSubmit={handleUpdateProfile} className="bg-white p-5 md:p-6 rounded-xl border border-slate-100 shadow-sm space-y-6">
+          <form id="profile-personal" onSubmit={handleUpdateProfile} className="scroll-mt-24 bg-white p-5 md:p-6 rounded-xl border border-slate-100 shadow-sm space-y-6">
             <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
               <User className="h-4.5 w-4.5 text-primary" /> Profile Settings & Portfolios
             </h3>

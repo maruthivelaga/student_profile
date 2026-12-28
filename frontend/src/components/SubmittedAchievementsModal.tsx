@@ -38,23 +38,26 @@ interface AchievementItem {
 interface Props {
   isOpen: boolean;
   onClose: () => void;
+  /** Set when a staff member views this student's submissions, which are then read-only. */
+  viewedStudentId?: string;
+  initialCategory?: string;
 }
 
-export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose }) => {
+export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose, viewedStudentId, initialCategory = 'ALL' }) => {
   const [achievements, setAchievements] = useState<AchievementItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [categoryFilter, setCategoryFilter] = useState(initialCategory);
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'title'>('newest');
 
   const fetchAchievements = async () => {
     try {
       setLoading(true);
       setError('');
-      const res = await apiFetch('/achievements/student');
+      const res = await apiFetch(viewedStudentId ? `/agent/students/${viewedStudentId}/achievements` : '/achievements/student');
       setAchievements(res.achievements || []);
     } catch (err: any) {
       console.error(err);
@@ -270,7 +273,7 @@ export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose })
             {loading ? (
               <div className="flex flex-col items-center justify-center py-20 text-slate-400 space-y-2">
                 <RefreshCw className="h-6 w-6 animate-spin text-primary" />
-                <span className="text-xs font-semibold">Loading your submitted achievements...</span>
+                <span className="text-xs font-semibold">Loading submitted achievements...</span>
               </div>
             ) : error ? (
               <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-700 font-medium text-center">
@@ -368,7 +371,7 @@ export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose })
                       </div>
 
                       {/* Inline Re-Upload / Update Proof Component */}
-                      <div className="pt-2 flex items-center justify-between border-t border-dashed border-slate-200">
+                      {!viewedStudentId && <div className="pt-2 flex items-center justify-between border-t border-dashed border-slate-200">
                         <label className="text-[10px] font-bold text-slate-600 flex items-center gap-1 cursor-pointer hover:text-primary transition-all">
                           <RefreshCw className="h-3 w-3 text-slate-400" />
                           <span>Update / Re-upload Proof File:</span>
@@ -432,7 +435,7 @@ export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose })
                             📁 Choose File & Replace
                           </span>
                         </label>
-                      </div>
+                      </div>}
                     </div>
                   </div>
                 ))}
