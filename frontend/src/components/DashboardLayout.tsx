@@ -209,6 +209,11 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
   }
 
   const sidebarItems = getSidebarItems();
+  if (['ADMIN', 'PLACEMENT_OFFICER', 'HOD', 'FACULTY', 'COUNSELLOR'].includes(currentUser.role)) {
+    // Directly below Enterprise Search, or last for roles that do not have it.
+    const searchIndex = sidebarItems.findIndex((item) => item.path === '/search');
+    sidebarItems.splice(searchIndex < 0 ? sidebarItems.length : searchIndex + 1, 0, { name: 'Agent', path: '/agent', icon: Bot });
+  }
 
   return (
     <div className={`${isMenuDashboard ? 'h-screen overflow-hidden' : 'min-h-screen'} flex flex-col md:flex-row relative ${isDarkDashboard ? 'bg-[#081026] text-slate-100' : 'bg-background text-foreground'
@@ -301,8 +306,9 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           <nav className="space-y-1">
             {sidebarItems.map((item) => {
               const [itemPath, itemHash] = item.path.split('#');
-              const isActive = location.pathname === itemPath
-                && (itemHash ? location.hash === `#${itemHash}` : !location.hash);
+              const isActive = (location.pathname === itemPath
+                && (itemHash ? location.hash === `#${itemHash}` : !location.hash))
+                || (itemPath === '/agent' && location.pathname.startsWith('/agent/'));
               const Icon = item.icon;
               return (
                 <Link
@@ -343,16 +349,6 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
         </div>
 
         <div className="space-y-2">
-          {['ADMIN', 'PLACEMENT_OFFICER', 'HOD', 'FACULTY', 'COUNSELLOR'].includes(currentUser.role) && (
-            <Link
-              to="/agent"
-              onClick={() => setIsSidebarOpen(false)}
-              className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-500 border border-transparent rounded-xl transition-colors hover:bg-slate-50 hover:text-primary"
-            >
-              <Bot className="h-4 w-4" />
-              <span>Agent</span>
-            </Link>
-          )}
           {/* Footer logout - visible on both desktop and mobile sidebar */}
           <button
             onClick={handleLogout}

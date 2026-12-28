@@ -1,28 +1,23 @@
 // Guided Student Information Agent, served on its own /agent route.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, Bot, Download, RotateCcw, Search, Send } from 'lucide-react';
-import { apiFetch } from '../utils/api';
+import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { Bot, Building2, CalendarCheck, GraduationCap, RotateCcw, Search, Send, UserRound, Users } from 'lucide-react';
+import { DataTable, loadAgent, type Report } from '../components/AgentReport';
+import type { RootState } from '../store';
 
 type Category = 'details' | 'attendance' | 'marks' | 'performance';
+type Grouping = 'department' | 'section';
+type StudentView = 'profile' | 'marks' | 'attendance';
 type Step = 'category' | 'academicYear' | 'year' | 'semester' | 'department' | 'section';
 type Selection = Partial<Record<Step, string>>;
 
-interface Column { key: string; label: string }
-interface TableData { title: string; columns: Column[]; rows: Record<string, any>[] }
-interface Report {
-  title: string;
-  note?: string;
-  summary: { label: string; value: string | number }[];
-  highlights: string[];
-  tables: TableData[];
-}
 interface Context {
   scopeLabel: string;
   studentCount: number;
   academicYears: { value: number; label: string; years: number[] }[];
 }
-interface Choice { label: string; onPick: () => void; primary?: boolean }
+interface Choice { label: string; onPick: () => void; primary?: boolean; description?: string; icon?: React.ComponentType<{ size?: number }> }
 interface Message { id: number; from: 'agent' | 'user'; text?: string; report?: Report }
 
 const CATEGORY_LABELS: Record<Category, string> = {
@@ -30,6 +25,11 @@ const CATEGORY_LABELS: Record<Category, string> = {
   attendance: 'Attendance',
   marks: 'Marks',
   performance: 'Academic Performance',
+};
+const STUDENT_PROMPTS: Record<StudentView, string> = {
+  profile: 'Whose profile would you like to open?',
+  marks: 'Whose marks would you like to see?',
+  attendance: 'Whose attendance would you like to see?',
 };
 const STEPS: Step[] = ['category', 'academicYear', 'year', 'semester', 'department', 'section'];
 const STEP_NAMES: Record<Step, string> = {
@@ -40,68 +40,8 @@ const STEP_NAMES: Record<Step, string> = {
   department: 'department',
   section: 'section',
 };
-const PAGE_SIZE = 10;
-
-const load = (endpoint: string) => apiFetch(`/agent${endpoint}`, { cache: 'no-store', isBackground: true });
-
-const downloadCsv = (table: TableData) => {
-  const cell = (value: unknown) => {
-    let out = String(value ?? '');
-    if (/^[=+\-@\t\r]/.test(out) && out !== '-') out = `'${out}`; // stop spreadsheet formula injection
-    return `"${out.replace(/"/g, '""')}"`;
-  };
-  const lines = [table.columns.map((c) => cell(c.label)), ...table.rows.map((row) => table.columns.map((c) => cell(row[c.key])))];
-  const url = URL.createObjectURL(new Blob(['\ufeff' + lines.map((l) => l.join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = `${table.title.replace(/[^a-z0-9]+/gi, '_')}.csv`;
-  anchor.click();
-  URL.revokeObjectURL(url);
-};
-
-const DataTable: React.FC<{ table: TableData; onStudent: (row: Record<string, any>) => void }> = ({ table, onStudent }) => {
-  const [page, setPage] = useState(0);
-  const pages = Math.max(1, Math.ceil(table.rows.length / PAGE_SIZE));
-  return (
-    <div className="mt-4">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">{table.title} ({table.rows.length})</h3>
-        <button type="button" onClick={() => downloadCsv(table)} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-          <Download size={14} /> CSV
-        </button>
-      </div>
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-muted">
-            <tr>{table.columns.map((c) => <th key={c.key} className="whitespace-nowrap px-3 py-2 font-semibold">{c.label}</th>)}</tr>
-          </thead>
-          <tbody>
-            {table.rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((row, index) => (
-              <tr key={index} className="border-t">
-                {table.columns.map((c) => (
-                  <td key={c.key} className="px-3 py-2 align-top">
-                    {c.key === 'rollNumber' && row.id ? (
-                      <button type="button" onClick={() => onStudent(row)} className="font-medium text-primary hover:underline">{row[c.key]}</button>
-                    ) : (
-                      row[c.key]
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {pages > 1 && (
-        <div className="mt-2 flex items-center justify-end gap-3 text-xs">
-          <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)} className="disabled:opacity-40">Previous</button>
-          <span className="text-muted-foreground">Page {page + 1} of {pages}</span>
-          <button type="button" disabled={page >= pages - 1} onClick={() => setPage(page + 1)} className="disabled:opacity-40">Next</button>
-        </div>
-      )}
-    </div>
-  );
-};
+// Kept in memory only, so that returning from a profile page does not lose the chat.
+let savedChat: { userId: string; messages: Message[] } = { userId: '', messages: [] };
 
 const ReportView: React.FC<{ report: Report; onStudent: (row: Record<string, any>) => void }> = ({ report, onStudent }) => (
   <div>
@@ -109,7 +49,7 @@ const ReportView: React.FC<{ report: Report; onStudent: (row: Record<string, any
     {report.note && <p className="mt-1 text-xs text-muted-foreground">{report.note}</p>}
     <div className="mt-3 flex flex-wrap gap-2">
       {report.summary.map((item) => (
-        <div key={item.label} className="rounded-lg border bg-background px-3 py-2">
+        <div key={item.label} className="min-w-28 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
           <div className="text-[11px] text-muted-foreground">{item.label}</div>
           <div className="text-lg font-bold">{item.value}</div>
         </div>
@@ -125,26 +65,38 @@ const ReportView: React.FC<{ report: Report; onStudent: (row: Record<string, any
 );
 
 export const StudentAgent: React.FC = () => {
-  const [messages, setMessages] = useState<Message[]>([]);
+  const navigate = useNavigate();
+  const userId = useSelector((state: RootState) => String((state.auth.user as any)?.id || (state.auth.user as any)?._id || state.auth.user?.email || ''));
+  const [messages, setMessages] = useState<Message[]>(() => (savedChat.userId === userId ? savedChat.messages : []));
   const [choices, setChoices] = useState<Choice[]>([]);
   const [searching, setSearching] = useState(false);
   const [term, setTerm] = useState('');
   const [busy, setBusy] = useState(false);
-  const nextId = useRef(0);
+  const nextId = useRef(messages.length ? messages[messages.length - 1].id : 0);
+  // What the current student search, or group report, is for.
+  const studentView = useRef<StudentView>('profile');
+  const grouping = useRef<Grouping>('department');
   // Bumped on restart so that replies to an abandoned conversation are dropped.
   const conversation = useRef(0);
   const context = useRef<Context | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
 
   const say = useCallback((from: Message['from'], content: { text?: string; report?: Report }) => {
     nextId.current += 1;
     const message = { id: nextId.current, from, ...content };
-    setMessages((previous) => [...previous, message]);
-  }, []);
+    // Saved here, not in an effect: navigating away can unmount the page before it re-renders.
+    savedChat = { userId, messages: [...(savedChat.userId === userId ? savedChat.messages : []), message] };
+    setMessages(savedChat.messages);
+  }, [userId]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, choices, busy]);
+
+  useEffect(() => {
+    if (searching) input.current?.focus();
+  }, [searching]);
 
   /** Runs a request and, if it fails, offers to retry it. */
   async function request<T>(task: () => Promise<T>, onDone: (result: T) => void) {
@@ -166,7 +118,33 @@ export const StudentAgent: React.FC = () => {
 
   function mainMenu() {
     setSearching(false);
-    say('agent', { text: 'What would you like to see?' });
+    say('agent', { text: 'What would you like to do?' });
+    const student = (view: StudentView, label: string, description: string, icon: Choice['icon']): Choice => ({
+      label, description, icon,
+      onPick: () => {
+        say('user', { text: label });
+        startSearch(view);
+      },
+    });
+    const group = (by: Grouping, label: string, description: string, icon: Choice['icon']): Choice => ({
+      label, description, icon,
+      onPick: () => {
+        say('user', { text: label });
+        grouping.current = by;
+        askCategory();
+      },
+    });
+    setChoices([
+      student('profile', 'Individual student', 'Complete profile of one student', UserRound),
+      student('marks', 'Student marks', 'Semester and subject marks', GraduationCap),
+      student('attendance', 'Student attendance', 'Semester and subject attendance', CalendarCheck),
+      group('department', 'Department-wise data', 'Results for a whole department', Building2),
+      group('section', 'Section-wise data', 'Results for one section', Users),
+    ]);
+  }
+
+  function askCategory() {
+    say('agent', { text: 'Which information do you need?' });
     setChoices([
       ...(Object.keys(CATEGORY_LABELS) as Category[]).map((category) => ({
         label: CATEGORY_LABELS[category],
@@ -175,25 +153,28 @@ export const StudentAgent: React.FC = () => {
           ask('academicYear', { category });
         },
       })),
-      { label: 'Find an individual student', primary: true, onPick: startSearch },
+      { label: 'Main menu', onPick: mainMenu },
     ]);
   }
 
-  function start() {
+  function start(resume = false) {
     conversation.current += 1;
-    setMessages([]);
+    if (!resume) {
+      savedChat = { userId, messages: [] };
+      setMessages([]);
+    }
     setChoices([]);
     setSearching(false);
     setBusy(false);
-    request<Context>(() => load('/context'), (result) => {
+    request<Context>(() => loadAgent('/context'), (result) => {
       context.current = result;
-      say('agent', { text: `Hello. I can look up ${result.scopeLabel} (${result.studentCount} ${result.studentCount === 1 ? 'student' : 'students'}). Pick an option to begin.` });
+      if (!resume) say('agent', { text: `Hello. I can look up ${result.scopeLabel} (${result.studentCount} ${result.studentCount === 1 ? 'student' : 'students'}).` });
       mainMenu();
     });
   }
 
   useEffect(() => {
-    start();
+    start(messages.length > 0);
     return () => {
       conversation.current += 1;
     };
@@ -206,7 +187,8 @@ export const StudentAgent: React.FC = () => {
       say('user', { text: label });
       const updated = { ...selection, [step]: value };
       const next = STEPS[STEPS.indexOf(step) + 1];
-      if (next) ask(next, updated);
+      if (step === 'department' && grouping.current === 'department') showReport({ ...updated, section: 'ALL' });
+      else if (next) ask(next, updated);
       else showReport(updated);
     };
     const offer = (question: string, options: Choice[]) => {
@@ -237,19 +219,21 @@ export const StudentAgent: React.FC = () => {
         year: selection.year!,
         ...(step === 'section' ? { department: selection.department! } : {}),
       });
-      request<any>(() => load(`/options?${query}`), (result) => {
+      request<any>(() => loadAgent(`/options?${query}`), (result) => {
         const items: { value: string; count: number }[] = step === 'department' ? result.departments : result.sections;
         if (!items.length) {
           offer('I found no students for that academic year and year. Go back and choose another.', []);
           return;
         }
         const all = step === 'department' ? 'All departments' : 'All sections';
+        // Section-wise data is for one department and one section.
+        const offerAll = grouping.current === 'department' && items.length > 1;
         offer(`Which ${STEP_NAMES[step]}?`, [
           ...items.map((item) => {
             const label = step === 'section' ? `Section ${item.value}` : item.value;
             return { label: `${label} (${item.count})`, onPick: answer(item.value, label) };
           }),
-          ...(items.length > 1 ? [{ label: all, onPick: answer('ALL', all) }] : []),
+          ...(offerAll ? [{ label: all, onPick: answer('ALL', all) }] : []),
         ]);
       });
     }
@@ -257,9 +241,9 @@ export const StudentAgent: React.FC = () => {
 
   function showReport(selection: Selection) {
     const query = new URLSearchParams(selection as Record<string, string>);
-    request<Report>(() => load(`/report?${query}`), (report) => {
+    request<Report>(() => loadAgent(`/report?${query}`), (report) => {
       say('agent', { report });
-      say('agent', { text: 'What next? Select a registration number in a table to open that student.' });
+      say('agent', { text: 'What next? You can also select a registration number to open that student.' });
       const change = (step: Step) => ({ label: `Change ${STEP_NAMES[step]}`, onPick: () => ask(step, selection) });
       setChoices([
         ...(Object.keys(CATEGORY_LABELS) as Category[])
@@ -271,47 +255,43 @@ export const StudentAgent: React.FC = () => {
               showReport({ ...selection, category });
             },
           })),
-        change('section'),
+        change(grouping.current),
         change('semester'),
         change('academicYear'),
-        { label: 'Find an individual student', onPick: startSearch },
         { label: 'Main menu', primary: true, onPick: mainMenu },
       ]);
     });
   }
 
-  function startSearch() {
-    say('agent', { text: "Enter the student's registration number or name." });
+  function startSearch(view: StudentView) {
+    studentView.current = view;
+    say('agent', { text: `${STUDENT_PROMPTS[view]} Enter a registration number or name.` });
     setTerm('');
     setSearching(true);
     setChoices([{ label: 'Main menu', onPick: mainMenu }]);
   }
 
-  function openStudent(student: Record<string, any>) {
+  const studentPath = (student: Record<string, any>, view: StudentView) => `/agent/students/${encodeURIComponent(student.id)}?view=${view}`;
+
+  function openStudent(student: Record<string, any>, view: StudentView = studentView.current) {
     say('user', { text: `${student.name} (${student.rollNumber})` });
-    request<Report>(() => load(`/students/${encodeURIComponent(student.id)}`), (report) => {
-      say('agent', { report });
-      say('agent', { text: 'What next?' });
-      setChoices([
-        { label: 'Find another student', primary: true, onPick: startSearch },
-        { label: 'Main menu', onPick: mainMenu },
-      ]);
-    });
+    say('agent', { text: `Opening the ${view} of ${student.name}.` });
+    navigate(studentPath(student, view));
   }
 
   function submitSearch(event: React.FormEvent) {
     event.preventDefault();
     const query = term.trim();
-    if (query.length < 2) return;
+    if (!searching || query.length < 2) return;
     say('user', { text: query });
-    request<{ matches: any[]; truncated: boolean }>(() => load(`/students?q=${encodeURIComponent(query)}`), ({ matches, truncated }) => {
+    request<{ matches: any[]; truncated: boolean }>(() => loadAgent(`/students?q=${encodeURIComponent(query)}`), ({ matches, truncated }) => {
       if (matches.length === 1) {
         openStudent(matches[0]);
         return;
       }
       if (!matches.length) {
         say('agent', { text: `No student matching "${query}" was found among the students you can access.` });
-        startSearch();
+        startSearch(studentView.current);
         return;
       }
       say('agent', { text: truncated ? 'Showing the first 20 matches. Choose one, or search again with more characters.' : 'Which student do you mean?' });
@@ -323,42 +303,66 @@ export const StudentAgent: React.FC = () => {
     });
   }
 
+  const menu = choices.filter((choice) => choice.description);
+  const chips = choices.filter((choice) => !choice.description);
+  const avatar = (
+    <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white">
+      <Bot size={16} />
+    </span>
+  );
+
   return (
-    <div className="flex h-screen flex-col bg-background text-foreground">
-      <header className="flex items-center justify-between gap-3 border-b bg-card px-4 py-3">
+    <div className="mx-auto flex h-[calc(100dvh-7rem)] min-h-[28rem] max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-sm md:h-[calc(100dvh-9rem)]">
+      <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
         <div className="flex items-center gap-3">
-          <Link to="/dashboard" aria-label="Back to dashboard" className="rounded-lg p-2 hover:bg-muted"><ArrowLeft size={18} /></Link>
-          <Bot className="text-primary" />
-          <h1 className="font-bold">Student Information Agent</h1>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><Bot size={20} /></span>
+          <div>
+            <h1 className="text-sm font-bold">Student Information Agent</h1>
+            <p className="text-xs text-slate-500">Guided answers from live student records</p>
+          </div>
         </div>
-        <button type="button" onClick={start} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted">
+        <button type="button" onClick={() => start()} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50">
           <RotateCcw size={14} /> Start over
         </button>
       </header>
 
-      <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-5xl flex-col gap-3 p-4" aria-live="polite">
+      <div className="flex-1 overflow-y-auto bg-slate-50 p-4">
+        <div className="flex flex-col gap-3" aria-live="polite">
           {messages.map((message) => (
-            <div key={message.id} className={message.from === 'user' ? 'flex justify-end' : 'flex justify-start'}>
+            <div key={message.id} className={message.from === 'user' ? 'flex justify-end' : 'flex justify-start gap-2'}>
+              {message.from === 'agent' && avatar}
               <div
                 className={
                   message.from === 'user'
-                    ? 'max-w-[85%] rounded-2xl bg-primary px-4 py-2 text-sm text-primary-foreground'
-                    : `rounded-2xl border bg-card px-4 py-3 text-sm ${message.report ? 'w-full min-w-0' : 'max-w-[85%]'}`
+                    ? 'max-w-[85%] rounded-2xl rounded-tr-sm bg-indigo-600 px-4 py-2 text-sm text-white'
+                    : `rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm ${message.report ? 'min-w-0 flex-1' : 'max-w-[85%]'}`
                 }
               >
-                {message.report ? <ReportView report={message.report} onStudent={openStudent} /> : message.text}
+                {message.report ? <ReportView report={message.report} onStudent={(row) => openStudent(row, 'profile')} /> : message.text}
               </div>
             </div>
           ))}
-          {busy && <div className="animate-pulse text-sm text-muted-foreground">Looking that up…</div>}
-          <div className="flex flex-wrap gap-2">
-            {choices.map((choice) => (
+          {busy && <div className="animate-pulse pl-10 text-sm text-slate-500">Looking that up…</div>}
+          {menu.length > 0 && (
+            <div className="grid gap-2 pl-10 sm:grid-cols-2 lg:grid-cols-3">
+              {menu.map(({ label, description, icon: Icon, onPick }) => (
+                <button key={label} type="button" onClick={onPick} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm transition-colors hover:border-indigo-300 hover:bg-indigo-50">
+                  {Icon && <span className="rounded-lg bg-indigo-50 p-2 text-indigo-600"><Icon size={18} /></span>}
+                  <span>
+                    <span className="block text-sm font-semibold">{label}</span>
+                    <span className="block text-xs text-slate-500">{description}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2 pl-10">
+            {chips.map((choice) => (
               <button
                 key={choice.label}
                 type="button"
                 onClick={choice.onPick}
-                className={`rounded-full border px-4 py-2 text-sm font-medium ${choice.primary ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:border-primary hover:text-primary'}`}
+                className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${choice.primary ? 'border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:text-indigo-700'}`}
               >
                 {choice.label}
               </button>
@@ -366,27 +370,24 @@ export const StudentAgent: React.FC = () => {
           </div>
           <div ref={bottom} />
         </div>
-      </main>
+      </div>
 
-      {searching && (
-        <form onSubmit={submitSearch} className="border-t bg-card p-3">
-          <div className="mx-auto flex max-w-5xl items-center gap-2">
-            <Search size={18} className="text-muted-foreground" />
-            <input
-              autoFocus
-              value={term}
-              onChange={(event) => setTerm(event.target.value)}
-              maxLength={60}
-              placeholder="Registration number or name"
-              aria-label="Registration number or name"
-              className="flex-1 rounded-lg border bg-background px-3 py-2 text-sm"
-            />
-            <button type="submit" disabled={term.trim().length < 2} className="flex items-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50">
-              <Send size={14} /> Search
-            </button>
-          </div>
-        </form>
-      )}
+      <form onSubmit={submitSearch} className="flex items-center gap-2 border-t border-slate-200 p-3">
+        <Search size={18} className="text-slate-400" />
+        <input
+          ref={input}
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+          disabled={!searching}
+          maxLength={60}
+          placeholder={searching ? 'Registration number or name' : 'Choose an option above'}
+          aria-label="Registration number or name"
+          className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none disabled:bg-slate-50"
+        />
+        <button type="submit" disabled={!searching || term.trim().length < 2} className="flex items-center gap-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-40">
+          <Send size={14} /> Search
+        </button>
+      </form>
     </div>
   );
 };
