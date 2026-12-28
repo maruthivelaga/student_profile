@@ -20,6 +20,7 @@ const CounsellorLogin = lazy(() => import('./pages/CounsellorLogin'));
 const CounsellorDashboard = lazy(() => import('./pages/CounsellorDashboard'));
 const CounsellorAdminDuplicateDashboard = lazy(() => import('./pages/CounsellorAdminDuplicateDashboard'));
 const StudentAchievementMonitor = lazy(() => import('./pages/StudentAchievementMonitor'));
+const CertificateUploadMonitor = lazy(() => import('./pages/CertificateUploadMonitor'));
 const Search = lazy(() => import('./pages/Search'));
 
 export const App: React.FC = () => {
@@ -145,6 +146,14 @@ export const App: React.FC = () => {
             element={
               <ProtectedRoute allowedRoles={['FACULTY', 'HOD', 'PLACEMENT_OFFICER', 'ADMIN']}>
                 <StudentAchievementMonitor />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/certificate-uploads"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <CertificateUploadMonitor />
               </ProtectedRoute>
             }
           />

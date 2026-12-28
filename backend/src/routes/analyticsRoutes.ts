@@ -16,11 +16,13 @@ import {
   getYearCoordinatorStats,
   getSemesterAspectsTrend,
 } from '../controllers/analyticsController';
+import { getCertificateUploadStatus } from '../controllers/certificateMonitorController';
 import { protect, restrictTo } from '../middleware/auth';
 
 const router = Router();
 
 router.get('/year-coordinator', protect, restrictTo('FACULTY', 'HOD', 'ADMIN', 'COUNSELLOR'), getYearCoordinatorStats);
+router.get('/certificate-uploads', protect, restrictTo('ADMIN'), getCertificateUploadStatus);
 router.get('/student/dashboard', protect, restrictTo('STUDENT'), getStudentDashboard);
 router.get('/faculty/dashboard', protect, restrictTo('FACULTY', 'HOD', 'ADMIN', 'COUNSELLOR'), getFacultyDashboard);
 router.get('/hod/dashboard', getHODDashboard);

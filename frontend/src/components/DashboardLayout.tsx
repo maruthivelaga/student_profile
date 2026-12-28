@@ -18,7 +18,8 @@ import {
   ChevronRight,
   TrendingUp,
   Search,
-  UserCheck
+  UserCheck,
+  FileCheck2
 } from 'lucide-react';
 
 import type { RootState } from '../store';
@@ -165,6 +166,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
       case 'ADMIN':
         return [
           { name: 'Executive Insights', path: '/institution/dashboard', icon: TrendingUp },
+          { name: 'Certificate Uploads', path: '/admin/certificate-uploads', icon: FileCheck2 },
           { name: 'Year & Section Monitor', path: '/admin/achievement-monitor', icon: TrendingUp },
           { name: 'Verification Engine', path: '/faculty/dashboard', icon: CheckSquare },
           { name: 'Enterprise Search', path: '/search', icon: Search },
