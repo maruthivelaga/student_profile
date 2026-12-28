@@ -26,6 +26,7 @@ import extraCurricularRoutes from './routes/extraCurricularRoutes';
 import physicalFitnessRoutes from './routes/physicalFitnessRoutes';
 import facultyRoutes from './routes/facultyRoutes';
 import counsellorRoutes from './routes/counsellorRoutes';
+import agentRoutes from './routes/agentRoutes';
 import { globalRateLimiter } from './middleware/rateLimiter';
 import { databaseTransaction } from './middleware/databaseTransaction';
 
@@ -143,6 +144,7 @@ app.use('/mad/extra-curricular', extraCurricularRoutes);
 app.use('/mad/physical-fitness', physicalFitnessRoutes);
 app.use('/mad/faculty', facultyRoutes);
 app.use('/mad/counsellor', counsellorRoutes);
+app.use('/mad/agent', agentRoutes);
 
 
 // Health check endpoint

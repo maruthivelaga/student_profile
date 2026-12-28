@@ -24,6 +24,7 @@ const CounsellorAdminDuplicateDashboard = lazy(() => import('./pages/CounsellorA
 const StudentAchievementMonitor = lazy(() => import('./pages/StudentAchievementMonitor'));
 const CertificateUploadMonitor = lazy(() => import('./pages/CertificateUploadMonitor'));
 const Search = lazy(() => import('./pages/Search'));
+const StudentAgent = lazy(() => import('./pages/StudentAgent'));
 
 export const App: React.FC = () => {
   return (
@@ -44,6 +45,15 @@ export const App: React.FC = () => {
           element={
             <ProtectedRoute>
               <DashboardRedirect />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/agent"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN', 'HOD', 'FACULTY', 'COUNSELLOR', 'PLACEMENT_OFFICER']}>
+              <StudentAgent />
             </ProtectedRoute>
           }
         />
