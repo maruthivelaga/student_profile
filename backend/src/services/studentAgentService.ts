@@ -16,6 +16,7 @@ import LeadershipActivity from '../models/LeadershipActivity';
 import CoCurricularActivity from '../models/CoCurricularActivity';
 import ExtraCurricularActivity from '../models/ExtraCurricularActivity';
 import PhysicalFitnessActivity from '../models/PhysicalFitnessActivity';
+import { getProfileDocuments } from './profileDocumentService';
 
 export const CATEGORIES = ['details', 'attendance', 'marks', 'performance'] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -133,9 +134,11 @@ const countBy = (values: string[]) => {
 
 export const getContext = async (scope: Scope) => {
   const current = currentAcademicYear();
+  const students: any[] = await Student.find(scope.filter).select('department').lean();
   return {
     scopeLabel: scope.label,
-    studentCount: await Student.countDocuments(scope.filter),
+    studentCount: students.length,
+    departments: countBy(students.map((s) => s.department)).map((d) => d.value),
     academicYears: [0, 1, 2, 3].map((offset) => ({
       value: current - offset,
       label: academicYearLabel(current - offset),
@@ -439,11 +442,28 @@ const activitySources: [string, any, string][] = [
   ['Sports and fitness', PhysicalFitnessActivity, 'activityName'],
 ];
 
-export const getStudentProfile = async (scope: Scope, studentId: string): Promise<Report> => {
+/** A student the caller may see. Out-of-scope students look exactly like missing ones. */
+export const findStudent = async (scope: Scope, studentId: string): Promise<any> => {
   if (!/^[a-f\d]{24}$/i.test(studentId)) throw new AgentError(400, 'Invalid student.');
-  // The scope is part of the query, so out-of-scope students look exactly like missing ones.
-  const student: any = await Student.findOne(scoped(scope, { _id: studentId })).populate('userId', 'name email').lean();
+  const student = await Student.findOne(scoped(scope, { _id: studentId })).populate('userId', 'name email').lean();
   if (!student) throw new AgentError(404, 'Student not found among the students you can access.');
+  return student;
+};
+
+/** What the student's own profile page loads, without creating a profile when none exists. */
+export const getStudentProfilePage = async (scope: Scope, studentId: string) => {
+  const { userId, ...student } = await findStudent(scope, studentId);
+  const profile: any = await Profile.findOne({ studentId: student._id }).lean();
+  return {
+    student,
+    profile: profile || {},
+    profileDocuments: profile ? getProfileDocuments(profile) : [],
+    user: { id: String(userId?._id || ''), name: userId?.name || 'Unknown', email: userId?.email || '' },
+  };
+};
+
+export const getStudentProfile = async (scope: Scope, studentId: string): Promise<Report> => {
+  const student = await findStudent(scope, studentId);
 
   const [academics, attendance, profile, ...activities]: any[] = await Promise.all([
     Academic.find({ studentId: student._id }).sort({ semester: 1 }).lean(),

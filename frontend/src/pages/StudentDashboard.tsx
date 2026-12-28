@@ -116,19 +116,29 @@ const EmptyState: React.FC<{ icon: React.ElementType; message: string; className
   </div>
 );
 
-export const StudentDashboard: React.FC = () => {
-  const dispatch = useDispatch();
-  const currentAcademicYear = useSelector((state: RootState) => state.auth.currentAcademicYear);
+/** Set when a staff member views this student's dashboard, which is then read-only. */
+export interface ViewedStudent { id: string; name: string; year: number }
 
-  const cachedData = getCachedData('/analytics/student/dashboard');
-  const cachedScore = getCachedData('/scoring/my-score');
+export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent }> = ({ viewedStudent }) => {
+  const dispatch = useDispatch();
+  const ownAcademicYear = useSelector((state: RootState) => state.auth.currentAcademicYear);
+  const [viewedYear, setViewedYear] = useState(viewedStudent?.year || 1);
+  const currentAcademicYear = viewedStudent ? viewedYear : ownAcademicYear;
+  const dashboardUrl = viewedStudent
+    ? `/agent/students/${viewedStudent.id}/dashboard?year=${viewedYear}`
+    : '/analytics/student/dashboard';
+  const scoreUrl = viewedStudent ? `/agent/students/${viewedStudent.id}/score` : '/scoring/my-score';
+
+  const cachedData = getCachedData(dashboardUrl);
+  const cachedScore = getCachedData(scoreUrl);
 
   const [data, setData] = useState<any>(cachedData || null);
   const [scoreData, setScoreData] = useState<any>(cachedScore || null);
   const [loading, setLoading] = useState(!cachedData);
   const [showAchievementCenter, setShowAchievementCenter] = useState(false);
   const [showSubmittedModal, setShowSubmittedModal] = useState(false);
-  const userName = useSelector((state: RootState) => state.auth.user?.name);
+  const ownName = useSelector((state: RootState) => state.auth.user?.name);
+  const userName = viewedStudent ? viewedStudent.name : ownName;
   const achievementRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -139,14 +149,14 @@ export const StudentDashboard: React.FC = () => {
 
   const fetchDashboardData = async (isInitial = false) => {
     try {
-      const cached = getCachedData('/analytics/student/dashboard');
+      const cached = getCachedData(dashboardUrl);
       if (isInitial && !cached) {
         setLoading(true);
       }
-      const res = await apiFetch('/analytics/student/dashboard', { cache: 'no-store' });
+      const res = await apiFetch(dashboardUrl, { cache: 'no-store' });
       setData(res);
       try {
-        const scoreRes = await apiFetch('/scoring/my-score');
+        const scoreRes = await apiFetch(scoreUrl);
         setScoreData(scoreRes);
       } catch (scoreErr) {
         console.error('Failed to fetch profile scoring:', scoreErr);
@@ -236,13 +246,13 @@ export const StudentDashboard: React.FC = () => {
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-200">Student Performance Dashboard</p>
               <h1 className="mt-2 wrap-break-word text-2xl font-extrabold tracking-tight md:text-3xl">
-                Welcome back{userName ? `, ${userName}` : ''}
+                {viewedStudent ? userName : <>Welcome back{userName ? `, ${userName}` : ''}</>}
               </h1>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-indigo-100/90">
-                Track your grades, attendance and verified achievements in one place.
+                {viewedStudent ? 'Read-only view of this student’s dashboard.' : 'Track your grades, attendance and verified achievements in one place.'}
               </p>
             </div>
-            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
+            {!viewedStudent && <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
               <button
                 type="button"
                 onClick={() => setShowAchievementCenter((value) => !value)}
@@ -259,7 +269,7 @@ export const StudentDashboard: React.FC = () => {
               >
                 <Award className="h-4 w-4" /> Submitted Achievements
               </button>
-            </div>
+            </div>}
           </div>
 
           {scoreData && (
@@ -318,13 +328,13 @@ export const StudentDashboard: React.FC = () => {
                 <p className="text-xs text-rose-800/80">Your counsellor or reviewer left a note requiring updates for your submission(s).</p>
               </div>
             </div>
-            <button
+            {!viewedStudent && <button
               type="button"
               onClick={() => setShowSubmittedModal(true)}
               className="shrink-0 cursor-pointer rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-rose-700"
             >
               View & Re-upload Proof
-            </button>
+            </button>}
           </div>
           <ul className="space-y-2">
             {rejectedSubmissions.map((item: any) => (
@@ -361,7 +371,7 @@ export const StudentDashboard: React.FC = () => {
                 <button
                   type="button"
                   key={yr}
-                  onClick={() => dispatch(setCurrentAcademicYear(yr))}
+                  onClick={() => (viewedStudent ? setViewedYear(yr) : dispatch(setCurrentAcademicYear(yr)))}
                   aria-pressed={isActive}
                   className={`flex cursor-pointer flex-col items-stretch justify-start rounded-2xl p-0.5 text-left transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10 ${isActive
                     ? 'bg-linear-to-br from-indigo-600 via-blue-500 to-violet-500 shadow-lg shadow-indigo-500/20'
@@ -421,6 +431,7 @@ export const StudentDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowSubmittedModal(true)}
+            disabled={!!viewedStudent}
             className={`${CARD} flex cursor-pointer flex-col items-start gap-3 p-4 text-left`}
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-violet-600 to-fuchsia-500 text-white shadow-sm">
@@ -432,7 +443,7 @@ export const StudentDashboard: React.FC = () => {
             </span>
             <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-1 text-[11px] font-bold">
               <span className="text-emerald-700">{summary.verifiedAchievementsCount || 0} verified</span>
-              <span className="text-violet-600">View all →</span>
+              {!viewedStudent && <span className="text-violet-600">View all →</span>}
             </span>
           </button>
 
@@ -479,10 +490,10 @@ export const StudentDashboard: React.FC = () => {
         </div>
       </section>
 
-      <SubmittedAchievementsModal
+      {!viewedStudent && <SubmittedAchievementsModal
         isOpen={showSubmittedModal}
         onClose={() => setShowSubmittedModal(false)}
-      />
+      />}
     </div>
   );
 };

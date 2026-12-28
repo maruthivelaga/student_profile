@@ -6,8 +6,14 @@ import { updateStudentDetails } from '../store/authSlice';
 import type { RootState } from '../store';
 import StudentPhoto from '../components/StudentPhoto';
 
-export const StudentProfile: React.FC = () => {
-  const { user, studentInfo } = useSelector((state: RootState) => state.auth);
+/** `viewedStudentId` is set when a staff member views a student's profile, which is then read-only. */
+export const StudentProfile: React.FC<{ viewedStudentId?: string; focusId?: string }> = ({ viewedStudentId, focusId }) => {
+  const auth = useSelector((state: RootState) => state.auth);
+  const [viewedUser, setViewedUser] = useState<{ name: string; email: string } | null>(null);
+  const readOnly = !!viewedStudentId;
+  const user = readOnly ? viewedUser : auth.user;
+  const studentInfo = readOnly ? null : auth.studentInfo;
+  const profileUrl = readOnly ? `/agent/students/${viewedStudentId}/profile` : '/students/profile';
   const dispatch = useDispatch();
 
   const [loading, setLoading] = useState(false);
@@ -53,7 +59,8 @@ export const StudentProfile: React.FC = () => {
 
   const fetchProfile = async () => {
     try {
-      const data = await apiFetch('/students/profile', { cache: 'no-store' });
+      const data = await apiFetch(profileUrl, { cache: 'no-store' });
+      if (readOnly) setViewedUser(data.user);
       setProfile(data.profile);
       setStudent(data.student);
       setContactNumber(data.student.contactNumber || '');
@@ -90,6 +97,11 @@ export const StudentProfile: React.FC = () => {
   useEffect(() => {
     fetchProfile();
   }, []);
+
+  const loaded = !!student;
+  useEffect(() => {
+    if (loaded && focusId) document.getElementById(focusId)?.scrollIntoView({ block: 'start' });
+  }, [loaded, focusId]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -243,7 +255,7 @@ export const StudentProfile: React.FC = () => {
               />
             </a>
           )}
-          <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-white border border-dashed border-slate-300 hover:border-primary/60 rounded-xl cursor-pointer transition-colors text-xs text-slate-600 font-medium">
+          {!readOnly && <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-white border border-dashed border-slate-300 hover:border-primary/60 rounded-xl cursor-pointer transition-colors text-xs text-slate-600 font-medium">
             <ImageIcon className="h-4 w-4 text-slate-400 shrink-0" />
             <span className="truncate">
               {isUploading ? 'Uploading...' : currentUrl ? 'Replace Image' : 'Upload Image'}
@@ -259,7 +271,7 @@ export const StudentProfile: React.FC = () => {
               }}
               className="hidden"
             />
-          </label>
+          </label>}
         </div>
       </div>
     );
@@ -352,6 +364,7 @@ export const StudentProfile: React.FC = () => {
         </div>
       )}
 
+      <fieldset disabled={readOnly} className="min-w-0">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-fadeIn">
         <div className="md:col-span-1 space-y-6">
           <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-4">
@@ -371,7 +384,7 @@ export const StudentProfile: React.FC = () => {
               <p className="text-xs text-slate-400 italic">No resume uploaded yet.</p>
             )}
 
-            <form onSubmit={handleFileUpload} className="space-y-3 pt-2">
+            {!readOnly && <form onSubmit={handleFileUpload} className="space-y-3 pt-2">
               <label className="flex flex-col items-center justify-center border border-dashed border-slate-300 hover:border-primary/50 cursor-pointer rounded-xl p-4 transition-all bg-slate-50">
                 <Upload className="h-5 w-5 text-slate-400 mb-1" />
                 <span className="text-[10px] text-slate-600 font-bold">
@@ -393,10 +406,10 @@ export const StudentProfile: React.FC = () => {
                   Upload File
                 </button>
               )}
-            </form>
+            </form>}
           </div>
 
-          <div className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-6">
+          <div id="profile-skills" className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-6">
             <div>
               <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4 uppercase tracking-wider">
                 <Award className="h-4.5 w-4.5 text-primary" /> Skills Mapping
@@ -460,7 +473,7 @@ export const StudentProfile: React.FC = () => {
         </div>
 
         <div className="md:col-span-2">
-          <form onSubmit={handleUpdateProfile} className="bg-white p-5 md:p-6 rounded-xl border border-slate-100 shadow-sm space-y-6">
+          <form id="profile-personal" onSubmit={handleUpdateProfile} className="bg-white p-5 md:p-6 rounded-xl border border-slate-100 shadow-sm space-y-6">
             <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
               <User className="h-4.5 w-4.5 text-primary" /> Profile Settings & Portfolios
             </h3>
@@ -868,16 +881,17 @@ export const StudentProfile: React.FC = () => {
               </div>
             </div>
 
-            <button
+            {!readOnly && <button
               type="submit"
               disabled={loading || uploadingDoc !== null}
               className="w-full py-2.5 bg-primary hover:bg-primary/95 text-white font-semibold text-xs rounded-xl transition-all hover:shadow-glow-primary active:scale-[0.98] disabled:opacity-50"
             >
               {loading ? 'Processing...' : 'Save Profile Settings'}
-            </button>
+            </button>}
           </form>
         </div>
       </div>
+      </fieldset>
     </div>
   );
 };

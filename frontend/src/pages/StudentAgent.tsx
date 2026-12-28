@@ -4,42 +4,24 @@ import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Bot, Building2, CalendarCheck, GraduationCap, RotateCcw, Search, Send, UserRound, Users } from 'lucide-react';
 import { DataTable, loadAgent, type Report } from '../components/AgentReport';
+import { GroupFilters, SectionPicker, type Context, type Filters, type Grouping } from '../components/AgentPanels';
+import type { StudentSection } from '../components/studentSections';
 import type { RootState } from '../store';
 
-type Category = 'details' | 'attendance' | 'marks' | 'performance';
-type Grouping = 'department' | 'section';
-type StudentView = 'profile' | 'marks' | 'attendance';
-type Step = 'category' | 'academicYear' | 'year' | 'semester' | 'department' | 'section';
-type Selection = Partial<Record<Step, string>>;
+type Target = 'any' | 'marks' | 'attendance';
+type Student = Record<string, any>;
+// The dropdown question currently waiting for an answer.
+type Panel = { kind: 'filters'; grouping: Grouping; initial: Filters } | { kind: 'section'; student: Student } | null;
 
-interface Context {
-  scopeLabel: string;
-  studentCount: number;
-  academicYears: { value: number; label: string; years: number[] }[];
-}
 interface Choice { label: string; onPick: () => void; primary?: boolean; description?: string; icon?: React.ComponentType<{ size?: number }> }
 interface Message { id: number; from: 'agent' | 'user'; text?: string; report?: Report }
 
-const CATEGORY_LABELS: Record<Category, string> = {
-  details: 'Student Details',
-  attendance: 'Attendance',
-  marks: 'Marks',
-  performance: 'Academic Performance',
-};
-const STUDENT_PROMPTS: Record<StudentView, string> = {
-  profile: 'Whose profile would you like to open?',
+const STUDENT_PROMPTS: Record<Target, string> = {
+  any: 'Which student do you need?',
   marks: 'Whose marks would you like to see?',
   attendance: 'Whose attendance would you like to see?',
 };
-const STEPS: Step[] = ['category', 'academicYear', 'year', 'semester', 'department', 'section'];
-const STEP_NAMES: Record<Step, string> = {
-  category: 'category',
-  academicYear: 'academic year',
-  year: 'year',
-  semester: 'semester',
-  department: 'department',
-  section: 'section',
-};
+
 // Kept in memory only, so that returning from a profile page does not lose the chat.
 let savedChat: { userId: string; messages: Message[] } = { userId: '', messages: [] };
 
@@ -73,9 +55,9 @@ export const StudentAgent: React.FC = () => {
   const [term, setTerm] = useState('');
   const [busy, setBusy] = useState(false);
   const nextId = useRef(messages.length ? messages[messages.length - 1].id : 0);
-  // What the current student search, or group report, is for.
-  const studentView = useRef<StudentView>('profile');
-  const grouping = useRef<Grouping>('department');
+  // What the current student search is for.
+  const target = useRef<Target>('any');
+  const [panel, setPanel] = useState<Panel>(null);
   // Bumped on restart so that replies to an abandoned conversation are dropped.
   const conversation = useRef(0);
   const context = useRef<Context | null>(null);
@@ -92,7 +74,7 @@ export const StudentAgent: React.FC = () => {
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [messages, choices, busy]);
+  }, [messages, choices, panel, busy]);
 
   useEffect(() => {
     if (searching) input.current?.focus();
@@ -102,6 +84,7 @@ export const StudentAgent: React.FC = () => {
   async function request<T>(task: () => Promise<T>, onDone: (result: T) => void) {
     const started = conversation.current;
     setChoices([]);
+    setPanel(null);
     setSearching(false);
     setBusy(true);
     try {
@@ -118,8 +101,9 @@ export const StudentAgent: React.FC = () => {
 
   function mainMenu() {
     setSearching(false);
+    setPanel(null);
     say('agent', { text: 'What would you like to do?' });
-    const student = (view: StudentView, label: string, description: string, icon: Choice['icon']): Choice => ({
+    const student = (view: Target, label: string, description: string, icon: Choice['icon']): Choice => ({
       label, description, icon,
       onPick: () => {
         say('user', { text: label });
@@ -130,30 +114,15 @@ export const StudentAgent: React.FC = () => {
       label, description, icon,
       onPick: () => {
         say('user', { text: label });
-        grouping.current = by;
-        askCategory();
+        askFilters(by);
       },
     });
     setChoices([
-      student('profile', 'Individual student', 'Complete profile of one student', UserRound),
+      student('any', 'Individual student', 'Dashboard and profile of one student', UserRound),
       student('marks', 'Student marks', 'Semester and subject marks', GraduationCap),
       student('attendance', 'Student attendance', 'Semester and subject attendance', CalendarCheck),
       group('department', 'Department-wise data', 'Results for a whole department', Building2),
       group('section', 'Section-wise data', 'Results for one section', Users),
-    ]);
-  }
-
-  function askCategory() {
-    say('agent', { text: 'Which information do you need?' });
-    setChoices([
-      ...(Object.keys(CATEGORY_LABELS) as Category[]).map((category) => ({
-        label: CATEGORY_LABELS[category],
-        onPick: () => {
-          say('user', { text: CATEGORY_LABELS[category] });
-          ask('academicYear', { category });
-        },
-      })),
-      { label: 'Main menu', onPick: mainMenu },
     ]);
   }
 
@@ -164,6 +133,7 @@ export const StudentAgent: React.FC = () => {
       setMessages([]);
     }
     setChoices([]);
+    setPanel(null);
     setSearching(false);
     setBusy(false);
     request<Context>(() => loadAgent('/context'), (result) => {
@@ -181,102 +151,52 @@ export const StudentAgent: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Asks one question of the guided flow; answering it moves to the next one. */
-  function ask(step: Step, selection: Selection) {
-    const answer = (value: string, label: string) => () => {
-      say('user', { text: label });
-      const updated = { ...selection, [step]: value };
-      const next = STEPS[STEPS.indexOf(step) + 1];
-      if (step === 'department' && grouping.current === 'department') showReport({ ...updated, section: 'ALL' });
-      else if (next) ask(next, updated);
-      else showReport(updated);
-    };
-    const offer = (question: string, options: Choice[]) => {
-      say('agent', { text: question });
-      const previous = STEPS[STEPS.indexOf(step) - 1];
-      setChoices([
-        ...options,
-        ...(previous && previous !== 'category' ? [{ label: 'Back', onPick: () => ask(previous, selection) }] : []),
-        { label: 'Main menu', onPick: mainMenu },
-      ]);
-    };
-
-    const years = context.current?.academicYears || [];
-    if (step === 'academicYear') {
-      offer('Which academic year?', years.map((y) => ({ label: y.label, onPick: answer(String(y.value), y.label) })));
-    } else if (step === 'year') {
-      const available = years.find((y) => String(y.value) === selection.academicYear)?.years || [];
-      offer('Which year of study?', available.map((y) => ({ label: `Year ${y}`, onPick: answer(String(y), `Year ${y}`) })));
-    } else if (step === 'semester') {
-      const first = Number(selection.year) * 2 - 1;
-      offer('Which semester?', [
-        ...[first, first + 1].map((s) => ({ label: `Semester ${s}`, onPick: answer(String(s), `Semester ${s}`) })),
-        { label: 'Both semesters', onPick: answer('ALL', 'Both semesters') },
-      ]);
-    } else if (step === 'department' || step === 'section') {
-      const query = new URLSearchParams({
-        academicYear: selection.academicYear!,
-        year: selection.year!,
-        ...(step === 'section' ? { department: selection.department! } : {}),
-      });
-      request<any>(() => loadAgent(`/options?${query}`), (result) => {
-        const items: { value: string; count: number }[] = step === 'department' ? result.departments : result.sections;
-        if (!items.length) {
-          offer('I found no students for that academic year and year. Go back and choose another.', []);
-          return;
-        }
-        const all = step === 'department' ? 'All departments' : 'All sections';
-        // Section-wise data is for one department and one section.
-        const offerAll = grouping.current === 'department' && items.length > 1;
-        offer(`Which ${STEP_NAMES[step]}?`, [
-          ...items.map((item) => {
-            const label = step === 'section' ? `Section ${item.value}` : item.value;
-            return { label: `${label} (${item.count})`, onPick: answer(item.value, label) };
-          }),
-          ...(offerAll ? [{ label: all, onPick: answer('ALL', all) }] : []),
-        ]);
-      });
-    }
+  function askFilters(grouping: Grouping, initial: Filters = {}) {
+    say('agent', { text: `Choose what to show ${grouping === 'department' ? 'for the department' : 'for the section'}.` });
+    setSearching(false);
+    setPanel({ kind: 'filters', grouping, initial });
+    setChoices([{ label: 'Main menu', onPick: mainMenu }]);
   }
 
-  function showReport(selection: Selection) {
-    const query = new URLSearchParams(selection as Record<string, string>);
+  function showReport(grouping: Grouping, filters: Filters) {
+    const query = new URLSearchParams(filters as Record<string, string>);
     request<Report>(() => loadAgent(`/report?${query}`), (report) => {
       say('agent', { report });
       say('agent', { text: 'What next? You can also select a registration number to open that student.' });
-      const change = (step: Step) => ({ label: `Change ${STEP_NAMES[step]}`, onPick: () => ask(step, selection) });
       setChoices([
-        ...(Object.keys(CATEGORY_LABELS) as Category[])
-          .filter((category) => category !== selection.category)
-          .map((category) => ({
-            label: `${CATEGORY_LABELS[category]} for this group`,
-            onPick: () => {
-              say('user', { text: `${CATEGORY_LABELS[category]} for this group` });
-              showReport({ ...selection, category });
-            },
-          })),
-        change(grouping.current),
-        change('semester'),
-        change('academicYear'),
-        { label: 'Main menu', primary: true, onPick: mainMenu },
+        { label: 'Change selection', primary: true, onPick: () => askFilters(grouping, filters) },
+        { label: 'Main menu', onPick: mainMenu },
       ]);
     });
   }
 
-  function startSearch(view: StudentView) {
-    studentView.current = view;
+  function startSearch(view: Target) {
+    target.current = view;
     say('agent', { text: `${STUDENT_PROMPTS[view]} Enter a registration number or name.` });
     setTerm('');
+    setPanel(null);
     setSearching(true);
     setChoices([{ label: 'Main menu', onPick: mainMenu }]);
   }
 
-  const studentPath = (student: Record<string, any>, view: StudentView) => `/agent/students/${encodeURIComponent(student.id)}?view=${view}`;
+  function openStudent(student: Student, section: StudentSection) {
+    navigate(`/agent/students/${encodeURIComponent(student.id)}?section=${section}`);
+  }
 
-  function openStudent(student: Record<string, any>, view: StudentView = studentView.current) {
+  function selectStudent(student: Student) {
     say('user', { text: `${student.name} (${student.rollNumber})` });
-    say('agent', { text: `Opening the ${view} of ${student.name}.` });
-    navigate(studentPath(student, view));
+    setSearching(false);
+    if (target.current !== 'any') {
+      say('agent', { text: `Opening the ${target.current} of ${student.name}.` });
+      openStudent(student, target.current);
+      return;
+    }
+    say('agent', { text: `Which section of ${student.name}'s record would you like to open?` });
+    setPanel({ kind: 'section', student });
+    setChoices([
+      { label: 'Find another student', onPick: () => startSearch('any') },
+      { label: 'Main menu', onPick: mainMenu },
+    ]);
   }
 
   function submitSearch(event: React.FormEvent) {
@@ -286,18 +206,18 @@ export const StudentAgent: React.FC = () => {
     say('user', { text: query });
     request<{ matches: any[]; truncated: boolean }>(() => loadAgent(`/students?q=${encodeURIComponent(query)}`), ({ matches, truncated }) => {
       if (matches.length === 1) {
-        openStudent(matches[0]);
+        selectStudent(matches[0]);
         return;
       }
       if (!matches.length) {
         say('agent', { text: `No student matching "${query}" was found among the students you can access.` });
-        startSearch(studentView.current);
+        startSearch(target.current);
         return;
       }
       say('agent', { text: truncated ? 'Showing the first 20 matches. Choose one, or search again with more characters.' : 'Which student do you mean?' });
       setSearching(true);
       setChoices([
-        ...matches.map((s) => ({ label: `${s.name} | ${s.rollNumber} | ${s.department} Y${s.year}-${s.section}`, onPick: () => openStudent(s) })),
+        ...matches.map((s) => ({ label: `${s.name} | ${s.rollNumber} | ${s.department} Y${s.year}-${s.section}`, onPick: () => selectStudent(s) })),
         { label: 'Main menu', onPick: mainMenu },
       ]);
     });
@@ -338,7 +258,7 @@ export const StudentAgent: React.FC = () => {
                     : `rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm ${message.report ? 'min-w-0 flex-1' : 'max-w-[85%]'}`
                 }
               >
-                {message.report ? <ReportView report={message.report} onStudent={(row) => openStudent(row, 'profile')} /> : message.text}
+                {message.report ? <ReportView report={message.report} onStudent={(row) => openStudent(row, 'dashboard')} /> : message.text}
               </div>
             </div>
           ))}
@@ -354,6 +274,29 @@ export const StudentAgent: React.FC = () => {
                   </span>
                 </button>
               ))}
+            </div>
+          )}
+          {panel && context.current && (
+            <div className="pl-10">
+              {panel.kind === 'filters' ? (
+                <GroupFilters
+                  context={context.current}
+                  grouping={panel.grouping}
+                  initial={panel.initial}
+                  onSubmit={(filters, labels) => {
+                    say('user', { text: labels });
+                    showReport(panel.grouping, filters);
+                  }}
+                />
+              ) : (
+                <SectionPicker
+                  key={panel.student.id}
+                  onOpen={(section, label) => {
+                    say('user', { text: label });
+                    openStudent(panel.student, section);
+                  }}
+                />
+              )}
             </div>
           )}
           <div className="flex flex-wrap gap-2 pl-10">

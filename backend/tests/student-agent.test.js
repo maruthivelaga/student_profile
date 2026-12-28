@@ -126,6 +126,24 @@ test('student information agent answers guided queries within each role scope', 
       assert.ok(!JSON.stringify(profile.body).includes('password'));
     });
 
+    await t.test('serves a student page read-only and within scope', async () => {
+      const Profile = model('Profile');
+      const page = await get(counsellor, `/students/${alice._id}/profile`);
+      assert.equal(page.body.user.name, 'Alice Kumar');
+      assert.equal(page.body.student.rollNumber, 'R001');
+      assert.ok(!JSON.stringify(page.body).includes('password'));
+      assert.equal(await Profile.countDocuments({}), 0, 'viewing must not create a profile');
+      const dashboard = await get(counsellor, `/students/${alice._id}/dashboard?year=2`);
+      assert.equal(dashboard.status, 200);
+      assert.equal(dashboard.body.summary.attendancePct, 90);
+      assert.equal((await get(counsellor, `/students/${alice._id}/score`)).status, 200);
+      for (const part of ['profile', 'dashboard', 'score']) {
+        assert.equal((await get(hod, `/students/${carol._id}/${part}`)).status, 404, part);
+        assert.equal((await get(deo, `/students/${alice._id}/${part}`)).status, 403, part);
+      }
+      assert.deepEqual((await get(hod, '/context')).body.departments, ['CSE']);
+    });
+
     await t.test('rejects invalid selections', async () => {
       for (const path of [
         `/report?category=nope&${cohort}`,
