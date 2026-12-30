@@ -17,11 +17,10 @@ import {
   BarChart3,
   CheckSquare,
   Award,
-  HelpCircle,
-  Shield
+  HelpCircle
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
-import CounsellorAdminDuplicateDashboard from './CounsellorAdminDuplicateDashboard';
+import MyStudentsView from '../components/MyStudentsView';
 
 interface StudentSummary {
   _id: string;
@@ -87,7 +86,7 @@ export const CounsellorDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'tracker' | 'pending' | 'history' | 'analytics' | 'adminView'>('tracker');
+  const [activeTab, setActiveTab] = useState<'tracker' | 'pending' | 'history' | 'analytics' | 'myStudents'>('tracker');
 
   // Filters & Search
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'UPLOADED' | 'NO_UPLOADS' | 'AT_RISK'>('ALL');
@@ -450,12 +449,12 @@ export const CounsellorDashboard: React.FC = () => {
           <BarChart3 className="h-4 w-4 text-indigo-400" /> Batch Analytics & Insights
         </button>
         <button
-          onClick={() => setActiveTab('adminView')}
+          onClick={() => setActiveTab('myStudents')}
           className={`pb-3 px-3 text-xs font-bold tracking-wide border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'adminView' ? 'border-amber-500 text-amber-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+            activeTab === 'myStudents' ? 'border-primary text-primary' : 'border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
-          <Shield className="h-4 w-4 text-amber-400" /> Admin Dashboard (View-Only)
+          <UserCheck className="h-4 w-4 text-indigo-400" /> My Students View
         </button>
       </div>
 
@@ -914,10 +913,10 @@ export const CounsellorDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 5: ADMIN DUPLICATE DASHBOARD (VIEW-ONLY) */}
-      {activeTab === 'adminView' && (
+      {/* TAB 5: MY STUDENTS */}
+      {activeTab === 'myStudents' && (
         <div className="space-y-6 animate-fadeIn">
-          <CounsellorAdminDuplicateDashboard />
+          <MyStudentsView />
         </div>
       )}
 

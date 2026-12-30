@@ -4,6 +4,7 @@ import {
   AgentError, CATEGORIES, Category, Scope, buildReport, getCohortOptions, getContext,
   findStudent, getStudentProfile, getStudentProfilePage, resolveScope, searchStudents,
 } from '../services/studentAgentService';
+import { summarizeSection } from '../services/sectionSummaryService';
 import { getStudentDashboard } from '../controllers/analyticsController';
 import { getStudentAchievements } from '../controllers/achievementController';
 
@@ -38,6 +39,9 @@ router.get('/report', handle((scope, req) => {
 }));
 router.get('/students', handle((scope, req) => searchStudents(scope, req.query.q)));
 router.get('/students/:id', handle((scope, req) => getStudentProfile(scope, String(req.params.id))));
+
+router.get('/students/:id/summary', handle(async (scope, req) =>
+  summarizeSection(await findStudent(scope, String(req.params.id)), String(req.query.section))));
 
 // The data behind the student's own dashboard and profile pages, for staff to view.
 router.get('/students/:id/profile', handle((scope, req) => getStudentProfilePage(scope, String(req.params.id))));

@@ -19,6 +19,7 @@ import {
   TrendingUp,
   Search,
   UserCheck,
+  Users,
   FileSpreadsheet,
   FileCheck2,
   Bot
@@ -131,12 +132,12 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
           return [
             { name: `Year ${(user as any).assignedYear} Portal`, path: '/coordinator/dashboard', icon: LayoutDashboard },
             { name: 'Counsellor Portal', path: '/counsellor/dashboard', icon: UserCheck },
-            { name: 'Admin Dashboard View', path: '/counsellor/admin-dashboard', icon: LayoutDashboard },
+            { name: 'My Students View', path: '/counsellor/my-students', icon: Users },
           ];
         }
         return [
           { name: 'Counsellor Portal', path: '/counsellor/dashboard', icon: UserCheck },
-          { name: 'Admin Dashboard View', path: '/counsellor/admin-dashboard', icon: LayoutDashboard },
+          { name: 'My Students View', path: '/counsellor/my-students', icon: Users },
         ];
       case 'FACULTY':
         if ((user as any)?.assignedYear) {

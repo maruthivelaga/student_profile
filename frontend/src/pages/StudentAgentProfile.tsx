@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { loadAgent } from '../components/AgentReport';
+import AgentSectionSummary from '../components/AgentSectionSummary';
 import { STUDENT_SECTIONS, sectionTarget, type StudentSection } from '../components/studentSections';
 import StudentDashboard from './StudentDashboard';
 import StudentProfile from './StudentProfile';
@@ -54,6 +55,7 @@ const StudentView: React.FC<{ studentId: string }> = ({ studentId }) => {
           This application does not store placement records, so there is no placement section to open. The student’s dashboard is shown below.
         </p>
       )}
+      {header && <AgentSectionSummary key={section} studentId={studentId} section={section} />}
       {header && sectionTarget(section).page === 'dashboard' && <StudentDashboard viewedStudent={header} section={section} />}
       {header && sectionTarget(section).page === 'profile' && <StudentProfile viewedStudentId={studentId} focusId={sectionTarget(section).anchor} />}
     </div>

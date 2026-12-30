@@ -153,6 +153,24 @@ test('student information agent answers guided queries within each role scope', 
       assert.equal((await get(hod, `/students/${carol._id}/achievements`)).status, 404);
     });
 
+    await t.test('summarizes a section without identifying the student', async () => {
+      delete process.env.ANTHROPIC_API_KEY;
+      const summary = section => get(counsellor, `/students/${alice._id}/summary?section=${section}`);
+      for (const section of ['dashboard', 'personal', 'skills', 'marks', 'attendance', 'achievements',
+        'projects', 'certifications', 'coCurricular', 'extraCurricular', 'coding', 'leadership', 'sports', 'placements']) {
+        const result = await summary(section);
+        assert.equal(result.status, 200, section);
+        assert.equal(result.body.source, 'records');
+        assert.ok(result.body.lines.length, section);
+        assert.ok(!/Alice Kumar|R001|@agent\.test/.test(JSON.stringify(result.body)), section);
+      }
+      assert.match((await summary('projects')).body.lines.join(' '), /1 project submission.*Alice project/);
+      assert.match((await summary('certifications')).body.lines[0], /No certification/);
+      assert.match((await summary('marks')).body.lines[0], /CGPA 9/);
+      assert.equal((await summary('nope')).status, 400);
+      assert.equal((await get(hod, `/students/${carol._id}/summary?section=marks`)).status, 404);
+    });
+
     await t.test('rejects invalid selections', async () => {
       for (const path of [
         `/report?category=nope&${cohort}`,

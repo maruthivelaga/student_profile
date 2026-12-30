@@ -92,6 +92,16 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
       targetStudentId = student._id.toString();
     }
 
+    res.status(200).json({
+      achievements: await listStudentAchievements(targetStudentId),
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/** Every submission of one student, as the Submitted Achievements window lists them. */
+export const listStudentAchievements = async (targetStudentId: string): Promise<any[]> => {
     // Query all collections in parallel
     const [
       achList,
@@ -308,13 +318,7 @@ export const getStudentAchievements = async (req: AuthenticatedRequest, res: Res
 
     // Sort achievements by date descending
     achievements.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-    res.status(200).json({
-      achievements,
-    });
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
+    return achievements;
 };
 
 // @desc    Get all pending achievements (for faculty/HOD review)

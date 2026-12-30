@@ -21,6 +21,7 @@ const YearCoordinatorLogin = lazy(() => import('./pages/YearCoordinatorLogin'));
 const CounsellorLogin = lazy(() => import('./pages/CounsellorLogin'));
 const CounsellorDashboard = lazy(() => import('./pages/CounsellorDashboard'));
 const CounsellorAdminDuplicateDashboard = lazy(() => import('./pages/CounsellorAdminDuplicateDashboard'));
+const MyStudentsView = lazy(() => import('./components/MyStudentsView'));
 const StudentAchievementMonitor = lazy(() => import('./pages/StudentAchievementMonitor'));
 const CertificateUploadMonitor = lazy(() => import('./pages/CertificateUploadMonitor'));
 const Search = lazy(() => import('./pages/Search'));
@@ -123,13 +124,15 @@ export const App: React.FC = () => {
             }
           />
           <Route
-            path="/counsellor/admin-dashboard"
+            path="/counsellor/my-students"
             element={
               <ProtectedRoute allowedRoles={['COUNSELLOR', 'FACULTY', 'HOD', 'ADMIN']}>
-                <CounsellorAdminDuplicateDashboard />
+                <MyStudentsView />
               </ProtectedRoute>
             }
           />
+          {/* Old bookmarks to the institution-wide view land on the counsellor's own students. */}
+          <Route path="/counsellor/admin-dashboard" element={<Navigate to="/counsellor/my-students" replace />} />
           <Route
             path="/coordinator/admin-dashboard"
             element={
