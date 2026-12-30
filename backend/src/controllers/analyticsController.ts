@@ -1894,7 +1894,7 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
 
       const [academics, attendance, profiles, companies] = await Promise.all([
         Academic.find({ studentId: { $in: studentIds } } as any).lean(),
-        Attendance.find({ studentId: { $in: studentIds } } as any).lean(),
+        Attendance.find({ studentId: { $in: studentIds } } as any).select('studentId semester attended total').lean(),
         Profile.find({ studentId: { $in: studentIds } } as any).lean(),
         Company.find({}).lean()
       ]);
@@ -2011,7 +2011,8 @@ export const getInstitutionDashboard = async (req: AuthenticatedRequest, res: Re
       User.countDocuments({ role: 'HOD' }),
       Company.find({}).lean(),
       Academic.find(studentIdFilter as any).lean(),
-      Attendance.find(studentIdFilter as any).lean(),
+      // Only these fields are read; whole records cost the database far more to build.
+      Attendance.find(studentIdFilter as any).select('studentId semester attended total').lean(),
       Achievement.find(studentIdFilter as any).lean(),
       Certification.find(studentIdFilter as any).lean(),
       Project.find(studentIdFilter as any).lean(),
@@ -5646,7 +5647,7 @@ export const getSemesterAspectsTrend = async (req: AuthenticatedRequest, res: Re
 
     const [allAcademics, allAttendances] = await Promise.all([
       Academic.find({ studentId: { $in: studentIds } } as any).sort({ semester: 1 }).lean(),
-      Attendance.find({ studentId: { $in: studentIds } } as any).sort({ semester: 1 }).lean(),
+      Attendance.find({ studentId: { $in: studentIds } } as any).select('studentId semester attended total').sort({ semester: 1 }).lean(),
     ]);
 
     // Student records mapped by studentId -> semester -> data

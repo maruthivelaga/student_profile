@@ -146,7 +146,8 @@ async function runNeonDemo(root, releaseLock) {
   const { Pool } = require('pg');
   const pool = new Pool({ Client: demoClientClass(target, manifest.database), host: target.host, port: 5432, user: target.user, password: target.password,
     database: manifest.database, ssl: { rejectUnauthorized: true, minVersion: 'TLSv1.2', servername: target.host }, enableChannelBinding: true,
-    max: 3, connectionTimeoutMillis: 15000, statement_timeout: 30000 });
+    max: 10, connectionTimeoutMillis: 15000, statement_timeout: 30000,
+    idleTimeoutMillis: 240000, keepAlive: true });
   pool.on('error', () => console.error('Neon demo connection ended.'));
   const db = require('../database/pool');
   db.useTestPool(pool); // No synthetic engine: ordinary write approval still applies.
@@ -210,6 +211,7 @@ async function runNeonDemo(root, releaseLock) {
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, shutdown);
     process.on('message', message => { if (message.stop) shutdown(); });
     if (process.send) process.once('disconnect', shutdown);
+    db.warm().catch(() => {});
     console.log('Neon demo API: http://127.0.0.1:6002/health');
     console.log(`Admin: ${credentials.admin.email} / ${credentials.admin.password}`);
     console.log(`Student: ${credentials.student.email} / ${credentials.student.password}`);

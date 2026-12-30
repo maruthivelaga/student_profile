@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 
 // Slow reads that write nothing. Outside a transaction their queries can run side by side on
 // several connections, and no connection is held while an AI summary is being written.
-const READ_ONLY = /^\/(analytics\/.*|counsellor\/dashboard|agent\/students\/[^/]+\/summary)\/?$/;
+const READ_ONLY = /^\/(notifications|analytics\/.*|counsellor\/dashboard|agent\/students\/[^/]+\/summary)\/?$/;
 
 // Commit before transmitting a response. Failed handlers roll back their complete
 // database work, including registration, approval audit and notifications.

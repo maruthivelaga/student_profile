@@ -30,9 +30,10 @@ function postgresConfig() {
   if (!['postgres:', 'postgresql:'].includes(url.protocol)) throw new Error('DATABASE_URL must use PostgreSQL');
   return {
     connectionString: process.env.DATABASE_URL,
-    max: integer('PG_POOL_MAX', 5, 1, 30),
+    max: integer('PG_POOL_MAX', 10, 1, 30),
     connectionTimeoutMillis: integer('PG_CONNECTION_TIMEOUT_MS',5000,100,120000),
-    idleTimeoutMillis: 30000,
+    idleTimeoutMillis: integer('PG_IDLE_TIMEOUT_MS', 240000, 100, 300000),
+    keepAlive: true,
     statement_timeout: integer('PG_STATEMENT_TIMEOUT_MS', 30000, 100, 600000),
     application_name: 'student_profile',
   };

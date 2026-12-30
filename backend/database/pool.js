@@ -84,6 +84,11 @@ async function transaction(fn) {
     throw error;
   } finally { state.active=false;untrack?.();client.release(broken?true:undefined); }
 }
+// Opens connections ahead of the first page load, which would otherwise wait for them.
+async function warm() {
+  const count = Math.max(1,(getPool().options?.max || 5)-1);
+  await Promise.all(Array.from({ length: count }, () => query('SELECT 1')));
+}
 async function close() { if (pool) { await pool.end(); pool = undefined; } syntheticEngine=false;syntheticWrites=false; }
 function useTestPool(value,{engine}={}) {
   if (process.env.NODE_ENV !== 'test') throw new Error('Test database injection is disabled');
@@ -100,7 +105,7 @@ function afterCommit(task) {
   if (state) state.afterCommit.push(task);
   else context.run(undefined, () => Promise.resolve().then(task).catch(() => console.error('Background task failed')));
 }
-module.exports = { getPool, query, transaction, close, useTestPool, afterCommit };
+module.exports = { getPool, warm, query, transaction, close, useTestPool, afterCommit };
 module.exports.withFence=(fence,fn)=>fenceContext.run(fence,fn);
 module.exports.setSyntheticWrites=setSyntheticWrites;
 module.exports.syntheticWritesEnabled=()=>process.env.NODE_ENV==='test' && syntheticEngine && syntheticWrites;

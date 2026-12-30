@@ -102,6 +102,9 @@ const autoSeedScholarship = async () => {
 const initialize = async () => {
   await connectDB();
   console.log('📡 Database connected and API is ready.');
+  if (process.env.DATABASE_DRIVER !== 'mongodb-readonly') {
+    require('../database/pool').warm().catch(() => {});
+  }
   if (process.env.AUTO_SEED === 'true') {
     throw new Error('Legacy automatic MongoDB imports are disabled; use reviewed PostgreSQL imports');
   }
