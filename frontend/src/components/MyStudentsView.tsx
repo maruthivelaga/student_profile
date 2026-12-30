@@ -59,12 +59,12 @@ export const MyStudentsView: React.FC = () => {
   }
 
   const stats = [
-    { label: 'My students', value: students.length },
-    { label: 'Average CGPA', value: average(students.map((s) => s.cgpa).filter((v) => v > 0), 2) },
-    { label: 'Average attendance %', value: average(students.map((s) => s.attendancePct), 1) },
-    { label: `Attendance below ${ATTENDANCE_MINIMUM}%`, value: students.filter((s) => s.attendancePct < ATTENDANCE_MINIMUM).length },
-    { label: `CGPA below ${CGPA_MINIMUM}`, value: students.filter((s) => s.cgpa > 0 && s.cgpa < CGPA_MINIMUM).length },
-    { label: 'Submissions to review', value: data.stats.pendingVerificationsCount },
+    { label: 'My students', value: students.length, tone: 'bg-indigo-50 border-indigo-200 border-t-indigo-600 text-indigo-800' },
+    { label: 'Average CGPA', value: average(students.map((s) => s.cgpa).filter((v) => v > 0), 2), tone: 'bg-sky-50 border-sky-200 border-t-sky-600 text-sky-800' },
+    { label: 'Average attendance %', value: average(students.map((s) => s.attendancePct), 1), tone: 'bg-teal-50 border-teal-200 border-t-teal-600 text-teal-800' },
+    { label: `Attendance below ${ATTENDANCE_MINIMUM}%`, value: students.filter((s) => s.attendancePct < ATTENDANCE_MINIMUM).length, tone: 'bg-rose-50 border-rose-200 border-t-rose-600 text-rose-800' },
+    { label: `CGPA below ${CGPA_MINIMUM}`, value: students.filter((s) => s.cgpa > 0 && s.cgpa < CGPA_MINIMUM).length, tone: 'bg-amber-50 border-amber-200 border-t-amber-600 text-amber-800' },
+    { label: 'Submissions to review', value: data.stats.pendingVerificationsCount, tone: 'bg-violet-50 border-violet-200 border-t-violet-600 text-violet-800' },
   ];
 
   const reports: TableData[] = [
@@ -98,9 +98,9 @@ export const MyStudentsView: React.FC = () => {
         </p>
         <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {stats.map((item) => (
-            <div key={item.label} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-              <dt className="text-[11px] text-slate-500">{item.label}</dt>
-              <dd className="text-lg font-bold">{item.value}</dd>
+            <div key={item.label} className={`rounded-xl border border-t-4 px-3 py-2 ${item.tone}`}>
+              <dt className="text-[11px] font-bold">{item.label}</dt>
+              <dd className="text-xl font-black">{item.value}</dd>
             </div>
           ))}
         </dl>
