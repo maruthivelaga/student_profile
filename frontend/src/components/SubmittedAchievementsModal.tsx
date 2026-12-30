@@ -41,9 +41,11 @@ interface Props {
   /** Set when a staff member views this student's submissions, which are then read-only. */
   viewedStudentId?: string;
   initialCategory?: string;
+  /** The Agent's summary of the category the window was opened at. */
+  agentSummary?: React.ReactNode;
 }
 
-export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose, viewedStudentId, initialCategory = 'ALL' }) => {
+export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose, viewedStudentId, initialCategory = 'ALL', agentSummary }) => {
   const [achievements, setAchievements] = useState<AchievementItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -270,6 +272,7 @@ export const SubmittedAchievementsModal: React.FC<Props> = ({ isOpen, onClose, v
 
           {/* Achievement List Content */}
           <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-50/50 space-y-3">
+            {categoryFilter === initialCategory && agentSummary}
             {loading ? (
               <div className="flex flex-col items-center justify-center py-20 text-slate-400 space-y-2">
                 <RefreshCw className="h-6 w-6 animate-spin text-primary" />

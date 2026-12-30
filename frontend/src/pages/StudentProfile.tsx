@@ -7,7 +7,7 @@ import type { RootState } from '../store';
 import StudentPhoto from '../components/StudentPhoto';
 
 /** `viewedStudentId` is set when a staff member views a student's profile, which is then read-only. */
-export const StudentProfile: React.FC<{ viewedStudentId?: string; focusId?: string }> = ({ viewedStudentId, focusId }) => {
+export const StudentProfile: React.FC<{ viewedStudentId?: string; focusId?: string; agentSummary?: React.ReactNode }> = ({ viewedStudentId, focusId, agentSummary }) => {
   const auth = useSelector((state: RootState) => state.auth);
   const [viewedUser, setViewedUser] = useState<{ name: string; email: string } | null>(null);
   const readOnly = !!viewedStudentId;
@@ -410,6 +410,7 @@ export const StudentProfile: React.FC<{ viewedStudentId?: string; focusId?: stri
           </div>
 
           <div id="profile-skills" className="scroll-mt-24 bg-white p-5 rounded-xl border border-slate-100 shadow-sm space-y-6">
+            {focusId === 'profile-skills' && agentSummary}
             <div>
               <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3 mb-4 uppercase tracking-wider">
                 <Award className="h-4.5 w-4.5 text-primary" /> Skills Mapping
@@ -477,6 +478,7 @@ export const StudentProfile: React.FC<{ viewedStudentId?: string; focusId?: stri
             <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2 border-b border-slate-100 pb-3 uppercase tracking-wider">
               <User className="h-4.5 w-4.5 text-primary" /> Profile Settings & Portfolios
             </h3>
+            {focusId === 'profile-personal' && agentSummary}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-1">

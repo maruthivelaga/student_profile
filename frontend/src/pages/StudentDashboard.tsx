@@ -120,7 +120,7 @@ const EmptyState: React.FC<{ icon: React.ElementType; message: string; className
 /** Set when a staff member views this student's dashboard, which is then read-only. */
 export interface ViewedStudent { id: string; name: string; year: number }
 
-export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent; section?: StudentSection }> = ({ viewedStudent, section }) => {
+export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent; section?: StudentSection; agentSummary?: React.ReactNode }> = ({ viewedStudent, section, agentSummary }) => {
   const dispatch = useDispatch();
   const ownAcademicYear = useSelector((state: RootState) => state.auth.currentAcademicYear);
   const [viewedYear, setViewedYear] = useState(viewedStudent?.year || 1);
@@ -323,6 +323,8 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent; section
         </div>
       </section>
 
+      {!anchor && !category && agentSummary}
+
       {/* Rejection feedback */}
       {rejectedSubmissions.length > 0 && (
         <motion.section
@@ -477,6 +479,7 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent; section
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div id="dashboard-marks" className={`${CARD} min-w-0 scroll-mt-24 p-5 ${anchor === 'dashboard-marks' ? 'ring-2 ring-indigo-400' : ''}`}>
           <CardTitle icon={TrendingUp} title="My SGPA Progression" />
+          {anchor === 'dashboard-marks' && <div className="mb-4">{agentSummary}</div>}
           <div className="h-64 w-full">
             {data?.charts?.gpaProgression?.length > 0 ? (
               <SGPAProgressionChart data={data.charts.gpaProgression} />
@@ -491,6 +494,7 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent; section
               <span className="w-4 border-t-2 border-dashed border-amber-500" /> 75% required
             </span>
           </CardTitle>
+          {anchor === 'dashboard-attendance' && <div className="mb-4">{agentSummary}</div>}
           <div className="h-64 w-full">
             {data?.charts?.subjectAttendance?.length > 0 ? (
               <SubjectAttendanceChart data={data.charts.subjectAttendance} />
@@ -507,6 +511,7 @@ export const StudentDashboard: React.FC<{ viewedStudent?: ViewedStudent; section
         onClose={() => setShowSubmittedModal(false)}
         viewedStudentId={viewedStudent?.id}
         initialCategory={category}
+        agentSummary={category ? agentSummary : undefined}
       />
     </div>
   );

@@ -26,6 +26,9 @@ const StudentView: React.FC<{ studentId: string }> = ({ studentId }) => {
     };
   }, [studentId]);
 
+  // Each page places this inside the section that is open.
+  const summary = <AgentSectionSummary key={section} studentId={studentId} section={section} />;
+
   return (
     <div className="space-y-4 text-slate-800">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
@@ -55,9 +58,8 @@ const StudentView: React.FC<{ studentId: string }> = ({ studentId }) => {
           This application does not store placement records, so there is no placement section to open. The student’s dashboard is shown below.
         </p>
       )}
-      {header && <AgentSectionSummary key={section} studentId={studentId} section={section} />}
-      {header && sectionTarget(section).page === 'dashboard' && <StudentDashboard viewedStudent={header} section={section} />}
-      {header && sectionTarget(section).page === 'profile' && <StudentProfile viewedStudentId={studentId} focusId={sectionTarget(section).anchor} />}
+      {header && sectionTarget(section).page === 'dashboard' && <StudentDashboard viewedStudent={header} section={section} agentSummary={summary} />}
+      {header && sectionTarget(section).page === 'profile' && <StudentProfile viewedStudentId={studentId} focusId={sectionTarget(section).anchor} agentSummary={summary} />}
     </div>
   );
 };
