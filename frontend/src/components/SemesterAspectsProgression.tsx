@@ -1,3 +1,4 @@
+import { loadPdf, loadXlsx } from '../utils/exportLibs';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   ResponsiveContainer,
@@ -30,9 +31,6 @@ import {
   Layers,
   ShieldAlert,
 } from 'lucide-react';
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { apiFetch } from '../utils/api';
 
 interface SemesterAgg {
@@ -327,7 +325,7 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
   const totalPages = Math.ceil(modalStudents.length / pageSize) || 1;
 
   // Export functions
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (!activeTransition) return;
     const aspectTitle = drilldownAspect.toUpperCase();
     const rows = modalStudents.map((s: any, idx) => ({
@@ -343,13 +341,14 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
       Status: s.status || s.primaryReason || 'Underperforming',
     }));
 
+    const XLSX = await loadXlsx();
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Progression_Drilldown');
     XLSX.writeFile(wb, `${aspectTitle}_${activeTransition.transitionLabel.replace(/\s+/g, '_')}_Drilldown.xlsx`);
   };
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     try {
       if (!activeTransition) {
         alert('No progression transition selected.');
@@ -360,6 +359,7 @@ export const SemesterAspectsProgression: React.FC<SemesterAspectsProgressionProp
         return;
       }
 
+      const { jsPDF, autoTable } = await loadPdf();
       const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
       const transitionTitle = activeTransition.transitionLabel || `Sem ${activeTransition.fromSem} to Sem ${activeTransition.toSem}`;
       const aspectTitle = drilldownAspect ? drilldownAspect.toUpperCase() : 'PROGRESSION';

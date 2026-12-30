@@ -1,8 +1,6 @@
+import { loadPdf, loadXlsx } from '../utils/exportLibs';
 import React, { useState, useEffect, useMemo } from 'react';
 import PageSkeleton from '../components/PageSkeleton';
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import {
   Area,
   BarChart,
@@ -382,6 +380,10 @@ interface CreateUserFormProps {
   message: string;
 }
 
+// The last overview for each filter, kept for this signed-in session.
+const lastOverviews = new Map<string, any>();
+const overviewKey = (query: string) => `${localStorage.getItem('accessToken')}|${query}`;
+
 const CreateUserForm: React.FC<CreateUserFormProps> = React.memo(({ onSubmit, loading, message }) => {
   const [newUser, setNewUser] = useState({
     name: '',
@@ -467,7 +469,7 @@ export const InstitutionDashboard: React.FC = () => {
   const [sortField, setSortField] = useState('rollNumber');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
-  const cachedInstData = useMemo(() => getCachedData('/analytics/institution/dashboard?'), []);
+  const cachedInstData = useMemo(() => getCachedData('/analytics/institution/dashboard?') || lastOverviews.get(overviewKey('/analytics/institution/dashboard?')), []);
 
   const [loading, setLoading] = useState(!cachedInstData);
   const [data, setData] = useState<any>(cachedInstData || null);
@@ -661,6 +663,7 @@ export const InstitutionDashboard: React.FC = () => {
         setLoading(true);
       }
       const res = await apiFetch(query);
+      lastOverviews.set(overviewKey(query), res);
       setData(res);
     } catch (err) {
       console.error(err);
@@ -672,7 +675,8 @@ export const InstitutionDashboard: React.FC = () => {
   useEffect(() => {
     setLoading(true);
     triggerFilterLoading();
-    const cached = getCachedData(`/analytics/institution/dashboard?${new URLSearchParams({...(filterYear ? {year: filterYear} : {}), ...(filterDept ? {department: filterDept} : {})}).toString()}`);
+    const query = `/analytics/institution/dashboard?${new URLSearchParams({...(filterYear ? {year: filterYear} : {}), ...(filterDept ? {department: filterDept} : {})}).toString()}`;
+    const cached = getCachedData(query) || lastOverviews.get(overviewKey(query));
     if (cached) {
       setData(cached);
       setLoading(false);
@@ -822,7 +826,7 @@ export const InstitutionDashboard: React.FC = () => {
     return `=${links.join(' & ", " & ')}`;
   };
 
-  const exportToExcel = (studentsToExport: any[], categoryName: string) => {
+  const exportToExcel = async (studentsToExport: any[], categoryName: string) => {
     const isCertMetric = isEventOrCertMetric(pbMetric);
     const docLabel = getDocumentLabel(pbMetric);
     const excelData = studentsToExport.map(s => {
@@ -873,6 +877,7 @@ export const InstitutionDashboard: React.FC = () => {
       };
     });
 
+    const XLSX = await loadXlsx();
     const worksheet = XLSX.utils.json_to_sheet(excelData);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Students');
@@ -903,7 +908,7 @@ export const InstitutionDashboard: React.FC = () => {
     XLSX.writeFile(workbook, `Student_Registry_${categoryName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
-  const exportToPDF = (studentsToExport: any[], categoryName: string) => {
+  const exportToPDF = async (studentsToExport: any[], categoryName: string) => {
     if (!studentsToExport || studentsToExport.length === 0) {
       alert('No student records available to export.');
       return;
@@ -914,6 +919,7 @@ export const InstitutionDashboard: React.FC = () => {
       const docLabel = getDocumentLabel(pbMetric);
       const cleanCategory = categoryName || 'Metric';
 
+      const { jsPDF, autoTable } = await loadPdf();
       const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
 
       // Title & Header Information

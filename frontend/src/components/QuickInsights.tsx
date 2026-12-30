@@ -1,5 +1,5 @@
+import { loadXlsx } from '../utils/exportLibs';
 import React, { useState, useMemo, useEffect } from "react";
-import * as XLSX from "xlsx";
 import {
   Trophy, AlertTriangle, TrendingUp, TrendingDown,
   FolderX, Layers, BookOpen, X, Download, User,
@@ -694,7 +694,7 @@ const Modal: React.FC<{
     return r;
   }, [projectScopedStudents, search, sf, sd]);
 
-  const exportXlsx = () => {
+  const exportXlsx = async () => {
     const d = rows.map((s: any, i) => {
       const base: any = {
         "#": s.rank ?? i + 1,
@@ -735,6 +735,7 @@ const Modal: React.FC<{
       return base;
     });
 
+    const XLSX = await loadXlsx();
     const ws = XLSX.utils.json_to_sheet(d);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, card.key.slice(0, 31));

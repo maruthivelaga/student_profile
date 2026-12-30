@@ -1,7 +1,5 @@
+import { loadPdf, loadXlsx } from '../utils/exportLibs';
 import React, { useEffect, useMemo, useState } from 'react';
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import {
   Area,
   Bar,
@@ -699,6 +697,7 @@ export const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch, 
 
       if (format === 'pdf') {
         const columns = Object.keys(rows[0] || {});
+        const { jsPDF, autoTable } = await loadPdf();
         const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
 
         doc.setFontSize(14);
@@ -765,6 +764,7 @@ export const InstitutionExecutiveKpiSummary: React.FC<Props> = ({ year, branch, 
         return;
       }
 
+      const XLSX = await loadXlsx();
       const worksheet = XLSX.utils.json_to_sheet(rows);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Filtered Students');

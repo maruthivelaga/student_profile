@@ -21,10 +21,12 @@ export const AgentSectionSummary: React.FC<{ studentId: string; section: Student
   }, [studentId, section]);
 
   return (
-    <div aria-live="polite" className="rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm text-slate-700">
-      <p className="mb-1 flex items-center gap-1.5 text-xs font-bold text-indigo-700">
-        <Bot size={14} /> {summary?.source === 'ai' ? 'AI summary' : 'Summary'}
-        <span className="font-medium text-slate-400">· all years</span>
+    <div aria-live="polite" className="rounded-xl border-2 border-indigo-500 bg-indigo-50 px-4 py-3 text-base font-medium text-slate-900 shadow-lg shadow-indigo-500/20 ring-4 ring-indigo-100">
+      <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-indigo-700">
+        <span className="flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-white">
+          <Bot size={14} /> {summary?.source === 'ai' ? 'AI Agent summary' : 'Agent summary'}
+        </span>
+        <span className="font-medium normal-case text-slate-500">· all years</span>
       </p>
       {error && <p className="text-rose-700">{error}</p>}
       {!error && !summary && <p className="animate-pulse text-slate-500">Summarizing…</p>}

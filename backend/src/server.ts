@@ -29,6 +29,7 @@ import counsellorRoutes from './routes/counsellorRoutes';
 import agentRoutes from './routes/agentRoutes';
 import { globalRateLimiter } from './middleware/rateLimiter';
 import { databaseTransaction } from './middleware/databaseTransaction';
+import { compressJson } from './middleware/compressJson';
 
 // Load environment variables using absolute path
 require('../database/environment').loadEnvironment();
@@ -122,7 +123,7 @@ app.use('/uploads', express.static(getUploadDirectory()));
 
 // Apply global rate limiter to all API endpoints
 app.use(globalRateLimiter);
-app.use('/mad', databaseTransaction);
+app.use('/mad', compressJson, databaseTransaction);
 
 // Routes mapping
 app.use('/mad/auth', authRoutes);

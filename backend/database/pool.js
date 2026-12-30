@@ -18,6 +18,17 @@ function getPool() {
   }
   return pool;
 }
+// Standalone queries queue here rather than in the pool, whose connection timeout would fail
+// the tail of a large parallel batch. One connection stays free for transactions.
+let standalone=0;
+const waiting=[];
+async function inTurn(run) {
+  const limit=Math.max(1,(getPool().options?.max || 5)-1);
+  while(standalone>=limit) await new Promise(resolve=>waiting.push(resolve));
+  standalone++;
+  try { return await run(); }
+  finally { standalone--; waiting.shift()?.(); }
+}
 async function query(sql, values = []) {
   const fence=fenceContext.getStore();
   if(fence && !context.getStore()) return transaction(()=>query(sql,values));
@@ -25,7 +36,8 @@ async function query(sql, values = []) {
     fence?.assertAlive();
     const state=context.getStore();
     if(state && !state.active) throw Object.assign(new Error('Transaction scope has ended'),{code:'TRANSACTION_CLOSED'});
-    return await (state?.client || getPool()).query(sql, values);
+    if(state) return await state.client.query(sql, values);
+    return await inTurn(()=>getPool().query(sql, values));
   }
   catch (cause) {
     const error = new Error(cause.code === '23505' ? 'A record with this unique identifier already exists.' : 'Database operation failed.');

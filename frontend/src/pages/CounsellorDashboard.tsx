@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import MyStudentsView from '../components/MyStudentsView';
+import { fetchCounsellorDashboard, lastCounsellorDashboard } from '../utils/counsellorDashboard';
 
 interface StudentSummary {
   _id: string;
@@ -84,7 +85,10 @@ interface VerificationItem {
 export const CounsellorDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<any>(() => {
+    const last = lastCounsellorDashboard();
+    return last && normalizeCounsellorDashboard(last);
+  });
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'tracker' | 'pending' | 'history' | 'analytics' | 'myStudents'>('tracker');
 
@@ -108,7 +112,7 @@ export const CounsellorDashboard: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const res = await apiFetch('/counsellor/dashboard', { cache: 'no-store' });
+      const res = await fetchCounsellorDashboard();
       setData(normalizeCounsellorDashboard(res));
     } catch (err: any) {
       setError(err.message || 'Failed to load counsellor dashboard data.');
@@ -299,7 +303,7 @@ export const CounsellorDashboard: React.FC = () => {
     }
   };
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="text-center space-y-3">
@@ -310,7 +314,7 @@ export const CounsellorDashboard: React.FC = () => {
     );
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="bg-white p-6 rounded-2xl border border-slate-200 max-w-md w-full text-center space-y-4 shadow-sm">

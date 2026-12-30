@@ -264,7 +264,7 @@ export const DashboardLayout: React.FC<{ children?: React.ReactNode }> = ({ chil
 
       {/* Sidebar Navigation */}
       <aside
-        className={`${isMenuDashboard ? 'fixed inset-y-0 left-0 z-50 w-64 shadow-xl' : 'fixed inset-y-0 left-0 z-50 md:sticky w-64 md:translate-x-0'} border-r flex flex-col justify-between p-4 transform transition-transform duration-300 ease-in-out ${isDarkDashboard
+        className={`${isMenuDashboard ? 'fixed inset-y-0 left-0 z-50 w-64 shadow-xl' : 'fixed inset-y-0 left-0 z-50 md:sticky md:h-screen md:self-start md:shrink-0 w-64 md:translate-x-0'} overflow-y-auto border-r flex flex-col justify-between p-4 transform transition-transform duration-300 ease-in-out ${isDarkDashboard
           ? 'bg-[#0c1838] border-blue-900/40 text-slate-200'
           : 'bg-white border-border text-slate-700'
           } ${isMenuDashboard

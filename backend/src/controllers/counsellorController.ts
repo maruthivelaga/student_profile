@@ -144,7 +144,7 @@ export const getCounsellorDashboard = async (req: AuthenticatedRequest, res: Res
         { rollNumber: { $in: rollNumbers } },
         { counselorEmpCode: counsellor.empCode }
       ]
-    }).populate('userId', 'name email contactNumber');
+    }).populate('userId', 'name email contactNumber').lean();
 
     const studentIds: any[] = students.map((s) => s._id);
 
@@ -190,22 +190,28 @@ export const getCounsellorDashboard = async (req: AuthenticatedRequest, res: Res
       physicalActs,
       activityCerts
     ] = await Promise.all([
-      Achievement.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
-      Certification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
-      Project.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
-      CambridgeCertification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
-      CoCurricularActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
-      ExtraCurricularActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
-      CodingChallenge.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
-      LeadershipActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
-      PhysicalFitnessActivity.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean(),
-      ActivityCertification.find({ studentId: { $in: studentIds } }).populate({ path: 'studentId', populate: { path: 'userId', select: 'name' } }).lean()
+      Achievement.find({ studentId: { $in: studentIds } }).lean(),
+      Certification.find({ studentId: { $in: studentIds } }).lean(),
+      Project.find({ studentId: { $in: studentIds } }).lean(),
+      CambridgeCertification.find({ studentId: { $in: studentIds } }).lean(),
+      CoCurricularActivity.find({ studentId: { $in: studentIds } }).lean(),
+      ExtraCurricularActivity.find({ studentId: { $in: studentIds } }).lean(),
+      CodingChallenge.find({ studentId: { $in: studentIds } }).lean(),
+      LeadershipActivity.find({ studentId: { $in: studentIds } }).lean(),
+      PhysicalFitnessActivity.find({ studentId: { $in: studentIds } }).lean(),
+      ActivityCertification.find({ studentId: { $in: studentIds } }).lean()
     ]);
+
+    // The students are already loaded, so attach them here instead of querying them again per module.
+    const studentsById = new Map<string, any>(students.map((s: any) => [
+      String(s._id),
+      { ...s, userId: s.userId && { _id: s.userId._id, name: s.userId.name } },
+    ]));
 
     // Format all items into unified structure
     const formatItems = (list: any[], moduleType: string) => {
       return list.map((item: any) => {
-        const studentObj = item.studentId || {};
+        const studentObj = studentsById.get(String(item.studentId)) || {};
         const userObj = studentObj.userId || {};
         const stats = studentStatsMap.get(studentObj._id?.toString()) || { cgpa: 0, attendancePct: 0 };
 
@@ -229,7 +235,7 @@ export const getCounsellorDashboard = async (req: AuthenticatedRequest, res: Res
           remarks: item.remarks || '',
           submittedAt: item.createdAt,
           proofUrl: item.fileUrl || item.certificateFile || (item.supportingDocuments && item.supportingDocuments[0]) || item.proofUrl || item.documentUrl || '',
-          rawItem: item
+          rawItem: { ...item, studentId: studentObj }
         };
       });
     };

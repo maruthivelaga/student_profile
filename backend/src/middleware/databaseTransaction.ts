@@ -1,9 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
 
+// Slow reads that write nothing. Outside a transaction their queries can run side by side on
+// several connections, and no connection is held while an AI summary is being written.
+const READ_ONLY = /^\/(analytics\/.*|counsellor\/dashboard|agent\/students\/[^/]+\/summary)\/?$/;
+
 // Commit before transmitting a response. Failed handlers roll back their complete
 // database work, including registration, approval audit and notifications.
 export const databaseTransaction = (req: Request, res: Response, next: NextFunction): void => {
-  if (process.env.DATABASE_DRIVER === 'mongodb-readonly') { next(); return; }
+  if (process.env.DATABASE_DRIVER === 'mongodb-readonly' || (req.method === 'GET' && READ_ONLY.test(req.path))) { next(); return; }
   const db = require('../../database/pool');
   const originalEnd = res.end.bind(res);
   let endArgs: any[] = [];

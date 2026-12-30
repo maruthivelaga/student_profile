@@ -32,6 +32,7 @@ const counsellorRoutes_1 = __importDefault(require("./routes/counsellorRoutes"))
 const agentRoutes_1 = __importDefault(require("./routes/agentRoutes"));
 const rateLimiter_1 = require("./middleware/rateLimiter");
 const databaseTransaction_1 = require("./middleware/databaseTransaction");
+const compressJson_1 = require("./middleware/compressJson");
 // Load environment variables using absolute path
 require('../database/environment').loadEnvironment();
 // Initialize express app
@@ -112,7 +113,7 @@ app.use(express_1.default.urlencoded({ limit: '50mb', extended: true }));
 app.use('/uploads', express_1.default.static((0, uploadStorage_1.getUploadDirectory)()));
 // Apply global rate limiter to all API endpoints
 app.use(rateLimiter_1.globalRateLimiter);
-app.use('/mad', databaseTransaction_1.databaseTransaction);
+app.use('/mad', compressJson_1.compressJson, databaseTransaction_1.databaseTransaction);
 // Routes mapping
 app.use('/mad/auth', authRoutes_1.default);
 app.use('/mad/students', studentRoutes_1.default);

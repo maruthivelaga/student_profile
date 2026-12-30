@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
-import { apiFetch } from '../utils/api';
+import { fetchCounsellorDashboard, lastCounsellorDashboard } from '../utils/counsellorDashboard';
 import { DataTable, type TableData } from './AgentReport';
 
 const ATTENDANCE_MINIMUM = 75;
@@ -30,13 +30,13 @@ const concerns = (s: any) => [
 
 export const MyStudentsView: React.FC = () => {
   const navigate = useNavigate();
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<any>(lastCounsellorDashboard);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
 
   useEffect(() => {
     let current = true;
-    apiFetch('/counsellor/dashboard', { cache: 'no-store' })
+    fetchCounsellorDashboard()
       .then((result) => current && setData(result))
       .catch((failure: Error) => current && setError(failure.message || 'Your students could not be loaded.'));
     return () => {
@@ -44,7 +44,7 @@ export const MyStudentsView: React.FC = () => {
     };
   }, []);
 
-  if (error) return <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>;
+  if (error && !data) return <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</p>;
   if (!data) return <p className="animate-pulse text-sm text-slate-500">Loading your students…</p>;
 
   const students: any[] = [...data.students].sort((a, b) => String(a.rollNumber).localeCompare(String(b.rollNumber)));
