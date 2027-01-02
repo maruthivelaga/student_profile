@@ -1,0 +1,45 @@
+/*
+ * Readability and visual consistency for the Admin dashboard only (.admin-theme).
+ * Unlayered, so these win over Tailwind's utility classes. Dark surfaces (tooltips, the
+ * semester hub, modal headers) are handled at the end.
+ */
+
+/* One sans-serif family throughout, with lining figures for data. */
+.admin-theme .font-serif { font-family: inherit; }
+.admin-theme { font-variant-numeric: lining-nums tabular-nums; }
+
+/* Nothing smaller than 11px; small body text one step up. */
+.admin-theme :is(.text-\[8px\], .text-\[9px\], .text-\[9\.5px\], .text-\[10px\]) { font-size: 0.6875rem; line-height: 1rem; }
+.admin-theme .text-\[11px\] { font-size: 0.75rem; line-height: 1.1rem; }
+
+/* Secondary text that stays readable on white. */
+.admin-theme :is(.text-slate-400, .text-gray-400) { color: #526077; }
+.admin-theme :is(.text-slate-500, .text-gray-500) { color: #475569; }
+
+/* Cards share one border and shadow. */
+.admin-theme :is(.rounded-xl, .rounded-2xl).bg-white.shadow-sm {
+  border-color: #dbe2ec;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 6px 16px -8px rgb(15 23 42 / 0.12);
+}
+
+/* Charts: legible axes, legends and labels. */
+.admin-theme .recharts-cartesian-axis-tick-value,
+.admin-theme .recharts-polar-angle-axis-tick-value { fill: #334155; font-size: 12px; font-weight: 500; }
+.admin-theme .recharts-label { font-size: 12px; }
+.admin-theme .recharts-legend-item-text { font-size: 12px; font-weight: 600; }
+.admin-theme .recharts-cartesian-grid line { stroke: #e2e8f0; }
+
+.admin-theme :is(button, a, select, input):focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+
+/* On dark surfaces the muted text has to be light instead. */
+.admin-theme :is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .from-slate-900, .from-slate-950, .from-indigo-950, .bg-\[\#0b1a50\], .bg-\[\#0f172a\]) :is(.text-slate-400, .text-slate-500, .text-gray-400) { color: #cbd5e1; }
+/* A light panel inside a dark overlay goes back to dark text. */
+.admin-theme :is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .from-slate-900, .from-slate-950, .from-indigo-950) :is(.bg-white, .bg-slate-50, .bg-slate-100) :is(.text-slate-400, .text-slate-500, .text-gray-400),
+.admin-theme :is(.bg-slate-800, .bg-slate-900, .bg-slate-950) :is(.bg-white, .bg-slate-50, .bg-slate-100):is(.text-slate-400, .text-slate-500) { color: #475569; }
+/* Dimmed page overlays behind a white dialog are not dark surfaces. */
+.admin-theme :is([class*="bg-slate-950/"], [class*="bg-slate-900/"]).fixed > * :is(.text-slate-400, .text-slate-500) { color: #475569; }
+.admin-theme :is([class*="bg-slate-950/"], [class*="bg-slate-900/"]).fixed > * :is(.bg-slate-800, .bg-slate-900, .from-slate-900) :is(.text-slate-400, .text-slate-500) { color: #cbd5e1; }
+
+/* At these sizes, keep each table value on one line and let legend labels wrap. */
+.admin-theme table td span { white-space: nowrap; }
+.admin-theme .truncate.text-slate-500.font-semibold { white-space: normal; }

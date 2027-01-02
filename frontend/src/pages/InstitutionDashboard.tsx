@@ -48,6 +48,7 @@ import {
 import { motion } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { apiFetch, getCachedData, triggerFilterLoading } from '../utils/api';
+import '../admin-theme.css';
 import InstitutionExecutiveKpiSummary from '../components/InstitutionExecutiveKpiSummary';
 import { SemesterAspectsProgression } from '../components/SemesterAspectsProgression';
 import { QuickInsights, QuickInsightsRadial } from '../components/QuickInsights';
@@ -73,7 +74,7 @@ const TradingTooltip = ({ active, payload, label }: any) => {
   return (
     <div style={{
       background: 'rgba(10,15,30,0.96)',
-      border: '1px solid rgba(245,158,11,0.4)',
+      border: '1px solid rgba(79,70,229,0.4)',
       borderRadius: 10,
       padding: '10px 14px',
       fontSize: 11,
@@ -131,7 +132,7 @@ const MasterStudentTrendChart: React.FC<{ data: any[] }> = React.memo(({ data })
   if (!data || data.length === 0) {
     return (
       <div className="h-64 w-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-8 text-center">
-        <GraduationCap className="h-10 w-10 text-amber-500/60 mb-2" />
+        <GraduationCap className="h-10 w-10 text-indigo-600/60 mb-2" />
         <div className="text-sm font-bold text-slate-200">No Completed Semester Data</div>
         <p className="text-xs text-slate-400 mt-1">1st Year students have not completed any academic semester examinations yet.</p>
       </div>
@@ -327,17 +328,17 @@ const YearOverYearChart: React.FC<{ data: any[] }> = React.memo(({ data }) => (
 // ─── Trend Delta Badge ────────────────────────────────────────────────────────
 const TrendBadge: React.FC<{ value: number; unit?: string }> = ({ value, unit = '' }) => {
   if (value > 0) return (
-    <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded-full border border-emerald-800">
+    <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
       <ArrowUpRight className="h-2.5 w-2.5" /> +{value}{unit}
     </span>
   );
   if (value < 0) return (
-    <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-rose-400 bg-rose-950/60 px-1.5 py-0.5 rounded-full border border-rose-800">
+    <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-rose-800 bg-rose-100 px-2 py-0.5 rounded-full border border-rose-300">
       <ArrowDownRight className="h-2.5 w-2.5" /> {value}{unit}
     </span>
   );
   return (
-    <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded-full border border-slate-700">
+    <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-slate-700 bg-white px-2 py-0.5 rounded-full border border-slate-300">
       <Minus className="h-2.5 w-2.5" /> 0{unit}
     </span>
   );
@@ -414,7 +415,7 @@ const CreateUserForm: React.FC<CreateUserFormProps> = React.memo(({ onSubmit, lo
             onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
             required
             placeholder="Dr. Rajesh Kumar"
-            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500"
+            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
           />
         </div>
         <div className="space-y-1.5">
@@ -425,7 +426,7 @@ const CreateUserForm: React.FC<CreateUserFormProps> = React.memo(({ onSubmit, lo
             onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
             required
             placeholder="rajesh.faculty@institution.edu"
-            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500"
+            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500"
           />
         </div>
         <div className="space-y-1.5">
@@ -433,7 +434,7 @@ const CreateUserForm: React.FC<CreateUserFormProps> = React.memo(({ onSubmit, lo
           <select
             value={newUser.role}
             onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}
-            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 cursor-pointer focus:outline-none focus:border-amber-500"
+            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 cursor-pointer focus:outline-none focus:border-indigo-500"
           >
             <option value="FACULTY" className="bg-white">Faculty</option>
             <option value="HOD" className="bg-white">HOD</option>
@@ -447,7 +448,7 @@ const CreateUserForm: React.FC<CreateUserFormProps> = React.memo(({ onSubmit, lo
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs rounded-xl transition-all shadow-[0_0_10px_rgba(245,158,11,0.15)]"
+          className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl transition-all shadow-[0_0_10px_rgba(79,70,229,0.15)]"
         >
           {loading ? 'Provisioning...' : 'Provision Staff Account'}
         </button>
@@ -1327,7 +1328,7 @@ export const InstitutionDashboard: React.FC = () => {
     };
 
     return (
-      <div className="flex min-h-full flex-col bg-slate-50 p-2 text-slate-800 sm:p-3">
+      <div className="admin-theme flex min-h-full flex-col bg-slate-50 p-2 text-slate-800 sm:p-3">
         <div className="grid flex-1 items-stretch gap-3 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
           <section className="flex flex-col rounded-2xl border border-slate-200 bg-slate-100/70 p-3 shadow-sm sm:p-4">
             <div className="mb-4 flex items-center justify-between gap-2 pl-12 pr-1 sm:pl-12">
@@ -1373,16 +1374,18 @@ export const InstitutionDashboard: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 bg-slate-50 text-slate-800 -m-6 md:-m-8 p-6 md:p-8 min-h-screen font-sans">
+    <div className="admin-theme space-y-6 bg-slate-50 text-slate-800 -m-6 md:-m-8 p-6 md:p-8 min-h-screen font-sans">
       {/* Header Banner */}
-      <div className="bg-white border border-slate-200 text-slate-900 p-4 rounded-xl flex items-center justify-between shadow-sm">
+      <div className="bg-linear-to-r from-slate-900 via-indigo-900 to-indigo-800 text-white p-5 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-md">
         <div className="flex items-center gap-3">
-          <GraduationCap className="h-7 w-7 text-amber-500" />
-          <h1 className="text-base md:text-lg font-serif font-bold uppercase tracking-wider text-slate-900">Executive Institution Analytics</h1>
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 bg-white/10">
+            <GraduationCap className="h-6 w-6 text-white" />
+          </span>
+          <h1 className="text-lg md:text-xl font-extrabold tracking-tight text-white">Executive Institution Analytics</h1>
         </div>
         <button
           onClick={() => setShowCreateUser(!showCreateUser)}
-          className="flex items-center gap-2 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs rounded-lg transition-all shadow-[0_0_10px_rgba(245,158,11,0.2)]"
+          className="flex items-center gap-2 px-4 py-2 bg-white hover:bg-indigo-50 text-indigo-900 font-bold text-xs rounded-xl transition-all shadow-sm"
         >
           <PlusCircle className="h-4 w-4" /> {showCreateUser ? 'Show Dashboard' : 'Provision Staff'}
         </button>
@@ -1396,7 +1399,7 @@ export const InstitutionDashboard: React.FC = () => {
           <select
             value={filterYear}
             onChange={(e) => setFilterYear(e.target.value)}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 cursor-pointer focus:outline-none focus:border-amber-500 transition-all"
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 cursor-pointer focus:outline-none focus:border-indigo-500 transition-all"
           >
             <option value="" className="bg-white">All Years</option>
             <option value="1" className="bg-white">1st Year</option>
@@ -1412,7 +1415,7 @@ export const InstitutionDashboard: React.FC = () => {
           <select
             value={filterDept}
             onChange={(e) => setFilterDept(e.target.value)}
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 cursor-pointer focus:outline-none focus:border-amber-500 transition-all"
+            className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 cursor-pointer focus:outline-none focus:border-indigo-500 transition-all"
           >
             <option value="" className="bg-white">All Branches</option>
             {(allBranches.length > 0 ? allBranches : comparison.map((d: any) => d.department)).map((deptName: string) => (
@@ -1449,14 +1452,14 @@ export const InstitutionDashboard: React.FC = () => {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div className="space-y-1">
               <h2 className="text-sm font-serif font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                <Target className="h-4.5 w-4.5 text-amber-500" />
+                <Target className="h-4.5 w-4.5 text-indigo-600" />
                 {getMetricLabel(pbMetric)} Drill-Down Analysis
               </h2>
               {/* Breadcrumb Trail */}
               <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500 font-semibold">
                 <button 
                   onClick={() => handleBreadcrumbClick(-1)} 
-                  className="hover:text-amber-600 transition-colors hover:underline"
+                  className="hover:text-indigo-700 transition-colors hover:underline"
                 >
                   Institution
                 </button>
@@ -1466,7 +1469,7 @@ export const InstitutionDashboard: React.FC = () => {
                     <button
                       disabled={idx === pbPath.length - 1}
                       onClick={() => handleBreadcrumbClick(idx)}
-                      className={`transition-colors ${idx === pbPath.length - 1 ? 'text-slate-800 font-bold' : 'hover:text-amber-600 text-slate-500 hover:underline'}`}
+                      className={`transition-colors ${idx === pbPath.length - 1 ? 'text-slate-800 font-bold' : 'hover:text-indigo-700 text-slate-500 hover:underline'}`}
                     >
                       {segment}
                     </button>
@@ -1530,7 +1533,7 @@ export const InstitutionDashboard: React.FC = () => {
               {pbMetric === 'attendance' && pbData.length > 0 && (
                 <div className="bg-slate-50 p-4 border border-slate-200 rounded-2xl space-y-3">
                   <div className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-amber-500" />
+                    <TrendingUp className="h-4 w-4 text-indigo-600" />
                     Current Semester Attendance Overview Graphs
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1599,7 +1602,7 @@ export const InstitutionDashboard: React.FC = () => {
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                      <Target className="h-4 w-4 text-amber-500" />
+                      <Target className="h-4 w-4 text-indigo-600" />
                       Dynamic Attendance Range & Threshold Filter
                     </span>
                     <span className="text-[10px] text-slate-500 font-bold">
@@ -1624,7 +1627,7 @@ export const InstitutionDashboard: React.FC = () => {
                         onClick={() => setSearchText(pill.val)}
                         className={`px-3 py-1 text-xs font-bold rounded-lg border transition-all cursor-pointer ${
                           searchText === pill.val
-                            ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                             : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                         }`}
                       >
@@ -1641,7 +1644,7 @@ export const InstitutionDashboard: React.FC = () => {
                       value={searchText}
                       onChange={(e) => setSearchText(e.target.value)}
                       placeholder="Type e.g. Below 60%, <65, 80-90% or Roll No..."
-                      className="w-full sm:w-80 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                      className="w-full sm:w-80 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                     />
                     {searchText && (
                       <button
@@ -1664,7 +1667,7 @@ export const InstitutionDashboard: React.FC = () => {
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
                     placeholder="Search by Roll Number, Name or Email..."
-                    className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
+                    className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 shadow-2xs"
                   />
                 </div>
                 <div className="flex items-center gap-2.5">
@@ -1688,7 +1691,7 @@ export const InstitutionDashboard: React.FC = () => {
               {/* Student count badge */}
               <div className="flex items-center gap-2 px-1 mb-1">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Showing</span>
-                <span className="px-2 py-0.5 bg-amber-500/10 text-amber-500 font-black text-xs rounded-full">{sortedStudents.length} Students</span>
+                <span className="px-2 py-0.5 bg-amber-500/10 text-indigo-600 font-black text-xs rounded-full">{sortedStudents.length} Students</span>
               </div>
               {/* Student registry drill-down table */}
               <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-sm">
@@ -1757,7 +1760,7 @@ export const InstitutionDashboard: React.FC = () => {
                                 <td className="py-3 px-4 whitespace-nowrap">
                                   <span className={`px-2.5 py-1 text-xs font-black rounded-lg border ${
                                     (stud.crtAvgPerformance || 0) >= 75 ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' :
-                                    (stud.crtAvgPerformance || 0) >= 50 ? 'bg-amber-500/10 text-amber-600 border-amber-500/20' :
+                                    (stud.crtAvgPerformance || 0) >= 50 ? 'bg-amber-500/10 text-amber-600 border-indigo-500/20' :
                                     (stud.crtAvgPerformance || 0) > 0 ? 'bg-rose-500/10 text-rose-600 border-rose-500/20 font-extrabold' :
                                     'bg-slate-100 text-slate-500 border-slate-200'
                                   }`}>
@@ -1828,7 +1831,7 @@ export const InstitutionDashboard: React.FC = () => {
                                       <select
                                         value={selectedIdx}
                                         onChange={(e) => setSelectedCertMap(prev => ({ ...prev, [stud._id]: Number(e.target.value) }))}
-                                        className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500 shadow-xs truncate cursor-pointer"
+                                        className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500 shadow-xs truncate cursor-pointer"
                                       >
                                         {submissions.map((sub: any, idx: number) => {
                                           const title = sub.projectTitle || sub.title || sub.certificateName || sub.activityName || sub.name || `${docLabel} ${idx + 1}`;
@@ -1982,7 +1985,7 @@ export const InstitutionDashboard: React.FC = () => {
                       { bg: 'bg-[#10b981]/10 border-emerald-900/60 hover:border-emerald-500 text-emerald-400', text: 'text-emerald-400', progress: 'bg-[#10b981]' },
                       { bg: 'bg-[#0d9488]/10 border-teal-900/60 hover:border-teal-500 text-teal-400', text: 'text-teal-400', progress: 'bg-[#0d9488]' },
                       { bg: 'bg-[#3b82f6]/10 border-blue-900/60 hover:border-blue-500 text-blue-400', text: 'text-blue-400', progress: 'bg-[#3b82f6]' },
-                      { bg: 'bg-[#f59e0b]/10 border-amber-900/60 hover:border-amber-500 text-amber-400', text: 'text-amber-400', progress: 'bg-[#f59e0b]' },
+                      { bg: 'bg-[#f59e0b]/10 border-amber-900/60 hover:border-indigo-500 text-amber-400', text: 'text-amber-400', progress: 'bg-[#f59e0b]' },
                       { bg: 'bg-[#ef4444]/10 border-rose-900/60 hover:border-rose-500 text-rose-400', text: 'text-rose-400', progress: 'bg-[#ef4444]' }
                     ];
                     const design = colors[idx % colors.length];
@@ -2086,7 +2089,7 @@ export const InstitutionDashboard: React.FC = () => {
           <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow mt-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-3 mb-6">
                 <h3 className="text-xs font-serif font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                  <Building2 className="h-4.5 w-4.5 text-amber-500" /> Department Comparison Matrix
+                  <Building2 className="h-4.5 w-4.5 text-indigo-600" /> Department Comparison Matrix
                 </h3>
                 {/* Metric Selector Tabs */}
                 <div className="flex flex-wrap gap-1.5">
@@ -2096,7 +2099,7 @@ export const InstitutionDashboard: React.FC = () => {
                       onClick={() => setCompareMetric(m)}
                       className={`px-2.5 py-1 text-[10px] font-bold rounded-lg border transition-all cursor-pointer ${
                         compareMetric === m
-                          ? 'bg-amber-600 border-amber-600 text-white shadow-sm shadow-[0_0_10px_rgba(245,158,11,0.25)]'
+                          ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm shadow-[0_0_10px_rgba(79,70,229,0.25)]'
                           : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
@@ -2147,7 +2150,7 @@ export const InstitutionDashboard: React.FC = () => {
 
           <div className="flex items-center justify-between pt-6 border-t border-slate-200">
             <div className="flex items-center gap-2">
-              <span className="text-amber-500 font-serif text-sm font-bold tracking-wider">04</span>
+              <span className="rounded-md bg-indigo-600 px-2 py-0.5 text-xs font-bold text-white">04</span>
               <h2 className="text-sm font-serif font-bold text-slate-800 uppercase tracking-wider">Institution-Wide Analytics & Benchmarks</h2>
             </div>
             {/* Chart Tab Switcher */}
@@ -2164,8 +2167,8 @@ export const InstitutionDashboard: React.FC = () => {
                   onClick={() => setActiveChart(tab.key as any)}
                   className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-all border cursor-pointer ${
                     activeChart === tab.key
-                      ? 'bg-amber-600 text-white border-amber-600 shadow-md shadow-amber-900/30'
-                      : 'bg-slate-100 text-slate-700 border-slate-200 hover:border-amber-500/50 hover:text-amber-600'
+                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-900/20'
+                      : 'bg-slate-100 text-slate-700 border-slate-200 hover:border-indigo-500/50 hover:text-indigo-700'
                   }`}
                 >
                   {tab.label}
@@ -2183,8 +2186,8 @@ export const InstitutionDashboard: React.FC = () => {
               <>
                 <div className="flex items-center justify-between mb-3 pb-3 border-b border-slate-200 flex-wrap gap-2">
                   <div>
-                    <h3 className="text-xs font-serif font-bold text-amber-600 uppercase tracking-wider flex items-center gap-1.5">
-                      <TrendingUp className="h-3.5 w-3.5 text-amber-500" /> All-in-One Student Performance Trend Hub
+                    <h3 className="text-xs font-bold text-indigo-700 uppercase tracking-wider flex items-center gap-1.5">
+                      <TrendingUp className="h-3.5 w-3.5 text-indigo-600" /> All-in-One Student Performance Trend Hub
                     </h3>
                     <p className="text-[10px] text-slate-500 mt-0.5">
                       Comprehensive multi-metric trajectory tracking CGPA, Attendance, Profile Score, Backlogs, and 100% Performance Tier Distributions.
@@ -2325,7 +2328,7 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 1. Consolidated Backlogs Box */}
             <div 
               onClick={() => { setPbMetric('backlogs'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'backlogs' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'backlogs' ? 'border-indigo-500 bg-indigo-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
@@ -2345,7 +2348,7 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 2. Extra-Curricular */}
             <div 
               onClick={() => { setPbMetric('extracurricular'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'extracurricular' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'extracurricular' ? 'border-indigo-500 bg-indigo-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
@@ -2365,7 +2368,7 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 3. Co-Curricular */}
             <div 
               onClick={() => { setPbMetric('cocurricular'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'cocurricular' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'cocurricular' ? 'border-indigo-500 bg-indigo-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
@@ -2389,7 +2392,7 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 7. Sports Participants */}
             <div 
               onClick={() => { setPbMetric('sports'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'sports' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'sports' ? 'border-indigo-500 bg-indigo-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
@@ -2409,7 +2412,7 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 9. Managerial */}
             <div 
               onClick={() => { setPbMetric('managerial'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'managerial' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'managerial' ? 'border-indigo-500 bg-indigo-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
@@ -2429,7 +2432,7 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 10. NSS / NCC */}
             <div 
               onClick={() => { setPbMetric('nss'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'nss' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'nss' ? 'border-indigo-500 bg-indigo-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
@@ -2452,7 +2455,7 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 11. GRE / IELTS */}
             <div 
               onClick={() => { setPbMetric('higherStudies'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'higherStudies' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'higherStudies' ? 'border-indigo-500 bg-indigo-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
@@ -2472,7 +2475,7 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 13. Certifications */}
             <div 
               onClick={() => { setPbMetric('certifications'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'certifications' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'certifications' ? 'border-indigo-500 bg-indigo-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
@@ -2497,7 +2500,7 @@ export const InstitutionDashboard: React.FC = () => {
             {filterYear !== '1' && filterYear !== '2' && (
               <div 
                 onClick={() => { setPbMetric('crt'); setPbPath([]); }}
-                className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'crt' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
+                className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'crt' ? 'border-indigo-500 bg-indigo-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
               >
                 <div className="flex items-start justify-between">
                   <div className="space-y-1">
@@ -2518,7 +2521,7 @@ export const InstitutionDashboard: React.FC = () => {
             {/* 15. Projects */}
             <div 
               onClick={() => { setPbMetric('projects'); setPbPath([]); }}
-              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'projects' ? 'border-amber-500 bg-amber-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
+              className={`bg-white p-4 rounded-xl border flex flex-col justify-between min-h-[110px] hover:shadow-md cursor-pointer transition-all ${pbMetric === 'projects' ? 'border-indigo-500 bg-indigo-50/50 shadow-md' : 'border-slate-200 shadow-sm'}`}
             >
               <div className="flex items-start justify-between">
                 <div className="space-y-1">
@@ -2922,14 +2925,14 @@ export const InstitutionDashboard: React.FC = () => {
               {(activeStudent.achievements && activeStudent.achievements.length > 0) && (
                 <div>
                   <div className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2 flex items-center gap-2">
-                    <Star className="h-3.5 w-3.5 text-amber-500" />
+                    <Star className="h-3.5 w-3.5 text-indigo-600" />
                     Achievements ({activeStudent.achievements.length})
                   </div>
                   <div className="space-y-2">
                     {activeStudent.achievements.map((ach: any, i: number) => {
                       const fileUrl = getFileUrl(ach);
                       return (
-                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/40 px-4 py-2.5">
+                        <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-indigo-50/40 px-4 py-2.5">
                           <div className="min-w-0">
                             <div className="text-[11px] font-bold text-slate-900 truncate">{ach.title || 'Achievement'}</div>
                             <div className="text-[10px] text-slate-500">{ach.type || ''}{ach.issuer || ach.organizationName ? ` • ${ach.issuer || ach.organizationName}` : ''}</div>
@@ -2937,7 +2940,7 @@ export const InstitutionDashboard: React.FC = () => {
                           {fileUrl ? (
                             <button
                               onClick={() => setDocPreview({ url: fileUrl, title: ach.title || 'Achievement' })}
-                              className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-amber-700 transition-colors shrink-0"
+                              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-700 transition-colors shrink-0"
                             >
                               <Eye className="h-3 w-3" /> Preview
                             </button>

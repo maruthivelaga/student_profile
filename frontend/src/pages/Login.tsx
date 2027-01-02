@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { motion } from 'framer-motion';
 import { LogIn, Mail, Lock, ShieldAlert, Award } from 'lucide-react';
 import { authStart, authSuccess, authFailure, clearError } from '../store/authSlice';
 import { apiFetch } from '../utils/api';
 import type { RootState } from '../store';
+import LoginPageLayout from '../components/LoginPageLayout';
 
 export const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -39,17 +39,7 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="bg-slate-50 flex min-h-screen items-center justify-center p-4 relative overflow-hidden">
-      {/* Decorative Background Glows */}
-      <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-primary opacity-5 blur-3xl rounded-full pointer-events-none"></div>
-      <div className="absolute bottom-1/4 right-1/4 translate-x-1/2 translate-y-1/2 w-96 h-96 bg-indigo-500 opacity-5 blur-3xl rounded-full pointer-events-none"></div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md bg-white p-8 rounded-2xl border border-slate-100 shadow-md z-10"
-      >
+    <LoginPageLayout>
         {/* Title */}
         <div className="flex flex-col items-center mb-8">
           <div className="flex items-center justify-center bg-primary/10 p-3 rounded-2xl mb-3 border border-primary/20">
@@ -113,13 +103,7 @@ export const Login: React.FC = () => {
             )}
           </button>
         </form>
-        <div className="mt-6 text-center">
-          <Link to="/deo/login" className="text-xs font-medium text-slate-500 hover:text-primary transition-colors">
-            Data Entry Officer login
-          </Link>
-        </div>
-      </motion.div>
-    </div>
+    </LoginPageLayout>
   );
 };
 

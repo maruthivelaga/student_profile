@@ -35,6 +35,7 @@ export const App: React.FC = () => {
       <Suspense fallback={<PageSkeleton />}>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/deo" element={<DeoLogin />} />
         <Route path="/deo/login" element={<DeoLogin />} />
         <Route path="/year_co-ordinator" element={<YearCoordinatorLogin />} />
         <Route path="/year-coordinator" element={<YearCoordinatorLogin />} />
